@@ -1,0 +1,818 @@
+/* postacie.h - 25 fikcyjnych postaci: twarze i stroje malowane w kodzie, modele 3D.
+ * Twarze sa generowane proceduralnie i nie przedstawiaja zadnych prawdziwych osob. */
+#define NCHAR 25
+#ifndef GL_CLAMP_TO_EDGE
+#define GL_CLAMP_TO_EDGE 0x812F
+#endif
+
+typedef struct { unsigned char r, g, b; } RGB8;
+
+enum { H_NONE, H_ZUCCHETTO, H_MITRE, H_CROWN, H_TIARA, H_POLICE, H_FIRE, H_ARMY, H_GUARD, H_SAILOR, H_PILOT,
+       H_NURSE, H_CHEF, H_MINER, H_HARDHAT, H_ELECTRIC, H_STRAW, H_POSTMAN, H_VEIL, H_ASTRO, H_CLOWN, H_TOPHAT, H_FOREST };
+enum { T_CASSOCK, T_BISHOP, T_KING, T_QUEEN, T_POLICE, T_FIRE, T_CAMO, T_GUARD, T_SAILOR, T_PILOT, T_COAT, T_SCRUBS,
+       T_MEDIC, T_CHEF, T_MINER, T_HIVIS, T_ELECTRIC, T_PLAID, T_POSTMAN, T_TOGA, T_NUN, T_SPACE, T_CLOWN, T_SWEEP, T_FOREST };
+enum { HS_BALD, HS_SHORT, HS_LONG, HS_SIDES };
+enum { BE_NONE, BE_STUBBLE, BE_MOUSTACHE, BE_FULL, BE_LONG };
+
+typedef struct {
+    const wchar_t *name;
+    RGB8 skin, hair, eyes, top, legs, accent;
+    int hairStyle, beard, glasses, female, age, hat, torso, robe, extra; /* extra: 1 sadza, 2 klaun */
+} CharDef;
+
+#define SK1 {232,190,162}
+#define SK2 {218,168,136}
+#define SK3 {240,204,180}
+#define SK4 {172,118,84}
+#define SK5 {120,82,60}
+
+static const CharDef CHARS[NCHAR] = {
+ /* nazwa           skora wlosy         oczy          gora           spodnie       dodatek        wlosy    zarost       ok k wiek czapka      stroj      szata extra */
+ { L"Papież",       SK1, {200,200,200}, {80,110,140}, {240,238,230}, {225,222,214}, {212,175,55},  HS_SIDES, BE_NONE,     0,0,2, H_ZUCCHETTO, T_CASSOCK, 1,0 },
+ { L"Biskup",       SK2, {150,145,140}, {90,70,50},   {112,32,110},  {90,25,90},    {225,190,70},  HS_SHORT, BE_NONE,     1,0,2, H_MITRE,     T_BISHOP,  1,0 },
+ { L"Król",         SK2, {120,80,45},   {70,100,120}, {160,20,30},   {110,15,25},   {240,200,60},  HS_SHORT, BE_FULL,     0,0,1, H_CROWN,     T_KING,    1,0 },
+ { L"Królowa",      SK3, {150,85,35},   {70,120,90},  {40,60,150},   {35,50,130},   {235,205,90},  HS_LONG,  BE_NONE,     0,1,1, H_TIARA,     T_QUEEN,   1,0 },
+ { L"Policjant",    SK1, {60,42,30},    {80,60,40},   {30,45,85},    {25,32,60},    {200,205,215}, HS_SHORT, BE_STUBBLE,  0,0,0, H_POLICE,    T_POLICE,  0,0 },
+ { L"Strażak",      SK2, {90,55,30},    {80,130,150}, {45,45,52},    {40,40,46},    {230,230,60},  HS_SHORT, BE_MOUSTACHE,0,0,0, H_FIRE,      T_FIRE,    0,1 },
+ { L"Żołnierz",     SK2, {45,32,22},    {75,95,60},   {88,100,58},   {76,86,50},    {50,55,35},    HS_SHORT, BE_STUBBLE,  0,0,0, H_ARMY,      T_CAMO,    0,0 },
+ { L"Strażniczka", SK3, {95,60,35}, {90,70,45}, {55,65,80}, {35,40,50},    {210,230,50},  HS_LONG,  BE_NONE,     0,1,0, H_GUARD,     T_GUARD,   0,0 },
+ { L"Marynarz",     SK1, {190,140,70},  {70,120,170}, {240,240,240}, {30,40,80},    {30,60,140},   HS_SHORT, BE_NONE,     0,0,0, H_SAILOR,    T_SAILOR,  0,0 },
+ { L"Pilot",        SK4, {30,24,20},    {60,40,28},   {235,238,242}, {25,30,50},    {215,175,60},  HS_SHORT, BE_NONE,     0,0,0, H_PILOT,     T_PILOT,   0,0 },
+ { L"Lekarka",      SK3, {70,40,25},    {80,110,130}, {244,246,248}, {70,90,120},   {60,70,80},    HS_LONG,  BE_NONE,     1,1,1, H_NONE,      T_COAT,    0,0 },
+ { L"Pielęgniarka", SK1, {200,160,90},  {80,130,160}, {90,190,185},  {75,165,160},  {240,245,245}, HS_LONG,  BE_NONE,     0,1,0, H_NURSE,     T_SCRUBS,  0,0 },
+ { L"Ratownik",     SK5, {22,18,16},    {55,35,22},   {200,45,35},   {35,40,60},    {225,230,235}, HS_SHORT, BE_STUBBLE,  0,0,0, H_NONE,      T_MEDIC,   0,0 },
+ { L"Kucharz",      SK2, {40,28,20},    {80,60,40},   {245,244,240}, {60,60,66},    {40,40,45},    HS_SHORT, BE_MOUSTACHE,0,0,1, H_CHEF,      T_CHEF,    0,0 },
+ { L"Górnik",       SK2, {50,38,28},    {100,130,150},{50,52,58},    {42,44,48},    {235,200,40},  HS_SHORT, BE_FULL,     0,0,1, H_MINER,     T_MINER,   0,1 },
+ { L"Budowlaniec",  SK1, {110,75,40},   {70,95,70},   {240,130,20},  {55,70,100},   {220,235,90},  HS_SHORT, BE_STUBBLE,  0,0,0, H_HARDHAT,   T_HIVIS,   0,0 },
+ { L"Elektryk",     SK1, {75,50,32},    {80,110,140}, {40,80,160},   {35,50,90},    {240,190,30},  HS_SHORT, BE_STUBBLE,  1,0,0, H_ELECTRIC,  T_ELECTRIC,0,0 },
+ { L"Rolnik",       SK2, {160,150,135}, {90,110,120}, {165,50,40},   {55,75,125},   {230,200,160}, HS_SHORT, BE_MOUSTACHE,0,0,2, H_STRAW,     T_PLAID,   0,0 },
+ { L"Listonosz",    SK1, {130,90,50},   {80,100,90},  {40,70,120},   {35,45,70},    {240,200,50},  HS_SHORT, BE_NONE,     1,0,1, H_POSTMAN,   T_POSTMAN, 0,0 },
+ { L"Sędzia",       SK3, {165,160,155}, {80,90,110},  {24,22,28},    {20,18,24},    {120,50,140},  HS_LONG,  BE_NONE,     1,1,2, H_NONE,      T_TOGA,    1,0 },
+ { L"Zakonnica",    SK3, {90,60,40},    {90,110,90},  {28,28,32},    {24,24,28},    {240,240,236}, HS_BALD,  BE_NONE,     0,1,2, H_VEIL,      T_NUN,     1,0 },
+ { L"Astronautka",  SK4, {28,20,16},    {55,35,22},   {232,234,238}, {215,218,224}, {60,100,200},  HS_SHORT, BE_NONE,     0,1,0, H_ASTRO,     T_SPACE,   0,0 },
+ { L"Klaun",        SK1, {230,80,30},   {60,130,200}, {240,210,40},  {60,160,90},   {220,40,60},   HS_BALD,  BE_NONE,     0,0,0, H_CLOWN,     T_CLOWN,   0,2 },
+ { L"Kominiarz",    SK2, {35,28,22},    {80,60,40},   {26,26,28},    {22,22,24},    {225,185,60},  HS_SHORT, BE_MOUSTACHE,0,0,1, H_TOPHAT,    T_SWEEP,   0,1 },
+ { L"Leśnik",       SK1, {120,75,40},   {70,110,70},  {60,95,55},    {75,70,45},    {200,170,90},  HS_SHORT, BE_LONG,     0,0,1, H_FOREST,    T_FOREST,  0,0 },
+};
+
+static GLuint faceTex[NCHAR], torsoTex[NCHAR];
+
+/* ------------------------------------------------------------ malowanie tekstur */
+static float cv[256 * 256 * 3];
+static int cvSize = 256;
+
+static float hashf(int x, int y)
+{
+    unsigned h = (unsigned)x * 374761393u + (unsigned)y * 668265263u;
+    h = (h ^ (h >> 13)) * 1274126177u;
+    return (float)((h ^ (h >> 16)) & 1023) / 1023.0f;
+}
+static void cvPix(int x, int y, RGB8 c, float a)
+{
+    float *p;
+    if (x < 0 || y < 0 || x >= cvSize || y >= cvSize || a <= 0) return;
+    if (a > 1) a = 1;
+    p = &cv[(y * cvSize + x) * 3];
+    p[0] += (c.r - p[0]) * a; p[1] += (c.g - p[1]) * a; p[2] += (c.b - p[2]) * a;
+}
+static void cvRect(int x0, int y0, int x1, int y1, RGB8 c, float a)
+{
+    int x, y;
+    for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) cvPix(x, y, c, a);
+}
+/* elipsa z miekka krawedzia: soft = czesc promienia, na ktorej zanika */
+static void cvEll(float cx, float cy, float rx, float ry, RGB8 c, float a, float soft)
+{
+    int x, y;
+    for (y = (int)(cy - ry - 1); y <= (int)(cy + ry + 1); y++)
+        for (x = (int)(cx - rx - 1); x <= (int)(cx + rx + 1); x++) {
+            float dx = (x - cx) / rx, dy = (y - cy) / ry, d = sqrtf(dx * dx + dy * dy);
+            if (d > 1) continue;
+            cvPix(x, y, c, a * (soft > 0 ? clampf((1 - d) / soft, 0, 1) : 1));
+        }
+}
+/* luk/kreska: krzywa kwadratowa przez trzy punkty */
+static void cvCurve(float x0, float y0, float xm, float ym, float x1, float y1, float w, RGB8 c, float a)
+{
+    int i;
+    for (i = 0; i <= 60; i++) {
+        float t = i / 60.0f, u = 1 - t;
+        float x = u * u * x0 + 2 * u * t * xm + t * t * x1;
+        float y = u * u * y0 + 2 * u * t * ym + t * t * y1;
+        cvEll(x, y, w, w, c, a, 0.5f);
+    }
+}
+static void cvNoise(float amount)
+{
+    int x, y, k;
+    for (y = 0; y < cvSize; y++)
+        for (x = 0; x < cvSize; x++) {
+            float n = (hashf(x, y) - 0.5f) * amount;
+            for (k = 0; k < 3; k++) cv[(y * cvSize + x) * 3 + k] = clampf(cv[(y * cvSize + x) * 3 + k] + n, 0, 255);
+        }
+}
+static void cvFill(RGB8 c, int size) { cvSize = size; cvRect(0, 0, size, size, c, 1); }
+static RGB8 tint(RGB8 c, float f)
+{
+    RGB8 o;
+    o.r = (unsigned char)clampf(c.r * f, 0, 255);
+    o.g = (unsigned char)clampf(c.g * f, 0, 255);
+    o.b = (unsigned char)clampf(c.b * f, 0, 255);
+    return o;
+}
+static RGB8 rgb(int r, int g, int b) { RGB8 c; c.r = (unsigned char)r; c.g = (unsigned char)g; c.b = (unsigned char)b; return c; }
+
+/* wysyla plotno do GL razem z mipmapami */
+static GLuint cvUpload(int repeat)
+{
+    static unsigned char px[256 * 256 * 3];
+    GLuint id;
+    int size = cvSize, level = 0, i, x, y, k;
+    for (i = 0; i < size * size * 3; i++) px[i] = (unsigned char)clampf(cv[i], 0, 255);
+    glGenTextures(1, &id);
+    glBindTexture(GL_TEXTURE_2D, id);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, repeat ? GL_REPEAT : GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, repeat ? GL_REPEAT : GL_CLAMP_TO_EDGE);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    for (;;) {
+        glTexImage2D(GL_TEXTURE_2D, level++, GL_RGB, size, size, 0, GL_RGB, GL_UNSIGNED_BYTE, px);
+        if (size == 1) break;
+        size /= 2;
+        for (y = 0; y < size; y++)
+            for (x = 0; x < size; x++)
+                for (k = 0; k < 3; k++)
+                    px[(y * size + x) * 3 + k] = (unsigned char)((px[((2 * y) * size * 2 + 2 * x) * 3 + k] + px[((2 * y) * size * 2 + 2 * x + 1) * 3 + k] +
+                        px[((2 * y + 1) * size * 2 + 2 * x) * 3 + k] + px[((2 * y + 1) * size * 2 + 2 * x + 1) * 3 + k]) / 4);
+    }
+    return id;
+}
+
+static void paintHair(const CharDef *c)
+{
+    int x, y;
+    if (c->hairStyle == HS_BALD) return;
+    for (y = 0; y < 256; y++)
+        for (x = 0; x < 256; x++) {
+            float nx = (x - 128) / 128.0f, edge = (float)hashf(x / 2, y / 6) * 9;
+            float line = 46 + nx * nx * 70 + edge;
+            int on = 0;
+            if (c->female) line = 50 + nx * nx * 95 + edge + (nx > 0 ? 8 * nx : 0);
+            if (c->hairStyle == HS_SIDES) on = fabsf(nx) > 0.72f + edge * 0.006f && y > 60 && y < 160;
+            else {
+                on = y < line;
+                if (c->hairStyle == HS_LONG && fabsf(nx) > 0.74f - (y > 200 ? 0.08f : 0) + edge * 0.004f) on = 1;
+                if (c->hairStyle == HS_SHORT && fabsf(nx) > 0.82f && y < 135) on = 1;
+            }
+            if (on) cvPix(x, y, tint(c->hair, 0.7f + 0.65f * hashf(x, y / 9)), 0.96f);
+        }
+}
+
+static void paintFace(const CharDef *c)
+{
+    RGB8 skin = c->skin, dark = tint(c->skin, 0.62f), lip, brow = tint(c->hair, 0.7f), white = rgb(238, 236, 232), black = rgb(28, 18, 14);
+    int side, i, x, y;
+    cvFill(skin, 256);
+    if (c->extra == 2) { skin = rgb(244, 242, 238); cvFill(skin, 256); dark = rgb(190, 190, 195); }
+    /* swiatlo i modelowanie */
+    for (y = 0; y < 256; y++)
+        for (x = 0; x < 256; x++) {
+            float dx = (x - 128) / 128.0f, dy = (y - 120) / 140.0f, d = dx * dx + dy * dy;
+            cvPix(x, y, dark, clampf((d - 0.25f) * 0.75f, 0, 0.8f));
+        }
+    cvEll(128, 70, 70, 34, tint(skin, 1.14f), 0.55f, 0.8f);
+    for (side = -1; side <= 1; side += 2) {
+        float ex = 128 + side * 37.0f;
+        if (c->extra != 2) cvEll(128 + side * 58.0f, 152, 28, 22, rgb(205, 105, 90), c->female ? 0.32f : 0.18f, 0.9f);
+        cvEll(ex, 117, 28, 19, dark, 0.45f, 0.7f);                                   /* oczodol */
+        cvEll(ex, 119, 16, 8.5f, white, 1, 0.25f);
+        cvEll(ex, 119, 7.2f, 7.8f, c->eyes, 1, 0.15f);
+        cvEll(ex, 119, 3.2f, 3.4f, black, 1, 0.2f);
+        cvEll(ex + 2.4f, 116.5f, 1.8f, 1.8f, rgb(255, 255, 255), 0.95f, 0.3f);
+        cvCurve(ex - 17, 119, ex, 105, ex + 17, 118, c->female ? 2.2f : 1.6f, black, c->female ? 0.95f : 0.7f);
+        cvCurve(ex - 14, 122, ex, 131, ex + 14, 122, 1.0f, dark, 0.7f);
+        cvCurve(ex - 17, 110, ex, 99, ex + 17, 109, 1.4f, dark, 0.45f);              /* zalamanie powieki */
+        cvCurve(ex - side * 21.0f, 101, ex + side * 2.0f, c->female ? 86 : 91, ex + side * 22.0f, c->female ? 99 : 100,
+                c->female ? 2.4f : 4.2f, brow, 0.88f);
+        if (c->age >= 1) cvCurve(128 + side * 20.0f, 154, 128 + side * 39.0f, 168, 128 + side * 40.0f, 194, 1.6f, dark, 0.3f + 0.2f * c->age);
+        if (c->age >= 2) {
+            for (i = -1; i <= 1; i++) cvCurve(ex + side * 19.0f, 119 + i * 4, ex + side * 28.0f, 119 + i * 8, ex + side * 33.0f, 120 + i * 12, 0.8f, dark, 0.6f);
+            cvCurve(ex - 14, 132, ex, 139, ex + 14, 131, 1.0f, dark, 0.5f);
+        }
+        cvEll(128 + side * 9.0f, 158, 5.5f, 3.4f, rgb(80, 40, 30), 0.85f, 0.5f);     /* nozdrza */
+        cvCurve(128 + side * 9.0f, 116, 128 + side * 7.0f, 138, 128 + side * 16.0f, 154, 3.0f, dark, 0.22f);
+    }
+    cvEll(128, 138, 5, 24, tint(skin, 1.16f), 0.6f, 0.8f);
+    cvCurve(112, 156, 128, 168, 144, 156, 1.6f, dark, 0.55f);
+    if (c->age >= 1)
+        for (i = 0; i < (c->age >= 2 ? 3 : 1); i++) cvCurve(82, 80 - i * 9, 128, 73 - i * 9, 174, 80 - i * 9, 0.9f, dark, 0.42f);
+    /* usta */
+    lip = c->female ? rgb(172, 62, 70) : tint(rgb(178, 102, 94), c->skin.r < 190 ? 0.72f : 1.0f);
+    cvEll(128, 184.5f, 30, 4.5f, tint(lip, 0.86f), 0.9f, 0.45f);
+    cvEll(128, 191, 27, 5.5f, lip, 0.85f, 0.55f);
+    cvEll(128, 192, 13, 2.6f, tint(lip, 1.3f), 0.45f, 0.8f);
+    cvCurve(95, 185, 128, 191, 161, 185, 1.1f, rgb(80, 34, 32), 0.9f);
+    cvEll(128, 208, 22, 7, dark, 0.35f, 0.9f);
+    cvEll(128, 228, 30, 14, tint(skin, 1.1f), 0.4f, 0.9f);
+    /* zarost */
+    if (c->beard == BE_STUBBLE)
+        for (y = 158; y < 244; y++)
+            for (x = 56; x < 200; x++) {
+                float dx = (x - 128) / 72.0f, dy = (y - 206) / 44.0f;
+                if (dx * dx + dy * dy < 1 && hashf(x, y) > 0.62f && !(abs(x - 128) < 24 && abs(y - 188) < 10)) cvPix(x, y, tint(c->hair, 0.8f), 0.42f);
+            }
+    if (c->beard == BE_FULL || c->beard == BE_LONG) {
+        for (y = 150; y < 256; y++)
+            for (x = 30; x < 226; x++) {
+                float nx = (x - 128) / 90.0f, top = 188 - nx * nx * 48 + hashf(x / 2, y / 5) * 8;
+                int mouth = (x - 128) * (x - 128) / 625.0f + (y - 189) * (y - 189) / 90.0f < 1;
+                if (y > top && fabsf(nx) < 1 && !mouth && (c->beard == BE_LONG || y < 250 - nx * nx * 20))
+                    cvPix(x, y, tint(c->hair, 0.65f + 0.7f * hashf(x, y / 7)), 0.95f);
+            }
+    }
+    if (c->beard >= BE_MOUSTACHE)
+        for (side = -1; side <= 1; side += 2) {
+            cvCurve(128, 174, 128 + side * 17.0f, 170, 128 + side * 34.0f, 188, 4.6f, c->hair, 0.95f);
+            for (i = 0; i < 3; i++) cvCurve(128 + side * 3.0f, 172 + i * 3, 128 + side * 18.0f, 170 + i * 3, 128 + side * 30.0f, 184 + i * 3, 0.7f, tint(c->hair, 0.55f), 0.7f);
+        }
+    paintHair(c);
+    if (c->extra == 1) {          /* sadza / pyl */
+        for (i = 0; i < 26; i++)
+            cvEll(40 + hashf(i, 3) * 176, 60 + hashf(i, 7) * 170, 7 + hashf(i, 11) * 18, 5 + hashf(i, 13) * 11, black, 0.30f, 0.9f);
+    }
+    if (c->extra == 2) {          /* klaun */
+        RGB8 red = rgb(215, 30, 45), blue = rgb(40, 90, 200);
+        for (side = -1; side <= 1; side += 2) {
+            cvCurve(128 + side * 37.0f, 82, 128 + side * 35.0f, 96, 128 + side * 37.0f, 106, 4, blue, 0.95f);
+            cvCurve(128 + side * 37.0f, 134, 128 + side * 39.0f, 144, 128 + side * 37.0f, 154, 4, blue, 0.95f);
+            cvEll(128 + side * 64.0f, 164, 16, 16, red, 0.85f, 0.3f);
+        }
+        cvCurve(82, 180, 128, 232, 174, 180, 9, red, 0.95f);
+        cvCurve(94, 188, 128, 214, 162, 188, 3, white, 0.95f);
+    }
+    if (c->glasses) {
+        RGB8 frame = rgb(30, 30, 34);
+        for (side = -1; side <= 1; side += 2) {
+            float ex = 128 + side * 37.0f;
+            cvEll(ex, 119, 24, 17, rgb(190, 215, 235), 0.16f, 0);
+            cvCurve(ex - 24, 119, ex - 24, 99, ex, 101, 2, frame, 1);
+            cvCurve(ex, 101, ex + 24, 99, ex + 24, 119, 2, frame, 1);
+            cvCurve(ex + 24, 119, ex + 23, 138, ex, 137, 2, frame, 1);
+            cvCurve(ex, 137, ex - 23, 138, ex - 24, 119, 2, frame, 1);
+            cvCurve(ex + side * 24.0f, 114, ex + side * 50.0f, 112, ex + side * 66.0f, 118, 1.8f, frame, 0.9f);
+        }
+        cvCurve(104, 114, 128, 108, 152, 114, 1.8f, frame, 1);
+    }
+    cvNoise(11);
+}
+
+/* mini font 5x7 tylko dla liter na mundurach */
+static void cvWord(int x, int y, const char *s, int scale, RGB8 c)
+{
+    static const char *letters = "POLICJA";
+    static const unsigned char glyph[7][7] = {
+        {30,17,17,30,16,16,16}, {14,17,17,17,17,17,14}, {16,16,16,16,16,16,31}, {14,4,4,4,4,4,14},
+        {14,17,16,16,16,17,14}, {7,2,2,2,2,18,12}, {14,17,17,31,17,17,17} };
+    for (; *s; s++, x += 6 * scale) {
+        const char *p = strchr(letters, *s);
+        int i, j;
+        if (!p) continue;
+        for (j = 0; j < 7; j++)
+            for (i = 0; i < 5; i++)
+                if (glyph[p - letters][j] & (16 >> i)) cvRect(x + i * scale, y + j * scale, x + (i + 1) * scale, y + (j + 1) * scale, c, 1);
+    }
+}
+
+static void cvButtons(int x, int y0, int y1, int step, RGB8 c)
+{
+    int y;
+    for (y = y0; y <= y1; y += step) {
+        cvEll((float)x + 1, (float)y + 1, 4, 4, rgb(0, 0, 0), 0.35f, 0.4f);
+        cvEll((float)x, (float)y, 3.5f, 3.5f, c, 1, 0.2f);
+        cvEll((float)x - 1, (float)y - 1, 1.2f, 1.2f, rgb(255, 255, 255), 0.6f, 0.3f);
+    }
+}
+static void cvBand(int y, int h, RGB8 c) { cvRect(0, y, 128, y + h, c, 1); }
+
+static void paintTorso(const CharDef *c)
+{
+    RGB8 a = c->accent, d = tint(c->top, 0.7f), l = tint(c->top, 1.25f), white = rgb(240, 240, 236), black = rgb(20, 20, 24);
+    RGB8 gold = rgb(222, 182, 60), silver = rgb(206, 212, 222), skin = c->skin;
+    int x, y, i;
+    cvFill(c->top, 128);
+    /* faldy materialu */
+    for (y = 0; y < 128; y++)
+        for (x = 0; x < 128; x++)
+            cvPix(x, y, d, clampf(0.22f * sinf(x * 0.21f + sinf(y * 0.05f) * 2) + fabsf(x - 64) / 260.0f - 0.04f, 0, 0.5f));
+    switch (c->torso) {
+    case T_CASSOCK: case T_BISHOP:
+        cvButtons(64, 40, 124, 11, c->torso == T_BISHOP ? rgb(190, 40, 60) : silver);
+        cvCurve(30, 0, 38, 44, 64, 52, 1.6f, gold, 1);  cvCurve(98, 0, 90, 44, 64, 52, 1.6f, gold, 1);
+        cvRect(60, 48, 68, 80, gold, 1); cvRect(52, 55, 76, 63, gold, 1);
+        cvEll(64, 59, 3, 3, rgb(150, 20, 40), 1, 0.2f);
+        cvBand(0, 8, c->torso == T_BISHOP ? white : tint(c->top, 0.92f));
+        cvBand(104, 12, c->torso == T_BISHOP ? tint(c->top, 1.45f) : tint(c->top, 0.86f));
+        break;
+    case T_KING:
+        cvRect(0, 0, 128, 26, white, 1);
+        cvRect(52, 26, 76, 128, white, 1);
+        for (i = 0; i < 34; i++) cvEll((float)(i * 37 % 124 + 2), (float)(i * 11 % 22 + 3), 1.8f, 3, black, 1, 0.3f);
+        for (i = 0; i < 9; i++) cvEll(64 + (i & 1 ? 5.0f : -5.0f), 32.0f + i * 11, 1.8f, 3, black, 1, 0.3f);
+        cvCurve(22, 22, 64, 78, 106, 22, 3, gold, 1);
+        cvEll(64, 54, 8, 8, gold, 1, 0.1f); cvEll(64, 54, 4, 4, rgb(30, 90, 200), 1, 0.2f);
+        cvBand(102, 7, gold);
+        break;
+    case T_QUEEN:
+        cvEll(64, 0, 30, 26, skin, 1, 0.05f);
+        cvCurve(34, 4, 64, 38, 94, 4, 2.4f, gold, 1);
+        for (i = 0; i <= 6; i++) cvEll(44.0f + i * 6.7f, 16 + 9 * sinf(PI * i / 6.0f), 2.6f, 2.6f, white, 1, 0.3f);
+        cvEll(64, 33, 4.5f, 6, rgb(210, 30, 60), 1, 0.2f);
+        cvBand(74, 9, gold);
+        for (i = 0; i < 24; i++) cvEll((float)(i * 29 % 122 + 3), (float)(90 + i * 7 % 34), 1.7f, 1.7f, a, 0.9f, 0.3f);
+        break;
+    case T_POLICE: case T_GUARD:
+        cvRect(62, 0, 66, 100, d, 1); cvButtons(64, 14, 92, 18, silver);
+        cvCurve(44, 0, 54, 14, 64, 20, 3, d, 1); cvCurve(84, 0, 74, 14, 64, 20, 3, d, 1);
+        cvRect(2, 2, 24, 10, black, 1); cvRect(104, 2, 126, 10, black, 1);
+        for (i = 0; i < 2; i++) { cvRect(14 + i * 66, 38, 48 + i * 66, 42, d, 1); cvRect(14 + i * 66, 42, 48 + i * 66, 62, tint(c->top, 0.88f), 1); }
+        cvEll(31, 33, 8, 9, silver, 1, 0.15f); cvEll(31, 33, 3.5f, 4, rgb(40, 60, 140), 1, 0.2f);
+        if (c->torso == T_POLICE) { cvRect(40, 66, 90, 80, white, 1); cvWord(44, 70, "POLICJA", 1, black); }
+        else { cvBand(66, 7, a); cvBand(75, 4, silver); }
+        cvBand(100, 10, black); cvRect(56, 99, 72, 111, silver, 1); cvRect(60, 102, 68, 108, black, 1);
+        break;
+    case T_FIRE:
+        cvBand(48, 7, a); cvBand(55, 5, silver); cvBand(60, 7, a);
+        cvBand(104, 7, a); cvBand(111, 4, silver);
+        cvRect(62, 0, 66, 128, black, 1);
+        for (i = 0; i < 4; i++) cvRect(52, 10 + i * 27, 76, 17 + i * 27, tint(silver, 0.7f), 1);
+        cvEll(30, 26, 11, 9, rgb(200, 40, 30), 1, 0.15f); cvEll(30, 26, 5, 4, gold, 1, 0.2f);
+        break;
+    case T_CAMO:
+        for (i = 0; i < 90; i++) {
+            RGB8 cc = i % 3 == 0 ? rgb(52, 62, 34) : (i % 3 == 1 ? rgb(130, 118, 78) : rgb(60, 48, 32));
+            cvEll(hashf(i, 1) * 128, hashf(i, 2) * 128, 5 + hashf(i, 3) * 13, 4 + hashf(i, 4) * 7, cc, 0.92f, 0.1f);
+        }
+        for (i = 0; i < 2; i++) {
+            cvRect(18 + i * 18 * 3, 0, 30 + i * 18 * 3, 88, rgb(62, 66, 42), 0.95f);        /* szelki */
+            cvRect(14 + i * 56, 66, 58 + i * 56, 96, rgb(70, 74, 46), 0.97f);               /* ladownice */
+            cvRect(14 + i * 56, 66, 58 + i * 56, 72, rgb(48, 52, 32), 1);
+        }
+        cvBand(100, 9, rgb(48, 50, 32));
+        break;
+    case T_SAILOR:
+        for (y = 20; y < 128; y += 14) cvRect(0, y, 128, y + 6, a, 1);
+        for (i = 0; i < 40; i++) { cvRect(64 - 36 + i * 36 / 40 - 8, i, 64 - 36 + i * 36 / 40 + 10, i + 1, a, 1);
+                                   cvRect(64 + 36 - i * 36 / 40 - 10, i, 64 + 36 - i * 36 / 40 + 8, i + 1, a, 1); }
+        cvCurve(36, 2, 50, 22, 64, 40, 1.2f, white, 1); cvCurve(92, 2, 78, 22, 64, 40, 1.2f, white, 1);
+        cvEll(64, 48, 7, 10, black, 1, 0.1f);
+        break;
+    case T_PILOT:
+        for (i = 0; i < 24; i++) cvRect(64 - 14 + i / 2, i, 64 + 14 - i / 2, i + 1, rgb(215, 218, 224), 1);
+        cvRect(59, 6, 69, 82, black, 1); cvRect(58, 52, 70, 55, gold, 1);
+        for (i = 0; i < 4; i++) { cvRect(3, 3 + i * 6, 27, 6 + i * 6, gold, 1); cvRect(101, 3 + i * 6, 125, 6 + i * 6, gold, 1); }
+        cvCurve(18, 38, 30, 33, 42, 38, 3, gold, 1); cvEll(30, 40, 4, 4, gold, 1, 0.1f);
+        cvRect(82, 38, 108, 56, d, 0.6f); cvBand(104, 8, rgb(25, 30, 50));
+        break;
+    case T_COAT:
+        for (i = 0; i < 52; i++) cvRect(64 - 20 + i * 20 / 52, i, 64 + 20 - i * 20 / 52, i + 1, rgb(90, 140, 190), 1);
+        cvCurve(42, 0, 46, 34, 64, 54, 2.2f, d, 1); cvCurve(86, 0, 82, 34, 64, 54, 2.2f, d, 1);
+        cvRect(63, 52, 65, 128, d, 1); cvButtons(58, 64, 112, 18, silver);
+        cvCurve(40, 2, 36, 60, 58, 66, 2.4f, black, 1); cvCurve(88, 2, 92, 50, 84, 62, 2.4f, black, 1);
+        cvEll(60, 68, 7, 7, silver, 1, 0.1f);
+        cvRect(80, 74, 108, 78, d, 1); cvRect(88, 62, 91, 76, rgb(40, 60, 160), 1); cvRect(94, 64, 97, 76, rgb(190, 40, 40), 1);
+        break;
+    case T_SCRUBS:
+        for (i = 0; i < 34; i++) cvRect(64 - 18 + i * 18 / 34, i, 64 + 18 - i * 18 / 34, i + 1, skin, 1);
+        cvCurve(45, 0, 54, 20, 64, 36, 2, d, 1); cvCurve(83, 0, 74, 20, 64, 36, 2, d, 1);
+        cvRect(22, 78, 56, 104, d, 0.6f); cvRect(72, 78, 106, 104, d, 0.6f);
+        cvRect(86, 34, 104, 52, white, 1); cvRect(93, 37, 97, 49, rgb(40, 160, 90), 1); cvRect(89, 41, 101, 45, rgb(40, 160, 90), 1);
+        break;
+    case T_MEDIC:
+        cvRect(62, 0, 66, 128, black, 0.8f);
+        cvBand(56, 6, a); cvBand(66, 6, a); cvBand(108, 6, a);
+        cvRect(24, 20, 44, 40, white, 1); cvRect(31, 23, 37, 37, rgb(30, 80, 190), 1); cvRect(27, 27, 41, 33, rgb(30, 80, 190), 1);
+        cvRect(78, 24, 108, 34, white, 1); cvBand(92, 8, black);
+        break;
+    case T_CHEF:
+        cvCurve(40, 0, 52, 16, 64, 20, 2, a, 1); cvCurve(88, 0, 76, 16, 64, 20, 2, a, 1);
+        cvCurve(88, 6, 90, 60, 82, 100, 1.4f, d, 1);
+        cvButtons(48, 30, 92, 15, a); cvButtons(80, 30, 92, 15, a);
+        cvBand(100, 28, rgb(228, 228, 222)); cvBand(99, 4, tint(a, 1.4f));
+        break;
+    case T_MINER:
+        cvRect(62, 0, 66, 100, black, 1);
+        cvBand(44, 6, a); cvBand(52, 3, silver); cvBand(98, 10, black);
+        for (i = 0; i < 5; i++) cvRect(8 + i * 26, 96, 22 + i * 26, 112, rgb(70, 60, 40), 1);
+        for (i = 0; i < 22; i++) cvEll(hashf(i, 5) * 128, hashf(i, 6) * 128, 6 + hashf(i, 8) * 12, 5, black, 0.35f, 0.8f);
+        break;
+    case T_HIVIS:
+        cvRect(48, 0, 80, 128, rgb(70, 90, 130), 1);
+        cvRect(22, 0, 36, 128, a, 1); cvRect(92, 0, 106, 128, a, 1);
+        cvRect(25, 0, 33, 128, silver, 1); cvRect(95, 0, 103, 128, silver, 1);
+        cvRect(0, 70, 48, 78, silver, 1); cvRect(80, 70, 128, 78, silver, 1);
+        cvButtons(64, 16, 112, 24, silver);
+        break;
+    case T_ELECTRIC:
+        cvRect(61, 0, 67, 128, rgb(70, 76, 88), 1);
+        cvRect(0, 0, 128, 18, rgb(60, 64, 72), 1);
+        for (i = 0; i < 2; i++) { cvRect(14 + i * 66, 36, 48 + i * 66, 40, a, 1); cvRect(14 + i * 66, 40, 48 + i * 66, 66, d, 1); }
+        cvRect(22, 28, 26, 46, rgb(200, 40, 30), 1); cvRect(32, 30, 36, 46, a, 1);
+        for (i = 0; i < 9; i++) cvRect(97 - i / 2, 44 + i, 103 - i / 2, 45 + i, a, 1);   /* blyskawica */
+        for (i = 0; i < 9; i++) cvRect(98 - i / 2, 52 + i, 101 - i / 2, 53 + i, a, 1);
+        cvBand(96, 12, black);
+        for (i = 0; i < 4; i++) cvRect(18 + i * 26, 94, 32 + i * 26, 114, rgb(50, 42, 30), 1);
+        break;
+    case T_PLAID:
+        for (x = 0; x < 128; x += 20) { cvRect(x, 0, x + 8, 128, black, 0.32f); cvRect(x + 12, 0, x + 14, 128, white, 0.35f); }
+        for (y = 0; y < 128; y += 20) { cvBand(y, 1, white); cvRect(0, y + 2, 128, y + 10, black, 0.3f); }
+        cvButtons(64, 12, 68, 18, white);
+        cvRect(30, 0, 44, 74, rgb(55, 75, 125), 1); cvRect(84, 0, 98, 74, rgb(55, 75, 125), 1);
+        cvRect(30, 70, 98, 128, rgb(55, 75, 125), 1); cvRect(46, 82, 82, 104, rgb(45, 62, 105), 1);
+        cvButtons(37, 74, 74, 9, gold); cvButtons(91, 74, 74, 9, gold);
+        break;
+    case T_POSTMAN:
+        cvRect(62, 0, 66, 100, d, 1); cvButtons(64, 16, 90, 18, gold);
+        cvBand(0, 7, a);
+        for (i = 0; i < 128; i++) cvRect(10 + i * 100 / 128, i, 22 + i * 100 / 128, i + 1, rgb(110, 72, 40), 1);  /* pas torby */
+        cvRect(74, 86, 126, 126, rgb(130, 86, 46), 1); cvRect(74, 86, 126, 100, rgb(100, 66, 36), 1);
+        cvRect(22, 34, 46, 50, white, 1); cvCurve(22, 34, 34, 46, 46, 34, 1, black, 1);
+        break;
+    case T_TOGA:
+        for (i = 0; i < 48; i++) { cvRect(34 + i * 24 / 48, i, 48 + i * 24 / 48, i + 1, a, 1); cvRect(80 - i * 24 / 48, i, 94 - i * 24 / 48, i + 1, a, 1); }
+        cvRect(56, 8, 72, 60, a, 1);
+        for (i = 0; i < 5; i++) cvCurve(56.0f + i * 4, 18, 57.0f + i * 4, 40, 55.0f + i * 4.6f, 60, 0.7f, tint(a, 0.6f), 1);
+        for (i = 0; i <= 12; i++) cvEll(18 + i * 7.7f, 12 + 62 * sinf(PI * i / 12.0f), 3.5f, 3.5f, gold, 1, 0.2f);
+        cvEll(64, 82, 11, 11, gold, 1, 0.1f); cvEll(64, 82, 6, 6, tint(gold, 0.7f), 1, 0.2f);
+        break;
+    case T_NUN:
+        cvEll(64, -6, 46, 40, a, 1, 0.03f);
+        cvCurve(46, 34, 56, 58, 64, 62, 0.8f, black, 1); cvCurve(82, 34, 72, 58, 64, 62, 0.8f, black, 1);
+        cvRect(61, 52, 67, 84, silver, 1); cvRect(54, 59, 74, 65, silver, 1);
+        cvBand(98, 5, rgb(120, 100, 70));
+        break;
+    case T_SPACE:
+        for (y = 20; y < 128; y += 26) cvBand(y, 2, d);
+        cvRect(34, 36, 94, 74, rgb(150, 158, 170), 1); cvRect(40, 42, 66, 58, rgb(40, 60, 70), 1);
+        for (i = 0; i < 3; i++) cvEll(74.0f + i * 7, 46, 2.6f, 2.6f, i == 0 ? rgb(220, 50, 40) : (i == 1 ? gold : rgb(60, 190, 90)), 1, 0.1f);
+        cvButtons(48, 66, 66, 9, silver); cvButtons(80, 66, 66, 9, silver);
+        cvEll(24, 18, 11, 11, a, 1, 0.05f); cvEll(24, 18, 4, 4, white, 1, 0.1f);
+        cvCurve(40, 72, 30, 100, 54, 112, 3, a, 1); cvCurve(88, 72, 100, 96, 76, 112, 3, rgb(200, 60, 40), 1);
+        cvBand(110, 8, a);
+        break;
+    case T_CLOWN:
+        for (i = 0; i < 22; i++)
+            cvEll((float)(i * 47 % 124 + 2), (float)(i * 31 % 120 + 4), 9, 9, i % 3 == 0 ? a : (i % 3 == 1 ? rgb(40, 90, 200) : rgb(50, 170, 90)), 1, 0.05f);
+        for (i = 0; i < 7; i++) cvEll(10.0f + i * 18, 4, 11, 13, white, 1, 0.1f);
+        cvEll(64, 46, 11, 11, a, 1, 0.1f); cvEll(64, 78, 11, 11, a, 1, 0.1f); cvEll(64, 110, 11, 11, a, 1, 0.1f);
+        break;
+    case T_SWEEP:
+        cvCurve(36, 0, 46, 30, 62, 48, 3, tint(c->top, 2.2f), 1); cvCurve(92, 0, 82, 30, 66, 48, 3, tint(c->top, 2.2f), 1);
+        cvButtons(48, 44, 96, 17, gold); cvButtons(80, 44, 96, 17, gold);
+        cvBand(98, 9, rgb(90, 80, 60)); cvRect(54, 96, 74, 110, gold, 1);
+        for (i = 0; i < 40; i++) cvEll(14 + (float)(i % 8) * 1.2f + (i / 8) * 1.0f, 20.0f + i * 2, 5, 5, black, 1, 0.3f);  /* zwinieta lina */
+        break;
+    default: /* T_FOREST */
+        cvRect(62, 0, 66, 100, d, 1); cvButtons(64, 16, 90, 18, a);
+        for (i = 0; i < 18; i++) { cvRect(40 + i, i, 50 + i, i + 1, l, 1); cvRect(78 - i, i, 88 - i, i + 1, l, 1); }
+        for (i = 0; i < 2; i++) { cvRect(14 + i * 66, 42, 48 + i * 66, 66, tint(c->top, 0.85f), 1); cvRect(14 + i * 66, 40, 48 + i * 66, 47, d, 1); }
+        cvEll(31, 28, 6, 10, a, 1, 0.15f);
+        cvBand(100, 9, rgb(80, 56, 32)); cvRect(56, 99, 72, 110, a, 1);
+        break;
+    }
+    cvNoise(14);
+}
+
+static void initCharacters(void)
+{
+    int i;
+    for (i = 0; i < NCHAR; i++) {
+        paintFace(&CHARS[i]);
+        faceTex[i] = cvUpload(0);
+        paintTorso(&CHARS[i]);
+        torsoTex[i] = cvUpload(0);
+    }
+}
+
+/* ------------------------------------------------------------ bryly */
+static float lightAt(float nx, float ny, float nz)
+{
+    float d = nx * 0.35f + ny * 0.70f - nz * 0.62f;
+    return 0.58f + 0.46f * (d > 0 ? d : 0);
+}
+static void colorLit(RGB8 c, float s) { glColor3f(clampf(c.r / 255.0f * s, 0, 1), clampf(c.g / 255.0f * s, 0, 1), clampf(c.b / 255.0f * s, 0, 1)); }
+
+static void ellipsoid(float cx, float cy, float cz, float rx, float ry, float rz, RGB8 c)
+{
+    int i, j, k;
+    for (j = 0; j < 8; j++) {
+        glBegin(GL_QUAD_STRIP);
+        for (i = 0; i <= 12; i++)
+            for (k = 0; k < 2; k++) {
+                float a = -PI / 2 + PI * (j + k) / 8.0f, b = 2 * PI * i / 12.0f;
+                float nx = cosf(a) * sinf(b), ny = sinf(a), nz = -cosf(a) * cosf(b);
+                colorLit(c, lightAt(nx, ny, nz));
+                glVertex3f(cx + nx * rx, cy + ny * ry, cz + nz * rz);
+            }
+        glEnd();
+    }
+}
+
+/* sciety stozek miedzy dwoma punktami */
+static void tube(V3 a, V3 b, float r0, float r1, RGB8 c, int seg)
+{
+    V3 axis = norm(sub(b, a)), up = fabsf(axis.y) < 0.9f ? v3(0, 1, 0) : v3(1, 0, 0), u, w;
+    int i, e;
+    u = norm(v3(up.y * axis.z - up.z * axis.y, up.z * axis.x - up.x * axis.z, up.x * axis.y - up.y * axis.x));
+    w = v3(axis.y * u.z - axis.z * u.y, axis.z * u.x - axis.x * u.z, axis.x * u.y - axis.y * u.x);
+    glBegin(GL_QUAD_STRIP);
+    for (i = 0; i <= seg; i++) {
+        float t = 2 * PI * i / seg;
+        V3 n = add(mul(u, cosf(t)), mul(w, sinf(t)));
+        V3 p = add(a, mul(n, r0)), q = add(b, mul(n, r1));
+        colorLit(c, lightAt(n.x, n.y, n.z));
+        glVertex3f(p.x, p.y, p.z);
+        glVertex3f(q.x, q.y, q.z);
+    }
+    glEnd();
+    for (e = 0; e < 2; e++) {
+        V3 o = e ? b : a;
+        float r = e ? r1 : r0, s = e ? 1.0f : -1.0f;
+        glBegin(GL_TRIANGLE_FAN);
+        colorLit(c, lightAt(axis.x * s, axis.y * s, axis.z * s));
+        glVertex3f(o.x, o.y, o.z);
+        for (i = 0; i <= seg; i++) {
+            float t = 2 * PI * i / seg;
+            V3 p = add(o, mul(add(mul(u, cosf(t)), mul(w, sinf(t))), r));
+            glVertex3f(p.x, p.y, p.z);
+        }
+        glEnd();
+    }
+}
+
+static void sbox(float x, float y, float z, float w, float h, float d, RGB8 c)
+{
+    float x0 = x - w / 2, x1 = x + w / 2, y0 = y - h / 2, y1 = y + h / 2, z0 = z - d / 2, z1 = z + d / 2;
+    glBegin(GL_QUADS);
+    colorLit(c, lightAt(0, 1, 0));  glVertex3f(x0, y1, z0); glVertex3f(x0, y1, z1); glVertex3f(x1, y1, z1); glVertex3f(x1, y1, z0);
+    colorLit(c, lightAt(0, -1, 0)); glVertex3f(x0, y0, z0); glVertex3f(x1, y0, z0); glVertex3f(x1, y0, z1); glVertex3f(x0, y0, z1);
+    colorLit(c, lightAt(0, 0, 1));  glVertex3f(x0, y0, z1); glVertex3f(x1, y0, z1); glVertex3f(x1, y1, z1); glVertex3f(x0, y1, z1);
+    colorLit(c, lightAt(0, 0, -1)); glVertex3f(x1, y0, z0); glVertex3f(x0, y0, z0); glVertex3f(x0, y1, z0); glVertex3f(x1, y1, z0);
+    colorLit(c, lightAt(1, 0, 0));  glVertex3f(x1, y0, z1); glVertex3f(x1, y0, z0); glVertex3f(x1, y1, z0); glVertex3f(x1, y1, z1);
+    colorLit(c, lightAt(-1, 0, 0)); glVertex3f(x0, y0, z0); glVertex3f(x0, y0, z1); glVertex3f(x0, y1, z1); glVertex3f(x0, y1, z0);
+    glEnd();
+}
+
+#define HEAD_Y 1.655f
+static void headVertex(const CharDef *c, float lat, float lon, int textured)
+{
+    float nx = cosf(lat) * sinf(lon), ny = sinf(lat), nz = -cosf(lat) * cosf(lon);
+    float jaw = ny < 0 ? 1.0f + ny * 0.22f : 1.0f;      /* zwezenie ku brodzie */
+    float s = lightAt(nx, ny, nz);
+    if (textured) {
+        s = clampf(s * 1.05f, 0, 1);
+        glColor3f(s, s, s);
+        glTexCoord2f(0.5f - nx * 0.5f, 0.5f - ny * 0.5f);
+    } else {
+        RGB8 back = c->hairStyle == HS_BALD || (c->hairStyle == HS_SIDES && ny > 0.25f) ? c->skin : c->hair;
+        colorLit(back, s);
+    }
+    glVertex3f(nx * 0.145f * jaw, HEAD_Y + ny * 0.19f, nz * 0.155f * jaw);
+}
+
+static void drawHead(int id)
+{
+    const CharDef *c = &CHARS[id];
+    RGB8 skin = c->extra == 2 ? rgb(244, 242, 238) : c->skin;
+    int i, j, pass;
+    for (pass = 0; pass < 2; pass++) {      /* 0: przod z twarza, 1: tyl */
+        if (pass == 0) { glEnable(GL_TEXTURE_2D); glBindTexture(GL_TEXTURE_2D, faceTex[id]); }
+        for (j = 0; j < 14; j++) {
+            float a0 = -PI / 2 + PI * j / 14.0f, a1 = -PI / 2 + PI * (j + 1) / 14.0f;
+            glBegin(GL_QUAD_STRIP);
+            for (i = 0; i <= 10; i++) {
+                float lon = (pass == 0 ? -PI * 0.55f : PI * 0.45f) + (pass == 0 ? PI * 1.1f : PI * 1.1f) * i / 10.0f;
+                if (pass == 1) lon = PI * 0.55f + PI * 0.9f * i / 10.0f;
+                headVertex(c, a0, lon, pass == 0);
+                headVertex(c, a1, lon, pass == 0);
+            }
+            glEnd();
+        }
+        if (pass == 0) glDisable(GL_TEXTURE_2D);
+    }
+    ellipsoid(0, HEAD_Y - 0.022f, -0.150f, 0.019f, 0.036f, 0.022f, c->extra == 2 ? rgb(220, 25, 40) : tint(skin, 0.98f));  /* nos */
+    if (c->extra == 2) ellipsoid(0, HEAD_Y - 0.025f, -0.162f, 0.034f, 0.034f, 0.034f, rgb(225, 25, 40));
+    if (c->hat != H_VEIL && c->hairStyle != HS_LONG) {
+        ellipsoid(-0.146f, HEAD_Y, 0.005f, 0.018f, 0.040f, 0.028f, skin);
+        ellipsoid(0.146f, HEAD_Y, 0.005f, 0.018f, 0.040f, 0.028f, skin);
+    }
+    if (c->hairStyle == HS_LONG) {
+        ellipsoid(0, HEAD_Y - 0.06f, 0.075f, 0.165f, 0.22f, 0.095f, c->hair);
+        ellipsoid(-0.138f, HEAD_Y - 0.09f, 0.025f, 0.040f, 0.15f, 0.055f, c->hair);
+        ellipsoid(0.138f, HEAD_Y - 0.09f, 0.025f, 0.040f, 0.15f, 0.055f, c->hair);
+    }
+    if (c->hairStyle == HS_SHORT || c->hairStyle == HS_LONG) ellipsoid(0, HEAD_Y + 0.10f, 0.022f, 0.140f, 0.105f, 0.135f, c->hair);
+    if (c->beard == BE_LONG) ellipsoid(0, HEAD_Y - 0.19f, -0.085f, 0.075f, 0.10f, 0.045f, tint(c->hair, 0.95f));
+}
+
+static void drawHat(int id)
+{
+    const CharDef *c = &CHARS[id];
+    RGB8 gold = rgb(228, 188, 55), black = rgb(22, 22, 26), white = rgb(242, 242, 238), a = c->accent;
+    float y = HEAD_Y + 0.13f;     /* linia czola */
+    int i;
+    switch (c->hat) {
+    case H_ZUCCHETTO:
+        ellipsoid(0, HEAD_Y + 0.155f, 0.012f, 0.108f, 0.058f, 0.112f, white);
+        break;
+    case H_MITRE:
+        for (i = 0; i < 2; i++) {
+            float z = i ? 0.055f : -0.075f, s = i ? 1.0f : -1.0f;
+            RGB8 m = rgb(240, 232, 210);
+            glBegin(GL_POLYGON);
+            colorLit(m, lightAt(0, 0.2f, s));
+            glVertex3f(-0.125f, y + 0.015f, z); glVertex3f(0.125f, y + 0.015f, z); glVertex3f(0.135f, y + 0.19f, z);
+            glVertex3f(0, y + 0.34f, z * 0.2f); glVertex3f(-0.135f, y + 0.19f, z);
+            glEnd();
+        }
+        tube(v3(0, y - 0.005f, -0.005f), v3(0, y + 0.06f, -0.005f), 0.135f, 0.130f, gold, 14);
+        sbox(0, y + 0.15f, -0.078f, 0.030f, 0.17f, 0.012f, gold);
+        sbox(0, y + 0.17f, -0.080f, 0.115f, 0.030f, 0.012f, gold);
+        break;
+    case H_CROWN: case H_TIARA: {
+        float r = c->hat == H_CROWN ? 0.125f : 0.105f, h = c->hat == H_CROWN ? 0.075f : 0.035f, base = c->hat == H_CROWN ? y + 0.035f : y + 0.055f;
+        tube(v3(0, base, 0), v3(0, base + h, 0), r, r * 1.08f, gold, 16);
+        for (i = 0; i < 8; i++) {
+            float t = 2 * PI * i / 8.0f, px = sinf(t) * r, pz = -cosf(t) * r;
+            float tall = c->hat == H_CROWN ? 0.065f : (i == 0 ? 0.075f : 0.035f);
+            tube(v3(px, base + h, pz), v3(px * 1.08f, base + h + tall, pz * 1.08f), 0.022f, 0.003f, gold, 6);
+            ellipsoid(px * 1.08f, base + h + tall, pz * 1.08f, 0.012f, 0.012f, 0.012f, c->hat == H_CROWN ? rgb(190, 20, 45) : white);
+            ellipsoid(px * 1.05f, base + h * 0.5f, pz * 1.05f, 0.014f, 0.014f, 0.014f, i & 1 ? rgb(40, 90, 210) : rgb(200, 25, 50));
+        }
+        break; }
+    case H_POLICE: case H_GUARD: case H_PILOT: case H_POSTMAN: {
+        RGB8 cap = c->hat == H_PILOT ? rgb(240, 240, 244) : c->hat == H_GUARD ? rgb(35, 42, 58) : tint(c->top, 0.85f);
+        tube(v3(0, y - 0.005f, 0.005f), v3(0, y + 0.055f, 0.005f), 0.135f, 0.138f, c->hat == H_GUARD ? a : black, 16);
+        tube(v3(0, y + 0.055f, 0.005f), v3(0, y + 0.11f, 0.005f), 0.140f, 0.165f, cap, 16);
+        ellipsoid(0, y + 0.11f, 0.005f, 0.165f, 0.030f, 0.165f, cap);
+        sbox(0, y + 0.002f, -0.165f, 0.17f, 0.016f, 0.085f, black);
+        ellipsoid(0, y + 0.057f, -0.150f, 0.028f, 0.030f, 0.012f, c->hat == H_POLICE || c->hat == H_GUARD ? rgb(210, 214, 222) : gold);
+        break; }
+    case H_SAILOR:
+        tube(v3(0, y, 0), v3(0, y + 0.045f, 0), 0.128f, 0.128f, rgb(30, 60, 140), 16);
+        tube(v3(0, y + 0.045f, 0), v3(0, y + 0.085f, 0), 0.135f, 0.17f, white, 16);
+        sbox(-0.04f, y - 0.06f, 0.15f, 0.025f, 0.16f, 0.01f, black); sbox(0.04f, y - 0.06f, 0.15f, 0.025f, 0.16f, 0.01f, black);
+        break;
+    case H_FIRE:
+        ellipsoid(0, y - 0.005f, 0.008f, 0.172f, 0.140f, 0.182f, rgb(205, 35, 25));
+        sbox(0, y + 0.13f, 0.01f, 0.030f, 0.035f, 0.27f, rgb(228, 228, 232));
+        tube(v3(0, y - 0.012f, 0.008f), v3(0, y + 0.012f, 0.008f), 0.185f, 0.180f, rgb(228, 228, 232), 16);
+        ellipsoid(0, y + 0.060f, -0.168f, 0.035f, 0.040f, 0.012f, gold);
+        break;
+    case H_ARMY:
+        ellipsoid(0, y - 0.005f, 0.008f, 0.172f, 0.125f, 0.180f, rgb(76, 90, 52));
+        tube(v3(0, y - 0.018f, 0.008f), v3(0, y + 0.018f, 0.008f), 0.176f, 0.172f, rgb(56, 64, 38), 16);
+        for (i = 0; i < 5; i++) ellipsoid(-0.09f + i * 0.045f, y + 0.07f + (i & 1) * 0.025f, -0.12f, 0.035f, 0.02f, 0.03f, i & 1 ? rgb(50, 58, 34) : rgb(122, 110, 72));
+        break;
+    case H_NURSE:
+        sbox(0, y + 0.075f, -0.035f, 0.19f, 0.065f, 0.12f, white);
+        sbox(0, y + 0.078f, -0.097f, 0.018f, 0.045f, 0.006f, rgb(40, 160, 90));
+        sbox(0, y + 0.078f, -0.097f, 0.045f, 0.018f, 0.006f, rgb(40, 160, 90));
+        break;
+    case H_CHEF:
+        tube(v3(0, y, 0), v3(0, y + 0.18f, 0), 0.128f, 0.135f, white, 16);
+        ellipsoid(0, y + 0.21f, 0, 0.175f, 0.085f, 0.175f, white);
+        for (i = 0; i < 6; i++) ellipsoid(sinf(i * 1.05f) * 0.09f, y + 0.235f, cosf(i * 1.05f) * 0.09f, 0.085f, 0.07f, 0.085f, white);
+        break;
+    case H_MINER: case H_HARDHAT: case H_ELECTRIC: {
+        RGB8 h = c->hat == H_MINER ? rgb(40, 42, 48) : c->hat == H_HARDHAT ? rgb(245, 200, 25) : rgb(235, 236, 240);
+        ellipsoid(0, y + 0.002f, 0.005f, 0.162f, 0.125f, 0.172f, h);
+        tube(v3(0, y - 0.008f, 0.005f), v3(0, y + 0.012f, 0.005f), 0.182f, 0.176f, h, 16);
+        sbox(0, y + 0.122f, 0.005f, 0.045f, 0.018f, 0.24f, tint(h, 0.88f));
+        if (c->hat == H_MINER) {
+            tube(v3(0, y + 0.065f, -0.145f), v3(0, y + 0.065f, -0.195f), 0.035f, 0.045f, rgb(190, 192, 200), 10);
+            ellipsoid(0, y + 0.065f, -0.198f, 0.035f, 0.035f, 0.01f, rgb(255, 250, 180));
+        }
+        if (c->hat == H_ELECTRIC) {      /* uniesiona przylbica */
+            sbox(0, y + 0.09f, -0.168f, 0.26f, 0.10f, 0.012f, rgb(120, 170, 190));
+            sbox(0, y + 0.035f, -0.172f, 0.28f, 0.016f, 0.016f, rgb(240, 190, 30));
+        }
+        break; }
+    case H_STRAW: case H_FOREST: {
+        RGB8 h = c->hat == H_STRAW ? rgb(222, 190, 105) : rgb(55, 82, 48);
+        tube(v3(0, y + 0.005f, 0), v3(0, y + 0.022f, 0), 0.265f, 0.255f, h, 18);
+        tube(v3(0, y + 0.022f, 0), v3(0, y + 0.12f, 0), 0.138f, 0.105f, tint(h, 1.06f), 16);
+        tube(v3(0, y + 0.025f, 0), v3(0, y + 0.055f, 0), 0.141f, 0.135f, c->hat == H_STRAW ? rgb(160, 50, 40) : rgb(120, 90, 50), 16);
+        if (c->hat == H_FOREST) tube(v3(0.12f, y + 0.05f, 0), v3(0.19f, y + 0.20f, 0.05f), 0.018f, 0.004f, rgb(190, 150, 80), 6);
+        break; }
+    case H_VEIL:
+        ellipsoid(0, HEAD_Y + 0.07f, 0.035f, 0.182f, 0.155f, 0.165f, black);
+        sbox(-0.163f, HEAD_Y - 0.07f, 0.035f, 0.045f, 0.32f, 0.15f, black);
+        sbox(0.163f, HEAD_Y - 0.07f, 0.035f, 0.045f, 0.32f, 0.15f, black);
+        sbox(0, HEAD_Y - 0.08f, 0.13f, 0.34f, 0.36f, 0.04f, black);
+        tube(v3(0, y + 0.004f, -0.098f), v3(0, y + 0.040f, -0.092f), 0.075f, 0.068f, white, 12);
+        sbox(0, y + 0.018f, -0.135f, 0.24f, 0.042f, 0.035f, white);
+        break;
+    case H_ASTRO:
+        tube(v3(0, 1.43f, 0), v3(0, 1.49f, 0), 0.23f, 0.21f, rgb(190, 195, 205), 18);
+        ellipsoid(0, HEAD_Y + 0.03f, 0.08f, 0.235f, 0.245f, 0.17f, white);
+        ellipsoid(0, HEAD_Y + 0.205f, -0.02f, 0.18f, 0.07f, 0.19f, white);
+        sbox(-0.215f, HEAD_Y, -0.03f, 0.045f, 0.34f, 0.15f, white);
+        sbox(0.215f, HEAD_Y, -0.03f, 0.045f, 0.34f, 0.15f, white);
+        sbox(0, HEAD_Y + 0.205f, -0.185f, 0.27f, 0.045f, 0.04f, gold);   /* podniesiona oslona */
+        break;
+    case H_CLOWN:
+        for (i = 0; i < 9; i++) {
+            float t = PI * 0.35f + PI * 1.3f * i / 8.0f;
+            ellipsoid(sinf(t) * 0.165f, HEAD_Y + 0.07f + (i % 2) * 0.03f, -cosf(t) * 0.12f, 0.075f, 0.075f, 0.075f, c->hair);
+        }
+        tube(v3(0.03f, y + 0.04f, 0), v3(0.07f, y + 0.20f, 0), 0.07f, 0.005f, rgb(40, 90, 200), 12);
+        ellipsoid(0.07f, y + 0.20f, 0, 0.025f, 0.025f, 0.025f, rgb(240, 210, 40));
+        break;
+    case H_TOPHAT:
+        tube(v3(0, y + 0.012f, 0), v3(0, y + 0.030f, 0), 0.20f, 0.195f, black, 18);
+        tube(v3(0, y + 0.030f, 0), v3(0, y + 0.25f, 0), 0.128f, 0.140f, black, 16);
+        tube(v3(0, y + 0.035f, 0), v3(0, y + 0.075f, 0), 0.131f, 0.133f, rgb(70, 70, 76), 16);
+        break;
+    default: break;
+    }
+}
+
+/* tulow z tekstura z przodu */
+static void drawTorso(int id)
+{
+    const CharDef *c = &CHARS[id];
+    float yb = 0.84f, yt = 1.43f, wb = 0.215f, wt = 0.275f, zf = -0.145f, zbk = 0.135f;
+    glEnable(GL_TEXTURE_2D);
+    glBindTexture(GL_TEXTURE_2D, torsoTex[id]);
+    glBegin(GL_QUADS);
+    glColor3f(1, 1, 1);
+    glTexCoord2f(0, 0); glVertex3f(wt, yt, zf);
+    glTexCoord2f(1, 0); glVertex3f(-wt, yt, zf);
+    glColor3f(0.86f, 0.86f, 0.86f);
+    glTexCoord2f(1, 1); glVertex3f(-wb, yb, zf);
+    glTexCoord2f(0, 1); glVertex3f(wb, yb, zf);
+    glEnd();
+    glDisable(GL_TEXTURE_2D);
+    glBegin(GL_QUADS);
+    colorLit(c->top, lightAt(0, 0, 1));  glVertex3f(-wt, yt, zbk); glVertex3f(wt, yt, zbk); glVertex3f(wb, yb, zbk); glVertex3f(-wb, yb, zbk);
+    colorLit(c->top, lightAt(1, 0, 0));  glVertex3f(wt, yt, zf); glVertex3f(wt, yt, zbk); glVertex3f(wb, yb, zbk); glVertex3f(wb, yb, zf);
+    colorLit(c->top, lightAt(-1, 0, 0)); glVertex3f(-wt, yt, zf); glVertex3f(-wb, yb, zf); glVertex3f(-wb, yb, zbk); glVertex3f(-wt, yt, zbk);
+    colorLit(c->top, lightAt(0, 1, 0));  glVertex3f(-wt, yt, zf); glVertex3f(-wt, yt, zbk); glVertex3f(wt, yt, zbk); glVertex3f(wt, yt, zf);
+    colorLit(c->top, 0.5f);              glVertex3f(-wb, yb, zf); glVertex3f(wb, yb, zf); glVertex3f(wb, yb, zbk); glVertex3f(-wb, yb, zbk);
+    glEnd();
+    tube(v3(0, 1.40f, 0), v3(0, 1.52f, 0), 0.062f, 0.058f, c->extra == 2 ? rgb(244, 242, 238) : c->skin, 10);   /* szyja */
+}
+
+/* popiersie: do portretow */
+static void drawBust(int id)
+{
+    const CharDef *c = &CHARS[id];
+    drawTorso(id);
+    ellipsoid(-0.275f, 1.37f, 0, 0.075f, 0.075f, 0.105f, c->top);
+    ellipsoid(0.275f, 1.37f, 0, 0.075f, 0.075f, 0.105f, c->top);
+    drawHead(id);
+    drawHat(id);
+}
+
+/* cala postac, stopy w (0,0,0), twarza w strone -z; bron rysuje wywolujacy */
+static void drawCharacter(int id, float walk, int armsForward)
+{
+    const CharDef *c = &CHARS[id];
+    float swing = sinf(walk) * 0.24f;
+    RGB8 shoe = rgb(28, 24, 22), hand = c->extra == 2 ? rgb(244, 242, 238) : c->skin;
+    int s;
+    if (c->torso == T_SPACE || c->torso == T_FIRE) shoe = rgb(60, 62, 70);
+    for (s = -1; s <= 1; s += 2) {
+        float f = swing * s;
+        if (!c->robe) {
+            tube(v3(s * 0.12f, 0.86f, 0), v3(s * 0.135f, 0.46f, f * 0.45f), 0.105f, 0.080f, c->legs, 10);
+            tube(v3(s * 0.135f, 0.46f, f * 0.45f), v3(s * 0.14f, 0.09f, f), 0.080f, 0.062f, c->legs, 10);
+        }
+        ellipsoid(s * 0.14f, 0.055f, (c->robe ? f * 0.6f - 0.10f : f - 0.045f), 0.075f, 0.058f, 0.13f, shoe);
+    }
+    if (c->robe) {
+        float flare = c->torso == T_QUEEN || c->torso == T_KING ? 0.37f : 0.29f;
+        tube(v3(0, 0.88f, 0), v3(0, 0.06f, 0), 0.205f, flare, c->legs, 16);
+        tube(v3(0, 0.12f, 0), v3(0, 0.07f, 0), flare, flare + 0.006f, c->torso == T_KING ? rgb(240, 238, 232) : c->torso == T_QUEEN ? c->accent : tint(c->legs, 0.8f), 16);
+        sbox(0, 0.48f, -0.265f, 0.045f, 0.74f, 0.012f, c->torso == T_CASSOCK || c->torso == T_BISHOP || c->torso == T_TOGA || c->torso == T_QUEEN ? c->accent : tint(c->legs, 0.85f));
+    }
+    if (c->torso == T_KING) sbox(0, 0.80f, 0.20f, 0.60f, 1.28f, 0.04f, rgb(150, 18, 35));     /* plaszcz */
+    drawTorso(id);
+    drawHead(id);
+    drawHat(id);
+    for (s = -1; s <= 1; s += 2) {
+        V3 sh = v3(s * 0.285f, 1.36f, 0), el, hd;
+        if (armsForward) {
+            el = s > 0 ? v3(0.30f, 1.10f, -0.05f) : v3(-0.17f, 1.12f, -0.28f);
+            hd = s > 0 ? v3(0.16f, 1.17f, -0.26f) : v3(0.12f, 1.19f, -0.55f);
+        } else {
+            el = v3(s * 0.34f, 1.07f, -swing * s * 0.3f);
+            hd = v3(s * 0.35f, 0.80f, -swing * s * 0.6f);
+        }
+        ellipsoid(sh.x, sh.y, sh.z, 0.082f, 0.082f, 0.095f, c->top);
+        tube(sh, el, 0.075f, 0.062f, c->top, 8);
+        tube(el, hd, 0.062f, 0.046f, c->top, 8);
+        ellipsoid(hd.x, hd.y, hd.z, 0.048f, 0.048f, 0.055f, c->torso == T_SPACE ? rgb(150, 155, 165) : hand);
+    }
+}
