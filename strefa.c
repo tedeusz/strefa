@@ -1,5 +1,5 @@
 /* STREFA - prosta strzelanka FPS dla Windows (Win32 + OpenGL 1.1, bez zewnetrznych bibliotek).
- * Wersja 1.2. Pliki: strefa.c, postacie.h, bron.h, mapy.h, swiat.h
+ * Wersja 1.3. Pliki: strefa.c, postacie.h, bron.h, arsenal.h, walka.h, mapy.h, swiat.h
  * Kompilacja (MinGW-w64):
  *   x86_64-w64-mingw32-gcc -O2 -municode -mwindows -static strefa.c -o Strefa.exe -lopengl32 -lgdi32 -lwinmm -luser32
  */
@@ -23,6 +23,14 @@
 #define EYE_STAND 1.65f
 #define EYE_CROUCH 1.05f
 #define RADIUS 0.35f
+#define BUY_TIME 90.0f      /* tyle sekund od startu rundy mozna kupowac */
+#define FREEZE_TIME 5.0f    /* na starcie rundy nikt sie nie rusza i nie strzela */
+#define START_MONEY 800
+#define WIN_MONEY 3250
+#define MAX_MONEY 16000
+#define MAX_NADES 8
+#define MAX_CLOUDS 4
+#define SMOKE_TIME 15.0f
 
 #include "mapy.h"
 static int curMap;
@@ -32,6 +40,8 @@ typedef struct { V3 mn, mx; int tex; } Box;
 typedef struct {
     V3 pos;
     float yaw, hp, react, cool, think, dead, walk, flash;
+    float armor, blind;      /* kamizelka; czas oslepienia */
+    int helmet;
     int alive, sees, ch;     /* ch: numer postaci */
     float tx, tz;      /* cel marszu */
     float lx, lz;      /* ostatnio widziana pozycja gracza */
@@ -39,14 +49,8 @@ typedef struct {
 } Bot;
 typedef struct { V3 a, b; float life; } Tracer;
 typedef struct { V3 p, v; float life; float r, g, bl; } Particle;
-typedef struct { const wchar_t *name; int mag, reserve; float delay, reload, dmg, spread; int automatic; } WeaponDef;
-
-static const WeaponDef WEAP[3] = {
-    { L"AK-47", 30, 90, 0.10f, 2.3f, 28.0f, 0.012f, 1 },
-    { L"Glock", 17, 51, 0.18f, 1.6f, 28.0f, 0.007f, 0 },
-    { L"Nóż motylkowy", 0, 0, 0.45f, 0.0f, 40.0f, 0.0f, 0 },
-};
-enum { W_AK, W_GLOCK, W_KNIFE };
+typedef struct { V3 p, v; float fuse, spin; int type, live; } Nade;     /* granat w locie */
+typedef struct { V3 p; float t; } Cloud;                                 /* chmura dymu */
 
 static Box boxes[MAX_BOX];
 static int nbox;
@@ -57,7 +61,7 @@ static Particle parts[256];
 
 static V3 ppos;
 static float pvy, yaw, pitch, php, eye = EYE_STAND, recoil, shootCool, reloadT, dmgFlash, hitMark, bobT, stepT, msgT;
-static int onGround, weapon, lastWeapon, mag[3], res[3], kills, headshots, roundNo, difficulty = 1;
+static int onGround, kills, headshots, roundNo, difficulty = 1;
 static float hitFromYaw;
 static wchar_t msg[128];
 
@@ -89,13 +93,24 @@ static V3 dirFrom(float y, float p) { return v3(sinf(y) * cosf(p), sinf(p), -cos
 #include "postacie.h"
 #include "bron.h"
 static Knife knife;
+#include "arsenal.h"
+
+static int weapon = W_GLOCK, lastWeapon = W_KNIFE, mag[W_COUNT], res[W_COUNT];
+static int money, helmet, priW = -1, secW = W_GLOCK, nade[3];
+static int buyMenu, buySide, bought[16], nBought, lastBought[16], nLastBought, zoom, rezoom;
+static float armor, roundT, freezeT, flashT, whiteT, popT, hitT, throwT, boomT;
+static wchar_t popText[64], hitText[64];
+static Nade flying[MAX_NADES];
+static Cloud clouds[MAX_CLOUDS];
+static V3 boomPos;
 
 /* ---------------------------------------------------------------- dzwiek (wlasny mikser) */
 #define RATE 22050
 #define NBUF 4
 #define BUFS 512
 #define NVOICE 24
-enum { S_RIFLE, S_PISTOL, S_ENEMY, S_HIT, S_HURT, S_RELOAD, S_STEP, S_KILL, S_EMPTY, S_SLASH, S_CLICK, S_COUNT };
+enum { S_RIFLE, S_PISTOL, S_ENEMY, S_HIT, S_HURT, S_RELOAD, S_STEP, S_KILL, S_EMPTY, S_SLASH, S_CLICK,
+       S_SHOTGUN, S_SNIPER, S_SMG, S_BOOM, S_BANG, S_SMOKE, S_BUY, S_COUNT };
 static short *snd[S_COUNT];
 static int sndLen[S_COUNT];
 static struct { int id, pos; float vol; } voice[NVOICE];
@@ -135,6 +150,13 @@ static void initAudio(void)
     makeSound(S_EMPTY, 0.04f, 0.4f, 0.4f, 900, 900, 4);
     makeSound(S_SLASH, 0.16f, 0.9f, 0.1f, 500, 900, 4);
     makeSound(S_CLICK, 0.035f, 0.5f, 0.6f, 2600, 1900, 5);
+    makeSound(S_SHOTGUN, 0.32f, 1.5f, 0.5f, 110, 35, 5);
+    makeSound(S_SNIPER, 0.48f, 1.4f, 0.7f, 120, 30, 4.5f);
+    makeSound(S_SMG, 0.12f, 1.1f, 0.3f, 300, 110, 8);
+    makeSound(S_BOOM, 0.85f, 1.6f, 0.9f, 75, 25, 4);
+    makeSound(S_BANG, 0.55f, 0.8f, 0.8f, 2300, 1700, 5);
+    makeSound(S_SMOKE, 0.75f, 0.7f, 0.0f, 100, 100, 3);
+    makeSound(S_BUY, 0.12f, 0.1f, 0.6f, 900, 1900, 4);
     for (i = 0; i < NVOICE; i++) voice[i].id = -1;
     if (waveOutOpen(&wo, WAVE_MAPPER, &wf, 0, 0, CALLBACK_NULL) != MMSYSERR_NOERROR) return;
     for (i = 0; i < NBUF; i++) {
@@ -344,8 +366,14 @@ static void startRound(void)
     }
     yaw = atan2f(MW * CELL / 2 - ppos.x, -(MH * CELL / 2 - ppos.z)) * 0.5f; pitch = 0; pvy = 0; php = 100;
     recoil = shootCool = reloadT = dmgFlash = hitMark = 0;
-    for (i = 0; i < 3; i++) { mag[i] = WEAP[i].mag; res[i] = WEAP[i].reserve; }
-    weapon = W_AK; lastWeapon = W_GLOCK;
+    flashT = whiteT = popT = hitT = throwT = boomT = roundT = 0;
+    freezeT = FREEZE_TIME;
+    buyMenu = BM_CLOSED; zoom = rezoom = 0;
+    memset(flying, 0, sizeof(flying));
+    memset(clouds, 0, sizeof(clouds));
+    memcpy(lastBought, bought, sizeof(bought)); nLastBought = nBought; nBought = 0;
+    weapon = priW >= 0 ? priW : secW;          /* bron i amunicja zostaja z poprzedniej rundy */
+    lastWeapon = priW >= 0 ? secW : W_KNIFE;
     deployT = 0.3f; swingT = 0;
     knifeReset(&knife);
     memset(tracers, 0, sizeof(tracers));
@@ -372,18 +400,32 @@ static void startRound(void)
             b->pos = best;
         }
         b->hp = 100;
+        b->armor = roundNo >= 3 ? 100.0f : 0.0f;
+        b->helmet = roundNo >= 5;
         b->alive = 1;
         b->ch = dealCharacter(used);
         used[b->ch] = 1;
         b->yaw = frand() * 2 * PI;
         randomCell(&b->tx, &b->tz);
     }
-    swprintf(t, 64, L"Runda %d - przeciwnicy: %d", roundNo, nbots);
+    swprintf(t, 64, L"Runda %d - przeciwnicy: %d%ls", roundNo, nbots,
+             roundNo >= 5 ? L" (kamizelki i hełmy)" : roundNo >= 3 ? L" (kamizelki)" : L"");
     say(t);
     state = ST_PLAY;
 }
 
-static void newGame(void) { roundNo = 1; kills = 0; headshots = 0; deckN = 0; startRound(); }
+static void newGame(void)
+{
+    roundNo = 1; kills = 0; headshots = 0; deckN = 0;
+    money = START_MONEY; armor = 0; helmet = 0;
+    priW = -1; secW = W_GLOCK;
+    memset(nade, 0, sizeof(nade));
+    memset(mag, 0, sizeof(mag));
+    memset(res, 0, sizeof(res));
+    mag[W_GLOCK] = WEAP[W_GLOCK].mag; res[W_GLOCK] = WEAP[W_GLOCK].reserve;
+    nBought = nLastBought = 0;
+    startRound();
+}
 
 static void spawnParts(V3 p, float r, float g, float b, int n)
 {
@@ -414,16 +456,37 @@ static void alertBots(void)
 
 static void startReload(void)
 {
-    if (weapon == W_KNIFE || reloadT > 0 || mag[weapon] >= WEAP[weapon].mag || res[weapon] <= 0) return;
+    if (!isGun(weapon) || reloadT > 0 || mag[weapon] >= WEAP[weapon].mag || res[weapon] <= 0) return;
     reloadT = WEAP[weapon].reload;
+    zoom = rezoom = 0;
     play(S_RELOAD, 0.7f);
 }
 
-static void damageBot(int hit, float dmg, int head, V3 at)
+static void addMoney(int n)
+{
+    money += n;
+    if (money > MAX_MONEY) money = MAX_MONEY;
+    if (money < 0) money = 0;
+}
+
+/* obrazenia dla zdrowia po przejsciu przez pancerz bota (pancerz sie zuzywa) */
+static float throughArmor(Bot *b, int w, float raw, int group)
+{
+    float d = raw;
+    if (armorCovers(group, b->armor, b->helmet)) {
+        d = raw * WEAP[w].pen;
+        b->armor = clampf(b->armor - (raw - d) * 0.5f, 0, 100);
+    }
+    return floorf(d + 0.001f);
+}
+
+static void damageBot(int hit, float dmg, int group, V3 at, int w)
 {
     Bot *b = &bots[hit];
     wchar_t t[96];
-    int i, alive = 0;
+    int i, alive = 0, head = group == HG_HEAD;
+    swprintf(hitText, 64, L"-%d  %ls%ls", (int)dmg, HG_NAME[group], armorCovers(group, b->armor, b->helmet) ? L" (pancerz)" : L"");
+    hitT = 1.4f;
     b->hp -= dmg;
     b->hunting = 1; b->lx = ppos.x; b->lz = ppos.z;
     spawnParts(at, 0.8f, 0.1f, 0.1f, 8);
@@ -437,9 +500,14 @@ static void damageBot(int hit, float dmg, int head, V3 at)
     swprintf(t, 96, head ? L"Strzał w głowę: %ls" : L"Wyeliminowano: %ls", CHARS[b->ch].name);
     say(t);
     play(S_KILL, 0.5f);
+    addMoney(WEAP[w].award);
+    swprintf(popText, 64, L"+%d $", WEAP[w].award);
+    popT = 1.6f;
     for (i = 0; i < nbots; i++) alive += bots[i].alive;
-    if (!alive) { state = ST_CLEAR; say(L""); }
+    if (!alive) { state = ST_CLEAR; say(L""); buyMenu = BM_CLOSED; zoom = rezoom = 0; addMoney(WIN_MONEY); }
 }
+
+#include "walka.h"
 
 static void knifeAttack(int heavy)
 {
@@ -448,7 +516,7 @@ static void knifeAttack(int heavy)
     knifeStart(&knife, heavy ? KN_STAB : KN_SLASH);
     swingHeavy = heavy;
     swingT = heavy ? 0.30f : 0.12f;
-    shootCool = heavy ? 1.0f : WEAP[W_KNIFE].delay;
+    shootCool = heavy ? 1.0f : 0.45f;
     play(S_SLASH, 0.6f);
 }
 
@@ -459,15 +527,15 @@ static void knifeStrike(void)
     int i;
     for (i = 0; i < nbots; i++) {
         Bot *b = &bots[i];
-        float dx = b->pos.x - ppos.x, dz = b->pos.z - ppos.z, d = sqrtf(dx * dx + dz * dz), ang, back;
+        float dx = b->pos.x - ppos.x, dz = b->pos.z - ppos.z, d = sqrtf(dx * dx + dz * dz), ang, back, raw;
         if (!b->alive || d > range || fabsf(b->pos.y - ppos.y) > 1.2f) continue;
         ang = atan2f(dx, -dz) - yaw;
         while (ang > PI) ang -= 2 * PI;
         while (ang < -PI) ang += 2 * PI;
         if (fabsf(ang) > 0.7f || !visible(o, add(b->pos, v3(0, 1.2f, 0)))) continue;
         back = d > 0.01f ? (sinf(b->yaw) * dx - cosf(b->yaw) * dz) / d : 0;     /* >0: bot stoi tylem */
-        damageBot(i, swingHeavy ? (back > 0.4f ? 200.0f : 65.0f) : (back > 0.4f ? 90.0f : WEAP[W_KNIFE].dmg), 0,
-                  add(b->pos, v3(0, 1.25f, 0)));
+        raw = swingHeavy ? (back > 0.4f ? 180.0f : 65.0f) : (back > 0.4f ? 90.0f : WEAP[W_KNIFE].dmg);
+        damageBot(i, throughArmor(b, W_KNIFE, raw, HG_CHEST), HG_CHEST, add(b->pos, v3(0, 1.25f, 0)), W_KNIFE);
         return;
     }
     if (rayWorld(o, dirFrom(yaw, pitch), range) < range) {
@@ -476,30 +544,28 @@ static void knifeStrike(void)
     }
 }
 
-static void switchWeapon(int w)
+static void fireSound(void)
 {
-    if (w == weapon) return;
-    lastWeapon = weapon;
-    weapon = w;
-    reloadT = 0;
-    swingT = 0;
-    shootCool = 0.35f;
-    deployT = 0.3f;
-    if (w == W_KNIFE) {
-        knifeReset(&knife);
-        knifeStart(&knife, KN_DRAW);
-        shootCool = 0.6f;
-    }
+    int kind = WEAP[weapon].kind;
+    if (kind == K_SHOTGUN) play(S_SHOTGUN, 0.9f);
+    else if (kind == K_SNIPER) play(S_SNIPER, 0.9f);
+    else if (kind == K_SMG) play(S_SMG, weapon == W_TMP ? 0.4f : 0.75f);
+    else if (kind == K_PISTOL) play(weapon == W_DEAGLE ? S_RIFLE : S_PISTOL, weapon == W_USP ? 0.5f : 0.8f);
+    else play(S_RIFLE, 0.8f);
 }
 
 static void fire(int moving)
 {
     const WeaponDef *w = &WEAP[weapon];
-    V3 o = add(ppos, v3(0, eye, 0)), d, end, right;
-    float spread, best, tHit;
-    int i, hit = -1, head = 0;
+    V3 o = add(ppos, v3(0, eye, 0)), right = v3(cosf(yaw), 0, sinf(yaw)), at[MAX_BOTS];
+    float spread, total[MAX_BOTS] = { 0 };
+    int i, k, where[MAX_BOTS], scoped = zoom && w->kind == K_SNIPER;
 
-    if (reloadT > 0 || shootCool > 0) return;
+    if (reloadT > 0) {                       /* strzelbe mozna przerwac w trakcie ladowania */
+        if (w->kind == K_SHOTGUN && mag[weapon] > 0) reloadT = 0;
+        else return;
+    }
+    if (shootCool > 0) return;
     if (mag[weapon] <= 0) {
         shootCool = 0.25f;
         play(S_EMPTY, 0.8f);
@@ -507,41 +573,62 @@ static void fire(int moving)
         return;
     }
     mag[weapon]--;
-    shootCool = w->delay;
-    spread = w->spread + recoil * 0.12f;
-    if (moving) spread += 0.025f;
+    shootCool = (shootCool > -0.02f ? shootCool : 0) + 60.0f / w->rpm;
+    spread = (scoped ? 0.0008f : w->spread) + (w->kind == K_SHOTGUN ? 0 : recoil * 0.12f);
+    if (moving) spread += w->moveSpread;
     if (!onGround) spread += 0.07f;
-    if (eye < 1.3f) spread *= 0.6f;
-    d = norm(add(dirFrom(yaw, pitch), v3((frand() - 0.5f) * 2 * spread, (frand() - 0.5f) * 2 * spread, (frand() - 0.5f) * 2 * spread)));
-    best = rayWorld(o, d, 100);
-    for (i = 0; i < nbots; i++) {
-        Bot *b = &bots[i];
-        if (!b->alive) continue;
-        tHit = rayBox(o, d, v3(b->pos.x - 0.19f, 1.46f, b->pos.z - 0.19f), v3(b->pos.x + 0.19f, 1.86f, b->pos.z + 0.19f));
-        if (tHit >= 0 && tHit < best) { best = tHit; hit = i; head = 1; }
-        tHit = rayBox(o, d, v3(b->pos.x - 0.34f, 0, b->pos.z - 0.34f), v3(b->pos.x + 0.34f, 1.46f, b->pos.z + 0.34f));
-        if (tHit >= 0 && tHit < best) { best = tHit; hit = i; head = 0; }
-    }
-    end = add(o, mul(d, best));
-    right = v3(cosf(yaw), 0, sinf(yaw));
-    addTracer(add(add(o, mul(d, 0.8f)), add(mul(right, 0.15f), v3(0, -0.12f, 0))), end);
-    play(weapon == W_AK ? S_RIFLE : S_PISTOL, 0.8f);
-    recoil = clampf(recoil + (weapon == 0 ? 0.055f : 0.09f), 0, 0.35f);
-    pitch = clampf(pitch + (weapon == 0 ? 0.006f : 0.012f), -1.5f, 1.5f);
-    alertBots();
+    if (eye < 1.3f) spread *= w->kind == K_SHOTGUN ? 0.85f : 0.6f;
+    for (i = 0; i < MAX_BOTS; i++) where[i] = -1;
 
-    if (hit >= 0) damageBot(hit, w->dmg * (head ? 4.0f : 1.0f), head, end);
-    else if (best < 99) spawnParts(sub(end, mul(d, 0.05f)), 0.85f, 0.75f, 0.5f, 5);
+    for (k = 0; k < w->pellets; k++) {
+        V3 d = norm(add(dirFrom(yaw, pitch), v3((frand() - 0.5f) * 2 * spread, (frand() - 0.5f) * 2 * spread, (frand() - 0.5f) * 2 * spread))), end;
+        float best = rayWorld(o, d, 100), t;
+        int hit = -1, group = HG_CHEST;
+        for (i = 0; i < nbots; i++) {
+            Bot *b = &bots[i];
+            if (!b->alive) continue;
+            t = rayBox(o, d, v3(b->pos.x - 0.19f, 1.46f, b->pos.z - 0.19f), v3(b->pos.x + 0.19f, 1.86f, b->pos.z + 0.19f));
+            if (t >= 0 && t < best) { best = t; hit = i; group = HG_HEAD; }
+            t = rayBox(o, d, v3(b->pos.x - 0.34f, 0, b->pos.z - 0.34f), v3(b->pos.x + 0.34f, 1.46f, b->pos.z + 0.34f));
+            if (t >= 0 && t < best) {
+                float y = o.y + d.y * t - b->pos.y;
+                best = t; hit = i; group = y < 0.86f ? HG_LEGS : y < 1.10f ? HG_STOMACH : HG_CHEST;
+            }
+        }
+        end = add(o, mul(d, best));
+        if (k < 4) addTracer(add(add(o, mul(d, 0.8f)), add(mul(right, 0.15f), v3(0, -0.12f, 0))), end);
+        if (hit >= 0) {
+            float raw = w->dmg * powf(w->range, best / 9.525f) * HG_MULT[group];
+            total[hit] += throughArmor(&bots[hit], weapon, raw, group);
+            if (where[hit] < 0 || group == HG_HEAD) { where[hit] = group; at[hit] = end; }
+        } else if (best < 99) spawnParts(sub(end, mul(d, 0.05f)), 0.85f, 0.75f, 0.5f, w->pellets > 1 ? 2 : 5);
+    }
+    fireSound();
+    flashT = 0.05f;
+    recoil = clampf(recoil + w->kick, 0, 0.35f);
+    pitch = clampf(pitch + w->climb, -1.5f, 1.5f);
+    alertBots();
+    if (zoom && (weapon == W_AWP || weapon == W_SCOUT)) { rezoom = zoom; zoom = 0; }     /* przeladowanie zamka */
+
+    for (i = 0; i < nbots; i++)
+        if (where[i] >= 0 && total[i] >= 1 && bots[i].alive) damageBot(i, total[i], where[i], at[i], weapon);
+}
+
+/* bot nie schodzi z pol, po ktorych umie wyznaczyc trase (inaczej klinowal sie przy przedmiotach) */
+static int botMayStand(const Bot *b, V3 p)
+{
+    if (overlaps(p, 1.8f)) return 0;
+    return walkable((int)(p.x / CELL), (int)(p.z / CELL)) || !walkable((int)(b->pos.x / CELL), (int)(b->pos.z / CELL));
 }
 
 static void moveBot(Bot *b, float dx, float dz)
 {
     V3 p = b->pos;
     p.x += dx;
-    if (!overlaps(p, 1.8f)) b->pos.x = p.x;
+    if (botMayStand(b, p)) b->pos.x = p.x;
     p = b->pos;
     p.z += dz;
-    if (!overlaps(p, 1.8f)) b->pos.z = p.z;
+    if (botMayStand(b, p)) b->pos.z = p.z;
 }
 
 static void updateBots(float dt)
@@ -558,12 +645,14 @@ static void updateBots(float dt)
         int moving = 0;
         if (b->flash > 0) b->flash -= dt;
         if (!b->alive) { if (b->dead < 1) b->dead += dt * 3; continue; }
+        if (freezeT > 0) continue;
+        if (b->blind > 0) { b->blind -= dt; b->sees = 0; b->react = 0; continue; }     /* oslepiony stoi */
         from = add(b->pos, v3(0, 1.6f, 0));
         to = add(ppos, v3(0, eye - 0.1f, 0));
         dist = len(sub(to, from));
         want = atan2f(ppos.x - b->pos.x, -(ppos.z - b->pos.z));
         b->sees = 0;
-        if (dist < 40 && visible(from, to)) {
+        if (dist < 40 && visible(from, to) && !smoked(from, to)) {
             float diff = want - b->yaw;
             while (diff > PI) diff -= 2 * PI;
             while (diff < -PI) diff += 2 * PI;
@@ -584,7 +673,13 @@ static void updateBots(float dt)
                 b->flash = 0.07f;
                 play(S_ENEMY, clampf(8.0f / dist, 0.15f, 0.8f));
                 if (frand() < chance) {
-                    php -= dmg[difficulty] * (0.8f + frand() * 0.4f);
+                    float hurt = dmg[difficulty] * (0.8f + frand() * 0.4f);
+                    if (armor > 0) {              /* kamizelka gracza */
+                        float through = hurt * 0.775f;
+                        armor = clampf(armor - (hurt - through) * 0.5f, 0, 100);
+                        hurt = through;
+                    }
+                    php -= hurt;
                     dmgFlash = 0.4f;
                     hitFromYaw = atan2f(b->pos.x - ppos.x, -(b->pos.z - ppos.z));
                     play(S_HURT, 0.7f);
@@ -593,7 +688,7 @@ static void updateBots(float dt)
                     aim = add(aim, v3(frand() - 0.5f, frand() * 0.6f - 0.2f, frand() - 0.5f));
                 }
                 addTracer(muzzle, aim);
-                if (php <= 0) { php = 0; state = ST_DEAD; }
+                if (php <= 0) { php = 0; state = ST_DEAD; buyMenu = BM_CLOSED; zoom = rezoom = 0; }
             }
             /* ruch w bok podczas walki */
             b->think -= dt;
@@ -657,22 +752,57 @@ static void updateEffects(float dt)
     if (dmgFlash > 0) dmgFlash -= dt;
     if (hitMark > 0) hitMark -= dt;
     if (msgT > 0) msgT -= dt;
+    if (flashT > 0) flashT -= dt;
+    if (whiteT > 0) whiteT -= dt;
+    if (popT > 0) popT -= dt;
+    if (hitT > 0) hitT -= dt;
+}
+
+/* polowa pionowego kata widzenia w stopniach */
+static float viewHalf(void)
+{
+    if (!zoom) return 37.0f;
+    if (WEAP[weapon].kind == K_SNIPER) return zoom == 1 ? 16.0f : 5.0f;
+    return 24.0f;
+}
+
+static void cycleNade(void)
+{
+    int from = weapon >= W_HE ? weapon - W_HE + 1 : 0, k;
+    for (k = 0; k < 3; k++)
+        if (nade[(from + k) % 3]) { selectWeapon(W_HE + (from + k) % 3); return; }
+}
+
+static void nextWeapon(void)
+{
+    int list[6], n = 0, i;
+    if (priW >= 0) list[n++] = priW;
+    list[n++] = secW;
+    list[n++] = W_KNIFE;
+    for (i = 0; i < 3; i++) if (nade[i]) list[n++] = W_HE + i;
+    for (i = 0; i < n; i++)
+        if (list[i] == weapon) break;
+    selectWeapon(list[(i + 1) % n]);
 }
 
 static void updatePlayer(float dt)
 {
-    float fx, fz, mx = 0, mz = 0, l, speed, targetEye, height;
-    int crouch = keys[VK_CONTROL] || keys['C'], walk = keys[VK_SHIFT], moving;
+    float fx, fz, mx = 0, mz = 0, l, speed, targetEye, height, look = sens * tanf(viewHalf() * PI / 180) / tanf(37.0f * PI / 180);
+    int crouch = keys[VK_CONTROL] || keys['C'], walk = keys[VK_SHIFT], moving, frozen = freezeT > 0;
     V3 p;
 
-    yaw += mouseDX * sens;
-    pitch = clampf(pitch - mouseDY * sens, -1.5f, 1.5f);
+    yaw += mouseDX * look;
+    pitch = clampf(pitch - mouseDY * look, -1.5f, 1.5f);
+    roundT += dt;
+    if (freezeT > 0) freezeT -= dt;
 
     fx = sinf(yaw); fz = -cosf(yaw);
-    if (keys['W']) { mx += fx; mz += fz; }
-    if (keys['S']) { mx -= fx; mz -= fz; }
-    if (keys['D']) { mx -= fz; mz += fx; }
-    if (keys['A']) { mx += fz; mz -= fx; }
+    if (!frozen) {
+        if (keys['W']) { mx += fx; mz += fz; }
+        if (keys['S']) { mx -= fx; mz -= fz; }
+        if (keys['D']) { mx -= fz; mz += fx; }
+        if (keys['A']) { mx += fz; mz -= fx; }
+    }
     l = sqrtf(mx * mx + mz * mz);
     moving = l > 0.1f;
 
@@ -681,7 +811,8 @@ static void updatePlayer(float dt)
     eye += (targetEye - eye) * clampf(dt * 12, 0, 1);
     height = crouch ? 1.2f : 1.8f;
 
-    speed = crouch ? 2.2f : (walk ? 2.6f : (weapon == W_KNIFE ? 5.8f : weapon == W_GLOCK ? 5.3f : 4.9f));
+    speed = crouch ? 2.2f : (walk ? 2.6f : 5.8f * WEAP[weapon].mobility / 250.0f);
+    if (zoom && WEAP[weapon].kind == K_SNIPER && speed > 2.6f) speed = 2.6f;
     if (moving) {
         p = ppos; p.x += mx / l * speed * dt;
         if (!overlaps(p, height)) ppos.x = p.x;
@@ -689,7 +820,7 @@ static void updatePlayer(float dt)
         if (!overlaps(p, height)) ppos.z = p.z;
     }
 
-    if (keys[VK_SPACE] && onGround) { pvy = 5.8f; onGround = 0; }
+    if (!frozen && keys[VK_SPACE] && onGround) { pvy = 5.8f; onGround = 0; }
     pvy -= 14.0f * dt;
     p = ppos; p.y += pvy * dt;
     if (p.y <= 0) { ppos.y = 0; pvy = 0; onGround = 1; }
@@ -714,37 +845,59 @@ static void updatePlayer(float dt)
         }
     }
 
-    if (pressed['1']) switchWeapon(W_AK);
-    if (pressed['2']) switchWeapon(W_GLOCK);
-    if (pressed['3']) switchWeapon(W_KNIFE);
-    if (pressed['Q']) switchWeapon(lastWeapon);
-    if (wheel) switchWeapon((weapon + 1) % 3);
+    buyInput();                              /* przy otwartym menu zuzywa cyfry */
+    if (pressed['1'] && priW >= 0) selectWeapon(priW);
+    if (pressed['2']) selectWeapon(secW);
+    if (pressed['3']) selectWeapon(W_KNIFE);
+    if (pressed['4']) cycleNade();
+    if (pressed['Q'] && owns(lastWeapon)) selectWeapon(lastWeapon);
+    if (wheel) nextWeapon();
     if (pressed['R']) startReload();
 
     if (shootCool > 0) shootCool -= dt;
     if (deployT > 0) deployT -= dt;
+    if (throwT > 0) throwT -= dt;
     recoil = clampf(recoil - dt * 0.35f, 0, 1);
+    if (rezoom && shootCool <= 0) { zoom = rezoom; rezoom = 0; }
     if (reloadT > 0) {
         reloadT -= dt;
         if (reloadT <= 0) {
             int need = WEAP[weapon].mag - mag[weapon];
             if (need > res[weapon]) need = res[weapon];
+            if (WEAP[weapon].kind == K_SHOTGUN && need > 1) need = 1;      /* po jednym naboju */
             mag[weapon] += need;
             res[weapon] -= need;
             play(S_RELOAD, 0.7f);
+            if (WEAP[weapon].kind == K_SHOTGUN && mag[weapon] < WEAP[weapon].mag && res[weapon] > 0) reloadT = WEAP[weapon].reload;
         }
     }
     if (weapon == W_KNIFE) {
         if (knifeUpdate(&knife, dt, clampf(mouseDX * 0.9f, -60, 60) + (moving && onGround ? sinf(bobT * 0.8f) * speed * 0.9f * dt * 60 : 0)))
             play(S_CLICK, 0.5f);
         if (pressed['F'] && knife.anim == KN_IDLE) knifeStart(&knife, KN_INSPECT);
-        if (mousePressedR) knifeAttack(1);
-        else if (mouseDown) knifeAttack(0);
+        if (!frozen) {
+            if (mousePressedR) knifeAttack(1);
+            else if (mouseDown) knifeAttack(0);
+        }
         if (swingT > 0) {
             swingT -= dt;
             if (swingT <= 0) knifeStrike();
         }
-    } else if (mousePressed || (mouseDown && WEAP[weapon].automatic)) fire(moving);
+    } else if (weapon >= W_HE) {
+        if (!frozen && shootCool <= 0 && nade[weapon - W_HE]) {
+            if (mousePressed) throwNade(0);
+            else if (mousePressedR) throwNade(1);
+        }
+        if (throwT <= 0 && !nade[weapon - W_HE]) { selectWeapon(priW >= 0 ? priW : secW); lastWeapon = W_KNIFE; }
+    } else {
+        if (mousePressedR && WEAP[weapon].zoom && reloadT <= 0) {
+            zoom = (zoom + 1) % (WEAP[weapon].zoom + 1);
+            rezoom = 0;
+            play(S_CLICK, 0.3f);
+        }
+        if (!frozen && (mousePressed || (mouseDown && WEAP[weapon].automatic))) fire(moving);
+    }
+    updateNades(dt);
 }
 
 /* ---------------------------------------------------------------- grafika */
@@ -845,70 +998,175 @@ static void muzzleFlash(float y, float z)
     cube(0, y, z, 0.022f, 0.13f, 0.02f, 1.0f, 0.65f, 0.2f);
 }
 
+static void drawKnifeView(void)
+{
+    float u = knife.dur > 0 ? clampf(knife.t / knife.dur, 0, 1) : 0;
+    float mx = 0, my = 0, mz = 0, rz = 0, rx = 0;
+    V3 hand = v3(-0.008f, -0.112f, -0.004f);
+    if (knife.anim == KN_SLASH) {
+        float s = sinf(u * PI);
+        mx = -s * 0.17f; my = s * 0.035f; mz = -s * 0.07f; rz = s * 80; rx = -s * 45;
+    } else if (knife.anim == KN_STAB) {
+        float s = u < 0.3f ? -u / 0.3f * 0.5f : (u < 0.5f ? -0.5f + (u - 0.3f) / 0.2f * 1.5f : (1 - u) * 2);
+        mx = -s * 0.09f; my = s * 0.015f; mz = -s * 0.15f; rx = -clampf(s, 0, 1) * 65;
+    } else if (knife.anim == KN_INSPECT) {
+        float s = sinf(u * PI);
+        mx = -s * 0.09f; my = s * 0.045f; mz = -s * 0.02f;
+    }
+    glTranslatef(0.15f + mx, -0.095f + my, -0.40f + mz);
+    glRotatef(22, 0, 0, 1);
+    glRotatef(-14, 1, 0, 0);
+    glRotatef(-20, 0, 1, 0);
+    /* lokiec zostaje przy brzegu ekranu, obraca sie tylko dlon z nozem */
+    drawArm(v3(0.13f - mx * 0.6f, -0.29f - my, 0.14f - mz * 0.6f), hand);
+    glTranslatef(hand.x, hand.y, hand.z);
+    glRotatef(rz, 0, 0, 1);
+    glRotatef(rx, 1, 0, 0);
+    glTranslatef(-hand.x, -hand.y, -hand.z);
+    glScalef(1.12f, 1.12f, 1.12f);
+    drawButterfly(&knife);
+}
+
 static void drawWeapon(void)
 {
+    const WeaponDef *w = &WEAP[weapon];
     float bx = sinf(bobT * 0.8f) * 0.008f, by = fabsf(cosf(bobT * 0.8f)) * 0.008f;
     float dip = 0, kick = recoil * 0.14f, magDrop = 0, p = 0, deploy = clampf(deployT / 0.3f, 0, 1);
-    int fired = weapon != W_KNIFE && reloadT <= 0 && shootCool > WEAP[weapon].delay - 0.05f && mag[weapon] < WEAP[weapon].mag;
+    int fired = flashT > 0, shotgun = w->kind == K_SHOTGUN;
+    if (zoom) return;
     if (reloadT > 0) {
-        p = 1 - reloadT / WEAP[weapon].reload;
-        dip = sinf(p * PI);
-        if (p > 0.2f && p < 0.8f) magDrop = clampf(p < 0.5f ? (p - 0.2f) * 3 : (0.8f - p) * 3, 0, 1);
+        p = 1 - reloadT / w->reload;
+        if (shotgun) dip = 0.5f;
+        else {
+            dip = sinf(p * PI);
+            if (p > 0.2f && p < 0.8f) magDrop = clampf(p < 0.5f ? (p - 0.2f) * 3 : (0.8f - p) * 3, 0, 1);
+        }
     }
     glClear(GL_DEPTH_BUFFER_BIT);
     glLoadIdentity();
     glTranslatef(bx, -by - deploy * 0.25f - dip * 0.07f, kick * 0.6f);
 
-    if (weapon == W_AK) {
-        float bolt = fired ? 0.030f : (p > 0.86f && p < 0.95f ? 0.040f : 0);
+    if (weapon == W_KNIFE) drawKnifeView();
+    else if (weapon >= W_HE) {
+        float s = throwT > 0 ? sinf((1 - throwT / 0.35f) * PI) : 0;
+        V3 hand = v3(0.016f, -0.040f, 0.022f);
+        float mx = -s * 0.05f, my = s * 0.07f, mz = -s * 0.12f;
+        glTranslatef(0.15f + mx, -0.13f + my, -0.42f + mz);
+        glRotatef(14, 0, 0, 1);
+        glRotatef(12, 1, 0, 0);
+        /* lokiec zostaje przy brzegu ekranu, do przodu idzie tylko dlon */
+        drawArm(v3(0.10f - mx * 0.8f, -0.20f - my, 0.20f - mz * 0.8f), hand);
+        if (throwT <= 0 && nade[weapon - W_HE]) { glScalef(1.15f, 1.15f, 1.15f); grenadeModel(weapon); }
+    } else if (w->kind == K_PISTOL) {
+        float slide = fired ? 0.032f : (mag[weapon] == 0 && reloadT <= 0 ? 0.032f : (p > 0.86f && p < 0.94f ? 0.032f : 0));
+        int side, pair = weapon == W_ELITE;
+        for (side = 1; side >= (pair ? -1 : 1); side -= 2) {
+            int mine = !pair || (mag[weapon] % 2 == (side > 0 ? 1 : 0));    /* Berettas strzelaja na zmiane */
+            GunPose g;
+            glPushMatrix();
+            glTranslatef(side * (pair ? 0.17f : 0.14f), -0.15f, -0.44f);
+            glRotatef(side * (pair ? 10.0f : 19.0f) + dip * 18, 0, 1, 0);
+            glRotatef((mine ? recoil * 38 : 0) + dip * 18, 1, 0, 0);
+            glRotatef(side * dip * 30, 0, 0, 1);
+            glScalef(1.15f, 1.15f, 1.15f);
+            g = drawGun(weapon, magDrop, mine ? slide : 0);
+            drawArm(v3(side * 0.12f, -0.19f, 0.25f), v3(side * 0.008f, -0.070f, 0.052f));
+            if (!pair) {
+                if (reloadT > 0 && p > 0.15f && p < 0.85f) drawArm(v3(-0.18f, -0.24f, 0.16f), v3(-0.01f, -0.17f - magDrop * 0.12f, 0.06f));
+                else drawArm(v3(-0.16f, -0.21f, 0.20f), v3(-0.022f, -0.085f, 0.030f));
+            }
+            if (fired && mine) muzzleFlash(g.muzzleY, g.muzzleZ - 0.03f);
+            glPopMatrix();
+        }
+    } else {
+        float action = 0, delay = 60.0f / w->rpm;
+        GunPose g;
+        if (weapon == W_M3 || weapon == W_SCOUT || weapon == W_AWP) {       /* pompka i zamek reczny */
+            float t = 1 - shootCool / delay;
+            if (shootCool > 0 && reloadT <= 0 && flashT <= 0 && t > 0.2f && t < 0.8f) action = 0.035f * sinf((t - 0.2f) / 0.6f * PI);
+        } else action = fired ? 0.030f : (p > 0.86f && p < 0.95f ? 0.040f : 0);
         glTranslatef(0.17f, -0.145f, -0.47f);
         glRotatef(13 + dip * 10, 0, 1, 0);
         glRotatef(recoil * 16, 1, 0, 0);
         glRotatef(dip * 28, 0, 0, 1);
-        drawAK(magDrop, bolt);
+        g = drawGun(weapon, magDrop, action);
         drawArm(v3(0.11f, -0.20f, 0.30f), v3(0.004f, -0.085f, 0.075f));
-        if (reloadT > 0 && p > 0.15f && p < 0.85f) drawArm(v3(-0.20f, -0.25f, 0.18f), v3(-0.01f, -0.11f - magDrop * 0.18f, -0.095f));
-        else drawArm(v3(-0.22f, -0.20f, 0.12f), v3(-0.012f, -0.050f, -0.240f));
-        if (fired) muzzleFlash(0.004f, -0.62f);
-    } else if (weapon == W_GLOCK) {
-        float slide = fired ? 0.032f : (mag[W_GLOCK] == 0 && reloadT <= 0 ? 0.032f : (p > 0.86f && p < 0.94f ? 0.032f : 0));
-        glTranslatef(0.14f, -0.15f, -0.44f);
-        glRotatef(19 + dip * 18, 0, 1, 0);
-        glRotatef(recoil * 38 + dip * 18, 1, 0, 0);
-        glRotatef(dip * 30, 0, 0, 1);
-        glScalef(1.15f, 1.15f, 1.15f);
-        drawGlock(slide, magDrop);
-        drawArm(v3(0.12f, -0.19f, 0.25f), v3(0.008f, -0.070f, 0.052f));
-        if (reloadT > 0 && p > 0.15f && p < 0.85f) drawArm(v3(-0.18f, -0.24f, 0.16f), v3(-0.01f, -0.17f - magDrop * 0.12f, 0.06f));
-        else drawArm(v3(-0.16f, -0.21f, 0.20f), v3(-0.022f, -0.085f, 0.030f));
-        if (fired) muzzleFlash(0.028f, -0.19f);
-    } else {
-        float u = knife.dur > 0 ? clampf(knife.t / knife.dur, 0, 1) : 0;
-        float mx = 0, my = 0, mz = 0, rz = 0, rx = 0;
-        V3 hand = v3(-0.008f, -0.112f, -0.004f);
-        if (knife.anim == KN_SLASH) {
-            float s = sinf(u * PI);
-            mx = -s * 0.17f; my = s * 0.035f; mz = -s * 0.07f; rz = s * 80; rx = -s * 45;
-        } else if (knife.anim == KN_STAB) {
-            float s = u < 0.3f ? -u / 0.3f * 0.5f : (u < 0.5f ? -0.5f + (u - 0.3f) / 0.2f * 1.5f : (1 - u) * 2);
-            mx = -s * 0.09f; my = s * 0.015f; mz = -s * 0.15f; rx = -clampf(s, 0, 1) * 65;
-        } else if (knife.anim == KN_INSPECT) {
-            float s = sinf(u * PI);
-            mx = -s * 0.09f; my = s * 0.045f; mz = -s * 0.02f;
-        }
-        glTranslatef(0.15f + mx, -0.095f + my, -0.40f + mz);
-        glRotatef(22, 0, 0, 1);
-        glRotatef(-14, 1, 0, 0);
-        glRotatef(-20, 0, 1, 0);
-        /* lokiec zostaje przy brzegu ekranu, obraca sie tylko dlon z nozem */
-        drawArm(v3(0.13f - mx * 0.6f, -0.29f - my, 0.14f - mz * 0.6f), hand);
-        glTranslatef(hand.x, hand.y, hand.z);
-        glRotatef(rz, 0, 0, 1);
-        glRotatef(rx, 1, 0, 0);
-        glTranslatef(-hand.x, -hand.y, -hand.z);
-        glScalef(1.12f, 1.12f, 1.12f);
-        drawButterfly(&knife);
+        if (reloadT > 0 && shotgun) drawArm(v3(-0.20f, -0.25f, 0.18f), v3(-0.012f, -0.070f, -0.090f + sinf(p * PI) * 0.050f));
+        else if (reloadT > 0 && p > 0.15f && p < 0.85f) drawArm(v3(-0.20f, -0.25f, 0.18f), v3(-0.01f, -0.11f - magDrop * 0.18f, -0.095f));
+        else drawArm(v3(-0.22f, -0.20f, 0.12f), v3(-0.012f, g.foreY, g.foreZ));
+        if (fired && weapon != W_TMP) muzzleFlash(g.muzzleY, g.muzzleZ - 0.025f);
     }
+}
+
+/* ---------------------------------------------------------------- granaty i dym w swiecie */
+static GLuint texPuff;
+static void initPuffTexture(void)
+{
+    static unsigned char a[64 * 64];
+    int x, y;
+    for (y = 0; y < 64; y++)
+        for (x = 0; x < 64; x++) {
+            float dx = (x - 31.5f) / 31.5f, dy = (y - 31.5f) / 31.5f, d = sqrtf(dx * dx + dy * dy);
+            a[y * 64 + x] = (unsigned char)(clampf((1 - d) * 1.8f, 0, 1) * (215 + hashf(x / 5, y / 5) * 40));
+        }
+    glGenTextures(1, &texPuff);
+    glBindTexture(GL_TEXTURE_2D, texPuff);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_ALPHA, 64, 64, 0, GL_ALPHA, GL_UNSIGNED_BYTE, a);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+}
+
+/* plaski klab zwrocony w strone kamery */
+static void puff(V3 c, float s, float camYaw, float r, float g, float b, float a)
+{
+    V3 rt = v3(cosf(camYaw) * s, 0, sinf(camYaw) * s);
+    glColor4f(r, g, b, a);
+    glBegin(GL_QUADS);
+    glTexCoord2f(0, 0); glVertex3f(c.x - rt.x, c.y - s, c.z - rt.z);
+    glTexCoord2f(1, 0); glVertex3f(c.x + rt.x, c.y - s, c.z + rt.z);
+    glTexCoord2f(1, 1); glVertex3f(c.x + rt.x, c.y + s, c.z + rt.z);
+    glTexCoord2f(0, 1); glVertex3f(c.x - rt.x, c.y + s, c.z - rt.z);
+    glEnd();
+}
+
+static void drawNades(float camYaw)
+{
+    int i, k;
+    for (i = 0; i < MAX_NADES; i++) {
+        if (!flying[i].live) continue;
+        glPushMatrix();
+        glTranslatef(flying[i].p.x, flying[i].p.y, flying[i].p.z);
+        glRotatef(flying[i].spin, 1, 0, 0.4f);
+        glScalef(1.8f, 1.8f, 1.8f);
+        grenadeModel(W_HE + flying[i].type);
+        glPopMatrix();
+    }
+    glEnable(GL_TEXTURE_2D);
+    glBindTexture(GL_TEXTURE_2D, texPuff);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glDepthMask(GL_FALSE);
+    for (i = 0; i < MAX_CLOUDS; i++) {
+        float r, a;
+        if (clouds[i].t <= 0) continue;
+        r = cloudRadius(&clouds[i]);
+        a = clampf(clouds[i].t / 2.0f, 0, 1) * 0.75f;
+        for (k = 0; k < 70; k++) {
+            float an = hashf(k, 301) * 2 * PI + clouds[i].t * 0.15f * (k & 1 ? 1 : -1), rr = sqrtf(hashf(k, 302)) * r * 0.78f;
+            float shade = 0.62f + hashf(k, 304) * 0.2f;
+            puff(add(clouds[i].p, v3(sinf(an) * rr, 0.3f + hashf(k, 303) * r * 0.95f, cosf(an) * rr)), r * 0.45f, camYaw,
+                 shade, shade, shade + 0.02f, a);
+        }
+    }
+    if (boomT > 0) {
+        float u = 1 - boomT / 0.25f;
+        puff(boomPos, 0.5f + u * 2.2f, camYaw, 1.0f, 0.55f, 0.1f, 1 - u * 0.7f);
+        puff(boomPos, 0.3f + u * 1.2f, camYaw, 1.0f, 0.92f, 0.5f, 1 - u * 0.7f);
+    }
+    glDepthMask(GL_TRUE);
+    glDisable(GL_BLEND);
+    glDisable(GL_TEXTURE_2D);
 }
 
 static void rect(float x, float y, float w, float h, float r, float g, float b, float a)
@@ -1120,6 +1378,101 @@ static void drawMapSelect(void)
     text(0, winW * 0.36f, winH - 16.0f, 1, 0.75f, 0.75f, 0.75f, L"Mysz lub strzałki - wybór     L - losowo     Esc - wstecz");
 }
 
+/* obrazek broni z boku w prostokacie ekranu */
+static void weaponIcon(int x, int y, int w, int h, int id)
+{
+    float u0 = -0.40f, u1 = 0.76f, v0 = -0.19f, v1 = 0.14f, du, dv, k, cu, cv0;
+    if (isPistol(id)) { u0 = -0.12f; u1 = 0.28f; v0 = -0.14f; v1 = 0.08f; }
+    else if (id >= W_HE) { u0 = -0.08f; u1 = 0.08f; v0 = -0.06f; v1 = 0.085f; }
+    else if (WEAP[id].kind == K_SMG) { u0 = -0.34f; u1 = 0.46f; }
+    du = u1 - u0; dv = v1 - v0;
+    k = du / w > dv / h ? du / w : dv / h;
+    cu = (u0 + u1) / 2; cv0 = (v0 + v1) / 2;
+    rect((float)x, (float)y, (float)w, (float)h, 0.62f, 0.68f, 0.76f, 1);
+    glViewport(x, winH - y - h, w, h);
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(x, winH - y - h, w, h);
+    glClear(GL_DEPTH_BUFFER_BIT);
+    glDisable(GL_BLEND);
+    glEnable(GL_DEPTH_TEST);
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    glOrtho(cu - k * w / 2, cu + k * w / 2, cv0 - k * h / 2, cv0 + k * h / 2, -3, 3);
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+    glRotatef(-90, 0, 1, 0);           /* lufa w prawo */
+    drawGun(id, 0, 0);
+    glDisable(GL_SCISSOR_TEST);
+    setOrtho();
+}
+
+static void drawBuyMenu(void)
+{
+    float w = 880, h = 430, x = winW / 2.0f - w / 2, y = winH / 2.0f - h / 2;
+    wchar_t t[160];
+    int i;
+    rect(x, y, w, h, 0.05f, 0.07f, 0.10f, 0.92f);
+    rect(x, y, w, 4, 1.0f, 0.65f, 0.15f, 1);
+    swprintf(t, 160, L"Zakupy: %ls      układ: %ls (TAB)", buyMenu == BM_MAIN ? L"wybierz grupę" : buyMenu == BM_EQUIP ? L"Wyposażenie" : BUY_MAIN[buyMenu - BM_PISTOLS], SIDE_NAME[buySide]);
+    text(0, x + 20, y + 34, 0, 1.0f, 0.75f, 0.3f, t);
+    swprintf(t, 160, L"$ %d      zostało %d s", money, (int)ceilf(BUY_TIME - roundT));
+    text(0, x + w - 20, y + 34, 2, 0.45f, 1.0f, 0.5f, t);
+    if (buyMenu == BM_MAIN) {
+        for (i = 0; i < 8; i++) {
+            swprintf(t, 160, L"%d   %ls", i + 1, BUY_MAIN[i]);
+            text(0, x + 30, y + 80 + i * 38.0f, 0, 1, 1, 1, t);
+        }
+    } else {
+        const int *list = BUY_LIST[buySide][buyMenu - BM_PISTOLS];
+        if (buyMenu != BM_EQUIP) text(2, x + w - 20, y + 60, 2, 0.7f, 0.75f, 0.85f, L"obrażenia z bliska: bez pancerza / z pancerzem");
+        for (i = 0; i < 8 && list[i] != IT_NONE; i++) {
+            int it = list[i], price = itemPrice(it), have = it < W_HE ? owns(it) : it == IT_KEVLAR ? armor >= 100 : it == IT_VESTHELM ? armor >= 100 && helmet : nade[it - W_HE] >= NADE_MAX[it - W_HE];
+            float ry = y + 76 + i * 50.0f;
+            swprintf(t, 160, L"%d   %ls", i + 1, itemName(it));
+            text(0, x + 20, ry + 22, 0, 1, 1, 1, t);
+            if (have) text(0, x + 330, ry + 22, 2, 0.45f, 0.8f, 1.0f, L"masz");
+            else {
+                swprintf(t, 160, L"$ %d", price);
+                text(0, x + 330, ry + 22, 2, money >= price ? 0.45f : 1.0f, money >= price ? 1.0f : 0.35f, money >= price ? 0.5f : 0.3f, t);
+            }
+            if (it < W_COUNT) weaponIcon((int)x + 350, (int)ry - 2, 150, 44, it);
+            if (it < W_HE) {
+                wchar_t each[24];
+                if (WEAP[it].pellets > 1) swprintf(each, 24, L"  ×%d śrutów", WEAP[it].pellets);
+                else each[0] = 0;
+                swprintf(t, 160, L"głowa %d / %d%ls", (int)hitDamage(it, HG_HEAD, 0, 0, 0), (int)hitDamage(it, HG_HEAD, 0, 100, 1), each);
+                text(2, x + 515, ry + 14, 0, 1.0f, 0.85f, 0.6f, t);
+                swprintf(t, 160, L"tułów %d / %d    nogi %d", (int)hitDamage(it, HG_CHEST, 0, 0, 0), (int)hitDamage(it, HG_CHEST, 0, 100, 1), (int)hitDamage(it, HG_LEGS, 0, 0, 0));
+                text(2, x + 515, ry + 34, 0, 0.85f, 0.88f, 0.95f, t);
+            } else {
+                const wchar_t *d = it == IT_KEVLAR ? L"chroni tułów" : it == IT_VESTHELM ? L"chroni tułów i głowę" :
+                                   it == W_HE ? L"do 99 obrażeń, także dla ciebie" : it == W_FLASH ? L"oślepia na kilka sekund" : L"zasłona na 15 sekund";
+                text(2, x + 515, ry + 24, 0, 0.85f, 0.88f, 0.95f, d);
+            }
+        }
+    }
+    text(2, x + w / 2, y + h - 14, 1, 0.7f, 0.7f, 0.7f, L"cyfra - wybór    0 / B / Esc - zamknij    , . - amunicja    F1 - autozakup    F2 - powtórka");
+}
+
+/* luneta: czern poza okregiem i krzyz */
+static void drawScope(void)
+{
+    float cx = winW / 2.0f, cy = winH / 2.0f, rad = winH * 0.47f, outer = (float)(winW + winH);
+    int sniper = WEAP[weapon].kind == K_SNIPER, i;
+    glColor4f(0, 0, 0, sniper ? 1.0f : 0.75f);
+    glBegin(GL_QUAD_STRIP);
+    for (i = 0; i <= 64; i++) {
+        float a = i * PI / 32;
+        glVertex2f(cx + cosf(a) * rad, cy + sinf(a) * rad);
+        glVertex2f(cx + cosf(a) * outer, cy + sinf(a) * outer);
+    }
+    glEnd();
+    if (sniper) {
+        rect(cx - rad, cy - 0.5f, rad * 2, 1, 0, 0, 0, 1);
+        rect(cx - 0.5f, cy - rad, 1, rad * 2, 0, 0, 0, 1);
+    } else rect(cx - 2, cy - 2, 4, 4, 1, 0.15f, 0.1f, 1);
+}
+
 static void drawHud(void)
 {
     float cx = winW / 2.0f, cy = winH / 2.0f;
@@ -1132,12 +1485,13 @@ static void drawHud(void)
     if (state == ST_MAP) { drawMapSelect(); return; }
     if (state == ST_MENU) {
         rect(0, 0, (float)winW, (float)winH, 0.03f, 0.04f, 0.06f, 0.80f);
-        text(1, cx, cy - 190, 1, 1.0f, 0.65f, 0.15f, L"STREFA 1.2");
+        text(1, cx, cy - 190, 1, 1.0f, 0.65f, 0.15f, L"STREFA 1.3");
         text(0, cx, cy - 145, 1, 0.85f, 0.85f, 0.85f, L"Wyeliminuj wszystkich przeciwników. Każda runda to jeden więcej.");
-        text(0, cx, cy - 85, 1, 1, 1, 1, L"W A S D - ruch     Mysz - celowanie     Lewy przycisk - strzał");
-        text(0, cx, cy - 52, 1, 1, 1, 1, L"Spacja - skok     Ctrl lub C - kucanie     Shift - cichy chód");
-        text(0, cx, cy - 19, 1, 1, 1, 1, L"1 AK-47   2 Glock   3 nóż   (Q - poprzednia)     R - przeładowanie");
-        text(0, cx, cy + 14, 1, 1, 1, 1, L"Nóż: prawy przycisk - pchnięcie, F - oglądanie     Esc - pauza     F11 - pełny ekran");
+        text(0, cx, cy - 95, 1, 1, 1, 1, L"W A S D - ruch     Mysz - celowanie     Lewy - strzał     Prawy - luneta / pchnięcie nożem");
+        text(0, cx, cy - 64, 1, 1, 1, 1, L"Spacja - skok     Ctrl lub C - kucanie     Shift - cichy chód     R - przeładowanie");
+        text(0, cx, cy - 33, 1, 1.0f, 0.85f, 0.4f, L"B - zakupy     O - wyposażenie     , . - amunicja     F1 - autozakup     F2 - powtórka");
+        text(0, cx, cy - 2, 1, 1, 1, 1, L"1 główna   2 pistolet   3 nóż   4 granaty   Q - poprzednia   F - oglądanie noża");
+        text(0, cx, cy + 29, 1, 1, 1, 1, L"Esc - pauza     F11 - pełny ekran");
         swprintf(t, 160, L"Poziom trudności (F1 / F2 / F3): %ls", DIFF[difficulty]);
         text(0, cx, cy + 75, 1, 0.4f, 0.9f, 1.0f, t);
         text(1, cx, cy + 155, 1, 0.4f, 1.0f, 0.5f, L"ENTER - wybór postaci i mapy");
@@ -1145,13 +1499,16 @@ static void drawHud(void)
         return;
     }
 
+    if (smoked(add(ppos, v3(0, eye, 0)), add(ppos, v3(0, eye, 0)))) rect(0, 0, (float)winW, (float)winH, 0.70f, 0.70f, 0.72f, 0.82f);
+    if (zoom) drawScope();
+    if (whiteT > 0) rect(0, 0, (float)winW, (float)winH, 1, 1, 1, clampf(whiteT / 1.4f, 0, 1));
     if (dmgFlash > 0) {
         float ang = hitFromYaw - yaw;
         rect(0, 0, (float)winW, (float)winH, 0.8f, 0, 0, dmgFlash * 0.7f);
         rect(cx + sinf(ang) * 90 - 8, cy - cosf(ang) * 90 - 8, 16, 16, 1, 0.1f, 0.1f, 0.95f);
     }
-    {   /* celownik */
-        float gap = 5 + recoil * 70;
+    if (!zoom) {   /* celownik */
+        float gap = 5 + recoil * 70 + (WEAP[weapon].kind == K_SHOTGUN ? 22 : 0);
         rect(cx - gap - 8, cy - 1, 8, 2, 0.2f, 1, 0.3f, 1);
         rect(cx + gap, cy - 1, 8, 2, 0.2f, 1, 0.3f, 1);
         rect(cx - 1, cy - gap - 8, 2, 8, 0.2f, 1, 0.3f, 1);
@@ -1166,25 +1523,46 @@ static void drawHud(void)
         glVertex2f(cx + 12, cy + 12); glVertex2f(cx + 5, cy + 5);
         glEnd();
     }
+    if (hitT > 0) text(0, cx + 40, cy + 36, 0, 1.0f, 0.55f, 0.4f, hitText);
     drawRadar();
     for (i = 0; i < nbots; i++) alive += bots[i].alive;
     swprintf(t, 160, L"%ls    Runda %d    Wrogowie: %d    Trafieni: %d (w głowę: %d)", MAPS[curMap].name, roundNo, alive, kills, headshots);
     text(0, winW - 20.0f, 32, 2, 1, 1, 1, t);
 
     /* wybrana postac przy krawedzi ekranu */
-    rect(16, winH - 244.0f, 200, 180, 0, 0, 0, 0.40f);
-    portrait(16, winH - 244, 200, 154, playerChar, 0, -18);
-    text(0, 116, winH - 72.0f, 1, 1.0f, 0.85f, 0.4f, CHARS[playerChar].name);
-    rect(16, winH - 62.0f, 200, 46, 0, 0, 0, 0.55f);
-    rect(24, winH - 28.0f, php * 1.84f, 5, php > 35 ? 0.3f : 1.0f, php > 35 ? 0.9f : 0.25f, 0.3f, 1);
+    rect(16, winH - 264.0f, 200, 180, 0, 0, 0, 0.40f);
+    portrait(16, winH - 264, 200, 154, playerChar, 0, -18);
+    text(0, 116, winH - 92.0f, 1, 1.0f, 0.85f, 0.4f, CHARS[playerChar].name);
+    rect(16, winH - 82.0f, 200, 66, 0, 0, 0, 0.55f);
+    rect(24, winH - 24.0f, php * 1.84f, 5, php > 35 ? 0.3f : 1.0f, php > 35 ? 0.9f : 0.25f, 0.3f, 1);
     swprintf(t, 160, L"Zdrowie: %d", (int)ceilf(php));
-    text(0, 24, winH - 36.0f, 0, 1, 1, 1, t);
+    text(0, 24, winH - 58.0f, 0, 1, 1, 1, t);
+    swprintf(t, 160, L"Pancerz: %d%ls", (int)ceilf(armor), helmet && armor > 0 ? L" + hełm" : L"");
+    text(0, 24, winH - 33.0f, 0, 0.7f, 0.85f, 1.0f, t);
+
     if (weapon == W_KNIFE) swprintf(t, 160, L"%ls", WEAP[weapon].name);
+    else if (weapon >= W_HE) swprintf(t, 160, L"%ls   × %d", WEAP[weapon].name, nade[weapon - W_HE]);
     else swprintf(t, 160, L"%ls   %d / %d", WEAP[weapon].name, mag[weapon], res[weapon]);
     text(0, winW - 24.0f, winH - 28.0f, 2, 1, 0.9f, 0.6f, t);
+    swprintf(t, 160, L"4: HE %d   błysk %d   dym %d", nade[0], nade[1], nade[2]);
+    if (nade[0] + nade[1] + nade[2]) text(2, winW - 24.0f, winH - 56.0f, 2, 0.85f, 0.9f, 0.8f, t);
+    swprintf(t, 160, L"$ %d", money);
+    text(0, winW - 24.0f, winH - 82.0f, 2, 0.45f, 1.0f, 0.5f, t);
+    if (popT > 0) text(0, winW - 24.0f, winH - 110.0f, 2, 0.7f, 1.0f, 0.6f, popText);
+
     if (reloadT > 0) text(0, cx, cy + 70, 1, 1, 0.85f, 0.4f, L"Przeładowanie...");
-    else if (weapon != W_KNIFE && mag[weapon] == 0 && res[weapon] == 0) text(0, cx, cy + 70, 1, 1, 0.4f, 0.3f, L"Brak amunicji - zmień broń (3 - nóż)");
+    else if (isGun(weapon) && mag[weapon] == 0 && res[weapon] == 0)
+        text(0, cx, cy + 70, 1, 1, 0.4f, 0.3f, isPrimary(weapon) ? L"Brak amunicji: dokup klawiszem ,  albo zmień broń" : L"Brak amunicji: dokup klawiszem .  albo zmień broń");
     if (msgT > 0 && msg[0]) text(0, cx, cy - 90, 1, 1, 0.85f, 0.3f, msg);
+    if (freezeT > 0 && state == ST_PLAY) {
+        swprintf(t, 160, L"Start za %d", (int)ceilf(freezeT));
+        text(1, cx, cy - 130, 1, 1, 1, 1, t);
+    }
+    if (state == ST_PLAY && roundT < BUY_TIME && !buyMenu) {
+        swprintf(t, 160, L"B - zakupy (jeszcze %d s)", (int)ceilf(BUY_TIME - roundT));
+        text(2, cx, winH - 20.0f, 1, 0.8f, 0.9f, 1.0f, t);
+    }
+    if (buyMenu && state == ST_PLAY) drawBuyMenu();
 
     if (state == ST_PAUSE) {
         rect(0, 0, (float)winW, (float)winH, 0, 0, 0, 0.6f);
@@ -1203,14 +1581,17 @@ static void drawHud(void)
     if (state == ST_CLEAR) {
         rect(0, 0, (float)winW, (float)winH, 0, 0.12f, 0, 0.5f);
         text(1, cx, cy - 40, 1, 0.4f, 1, 0.5f, L"RUNDA WYGRANA");
-        text(0, cx, cy + 10, 1, 1, 1, 1, L"Enter - następna runda     Esc - menu");
+        swprintf(t, 160, L"Premia za rundę: %d $     Masz: %d $", WIN_MONEY, money);
+        text(0, cx, cy + 10, 1, 0.6f, 1, 0.6f, t);
+        text(0, cx, cy + 50, 1, 1, 1, 1, L"Enter - następna runda     Esc - menu");
     }
 }
 
 static void render(void)
 {
     float aspect = (float)winW / (float)(winH > 0 ? winH : 1);
-    float top = 0.05f * tanf(37.0f * PI / 180.0f), right = top * aspect;
+    float menuCam = state == ST_MENU || state == ST_SELECT || state == ST_MAP;
+    float top = 0.05f * tanf((menuCam ? 37.0f : viewHalf()) * PI / 180.0f), right = top * aspect;
     V3 cam = add(ppos, v3(0, eye, 0));
     float camYaw = yaw, camPitch = pitch;
 
@@ -1237,6 +1618,11 @@ static void render(void)
     if (state != ST_MENU && state != ST_SELECT && state != ST_MAP) {
         drawBots();
         drawEffects();
+        drawNades(camYaw);
+        glMatrixMode(GL_PROJECTION);          /* bron zawsze w zwyklym kacie widzenia */
+        glLoadIdentity();
+        glFrustum(-0.05f * tanf(37.0f * PI / 180) * aspect, 0.05f * tanf(37.0f * PI / 180) * aspect, -0.05f * tanf(37.0f * PI / 180), 0.05f * tanf(37.0f * PI / 180), 0.05, 200);
+        glMatrixMode(GL_MODELVIEW);
         drawWeapon();
     }
     drawHud();
@@ -1371,7 +1757,7 @@ static void handleKeys(void)
         else if (pressed[VK_ESCAPE]) state = ST_SELECT;
         break; }
     case ST_PLAY:
-        if (pressed[VK_ESCAPE]) state = ST_PAUSE;
+        if (pressed[VK_ESCAPE]) { if (buyMenu) buyMenu = BM_CLOSED; else state = ST_PAUSE; }
         break;
     case ST_PAUSE:
         if (pressed[VK_ESCAPE] || pressed[VK_RETURN]) state = ST_PLAY;
@@ -1496,6 +1882,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prevInst, PWSTR cmd, int show)
     initWeaponTextures();
     initCharacters();
     initPropTextures();
+    initPuffTexture();
     loadMap(0);
     initAudio();
 

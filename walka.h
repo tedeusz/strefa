@@ -1,0 +1,341 @@
+/* walka.h - zakupy (pieniadze, amunicja, F1/F2) i granaty.
+ * Wlaczany w strefa.c w czesci "rozgrywka", po damageBot(). */
+
+
+/* ---------------------------------------------------------------- zakupy */
+static const wchar_t *itemName(int it)
+{
+    return it == IT_KEVLAR ? L"Kamizelka" : it == IT_VESTHELM ? L"Kamizelka i hełm" : WEAP[it].name;
+}
+
+static int itemPrice(int it)
+{
+    if (it == IT_KEVLAR) return 650;
+    if (it == IT_VESTHELM) return armor >= 100 && !helmet ? 350 : helmet && armor < 100 ? 650 : 1000;
+    return WEAP[it].price;
+}
+
+static const int NADE_MAX[3] = { 1, 2, 1 };       /* HE, blyskowe, dymny */
+
+static int canShop(void)
+{
+    if (roundT <= BUY_TIME) return 1;
+    say(L"Czas na zakupy minął");
+    return 0;
+}
+
+static void giveGun(int w)
+{
+    mag[w] = WEAP[w].mag;
+    res[w] = WEAP[w].reserve;
+}
+
+static void selectWeapon(int w)
+{
+    if (w == weapon) { deployT = 0.3f; return; }
+    lastWeapon = weapon;
+    weapon = w;
+    reloadT = 0;
+    swingT = 0;
+    zoom = rezoom = 0;
+    shootCool = 0.35f;
+    deployT = 0.3f;
+    if (w == W_KNIFE) {
+        knifeReset(&knife);
+        knifeStart(&knife, KN_DRAW);
+        shootCool = 0.6f;
+    }
+}
+
+static int owns(int w)
+{
+    if (w == W_KNIFE) return 1;
+    if (w >= W_HE) return nade[w - W_HE] > 0;
+    return w == priW || w == secW;
+}
+
+/* zwraca 1, gdy kupiono */
+static int buy(int it)
+{
+    int price = itemPrice(it);
+    if (!canShop()) return 0;
+    if (it == IT_KEVLAR && armor >= 100) { say(L"Masz już kamizelkę"); return 0; }
+    if (it == IT_VESTHELM && armor >= 100 && helmet) { say(L"Masz już kamizelkę i hełm"); return 0; }
+    if (it >= W_HE && it < W_COUNT && nade[it - W_HE] >= NADE_MAX[it - W_HE]) { say(L"Nie uniesiesz więcej takich granatów"); return 0; }
+    if (it < W_HE && owns(it)) { say(L"Masz już tę broń"); return 0; }
+    if (money < price) { say(L"Za mało pieniędzy"); return 0; }
+    addMoney(-price);
+    if (it == IT_KEVLAR) armor = 100;
+    else if (it == IT_VESTHELM) { armor = 100; helmet = 1; }
+    else if (it >= W_HE) nade[it - W_HE]++;
+    else {
+        int old = isPrimary(it) ? priW : secW;
+        if (isPrimary(it)) priW = it; else secW = it;
+        giveGun(it);
+        if (weapon == old) weapon = it;         /* stara bron przepada */
+        if (lastWeapon == old) lastWeapon = it;
+        selectWeapon(it);
+    }
+    if (nBought < 16) bought[nBought++] = it;
+    play(S_BUY, 0.7f);
+    return 1;
+}
+
+/* jedna paczka amunicji; zwraca 1, gdy kupiono */
+static int buyAmmo(int w)
+{
+    if (!canShop()) return 0;
+    if (w < 0) { say(L"Nie masz broni głównej"); return 0; }
+    if (res[w] >= WEAP[w].reserve) { say(L"Masz komplet amunicji"); return 0; }
+    if (money < WEAP[w].packPrice) { say(L"Za mało pieniędzy"); return 0; }
+    addMoney(-WEAP[w].packPrice);
+    res[w] += WEAP[w].pack;
+    if (res[w] > WEAP[w].reserve) res[w] = WEAP[w].reserve;
+    play(S_BUY, 0.6f);
+    return 1;
+}
+
+static void fillAmmo(int w)
+{
+    int i;
+    for (i = 0; i < 20 && w >= 0 && res[w] < WEAP[w].reserve && money >= WEAP[w].packPrice; i++) buyAmmo(w);
+}
+
+static void autoBuy(void)
+{
+    if (!canShop()) return;
+    if (priW < 0) {
+        int a = buySide ? W_M4A1 : W_AK, b = buySide ? W_FAMAS : W_GALIL;
+        if (money >= WEAP[a].price) buy(a);
+        else if (money >= WEAP[b].price) buy(b);
+        else if (money >= WEAP[W_MP5].price) buy(W_MP5);
+    }
+    if (!(armor >= 100 && helmet)) {
+        if (money >= itemPrice(IT_VESTHELM)) buy(IT_VESTHELM);
+        else if (armor < 100 && money >= itemPrice(IT_KEVLAR)) buy(IT_KEVLAR);
+    }
+    if (priW >= 0 && res[priW] < WEAP[priW].reserve) fillAmmo(priW);
+    if (res[secW] < WEAP[secW].reserve) fillAmmo(secW);
+    if (!nade[0] && money >= WEAP[W_HE].price) buy(W_HE);
+}
+
+static void reBuy(void)
+{
+    int i, n = nLastBought, list[16];
+    if (!canShop()) return;
+    if (!n) { say(L"Nie ma czego powtórzyć z poprzedniej rundy"); return; }
+    memcpy(list, lastBought, sizeof(list));
+    for (i = 0; i < n; i++) {
+        int it = list[i];
+        /* rzeczy, ktore przetrwaly runde, pomijamy po cichu */
+        if ((it < W_HE && owns(it)) || (it == IT_KEVLAR && armor >= 100) || (it == IT_VESTHELM && armor >= 100 && helmet)) continue;
+        if (it >= W_HE && it < W_COUNT && nade[it - W_HE] >= NADE_MAX[it - W_HE]) continue;
+        buy(it);
+    }
+    if (priW >= 0 && res[priW] < WEAP[priW].reserve) fillAmmo(priW);
+    if (res[secW] < WEAP[secW].reserve) fillAmmo(secW);
+}
+
+static int digitPressed(void)
+{
+    int d;
+    for (d = 0; d <= 9; d++)
+        if (pressed['0' + d] || pressed[VK_NUMPAD0 + d]) return d;
+    return -1;
+}
+
+/* klawisze zakupow jak w CS 1.6; zuzyte cyfry nie przelaczaja broni */
+static void buyInput(void)
+{
+    int d = digitPressed();
+    if (pressed['B']) { if (buyMenu) buyMenu = BM_CLOSED; else if (canShop()) buyMenu = BM_MAIN; }
+    if (pressed['O'] && canShop()) buyMenu = BM_EQUIP;
+    if (pressed[VK_OEM_COMMA]) buyAmmo(priW);
+    if (pressed[VK_OEM_PERIOD]) buyAmmo(secW);
+    if (pressed[VK_F1]) autoBuy();
+    if (pressed[VK_F2]) reBuy();
+    if (!buyMenu) return;
+    if (roundT > BUY_TIME) { buyMenu = BM_CLOSED; say(L"Czas na zakupy minął"); return; }
+    if (pressed[VK_TAB]) buySide ^= 1;
+    if (d < 0) return;
+    {
+        int k;
+        for (k = 0; k <= 9; k++) pressed['0' + k] = pressed[VK_NUMPAD0 + k] = 0;
+    }
+    if (d == 0) { buyMenu = BM_CLOSED; return; }
+    if (buyMenu == BM_MAIN) {
+        if (d <= 5) buyMenu = BM_PISTOLS + d - 1;
+        else if (d == 6) { fillAmmo(priW); if (priW < 0) say(L"Nie masz broni głównej"); buyMenu = BM_CLOSED; }
+        else if (d == 7) { fillAmmo(secW); buyMenu = BM_CLOSED; }
+        else if (d == 8) buyMenu = BM_EQUIP;
+        return;
+    }
+    {
+        const int *list = BUY_LIST[buySide][buyMenu - BM_PISTOLS];
+        int i;
+        for (i = 0; i < 8 && list[i] != IT_NONE; i++)
+            if (i == d - 1) { buy(list[i]); buyMenu = BM_CLOSED; return; }
+    }
+}
+
+/* ---------------------------------------------------------------- granaty */
+/* czy odcinek a-b przechodzi przez dym */
+static float cloudRadius(const Cloud *c)
+{
+    return 2.5f * clampf((SMOKE_TIME - c->t) / 1.2f, 0, 1) * clampf(c->t / 2.0f, 0, 1);
+}
+static int smoked(V3 a, V3 b)
+{
+    int i;
+    for (i = 0; i < MAX_CLOUDS; i++) {
+        V3 ab, c;
+        float t, l2, r;
+        if (clouds[i].t <= 0) continue;
+        r = cloudRadius(&clouds[i]);
+        c = add(clouds[i].p, v3(0, 1.1f, 0));
+        ab = sub(b, a);
+        l2 = ab.x * ab.x + ab.y * ab.y + ab.z * ab.z;
+        t = l2 > 0 ? clampf(((c.x - a.x) * ab.x + (c.y - a.y) * ab.y + (c.z - a.z) * ab.z) / l2, 0, 1) : 0;
+        if (len(sub(add(a, mul(ab, t)), c)) < r) return 1;
+    }
+    return 0;
+}
+
+static void throwNade(int shortThrow)
+{
+    int type = weapon - W_HE, i;
+    V3 d = dirFrom(yaw, clampf(pitch + (shortThrow ? 0.05f : 0.12f), -1.5f, 1.5f));
+    if (type < 0 || type > 2 || nade[type] <= 0) return;
+    for (i = 0; i < MAX_NADES; i++)
+        if (!flying[i].live) break;
+    if (i == MAX_NADES) return;
+    flying[i].live = 1;
+    flying[i].type = type;
+    flying[i].p = add(ppos, v3(0, eye - 0.1f, 0));
+    flying[i].v = mul(d, shortThrow ? 7.0f : 16.0f);
+    flying[i].fuse = type == 2 ? 2.0f : 1.6f;
+    flying[i].spin = 0;
+    nade[type]--;
+    shootCool = 0.6f;
+    throwT = 0.35f;
+    play(S_SLASH, 0.5f);
+}
+
+static int solidAt(V3 p)
+{
+    int i;
+    for (i = 0; i < nbox; i++) {
+        const Box *b = &boxes[i];
+        if (p.x > b->mn.x - 0.05f && p.x < b->mx.x + 0.05f && p.y > b->mn.y - 0.05f && p.y < b->mx.y + 0.05f &&
+            p.z > b->mn.z - 0.05f && p.z < b->mx.z + 0.05f) return 1;
+    }
+    return 0;
+}
+
+static void explodeHE(V3 at)
+{
+    V3 o = add(at, v3(0, 0.3f, 0));
+    float sig = 6.7f / 3.0f, d;
+    int i;
+    boomPos = o;
+    boomT = 0.25f;
+    play(S_BOOM, 1.0f);
+    for (i = 0; i < 4; i++) spawnParts(o, 1.0f, 0.55f + i * 0.1f, 0.15f, 14);
+    for (i = 0; i < nbots && state == ST_PLAY; i++) {
+        Bot *b = &bots[i];
+        V3 chest = add(b->pos, v3(0, 1.1f, 0));
+        float dmg;
+        if (!b->alive) continue;
+        d = len(sub(chest, o));
+        if (d > 6.7f || !visible(o, chest)) continue;
+        dmg = throughArmor(b, W_HE, WEAP[W_HE].dmg * expf(-d * d / (2 * sig * sig)), HG_CHEST);
+        if (dmg >= 1) damageBot(i, dmg, HG_CHEST, chest, W_HE);
+    }
+    {
+        V3 me = add(ppos, v3(0, 1.1f, 0));
+        d = len(sub(me, o));
+        if (d <= 6.7f && visible(o, me) && state == ST_PLAY) {
+            float dmg = WEAP[W_HE].dmg * expf(-d * d / (2 * sig * sig));
+            if (armor > 0) {
+                float through = dmg * WEAP[W_HE].pen;
+                armor = clampf(armor - (dmg - through) * 0.5f, 0, 100);
+                dmg = through;
+            }
+            if (dmg >= 1) {
+                php -= floorf(dmg);
+                dmgFlash = 0.4f;
+                hitFromYaw = atan2f(o.x - ppos.x, -(o.z - ppos.z));
+                play(S_HURT, 0.7f);
+                if (php <= 0) { php = 0; state = ST_DEAD; buyMenu = BM_CLOSED; }
+            }
+        }
+    }
+    alertBots();
+}
+
+static void popFlash(V3 at)
+{
+    V3 o = add(at, v3(0, 0.2f, 0)), me = add(ppos, v3(0, eye, 0));
+    int i;
+    play(S_BANG, 0.9f);
+    spawnParts(o, 1, 1, 1, 20);
+    for (i = 0; i < nbots; i++) {
+        Bot *b = &bots[i];
+        V3 head = add(b->pos, v3(0, 1.6f, 0));
+        V3 to = sub(o, head);
+        float d = len(to), face;
+        if (!b->alive || d > 22 || !visible(o, head) || smoked(o, head)) continue;
+        face = d > 0.01f ? (sinf(b->yaw) * to.x - cosf(b->yaw) * to.z) / d : 1;
+        b->blind = (face > 0 ? 4.0f : 1.8f) * clampf(1.25f - d / 28.0f, 0.3f, 1.0f);
+        b->react = 0;
+    }
+    {
+        V3 to = sub(o, me);
+        float d = len(to);
+        if (d < 22 && visible(o, me) && !smoked(o, me)) {
+            V3 look = dirFrom(yaw, pitch);
+            float dot = d > 0.01f ? (look.x * to.x + look.y * to.y + look.z * to.z) / d : 1;
+            whiteT = (dot > 0.35f ? 2.8f : 0.7f) * clampf(1.25f - d / 28.0f, 0.3f, 1.0f);
+        }
+    }
+}
+
+static void updateNades(float dt)
+{
+    int i, k;
+    for (i = 0; i < MAX_NADES; i++) {
+        Nade *n = &flying[i];
+        if (!n->live) continue;
+        for (k = 0; k < 3; k++) {
+            float h = dt / 3;
+            V3 p;
+            n->v.y -= 14.0f * h;
+            p = n->p; p.x += n->v.x * h;
+            if (solidAt(p)) n->v.x *= -0.45f; else n->p.x = p.x;
+            p = n->p; p.z += n->v.z * h;
+            if (solidAt(p)) n->v.z *= -0.45f; else n->p.z = p.z;
+            p = n->p; p.y += n->v.y * h;
+            if (p.y < 0.06f || solidAt(p)) {
+                if (n->v.y < -2.0f) play(S_CLICK, 0.35f);
+                n->v.y *= -0.40f;
+                n->v.x *= 0.82f; n->v.z *= 0.82f;
+            } else n->p.y = p.y;
+        }
+        n->spin += dt * len(n->v) * 90;
+        n->fuse -= dt;
+        if (n->fuse > 0) continue;
+        n->live = 0;
+        if (n->type == 0) explodeHE(n->p);
+        else if (n->type == 1) popFlash(n->p);
+        else {
+            for (k = 0; k < MAX_CLOUDS - 1; k++)
+                if (clouds[k].t <= 0) break;
+            clouds[k].p = v3(n->p.x, 0, n->p.z);
+            clouds[k].t = SMOKE_TIME;
+            play(S_SMOKE, 0.8f);
+        }
+    }
+    for (i = 0; i < MAX_CLOUDS; i++)
+        if (clouds[i].t > 0) clouds[i].t -= dt;
+    if (boomT > 0) boomT -= dt;
+}
