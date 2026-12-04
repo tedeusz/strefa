@@ -310,6 +310,39 @@ def entries(g, z, i):
         if any(c in d for c in cells(z['site'][i])): ways += 1
     return ways
 
+SPAWN_BACK = 6          # o tyle pol spawn jasnych jest cofniety za bombsite'y (1 pole = 2 m)
+H = N + SPAWN_BACK      # glebokosc gotowej mapy
+
+def retreat(g, z):
+    """cofa spawn jasnych: mape zbudowana na N x N przesuwa w dol i dokleja z tylu nowy spawn.
+    Reszta ukladu zostaje bez zmian, wiec jasni maja o co najmniej SPAWN_BACK pol dalej na A i na B."""
+    E = SPAWN_BACK
+    rows = [['#'] * N for _ in range(E)] + [['.' if c == 'J' else c for c in r] for r in g.g]
+    for zz in range(2, 6):                      # nowy spawn
+        for x in range(12, 20): rows[zz][x] = '.'
+    for zz in range(6, 2 + E):                  # przejscie do dawnego spawnu
+        for x in range(12, 20):
+            if rows[zz][x] == '#': rows[zz][x] = '.'
+    for x, zz in ((15, 3), (13, 3), (17, 3), (14, 2), (18, 2)): rows[zz][x] = 'J'
+    down = lambda p: (p[0], p[1] + E)
+    z['site'] = [(a, b + E, c, d + E) for a, b, c, d in z['site']]
+    for key in ('long', 'con', 'longentry', 'conentry', 'mids'): z[key] = [down(p) for p in z[key]]
+    z['holds'] = [[down(p) for p in h] for h in z['holds']]
+    z['mid'] = down(z['mid'])
+    return [''.join(r) for r in rows]
+
+def distances(rows):
+    """najkrotsze drogi ze spawnow na bombsite'y (w polach): do sprawdzenia gotowej mapy"""
+    def bfs(ch):
+        d = {(x, zz): 0 for zz, r in enumerate(rows) for x, c in enumerate(r) if c == ch}
+        q = deque(d)
+        while q:
+            x, zz = q.popleft()
+            for a, b in ((x+1, zz), (x-1, zz), (x, zz+1), (x, zz-1)):
+                if (a, b) not in d and rows[b][a] in '.,TJ': d[(a, b)] = d[(x, zz)] + 1; q.append((a, b))
+        return d
+    return bfs('T'), bfs('J')
+
 def balanced(g, z):
     m, T, J, mid = metrics(g, z)
     errs = []
@@ -408,9 +441,17 @@ def theme(**kw):
             if errs: last = errs; continue
             x0, z0, x1, z1 = z['midrect']
             g.run((x0+x1)//2, 12, (x0+x1)//2, 25)
-            kw['rows'] = [''.join(r) for r in g.g]
             z['holds'] = holdspots(g, z)
             z['mids'] = midspots(g, z)
+            before = {k: m[k] for k in ('TA', 'TB', 'JA', 'JB')}
+            kw['rows'] = retreat(g, z)
+            dt, dj = distances(kw['rows'])
+            for i, n in enumerate('AB'):
+                x0, z0, x1, z1 = z['site'][i]
+                sc = [(x, zz) for zz in range(z0, z1+1) for x in range(x0, x1+1)]
+                m['T'+n] = min(dt.get(c, 999) for c in sc); m['J'+n] = min(dj.get(c, 999) for c in sc)
+                assert m['J'+n] >= before['J'+n] + SPAWN_BACK, (idx, n, before, m)
+                assert m['T'+n] == before['T'+n] and m['J'+n] + 8 <= m['T'+n], (idx, n, before, m)
             kw['zones'] = z; kw['m'] = m
             kw['used'] = sum(r.count(c) for r in kw['rows'] for c in 'ABCDEabcde')
             kw['opt'] = dict(OPT)
@@ -605,9 +646,28 @@ theme_map('Korty tenisowe', ('TERRACOTTA',(188,100,60),(236,236,230)), ('HEDGE',
     [('NET',4,1),('BENCH',2,1),('BALL',1,1),('CABINET',1,1),('CONE',1,1)], lay=dict(plaza=1, yard=[1,1], sw=[9,9]),
     extra=centerpiece('A'), site=[('A',2),('B',2),('D',2)], mid=[('A',2),('C',3)], long=[('B',2),('D',2),('E',2)], spawn=[('C',2)])
 
+theme_map('Open space', ('PARQUET',(170,170,176),(122,122,130)), ('WAINSCOT',(226,228,232),(60,130,110)), 3.4, (170,200,225), 1, (60,150,120),
+    [('DESK',2,1),('CABINET',1,1),('SCREEN',1,2),('CHAIRS',3,1),('TABLE',2,2)], lay=dict(plaza=1, mw=4),
+    extra=siteblock, site=[('A',4),('C',2),('B',2)], mid=[('C',2),('A',3)], long=[('B',2),('C',2)], spawn=[('B',2)])
+theme_map('Studio nagrań', ('PARQUET',(96,70,50),(66,46,32)), ('WOODPANEL',(70,72,86),(40,110,220)), 3.4, (18,18,26), 1, (40,110,220),
+    [('PODIUM',2,2),('SCREEN',1,2),('SHELF',1,3),('DESK',2,1),('BARREL',1,1)], lay=dict(plaza=1),
+    extra=both(midisland, centerpiece('E')), site=[('A',2),('B',2),('D',2)], mid=[('B',3),('E',2)], long=[('C',2),('B',2),('E',1)], spawn=[('B',2)])
+theme_map('Bar z kebabem', ('CHECKER',(232,228,214),(180,50,40)), ('TENEMENT',(214,140,70),(90,40,30)), 4.0, (140,180,225), 0, (200,60,40),
+    [('COUNTER',4,1),('STOVE',3,1),('FRIDGE',1,1),('TABLE',2,2),('LAMP',1,1)], lay=dict(plaza=1, yard=[1,0]),
+    extra=siteblock, site=[('A',2),('B',1),('D',2),('C',2)], mid=[('D',3),('E',2)], long=[('C',3),('E',2)], spawn=[('E',2)])
+theme_map('Osiedle', ('ASPHALT',(96,98,104),(240,240,236)), ('TENEMENT',(170,176,170),(90,110,130)), 4.8, (150,180,215), 0, (150,150,150),
+    [('CAR',3,2),('BENCH',2,1),('BUSH',1,1),('CONTAINER',3,2),('LAMP',1,1)], lay=dict(plaza=1, mw=4, yard=[0,1]),
+    extra=both(midisland, centerpiece('E')), site=[('A',2),('C',3),('B',2)], mid=[('B',2),('C',2)], long=[('A',1),('C',3),('E',1)], spawn=[('C',2)])
+theme_map('Zbrojownia', ('SLABS',(106,100,96),(70,66,62)), ('ASHLAR',(124,118,112),(66,60,54)), 4.2, (24,22,24), 1, (150,30,35),
+    [('STATUE',1,1),('ANVIL',1,1),('BARREL',1,1),('CANNON',2,1),('COLUMN',1,1)], lay=dict(plaza=1),
+    extra=both(colonnade, centerpiece('A')), site=[('D',2),('C',2),('B',1)], mid=[('A',3),('C',2)], long=[('A',2),('C',2),('D',1)], spawn=[('C',2)])
+theme_map('Warsztat samochodowy', ('CONCRETE',(146,144,140),(100,98,94)), ('CORRUGATED',(110,128,150),(230,140,30)), 3.6, (150,175,205), 0, (230,160,30),
+    [('CAR',3,2),('SHELF',1,3),('BARREL',1,1),('CRATE',1,1),('CABINET',1,1)], lay=dict(plaza=1),
+    extra=both(siteblock, centerpiece('C')), site=[('A',2),('B',2),('C',2),('D',2)], mid=[('C',2),('D',3)], long=[('B',2),('C',3)], spawn=[('E',2)])
+
 # ---------------------------------------------------------------- zapis
 def emit(path):
-    assert len(MAPS) == 34, len(MAPS)
+    assert len(MAPS) == 40, len(MAPS)
     kinds_f = sorted({m['floor'][0] for m in MAPS}); kinds_w = sorted({m['wall'][0] for m in MAPS}); names = list(PROPS)
     o = ['/* mapy.h - %d map do trybu z bomba (generuje tools/mapgen.py).' % len(MAPS),
          ' * # mur, . podloga, , pas na podlodze, T spawn ciemnych, J spawn jasnych, A-E przedmioty motywu (male: obrocone), + zajete */',
@@ -625,7 +685,7 @@ def emit(path):
           '    Slot slot[5];', '    unsigned char site[2][4];        /* bombsite A i B: x0, z0, x1, z1 */',
           '    unsigned char way[2][2][2];      /* [A/B][dluga/lacznik]: punkt po drodze */',
           '    unsigned char entry[2][2][2];    /* [A/B][dluga/lacznik]: wejscie na bombsite */',
-          '    unsigned char mid[2];', '    unsigned char hold[2][6][2];', '    unsigned char midhold[6][2];', '    const char *row[%d];' % N, '} MapDef;', 'static const MapDef MAPS[NMAPS] = {']
+          '    unsigned char mid[2];', '    unsigned char hold[2][6][2];', '    unsigned char midhold[6][2];', '    const char *row[%d];' % H, '} MapDef;', 'static const MapDef MAPS[NMAPS] = {']
     c = lambda t: '{%d,%d,%d}' % t
     pt = lambda p: '{%d,%d}' % tuple(p)
     for i, m in enumerate(MAPS):

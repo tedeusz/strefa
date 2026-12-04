@@ -3,7 +3,7 @@
 
 static const wchar_t *DIFF[3] = { L"łatwy", L"normalny", L"trudny" };
 static const float SIDE_COL[2][3] = { { 1.0f, 0.66f, 0.22f }, { 0.50f, 0.74f, 1.0f } };      /* ciemni, jasni */
-#define MAP_COLS 7
+#define MAP_COLS 8
 
 static void setOrtho(void)
 {
@@ -512,7 +512,7 @@ static void drawHud(void)
     if (state == ST_MAP) { drawMapSelect(); return; }
     if (state == ST_MENU) {
         rect(0, 0, (float)winW, (float)winH, 0.03f, 0.04f, 0.06f, 0.82f);
-        text(1, cx, cy - 215, 1, 1.0f, 0.65f, 0.15f, L"STREFA 1.4");
+        text(1, cx, cy - 215, 1, 1.0f, 0.65f, 0.15f, L"STREFA 1.5");
         text(0, cx, cy - 175, 1, 0.9f, 0.9f, 0.9f, L"5 na 5: Ciemni podkładają bombę na A lub B, Jaśni bronią i rozbrajają.");
         text(0, cx, cy - 145, 1, 0.9f, 0.9f, 0.9f, L"Mecz do 13 wygranych rund, zmiana stron po 12.");
         text(0, cx, cy - 100, 1, 1, 1, 1, L"W A S D - ruch     Mysz - celowanie     Lewy - strzał     Prawy - luneta / pchnięcie nożem");
@@ -547,12 +547,32 @@ static void drawHud(void)
         rect(0, 0, (float)winW, (float)winH, 0.8f, 0, 0, dmgFlash * 0.7f);
         rect(cx + sinf(ang) * 90 - 8, cy - cosf(ang) * 90 - 8, 16, 16, 1, 0.1f, 0.1f, 0.95f);
     }
-    if (!zoom && !pdead && weapon != W_BOMB && defuser != PLAYER) {   /* celownik */
-        float gap = 5 + recoil * 70 + (WEAP[weapon].kind == K_SHOTGUN ? 22 : 0);
-        rect(cx - gap - 8, cy - 1, 8, 2, 0.2f, 1, 0.3f, 1);
-        rect(cx + gap, cy - 1, 8, 2, 0.2f, 1, 0.3f, 1);
-        rect(cx - 1, cy - gap - 8, 2, 8, 0.2f, 1, 0.3f, 1);
-        rect(cx - 1, cy + gap, 2, 8, 0.2f, 1, 0.3f, 1);
+    if (!pdead && weapon != W_BOMB && defuser != PLAYER) {   /* celownik */
+        int aim = aimedAt(), foe = aim >= 0 && bots[aim].side != playerSide, mate = aim >= 0 && !foe;
+        if (mate) {                                          /* swoj: znak zakazu zamiast celownika */
+            int k, pass;
+            for (pass = 0; pass < 2; pass++) {
+                glLineWidth(pass ? 3.0f : 7.0f);
+                if (pass) glColor3f(0.95f, 0.08f, 0.08f); else glColor3f(1, 1, 1);
+                glBegin(GL_LINE_LOOP);
+                for (k = 0; k < 28; k++) glVertex2f(cx + cosf(k * 2 * PI / 28) * 14, cy + sinf(k * 2 * PI / 28) * 14);
+                glEnd();
+                glBegin(GL_LINES);
+                glVertex2f(cx - 10, cy - 10); glVertex2f(cx + 10, cy + 10);
+                glEnd();
+            }
+            glLineWidth(1.0f);
+        } else {
+            float r = foe ? 1.0f : 0.2f, g = foe ? 0.1f : 1.0f, b = foe ? 0.1f : 0.3f;
+            if (!zoom) {
+                float gap = 5 + recoil * 70 + (WEAP[weapon].kind == K_SHOTGUN ? 22 : 0);
+                rect(cx - gap - 8, cy - 1, 8, 2, r, g, b, 1);
+                rect(cx + gap, cy - 1, 8, 2, r, g, b, 1);
+                rect(cx - 1, cy - gap - 8, 2, 8, r, g, b, 1);
+                rect(cx - 1, cy + gap, 2, 8, r, g, b, 1);
+            }
+            if (foe) rect(cx - 2.5f, cy - 2.5f, 5, 5, r, g, b, 1);       /* czerwona kropka, tez w lunecie */
+        }
     }
     if (hitMark > 0) {
         glColor3f(1, 1, 1);

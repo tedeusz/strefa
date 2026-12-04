@@ -208,7 +208,7 @@ static void startRound(void)
     pitch = 0; pvy = 0; php = 100; eye = EYE_STAND; onGround = 1;
     recoil = shootCool = reloadT = dmgFlash = hitMark = 0;
     flashT = whiteT = popT = hitT = throwT = boomT = roundT = nukeT = 0;
-    buyMenu = BM_CLOSED; zoom = rezoom = 0;
+    buyMenu = BM_CLOSED; zoom = rezoom = 0; nadeArm = 0;
     memset(flying, 0, sizeof(flying));
     memset(clouds, 0, sizeof(clouds));
     memset(tracers, 0, sizeof(tracers));

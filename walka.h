@@ -62,6 +62,7 @@ static void selectWeapon(int w)
     if (w == weapon) { deployT = 0.3f; return; }
     lastWeapon = weapon;
     weapon = w;
+    nadeArm = 0;
     reloadT = 0;
     swingT = 0;
     zoom = rezoom = 0;
@@ -277,7 +278,7 @@ static void explodeHE(V3 at)
         Bot *b = &bots[i];
         V3 chest = add(b->pos, v3(0, 1.1f, 0));
         float dmg;
-        if (!b->alive || b->side == playerSide) continue;      /* bez ognia sojuszniczego */
+        if (!b->alive) continue;                               /* granat rani tez swoich */
         d = len(sub(chest, o));
         if (d > 6.7f || !visible(o, chest)) continue;
         dmg = throughArmor(b, W_HE, WEAP[W_HE].dmg * expf(-d * d / (2 * sig * sig)), HG_CHEST);

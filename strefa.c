@@ -1,5 +1,5 @@
 /* STREFA - prosta strzelanka FPS dla Windows (Win32 + OpenGL 1.1, bez zewnetrznych bibliotek).
- * Wersja 1.4. Pliki: strefa.c, postacie.h, bron.h, arsenal.h, walka.h, boty.h, tryb.h, bomba.h, mapy.h, swiat.h
+ * Wersja 1.5. Pliki: strefa.c, postacie.h, bron.h, arsenal.h, walka.h, boty.h, tryb.h, bomba.h, mapy.h, swiat.h
  * Kompilacja (MinGW-w64):
  *   x86_64-w64-mingw32-gcc -O2 -municode -mwindows -static strefa.c -o Strefa.exe -lopengl32 -lgdi32 -lwinmm -luser32
  */
@@ -15,7 +15,7 @@
 
 #define PI 3.14159265f
 #define MW 32
-#define MH 32
+#define MH 38
 #define CELL 2.0f
 #define WALL_H 3.6f
 #define MAX_BOX (MW*MH)
@@ -57,6 +57,7 @@ typedef struct {
     int helmet;
     int alive, ch, side;     /* ch: numer postaci */
     int money, pri, sec, kit, shots, kills, deaths;
+    float peek;                        /* ile czeka po uslyszeniu rozbrajania, zanim wyjdzie (0: jeszcze nie slyszal) */
     int target;              /* widziany przeciwnik albo -1 */
     int post, route, stage, anchor;      /* przydzial: 0 A, 1 B, 2 srodek */
     float hunt, seen, strafe, lookT;
@@ -115,6 +116,7 @@ static Knife knife;
 
 static int weapon = W_GLOCK, lastWeapon = W_KNIFE, mag[W_COUNT], res[W_COUNT];
 static int money, helmet, priW = -1, secW = W_GLOCK, nade[3];
+static int nadeArm;                        /* odbezpieczony granat: 1 lewym (daleko), 2 prawym (blisko) */
 static int buyMenu, buySide, bought[16], nBought, lastBought[16], nLastBought, zoom, rezoom;
 static float armor, roundT, freezeT, flashT, whiteT, popT, hitT, throwT, boomT;
 static wchar_t popText[64], hitText[64];
@@ -437,9 +439,14 @@ static void killActor(int id, int from, int w, int head)
     if (defuser == id) { defuser = -1; defuseT = 0; }
     if (from >= 0 && from != id) {
         int enemy = sideOf(from) != sideOf(id);
-        if (from == PLAYER) { pkills++; kills++; if (head) headshots++; } else bots[from].kills++;
+        int frag = enemy ? 1 : -1;                                  /* zabicie swojego odejmuje fraga */
+        if (from == PLAYER) { pkills += frag; kills += frag; if (head && enemy) headshots++; } else bots[from].kills += frag;
         if (enemy) giveMoney(from, WEAP[w].award);
-        if (from == PLAYER) {
+        if (from == PLAYER && !enemy) {
+            wchar_t t[96];
+            swprintf(t, 96, L"Zabiłeś swojego: %ls  (-1 frag)", nameOf(id));
+            say(t);
+        } else if (from == PLAYER) {
             wchar_t t[96];
             swprintf(t, 96, head ? L"Strzał w głowę: %ls" : L"Wyeliminowano: %ls", nameOf(id));
             say(t);
@@ -467,7 +474,7 @@ static void applyDamage(int id, float d, int from, int w, int head)
     if (!aliveOf(id)) return;
     hp = id == PLAYER ? &php : &bots[id].hp;
     *hp -= d;
-    if (id != PLAYER && from >= 0) { bots[id].hunt = 4.0f; bots[id].last = posOf(from); }
+    if (id != PLAYER && from >= 0 && sideOf(from) != bots[id].side) { bots[id].hunt = 4.0f; bots[id].last = posOf(from); }
     if (*hp <= 0) killActor(id, from, w, head);
 }
 
@@ -492,7 +499,8 @@ static void hurtActor(int id, float raw, int group, int from, int w)
 /* trafienie przez gracza (dmg juz po pancerzu) */
 static void damageBot(int hit, float dmg, int group, V3 at, int w)
 {
-    swprintf(hitText, 64, L"-%d  %ls%ls", (int)dmg, HG_NAME[group], armorCovers(group, bots[hit].armor, bots[hit].helmet) ? L" (pancerz)" : L"");
+    swprintf(hitText, 64, L"-%d  %ls%ls%ls", (int)dmg, HG_NAME[group], armorCovers(group, bots[hit].armor, bots[hit].helmet) ? L" (pancerz)" : L"",
+             bots[hit].side == playerSide ? L"  SWÓJ!" : L"");
     hitT = 1.4f;
     spawnParts(at, 0.8f, 0.1f, 0.1f, 8);
     hitMark = 0.15f;
@@ -518,18 +526,24 @@ static void knifeStrike(void)
 {
     float range = swingHeavy ? 1.9f : 2.2f;
     V3 o = add(ppos, v3(0, eye, 0));
-    int i;
-    for (i = 0; i < nbots; i++) {
+    int i, hit = -1;
+    float nearest = range;
+    for (i = 0; i < nbots; i++) {                  /* najblizszy w zasiegu, tak samo swoj jak przeciwnik */
         Bot *b = &bots[i];
-        float dx = b->pos.x - ppos.x, dz = b->pos.z - ppos.z, d = sqrtf(dx * dx + dz * dz), ang, back, raw;
-        if (!b->alive || b->side == playerSide || d > range || fabsf(b->pos.y - ppos.y) > 1.2f) continue;
+        float dx = b->pos.x - ppos.x, dz = b->pos.z - ppos.z, d = sqrtf(dx * dx + dz * dz), ang;
+        if (!b->alive || d > nearest || fabsf(b->pos.y - ppos.y) > 1.2f) continue;
         ang = atan2f(dx, -dz) - yaw;
         while (ang > PI) ang -= 2 * PI;
         while (ang < -PI) ang += 2 * PI;
         if (fabsf(ang) > 0.7f || !visible(o, add(b->pos, v3(0, 1.2f, 0)))) continue;
+        hit = i; nearest = d;
+    }
+    if (hit >= 0) {
+        Bot *b = &bots[hit];
+        float dx = b->pos.x - ppos.x, dz = b->pos.z - ppos.z, d = sqrtf(dx * dx + dz * dz), back, raw;
         back = d > 0.01f ? (sinf(b->yaw) * dx - cosf(b->yaw) * dz) / d : 0;     /* >0: bot stoi tylem */
         raw = swingHeavy ? (back > 0.4f ? 180.0f : 65.0f) : (back > 0.4f ? 90.0f : WEAP[W_KNIFE].dmg);
-        damageBot(i, throughArmor(b, W_KNIFE, raw, HG_CHEST), HG_CHEST, add(b->pos, v3(0, 1.25f, 0)), W_KNIFE);
+        damageBot(hit, throughArmor(b, W_KNIFE, raw, HG_CHEST), HG_CHEST, add(b->pos, v3(0, 1.25f, 0)), W_KNIFE);
         return;
     }
     if (rayWorld(o, dirFrom(yaw, pitch), range) < range) {
@@ -546,6 +560,37 @@ static void fireSound(void)
     else if (kind == K_SMG) play(S_SMG, weapon == W_TMP ? 0.4f : 0.75f);
     else if (kind == K_PISTOL) play(weapon == W_DEAGLE ? S_RIFLE : S_PISTOL, weapon == W_USP ? 0.5f : 0.8f);
     else play(S_RIFLE, 0.8f);
+}
+
+/* pierwsza postac na linii promienia, blizej niz *best (swoj albo przeciwnik); *group = trafiona czesc ciala */
+static int rayActors(V3 o, V3 d, float *best, int *group)
+{
+    int i, hit = -1;
+    float t;
+    for (i = 0; i < nbots; i++) {
+        Bot *b = &bots[i];
+        if (!b->alive) continue;
+        t = rayBox(o, d, v3(b->pos.x - 0.19f, 1.46f, b->pos.z - 0.19f), v3(b->pos.x + 0.19f, 1.86f, b->pos.z + 0.19f));
+        if (t >= 0 && t < *best) { *best = t; hit = i; *group = HG_HEAD; }
+        t = rayBox(o, d, v3(b->pos.x - 0.34f, 0, b->pos.z - 0.34f), v3(b->pos.x + 0.34f, 1.46f, b->pos.z + 0.34f));
+        if (t >= 0 && t < *best) {
+            float y = o.y + d.y * t - b->pos.y;
+            *best = t; hit = i; *group = y < 0.86f ? HG_LEGS : y < 1.10f ? HG_STOMACH : HG_CHEST;
+        }
+    }
+    return hit;
+}
+
+/* kogo widac pod celownikiem (-1: nikogo; dym i oslepienie zaslaniaja) */
+static int aimedAt(void)
+{
+    V3 o = add(ppos, v3(0, eye, 0)), d = dirFrom(yaw, pitch);
+    float best = rayWorld(o, d, 100);
+    int group, hit;
+    if (pdead || whiteT > 0.5f) return -1;
+    hit = rayActors(o, d, &best, &group);
+    if (hit >= 0 && smoked(o, add(o, mul(d, best)))) return -1;
+    return hit;
 }
 
 static void fire(int moving)
@@ -576,19 +621,8 @@ static void fire(int moving)
 
     for (k = 0; k < w->pellets; k++) {
         V3 d = norm(add(dirFrom(yaw, pitch), v3((frand() - 0.5f) * 2 * spread, (frand() - 0.5f) * 2 * spread, (frand() - 0.5f) * 2 * spread))), end;
-        float best = rayWorld(o, d, 100), t;
-        int hit = -1, group = HG_CHEST;
-        for (i = 0; i < nbots; i++) {
-            Bot *b = &bots[i];
-            if (!b->alive || b->side == playerSide) continue;
-            t = rayBox(o, d, v3(b->pos.x - 0.19f, 1.46f, b->pos.z - 0.19f), v3(b->pos.x + 0.19f, 1.86f, b->pos.z + 0.19f));
-            if (t >= 0 && t < best) { best = t; hit = i; group = HG_HEAD; }
-            t = rayBox(o, d, v3(b->pos.x - 0.34f, 0, b->pos.z - 0.34f), v3(b->pos.x + 0.34f, 1.46f, b->pos.z + 0.34f));
-            if (t >= 0 && t < best) {
-                float y = o.y + d.y * t - b->pos.y;
-                best = t; hit = i; group = y < 0.86f ? HG_LEGS : y < 1.10f ? HG_STOMACH : HG_CHEST;
-            }
-        }
+        float best = rayWorld(o, d, 100);
+        int group = HG_CHEST, hit = rayActors(o, d, &best, &group);
         end = add(o, mul(d, best));
         if (k < 4) addTracer(add(add(o, mul(d, 0.8f)), add(mul(right, 0.15f), v3(0, -0.12f, 0))), end);
         if (hit >= 0) {
@@ -693,6 +727,7 @@ static void updatePlayer(float dt)
             }
         }
         zoom = rezoom = 0;
+        nadeArm = 0;
         updateNades(dt);
         return;
     }
@@ -706,13 +741,13 @@ static void updatePlayer(float dt)
         else if (onGround) planting = 1;
     }
     if (planting) {
-        if (plantT <= 0) codeShown = 0;
+        if (plantT <= 0) { codeShown = 0; noise(ppos, SIDE_DARK); }
         plantT += dt;
         if (plantT >= PLANT_TIME) { plantBomb(PLAYER); planting = 0; }
     } else if (bombCarrier == PLAYER) plantT = 0;
     if (playerSide == SIDE_LIGHT && bombState == BOMB_PLANTED && phase == PH_LIVE && keys['E'] && onGround &&
         flatDist(ppos, bombPos) < 1.8f && (defuser < 0 || defuser == PLAYER)) {
-        if (defuser < 0) { defuser = PLAYER; defuseT = 0; codeShown = 0; buyMenu = BM_CLOSED; zoom = rezoom = 0; reloadT = 0; }
+        if (defuser < 0) { nadeArm = 0; noise(ppos, SIDE_LIGHT); defuser = PLAYER; defuseT = 0; codeShown = 0; buyMenu = BM_CLOSED; zoom = rezoom = 0; reloadT = 0; }
         defuseT += dt;
         defusing = 1;
         if (defuseT >= (pkit ? DEFUSE_KIT : DEFUSE_TIME)) { defuseDone(PLAYER); defusing = 0; }
@@ -817,10 +852,12 @@ static void updatePlayer(float dt)
     } else if (weapon == W_BOMB) {
         /* obsluzone wyzej */
     } else if (isNade(weapon)) {
-        if (!frozen && shootCool <= 0 && nade[weapon - W_HE]) {
-            if (mousePressed) throwNade(0);
-            else if (mousePressedR) throwNade(1);
+        /* wcisniecie przygotowuje granat, rzut dopiero po puszczeniu przycisku */
+        if (!nadeArm && !frozen && shootCool <= 0 && nade[weapon - W_HE]) {
+            if (mousePressed) { nadeArm = 1; play(S_CLICK, 0.5f); }
+            else if (mousePressedR) { nadeArm = 2; play(S_CLICK, 0.5f); }
         }
+        if (nadeArm && !(nadeArm == 1 ? mouseDown : mouseDownR)) { throwNade(nadeArm == 2); nadeArm = 0; }
         if (throwT <= 0 && !nade[weapon - W_HE]) { selectWeapon(priW >= 0 ? priW : secW); lastWeapon = W_KNIFE; }
     } else {
         if (mousePressedR && WEAP[weapon].zoom && reloadT <= 0) {
@@ -920,8 +957,12 @@ static void drawArm(V3 elbow, V3 hand)
     const CharDef *c = &CHARS[playerChar];
     RGB8 skin = c->extra == 2 ? rgb(244, 242, 238) : c->torso == T_SPACE ? rgb(150, 155, 165) : c->skin;
     V3 wrist = add(hand, mul(norm(sub(elbow, hand)), 0.055f));
-    tube(elbow, wrist, 0.060f, 0.034f, c->top, 10);
-    tube(add(wrist, mul(norm(sub(elbow, hand)), 0.025f)), wrist, 0.040f, 0.038f, c->accent, 10);
+    if (c->torso == T_KEBAB || c->torso == T_TEE || c->torso == T_PAULDRON)          /* krotki rekaw */
+        tube(elbow, wrist, 0.052f, 0.032f, skin, 10);
+    else {
+        tube(elbow, wrist, 0.060f, 0.034f, c->top, 10);
+        tube(add(wrist, mul(norm(sub(elbow, hand)), 0.025f)), wrist, 0.040f, 0.038f, c->accent, 10);
+    }
     ellipsoid(hand.x, hand.y, hand.z, 0.034f, 0.040f, 0.046f, skin);
     ellipsoid(hand.x - 0.022f, hand.y + 0.022f, hand.z - 0.012f, 0.012f, 0.014f, 0.030f, tint(skin, 0.94f));
 }
@@ -1009,6 +1050,7 @@ static void drawWeapon(void)
         float s = throwT > 0 ? sinf((1 - throwT / 0.35f) * PI) : 0;
         V3 hand = v3(0.016f, -0.040f, 0.022f);
         float mx = -s * 0.05f, my = s * 0.07f, mz = -s * 0.12f;
+        if (nadeArm) { mx = 0.05f; my = 0.06f; mz = 0.05f; }                 /* zamach */
         glTranslatef(0.15f + mx, -0.13f + my, -0.42f + mz);
         glRotatef(14, 0, 0, 1);
         glRotatef(12, 1, 0, 0);
@@ -1346,6 +1388,7 @@ static LRESULT CALLBACK wndProc(HWND h, UINT m, WPARAM w, LPARAM l)
         if (!focused) {
             memset(keys, 0, sizeof(keys));
             mouseDown = mouseDownR = 0;
+            nadeArm = 0;
             if (state == ST_PLAY) state = ST_PAUSE;
         }
         return 0;
@@ -1504,7 +1547,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prevInst, PWSTR cmd, int show)
         if (dt > 0.05f) dt = 0.05f;
 
         handleKeys();
-        if (!wasPlaying) { mousePressed = mousePressedR = 0; mouseDX = mouseDY = 0; mouseDown = 0; }
+        if (!wasPlaying) { mousePressed = mousePressedR = 0; mouseDX = mouseDY = 0; mouseDown = mouseDownR = 0; nadeArm = 0; }
         grabMouse(focused && state == ST_PLAY);
         if (state == ST_PLAY) {
             updatePlayer(dt);

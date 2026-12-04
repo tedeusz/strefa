@@ -1,17 +1,22 @@
-# Strefa 1.4
+# Strefa 1.5
 
 Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
 
 ![Podgląd gry](docs/podglad14.png)
 
-## Nowości w 1.4
+## Nowości w 1.5
 
-- Tryb z bombą: **Ciemni** podkładają ją na bombsite A albo B, **Jaśni** bronią i rozbrajają.
-- Dwie drużyny po 5. Mecz do 13 wygranych rund, zmiana stron po 12, przy 12:12 remis.
-- 34 postacie (17 ciemnych, 17 jasnych), w tym 9 nowych.
-- 34 mapy (25 przebudowanych od zera i 9 nowych), każda z bombsite A i B.
-- Na każdej mapie bomba jest innym przedmiotem i ma okienko z kodem **2137**. Jaśni mogą kupić zestaw do rozbrajania pasujący do mapy.
-- Boty obu drużyn walczą, kupują broń, podkładają, bronią i rozbrajają.
+- 6 nowych postaci: **Michael Goat**, **Pezet**, **Mechanik** (Ciemni) oraz **Tede**, **Prince**, **Stefan** (Jaśni). Razem 40, po 20 na stronę.
+- 6 nowych map z własną bombą i zestawem: Open space, Studio nagrań, Bar z kebabem, Osiedle, Zbrojownia, Warsztat samochodowy. Razem 40.
+- Spawn Jaśnych przesunięty dalej od obu bombsite'ów (średnio z ok. 8 m na ok. 20 m).
+- Ciemni lepiej pilnują bomby: stają z widokiem na nią, reagują na rozbrajanie i nie zastygają, gdy bomba leży. Czasem chwilę czekają, bo rozbrajający może tylko udawać (fake).
+- Granat leci dopiero po puszczeniu przycisku myszy.
+- Czerwony celownik na przeciwniku, znak zakazu na swoim.
+- Ogień do swoich: pełne obrażenia, za zabicie swojego -1 frag.
+
+![Nowe postacie](docs/postacie15.png)
+
+## Bomby i zestawy
 
 ![Bomby i zestawy](docs/bomby.png)
 
@@ -42,8 +47,8 @@ Wybuch zadaje obrażenia malejące z odległością; kamizelka zmniejsza je o po
 |---|---|
 | W A S D | ruch |
 | Mysz | celowanie |
-| Lewy przycisk myszy | strzał / cięcie nożem / daleki rzut granatem / podkładanie bomby |
-| Prawy przycisk myszy | luneta / pchnięcie nożem / krótki rzut granatem |
+| Lewy przycisk myszy | strzał / cięcie nożem / daleki rzut granatem (po puszczeniu) / podkładanie bomby |
+| Prawy przycisk myszy | luneta / pchnięcie nożem / krótki rzut granatem (po puszczeniu) |
 | 1 / 2 / 3 / 4 / 5 | broń główna / pistolet / nóż / granaty / bomba |
 | E (przytrzymaj) | podkładanie / rozbrajanie |
 | G (z bombą w ręce) | upuszczenie bomby |
@@ -129,37 +134,43 @@ Ekonomia jak w CS: start $800, wygrana runda $3250 (wybuch lub rozbrojenie $3500
 | Kamienica w remoncie | Wiadro farby | Rozpuszczalnik |
 | Dojo | Bęben taiko | Bambusowy miecz |
 | Korty tenisowe | Torba tenisowa | Rakieta |
+| Open space | Ekspres do kawy | Odkamieniacz |
+| Studio nagrań | Konsola mikserska | Nożyce do kabli |
+| Bar z kebabem | Rożen z kebabem | Nóż do kebaba |
+| Osiedle | Boombox | Młotek |
+| Zbrojownia | Hełm rycerski | Otwieracz do konserw |
+| Warsztat samochodowy | Opona | Wielki gwóźdź |
 
 ## Balans map
 
-Każda mapa ma spawn ciemnych na dole, jasnych na górze, A po lewej, B po prawej i trzy drogi: długą A, środek z łącznikami i długą B. Generator sprawdza przy tym, że spawny się nie widzą, jaśni są na bombsite pierwsi i na każdy bombsite prowadzą dwa wejścia.
+Każda mapa ma spawn ciemnych na dole, jasnych na górze, A po lewej, B po prawej i trzy drogi: długą A, środek z łącznikami i długą B. Generator sprawdza przy tym, że spawny się nie widzą, jaśni są na bombsite pierwsi i na każdy bombsite prowadzą dwa wejścia. Od 1.5 jaśni startują dalej od bombsite'ów.
 
-**Balans nie jest jeszcze wyrównany: w meczach botów ciemni wygrywają zdecydowanie częściej.**
+**Balans nie jest jeszcze wyrównany: w meczach botów ciemni wygrywają częściej.**
 
-| Pomiar (same boty, obie drużyny równie inteligentne) | Rundy wygrane przez ciemnych |
-|---|---|
-| 34 mapy × 30 rund, układ bazowy | 84% |
-| 34 mapy × 30 rund, warianty map z tej wersji | 85% |
-| tylko 2 pierwsze rundy meczu, 68 rund | 62% |
-| próba kontrolna: wszyscy zawsze z tą samą bronią i pancerzem | ok. 64% |
+Dalszy spawn jasnych (same boty, 34 mapy × 30 rund, przed pozostałymi zmianami z 1.5):
 
-- Modyfikacje układu (zwężone wejścia, zwężony środek, stanowiska obronne, warianty rozstawienia) **nie dały mierzalnej poprawy**. Wariant wybrany jako najlepszy z 24 prób dla każdej mapy wyglądał dobrze (ok. 73%), ale na nowych losowaniach ta różnica zniknęła: to był przypadek.
-- Dużą część przewagi robi ekonomia: kto przegra początek, długo gra słabszą bronią, a jaśni mają droższą broń i dodatkowo płacą za zestaw.
-- Boty ciemnych podkładały bombę w ok. 70% rund.
+| Losowanie | Ciemni wygrywają: spawn z 1.4 | spawn z 1.5 |
+|---|---|---|
+| pierwsze | 86% | 84% |
+| drugie | 84% | 81% |
+
+- Odwrotny wariant (ciemni dalej) dał 83% i 84%.
+- Po zmianach w zachowaniu botów zrobiony był tylko krótki test (40 map × 3 rundy): ciemni 62% przed i 65% po. To za mała próba, żeby wyciągać wnioski, i nie da się jej porównać z tabelą wyżej (to same początkowe rundy).
+- W 1.4 modyfikacje układu map nie dały mierzalnej poprawy, a dużą część przewagi robiła ekonomia.
 - Wyniki dotyczą botów. Z graczem i ludzką taktyką mogą być inne.
 
 ## Postacie
 
 Wybór postaci to wybór drużyny.
 
-- **Ciemni:** Biskup, Król, Królowa, Policjant, Strażak, Żołnierz, Strażniczka, Górnik, Elektryk, Rolnik, Listonosz, Sędzia, Zakonnica, Kominiarz, Leśnik, Programista, Thomas Blacksmither.
-- **Jaśni:** Papież, Marynarz, Pilot, Lekarka, Pielęgniarka, Ratownik, Kucharz, Budowlaniec, Astronautka, Klaun, Prostytutka, Święty Mikołaj, Piekarz, Pszczelarz, Malarz, Karateka, Tenisistka.
+- **Ciemni:** Biskup, Król, Królowa, Policjant, Strażak, Żołnierz, Strażniczka, Górnik, Elektryk, Rolnik, Listonosz, Sędzia, Zakonnica, Kominiarz, Leśnik, Programista, Thomas Blacksmither, Michael Goat, Pezet, Mechanik.
+- **Jaśni:** Papież, Marynarz, Pilot, Lekarka, Pielęgniarka, Ratownik, Kucharz, Budowlaniec, Astronautka, Klaun, Prostytutka, Święty Mikołaj, Piekarz, Pszczelarz, Malarz, Karateka, Tenisistka, Tede, Prince, Stefan.
 
-Twarze i stroje są malowane w kodzie; to nie są portrety prawdziwych osób.
+Postacie to uproszczone, rysunkowe figurki malowane w kodzie, nie ze zdjęć. Wzrost i budowa różnią się tylko wyglądem: pole trafień jest u wszystkich takie samo.
 
 ## Obrażenia
 
-Z bliska: **bez pancerza / z pancerzem**. Z odległością obrażenia maleją. Kamizelka chroni tułów i brzuch, hełm głowę, nogi nie są chronione. Każdy ma 100 zdrowia. Przeciw swojej drużynie broń i granaty nie działają.
+Z bliska: **bez pancerza / z pancerzem**. Z odległością obrażenia maleją. Kamizelka chroni tułów i brzuch, hełm głowę, nogi nie są chronione. Każdy ma 100 zdrowia. Ogień do swoich jest włączony: broń, nóż i granaty ranią kolegów tak samo jak przeciwników, a za zabicie swojego odejmowany jest frag (i nie ma za to pieniędzy). Gdy celujesz w przeciwnika, celownik robi się czerwony; gdy w swojego, zamiast celownika pojawia się znak zakazu. Boty nie strzelają, gdy kolega stoi im na linii strzału.
 
 | Broń | Cena | Głowa | Tułów | Brzuch | Nogi |
 |---|---|---|---|---|---|
@@ -212,11 +223,11 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `boty.h` – sztuczna inteligencja (ta sama dla obu drużyn, różnią się tylko zadania)
 - `bomba.h` – modele bomb, zestawów i okienka z kodem
 - `hud.h` – menu i informacje na ekranie
-- `postacie.h` – 34 postacie: tekstury i modele
+- `postacie.h` – 40 postaci: tekstury i modele
 - `bron.h` – AK-47, Glock, nóż motylkowy
 - `arsenal.h` – parametry broni, obrażenia, układ sklepu, modele
 - `walka.h` – zakupy i granaty
-- `mapy.h` – układy 34 map
+- `mapy.h` – układy 40 map
 - `swiat.h` – tekstury map, przedmioty, niebo i otoczenie
 - `Strefa.exe` – gotowy program (64-bit)
 - `build.sh` – kompilacja

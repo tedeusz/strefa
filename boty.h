@@ -40,7 +40,7 @@ static V3 siteCenter(int s)
     const unsigned char *r = MAPS[curMap].site[s];
     return v3((r[0] + r[2] + 1) * CELL / 2, 0, (r[1] + r[3] + 1) * CELL / 2);
 }
-static V3 spawnCenter(int side) { return v3(MW * CELL / 2, 0, side == SIDE_DARK ? 56.0f : 7.0f); }
+static V3 spawnCenter(int side) { return v3(MW * CELL / 2, 0, side == SIDE_DARK ? (MH - 4) * CELL : 7.0f); }
 
 static void botNewHold(Bot *b)
 {
@@ -52,6 +52,31 @@ static void botNewHold(Bot *b)
         int k = rand() % 6;
         b->hold = cellCenter(m->hold[b->post][k][0], m->hold[b->post][k][1]);
     }
+}
+
+/* stanowisko z widokiem na punkt (bombe): przy oslonie, 4-14 m od niego, z dala od stanowisk kolegow;
+ * takie samo dla obu druzyn */
+static V3 botCover(int i, V3 around)
+{
+    V3 best = around, aim = add(around, v3(0, 1.2f, 0));
+    float bestScore = -1e9f;
+    int cx = cellX(around), cz = cellZ(around), dx, dz, k;
+    for (dz = -7; dz <= 7; dz++)
+        for (dx = -7; dx <= 7; dx++) {
+            int x = cx + dx, z = cz + dz, cover;
+            V3 p;
+            float d, score;
+            if (!walkable(x, z)) continue;
+            p = cellCenter(x, z);
+            d = flatDist(p, around);
+            if (d < 3.5f || d > 14.0f || !visible(add(p, v3(0, 1.6f, 0)), aim)) continue;
+            cover = !walkable(x + 1, z) + !walkable(x - 1, z) + !walkable(x, z + 1) + !walkable(x, z - 1);
+            score = (cover > 2 ? 2 : cover) * 2.0f - fabsf(d - 8.0f) * 0.2f - flatDist(bots[i].pos, p) * 0.05f + frand() * 1.5f;
+            for (k = 0; k < nbots; k++)
+                if (k != i && bots[k].alive && bots[k].side == bots[i].side && flatDist(bots[k].hold, p) < 3.5f) score -= 4.0f;
+            if (score > bestScore) { bestScore = score; best = p; }
+        }
+    return best;
 }
 
 /* plan na runde: ciemni wybieraja bombsite i droge, jasni dziela sie na A, B i srodek */
@@ -120,6 +145,24 @@ static int botLook(int i)
     return found;
 }
 
+/* czy ktos ze swoich stoi na linii strzalu (ogien do swoich jest wlaczony, wiec bot wstrzymuje ogien) */
+static int friendInLine(int i, int target)
+{
+    V3 a = bots[i].pos, b = posOf(target);
+    float dx = b.x - a.x, dz = b.z - a.z, l = sqrtf(dx * dx + dz * dz);
+    int k;
+    if (l < 0.5f) return 0;
+    for (k = 0; k <= nbots; k++) {
+        int id = k == nbots ? PLAYER : k;
+        float px, pz, t;
+        if (id == i || !aliveOf(id) || sideOf(id) != bots[i].side) continue;
+        px = posOf(id).x - a.x; pz = posOf(id).z - a.z;
+        t = (px * dx + pz * dz) / l;
+        if (t > 0.1f && t < l - 0.4f && fabsf(px * dz - pz * dx) / l < 0.40f) return 1;
+    }
+    return 0;
+}
+
 static void botShoot(int i, int target, float dt)
 {
     Bot *b = &bots[i];
@@ -129,6 +172,7 @@ static void botShoot(int i, int target, float dt)
     b->yaw = atan2f(to.x - from.x, -(to.z - from.z));
     b->react += dt;
     if (b->react <= REACT_T[difficulty] || b->cool > 0) return;
+    if (friendInLine(i, target)) return;
     interval = FIRE_T[difficulty];
     if (60.0f / WEAP[w].rpm > interval) interval = 60.0f / WEAP[w].rpm;
     if (kind == K_SNIPER && interval < 1.4f) interval = 1.4f;
@@ -208,7 +252,10 @@ static void botGuard(Bot *b, float dt)
     if (b->lookT <= 0) {
         int s = b->post > 1 ? rand() % 2 : b->post;
         b->lookT = 1.5f + frand() * 2.5f;
-        if (b->side == SIDE_LIGHT) {
+        if (bombState == BOMB_PLANTED || bombState == BOMB_DROPPED) {          /* pilnuje bomby i wejsc obok */
+            int site = siteAt(bombPos);
+            b->look = site < 0 || rand() % 2 ? bombPos : cellCenter(m->entry[site][rand() % 2][0], m->entry[site][rand() % 2][1]);
+        } else if (b->side == SIDE_LIGHT) {
             if (b->post > 1) b->look = frand() < 0.7f ? cellCenter(m->mid[0], m->mid[1]) : cellCenter(m->entry[s][1][0], m->entry[s][1][1]);
             else b->look = cellCenter(m->entry[s][rand() % 2][0], m->entry[s][rand() % 2][1]);
         } else {
@@ -242,12 +289,22 @@ static void botObjective(int i, float dt)
     if (b->side == SIDE_DARK) {
         if (bombState == BOMB_DROPPED && nearestBot(SIDE_DARK, bombPos, 0) == i) { botWalk(b, bombPos, speed, dt); return; }
         if (bombState == BOMB_PLANTED) {
-            if (bombT < 9.0f && flatDist(b->pos, bombPos) < 28.0f) { botWalk(b, spawnCenter(SIDE_DARK), 5.0f, dt); return; }
-            if (b->stage != 3) { b->stage = 3; b->post = bombSite; botNewHold(b); }
+            if (bombT < 9.0f && !(defuser >= 0 && bombT > 4.5f) && flatDist(b->pos, bombPos) < 28.0f) { botWalk(b, spawnCenter(SIDE_DARK), 5.0f, dt); return; }
+            if (b->stage != 3) { b->stage = 3; b->post = bombSite; b->hold = botCover(i, bombPos); b->lookT = 0; }
+            if (botWalk(b, b->hold, speed, dt)) botGuard(b, dt);
+            return;
+        }
+        if (bombState == BOMB_DROPPED) {                  /* reszta nie stoi w miejscu: oslania lezaca bombe */
+            if (b->stage != 4) { b->stage = 4; b->hold = botCover(i, bombPos); b->lookT = 0; }
             if (botWalk(b, b->hold, speed, dt)) botGuard(b, dt);
             return;
         }
         if (bombState != BOMB_CARRIED) { botGuard(b, dt); return; }
+        if (b->stage == 4) {                              /* bomba podniesiona: wracaja do natarcia */
+            b->stage = flatDist(b->pos, cellCenter(m->way[b->post][b->route][0], m->way[b->post][b->route][1])) <
+                       flatDist(b->pos, cellCenter(m->entry[b->post][b->route][0], m->entry[b->post][b->route][1])) ? 0 : 1;
+            botNewHold(b);
+        }
         /* wszyscy za nosicielem, gdy to gracz podejdzie pod bombsite albo konczy sie czas */
         if (i != bombCarrier && (phaseT < 45.0f || bombCarrier == PLAYER)) {
             int s = bombCarrier == PLAYER ? -1 : bots[bombCarrier].post, k;
@@ -263,7 +320,7 @@ static void botObjective(int i, float dt)
                 flatDist(b->pos, cellCenter(m->entry[b->post][b->route][0], m->entry[b->post][b->route][1])) < 2.0f) b->stage = 2;
         } else if (botWalk(b, b->hold, speed, dt)) {
             if (i == bombCarrier) {
-                if (siteAt(b->pos) >= 0) { plantT = 0.001f; codeShown = 0; }
+                if (siteAt(b->pos) >= 0) { plantT = 0.001f; codeShown = 0; noise(b->pos, SIDE_DARK); }
                 else botNewHold(b);
             } else botGuard(b, dt);
         }
@@ -276,11 +333,11 @@ static void botObjective(int i, float dt)
         if (bombT < 4.5f && !(mine && bombT > need)) { if (flatDist(b->pos, bombPos) < 28.0f) botWalk(b, spawnCenter(SIDE_LIGHT), 5.0f, dt); return; }
         if (mine) {
             if (flatDist(b->pos, bombPos) < 1.5f || botWalk(b, bombPos, 4.8f, dt)) {
-                if (flatDist(b->pos, bombPos) < 1.8f) { defuser = i; defuseT = 0; codeShown = 0; }
+                if (flatDist(b->pos, bombPos) < 1.8f) { defuser = i; defuseT = 0; codeShown = 0; noise(b->pos, SIDE_LIGHT); }
             }
             return;
         }
-        if (b->stage != 3) { b->stage = 3; b->post = bombSite; botNewHold(b); }
+        if (b->stage != 3) { b->stage = 3; b->post = bombSite; b->hold = botCover(i, bombPos); b->lookT = 0; }
         if (botWalk(b, b->hold, speed, dt)) botGuard(b, dt);
         return;
     }
@@ -297,7 +354,7 @@ static void updateBots(float dt)
     if (alertSite >= 0) alertT += dt;
     for (i = 0; i < nbots; i++) {
         Bot *b = &bots[i];
-        int target;
+        int target, heard;
         if (b->flash > 0) b->flash -= dt;
         if (b->seen > 0) b->seen -= dt;
         if (!b->alive) { if (b->dead < 1) b->dead += dt * 3; continue; }
@@ -305,7 +362,18 @@ static void updateBots(float dt)
         if (b->cool > 0) b->cool -= dt;
         if (b->hunt > 0) b->hunt -= dt;
         if (b->blind > 0) { b->blind -= dt; b->target = -1; b->react = 0; continue; }       /* oslepiony stoi */
+        /* slychac rozbrajanie: ciemni wychodza na rozbrajajacego; to moze byc fake, wiec czasem chwile czekaja */
+        heard = b->side == SIDE_DARK && bombState == BOMB_PLANTED && defuser >= 0 && flatDist(b->pos, bombPos) < 30.0f &&
+                bombT > DEFUSE_KIT - defuseT;           /* za pozno na rozbrojenie: nie ma po co isc w wybuch */
+        if (!heard) b->peek = 0;
+        else {
+            if (b->peek == 0) b->peek = frand() < 0.4f ? 0.01f : 0.8f + frand() * 1.7f;
+            if (b->hunt < 0.5f) b->hunt = 0.5f;
+            b->last = bombPos;
+        }
         target = botLook(i);
+        if (heard && aliveOf(defuser) && visible(add(b->pos, v3(0, 1.6f, 0)), add(posOf(defuser), v3(0, 1.2f, 0))) &&
+            !smoked(add(b->pos, v3(0, 1.6f, 0)), add(posOf(defuser), v3(0, 1.2f, 0)))) target = defuser;
         if (target != b->target) b->react = target >= 0 && b->target >= 0 ? REACT_T[difficulty] * 0.5f : 0;
         b->target = target;
         if (target >= 0) {
@@ -343,12 +411,17 @@ static void updateBots(float dt)
         }
         if (target >= 0) {
             botShoot(i, target, dt);
-            if (WEAP[botGun(b)].kind != K_SNIPER) {            /* ruch w bok podczas walki */
+            int blocked = friendInLine(i, target);
+            if (blocked || WEAP[botGun(b)].kind != K_SNIPER) {  /* ruch w bok: w walce i zeby ominac kolege */
                 b->think -= dt;
                 if (b->think <= 0) { b->think = 0.4f + frand() * 0.8f; b->strafe = (float)(rand() % 3 - 1); }
+                if (blocked && b->strafe == 0) b->strafe = i & 1 ? 1.0f : -1.0f;
                 moveBot(b, cosf(b->yaw) * b->strafe * 1.5f * dt, sinf(b->yaw) * b->strafe * 1.5f * dt);
                 if (b->strafe != 0) b->walk += dt * 6;
             }
+        } else if (heard && aliveOf(defuser)) {
+            if (defuseT >= b->peek) botWalk(b, posOf(defuser), 4.8f, dt);
+            else faceTo(b, bombPos, dt);                /* czeka, czy to nie fake */
         } else if (b->hunt > 0 && bombState != BOMB_PLANTED && i != bombCarrier && flatDist(b->pos, b->last) < 13.0f && flatDist(b->pos, b->last) > 2.0f) {
             botWalk(b, b->last, 3.6f, dt);
         } else botObjective(i, dt);
