@@ -61,6 +61,9 @@ typedef struct {
     int target;              /* widziany przeciwnik albo -1 */
     int post, route, stage, anchor;      /* przydzial: 0 A, 1 B, 2 srodek */
     int angler, reload;                  /* trzyma kat w tej rundzie; wlasnie zaczal przeladowywac */
+    int burst, running;                  /* ile strzalow zostalo w serii; biegnie, wiec go slychac */
+    float walkT, dodge, dodgeDir, moveT; /* wykrywanie zaklinowania; ominiecie w bok; kiedy zmienic stanowisko */
+    V3 walkFrom;
     float still, hide, lasthp;           /* ile stoi nieruchomo; ile jeszcze siedzi za oslona */
     V3 hidePos, angle;
     float hunt, seen, strafe, lookT;
@@ -929,6 +932,7 @@ static void drawBots(void)
         glRotatef(-b->yaw * 180 / PI, 0, 1, 0);
         if (!b->alive) { glTranslatef(0, 0.18f * clampf(b->dead, 0, 1), 0); glRotatef(90 * clampf(b->dead, 0, 1), 1, 0, 0); }
         drawCharacter(b->ch, b->walk, 1);
+        if (b->side == SIDE_LIGHT && b->kit && defuser != i) drawBackKit(curMap, b->ch);     /* przy rozbrajaniu zdjety */
         glPushMatrix();
         glTranslatef(0.15f, pistol ? 1.20f : 1.25f, pistol ? -0.55f : -0.33f);
         glScalef(1.05f, 1.05f, 1.05f);

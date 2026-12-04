@@ -13,7 +13,11 @@ Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Nap
 - Granat leci dopiero po puszczeniu przycisku myszy.
 - Czerwony celownik na przeciwniku, znak zakazu na swoim.
 - Ogień do swoich: pełne obrażenia, za zabicie swojego -1 frag.
-- Boty strzelają celniej i szybciej reagują (na każdym poziomie trudności).
+- Boty strzelają celniej, szybciej reagują i strzelają seriami z broni automatycznej (na każdym poziomie trudności).
+- Zestaw do rozbrajania (przedmiot z danej mapy) widać na plecach niosącego i na miniaturce Twojej postaci.
+- Po podłożeniu Jaśni odbijają bombsite razem, pod presją czasu pchają się do bomby i rzadziej przerywają rozbrajanie.
+- Boty omijają się nawzajem, wychodzą z zaklinowania i częściej zmieniają pozycje.
+- Boty słyszą bieganie (kucanie i cichy chód z Shiftem są ciche), przekazują swoim, gdzie widzą wroga, i szybciej ruszają się na boki w walce.
 - Boty obu drużyn czasem chowają się za osłoną (przy przeładowaniu albo po mocnym trafieniu) i szybciej strzelają, gdy stoją i pilnują kąta.
 - Część Jaśnych w każdej rundzie trzyma kąt przy osłonie z widokiem na jedno wejście i nie biegnie za hałasem.
 

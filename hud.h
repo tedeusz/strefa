@@ -49,6 +49,8 @@ static void begin3d(int x, int y, int w, int h)
     glEnable(GL_DEPTH_TEST);
 }
 
+static int wornKit;     /* miniatura w grze: postac niesie zestaw */
+
 /* full = cala sylwetka, inaczej popiersie */
 static void portrait(int x, int y, int w, int h, int id, int full, float turn)
 {
@@ -64,8 +66,11 @@ static void portrait(int x, int y, int w, int h, int id, int full, float turn)
     glRotatef(180 + turn, 0, 1, 0);
     if (full) drawCharacter(id, 0, 0);
     else drawBust(id);
+    if (wornKit) drawBackKit(curMap, id);
     setOrtho();
 }
+
+static int propIcon;     /* ikonka na miniaturze: wieksza i na ukos */
 
 /* bomba albo zestaw obracane w okienku */
 static void propView(int x, int y, int w, int h, int kit, float turn)
@@ -75,13 +80,14 @@ static void propView(int x, int y, int w, int h, int kit, float turn)
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
     {
-        float half = (kit ? 0.20f : 0.40f) * 0.1f / 1.5f;
+        float half = (kit ? (propIcon ? 0.15f : 0.20f) : 0.40f) * 0.1f / 1.5f;
         glFrustum(-half * w / h, half * w / h, -half, half, 0.1, 20);
     }
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
     glTranslatef(0, kit ? 0.0f : -0.02f, -1.5f);
     glRotatef(24, 1, 0, 0);
+    if (propIcon) glRotatef(38, 0, 0, 1);
     glRotatef(turn, 0, 1, 0);
     if (kit) { glRotatef(90, 0, 1, 0); drawKitProp(curMap); }
     else { glTranslatef(0, -0.19f, -0.04f); drawBombProp(curMap, 4, 1); }
@@ -592,7 +598,15 @@ static void drawHud(void)
     if (!pdead) {
         /* wybrana postac przy krawedzi ekranu */
         rect(16, winH - 264.0f, 200, 180, 0, 0, 0, 0.40f);
+        wornKit = pkit && playerSide == SIDE_LIGHT;
         portrait(16, winH - 264, 200, 154, playerChar, 0, -18);
+        if (wornKit) {                                   /* przedmiot z plecow, powiekszony w rogu miniatury */
+            rect(146, winH - 262.0f, 68, 68, 0.16f, 0.34f, 0.55f, 0.90f);
+            propIcon = 1;
+            if (defuser != PLAYER) propView(146, winH - 262, 68, 68, 1, 0);
+            propIcon = 0;
+        }
+        wornKit = 0;
         textFit(116, winH - 90.0f, 196, 1.0f, 0.85f, 0.4f, CHARS[playerChar].name);
         rect(16, winH - 82.0f, 200, 66, 0, 0, 0, 0.55f);
         rect(24, winH - 24.0f, php * 1.84f, 5, php > 35 ? 0.3f : 1.0f, php > 35 ? 0.9f : 0.25f, 0.3f, 1);

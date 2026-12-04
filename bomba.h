@@ -332,6 +332,34 @@ static void drawBombProp(int id, int entered, int led)
     ROD(0.07f, 0.10f, 0.23f, 0.09f, 0.18f, 0.08f, 0.008f, 40, 90, 200);
 }
 
+static void drawKitProp(int id);
+
+/* zestaw przytroczony na plecach: ciemny stelaz, paski przez ramiona i przedmiot z mapy (postac patrzy w -z) */
+static void drawBackKit(int map, int ch)
+{
+    const CharDef *c = &CHARS[ch];
+    float x, y, z, back;
+    RGB8 strap = rgb(38, 36, 34);
+    int s;
+    buildScale(c->build, &x, &y, &z);
+    back = 0.135f * z + (c->torso == T_KING ? 0.09f : 0.0f);        /* krol ma plaszcz */
+    sbox(0, 1.15f, back + 0.022f, 0.32f * x, 0.36f, 0.04f, strap);
+    for (s = -1; s <= 1; s += 2) {
+        float sx2 = s * 0.14f * x;                               /* przez bark: plecy, gora, piers */
+        V3 a = v3(sx2, 1.28f, back + 0.01f), b = v3(sx2, 1.455f, back), d = v3(sx2, 1.455f, -0.165f * z), e = v3(sx2 * 0.85f, 1.12f, -0.165f * z);
+        tube(a, b, 0.022f, 0.022f, strap, 6);
+        tube(b, d, 0.022f, 0.022f, strap, 6);
+        tube(d, e, 0.022f, 0.022f, strap, 6);
+    }
+    glPushMatrix();
+    glTranslatef(0, 1.16f, back + 0.13f);
+    glRotatef(32, 0, 0, 1);                       /* na ukos, zeby bylo go dobrze widac */
+    glRotatef(90, 0, 1, 0);
+    glScalef(1.75f, 1.75f, 1.75f);
+    drawKitProp(map);
+    glPopMatrix();
+}
+
 /* zestaw do rozbrajania: srodek w (0,0,0), ok. 0,3 m, "ostrzem" w -z */
 static void drawKitProp(int id)
 {
