@@ -1,0 +1,1252 @@
+/* STREFA - prosta strzelanka FPS dla Windows (Win32 + OpenGL 1.1, bez zewnetrznych bibliotek).
+ * Kompilacja (MinGW-w64):
+ *   x86_64-w64-mingw32-gcc -O2 -municode -mwindows -static strefa.c -o Strefa.exe -lopengl32 -lgdi32 -lwinmm -luser32
+ */
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <mmsystem.h>
+#include <GL/gl.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <wchar.h>
+
+#define PI 3.14159265f
+#define MW 24
+#define MH 24
+#define CELL 2.0f
+#define WALL_H 3.6f
+#define MAX_BOX (MW*MH)
+#define MAX_BOTS 12
+#define EYE_STAND 1.65f
+#define EYE_CROUCH 1.05f
+#define RADIUS 0.35f
+
+/* # sciana, c niska skrzynia, C wysoka skrzynia, . podloga */
+static const char *MAP[MH] = {
+    "########################",
+    "#......#.........#.....#",
+    "#......#.........#.....#",
+    "#..cc..#....C....#..C..#",
+    "#......#.........#.....#",
+    "#......................#",
+    "#......#...cc....#.....#",
+    "###..###.........###..##",
+    "#......................#",
+    "#..C.....###..###......#",
+    "#........#......#...cc.#",
+    "#....cc..#..cc..#......#",
+    "#........#......#......#",
+    "#..c.....#......#...C..#",
+    "#........###..###......#",
+    "#......................#",
+    "##..####.........####..#",
+    "#......#....cc...#.....#",
+    "#......#.........#.....#",
+    "#..C...............cc..#",
+    "#......#...C.....#.....#",
+    "#..cc..#.........#.....#",
+    "#......#.........#.....#",
+    "########################"
+};
+
+typedef struct { float x, y, z; } V3;
+typedef struct { V3 mn, mx; int tex; } Box;
+typedef struct {
+    V3 pos;
+    float yaw, hp, react, cool, think, dead, walk, flash;
+    int alive, sees;
+    float tx, tz;      /* cel marszu */
+    float lx, lz;      /* ostatnio widziana pozycja gracza */
+    int hunting;
+} Bot;
+typedef struct { V3 a, b; float life; } Tracer;
+typedef struct { V3 p, v; float life; float r, g, bl; } Particle;
+typedef struct { const wchar_t *name; int mag, reserve; float delay, reload, dmg, spread; int automatic; } WeaponDef;
+
+static const WeaponDef WEAP[2] = {
+    { L"Karabin", 30, 90, 0.10f, 2.2f, 27.0f, 0.012f, 1 },
+    { L"Pistolet", 12, 48, 0.22f, 1.4f, 34.0f, 0.007f, 0 },
+};
+
+static Box boxes[MAX_BOX];
+static int nbox;
+static Bot bots[MAX_BOTS];
+static int nbots;
+static Tracer tracers[64];
+static Particle parts[256];
+
+static V3 ppos;
+static float pvy, yaw, pitch, php, eye = EYE_STAND, recoil, shootCool, reloadT, dmgFlash, hitMark, bobT, stepT, msgT;
+static int onGround, weapon, mag[2], res[2], kills, headshots, roundNo, difficulty = 1;
+static float hitFromYaw;
+static wchar_t msg[128];
+
+enum { ST_MENU, ST_PLAY, ST_PAUSE, ST_DEAD, ST_CLEAR };
+static int state = ST_MENU;
+
+static HWND hwnd;
+static HDC hdc;
+static int winW = 1280, winH = 720, running = 1, focused = 1, fullscreen = 0;
+static int keys[256], pressed[256], mouseDown, mousePressed, mouseDX, mouseDY, wheel;
+static float sens = 0.0022f;
+
+static GLuint texWall, texFloor, texCrate, fontSmall, fontBig;
+
+/* ---------------------------------------------------------------- matematyka */
+static float clampf(float v, float a, float b) { return v < a ? a : (v > b ? b : v); }
+static float frand(void) { return (float)rand() / (float)RAND_MAX; }
+static V3 v3(float x, float y, float z) { V3 v = { x, y, z }; return v; }
+static V3 add(V3 a, V3 b) { return v3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static V3 sub(V3 a, V3 b) { return v3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static V3 mul(V3 a, float s) { return v3(a.x * s, a.y * s, a.z * s); }
+static float len(V3 a) { return sqrtf(a.x * a.x + a.y * a.y + a.z * a.z); }
+static V3 norm(V3 a) { float l = len(a); return l > 1e-6f ? mul(a, 1.0f / l) : a; }
+static V3 dirFrom(float y, float p) { return v3(sinf(y) * cosf(p), sinf(p), -cosf(y) * cosf(p)); }
+
+/* ---------------------------------------------------------------- dzwiek (wlasny mikser) */
+#define RATE 22050
+#define NBUF 4
+#define BUFS 512
+#define NVOICE 24
+enum { S_RIFLE, S_PISTOL, S_ENEMY, S_HIT, S_HURT, S_RELOAD, S_STEP, S_KILL, S_EMPTY, S_COUNT };
+static short *snd[S_COUNT];
+static int sndLen[S_COUNT];
+static struct { int id, pos; float vol; } voice[NVOICE];
+static HWAVEOUT wo;
+static WAVEHDR hdr[NBUF];
+static short wbuf[NBUF][BUFS];
+static int audioOk = 0;
+
+static void makeSound(int id, float secs, float noise, float tone, float f0, float f1, float decay)
+{
+    int n = (int)(secs * RATE), i;
+    float ph = 0, lp = 0;
+    snd[id] = (short *)malloc(n * sizeof(short));
+    sndLen[id] = n;
+    for (i = 0; i < n; i++) {
+        float t = (float)i / n;
+        float f = f0 + (f1 - f0) * t;
+        float env = expf(-decay * t);
+        ph += 2 * PI * f / RATE;
+        lp += ((frand() * 2 - 1) - lp) * 0.45f;
+        snd[id][i] = (short)(clampf((lp * noise + sinf(ph) * tone) * env, -1, 1) * 22000);
+    }
+}
+
+static void initAudio(void)
+{
+    WAVEFORMATEX wf = { WAVE_FORMAT_PCM, 1, RATE, RATE * 2, 2, 16, 0 };
+    int i;
+    makeSound(S_RIFLE, 0.20f, 1.3f, 0.5f, 160, 50, 6);
+    makeSound(S_PISTOL, 0.18f, 1.0f, 0.5f, 320, 90, 7);
+    makeSound(S_ENEMY, 0.22f, 0.9f, 0.4f, 120, 40, 6);
+    makeSound(S_HIT, 0.06f, 0.1f, 0.7f, 1400, 1100, 3);
+    makeSound(S_HURT, 0.20f, 0.3f, 0.8f, 180, 70, 4);
+    makeSound(S_RELOAD, 0.09f, 0.8f, 0.2f, 700, 500, 5);
+    makeSound(S_STEP, 0.07f, 0.5f, 0.2f, 90, 60, 6);
+    makeSound(S_KILL, 0.18f, 0.0f, 0.7f, 600, 1200, 3);
+    makeSound(S_EMPTY, 0.04f, 0.4f, 0.4f, 900, 900, 4);
+    for (i = 0; i < NVOICE; i++) voice[i].id = -1;
+    if (waveOutOpen(&wo, WAVE_MAPPER, &wf, 0, 0, CALLBACK_NULL) != MMSYSERR_NOERROR) return;
+    for (i = 0; i < NBUF; i++) {
+        hdr[i].lpData = (LPSTR)wbuf[i];
+        hdr[i].dwBufferLength = BUFS * sizeof(short);
+        waveOutPrepareHeader(wo, &hdr[i], sizeof(WAVEHDR));
+        hdr[i].dwFlags |= WHDR_DONE;
+    }
+    audioOk = 1;
+}
+
+static void play(int id, float vol)
+{
+    int i, best = 0;
+    for (i = 0; i < NVOICE; i++) {
+        if (voice[i].id < 0) { best = i; break; }
+        if (voice[i].pos > voice[best].pos) best = i;
+    }
+    voice[best].id = id;
+    voice[best].pos = 0;
+    voice[best].vol = vol;
+}
+
+static void pumpAudio(void)
+{
+    int b, i, v;
+    if (!audioOk) return;
+    for (b = 0; b < NBUF; b++) {
+        if (!(hdr[b].dwFlags & WHDR_DONE)) continue;
+        for (i = 0; i < BUFS; i++) {
+            float s = 0;
+            for (v = 0; v < NVOICE; v++) {
+                if (voice[v].id < 0) continue;
+                s += snd[voice[v].id][voice[v].pos++] * voice[v].vol;
+                if (voice[v].pos >= sndLen[voice[v].id]) voice[v].id = -1;
+            }
+            wbuf[b][i] = (short)clampf(s * 0.6f, -32000, 32000);
+        }
+        hdr[b].dwFlags &= ~WHDR_DONE;
+        waveOutWrite(wo, &hdr[b], sizeof(WAVEHDR));
+    }
+}
+
+/* ---------------------------------------------------------------- mapa i kolizje */
+static char cellAt(int cx, int cz)
+{
+    if (cx < 0 || cz < 0 || cx >= MW || cz >= MH) return '#';
+    return MAP[cz][cx];
+}
+static int walkable(int cx, int cz) { return cellAt(cx, cz) == '.'; }
+
+static void buildMap(void)
+{
+    int x, z;
+    nbox = 0;
+    for (z = 0; z < MH; z++)
+        for (x = 0; x < MW; x++) {
+            char c = cellAt(x, z);
+            float in = 0, h = WALL_H;
+            Box *b;
+            if (c == '.') continue;
+            if (c == 'c') { in = 0.15f; h = 1.0f; }
+            if (c == 'C') { in = 0.10f; h = 2.2f; }
+            b = &boxes[nbox++];
+            b->mn = v3(x * CELL + in, 0, z * CELL + in);
+            b->mx = v3((x + 1) * CELL - in, h, (z + 1) * CELL - in);
+            b->tex = c == '#' ? 0 : 1;
+        }
+}
+
+static int overlaps(V3 p, float h)
+{
+    int i;
+    for (i = 0; i < nbox; i++) {
+        Box *b = &boxes[i];
+        if (p.x + RADIUS > b->mn.x && p.x - RADIUS < b->mx.x &&
+            p.z + RADIUS > b->mn.z && p.z - RADIUS < b->mx.z &&
+            p.y + h > b->mn.y && p.y < b->mx.y - 0.00001f) return 1;
+    }
+    return 0;
+}
+
+static float rayBox(V3 o, V3 d, V3 mn, V3 mx)
+{
+    float t0 = 0, t1 = 1e9f;
+    float oo[3] = { o.x, o.y, o.z }, dd[3] = { d.x, d.y, d.z };
+    float a[3] = { mn.x, mn.y, mn.z }, b[3] = { mx.x, mx.y, mx.z };
+    int i;
+    for (i = 0; i < 3; i++) {
+        if (fabsf(dd[i]) < 1e-8f) {
+            if (oo[i] < a[i] || oo[i] > b[i]) return -1;
+        } else {
+            float u = (a[i] - oo[i]) / dd[i], w = (b[i] - oo[i]) / dd[i];
+            if (u > w) { float t = u; u = w; w = t; }
+            if (u > t0) t0 = u;
+            if (w < t1) t1 = w;
+            if (t0 > t1) return -1;
+        }
+    }
+    return t0;
+}
+
+static float rayWorld(V3 o, V3 d, float maxd)
+{
+    int i;
+    float best = maxd;
+    for (i = 0; i < nbox; i++) {
+        float t = rayBox(o, d, boxes[i].mn, boxes[i].mx);
+        if (t >= 0 && t < best) best = t;
+    }
+    if (d.y < -1e-6f) {
+        float t = -o.y / d.y;
+        if (t >= 0 && t < best) best = t;
+    }
+    return best;
+}
+
+static int visible(V3 a, V3 b)
+{
+    V3 d = sub(b, a);
+    float l = len(d);
+    return rayWorld(a, norm(d), l) >= l - 0.01f;
+}
+
+/* BFS po siatce: zwraca nastepne pole na drodze z (sx,sz) do (gx,gz) */
+static int pathNext(int sx, int sz, int gx, int gz, int *nx, int *nz)
+{
+    static int prev[MW * MH], q[MW * MH];
+    static const int dx[4] = { 1, -1, 0, 0 }, dz[4] = { 0, 0, 1, -1 };
+    int head = 0, tail = 0, i, s = sz * MW + sx, g = gz * MW + gx, c;
+    if (s == g) { *nx = gx; *nz = gz; return 1; }
+    for (i = 0; i < MW * MH; i++) prev[i] = -1;
+    prev[s] = s;
+    q[tail++] = s;
+    while (head < tail) {
+        c = q[head++];
+        if (c == g) break;
+        for (i = 0; i < 4; i++) {
+            int x = c % MW + dx[i], z = c / MW + dz[i];
+            if (!walkable(x, z) || prev[z * MW + x] >= 0) continue;
+            prev[z * MW + x] = c;
+            q[tail++] = z * MW + x;
+        }
+    }
+    if (prev[g] < 0) return 0;
+    c = g;
+    while (prev[c] != s) c = prev[c];
+    *nx = c % MW;
+    *nz = c / MW;
+    return 1;
+}
+
+/* ---------------------------------------------------------------- rozgrywka */
+static void say(const wchar_t *s) { wcsncpy(msg, s, 127); msgT = 2.5f; }
+
+static void randomCell(float *x, float *z)
+{
+    int cx, cz;
+    do { cx = rand() % MW; cz = rand() % MH; } while (!walkable(cx, cz));
+    *x = (cx + 0.5f) * CELL;
+    *z = (cz + 0.5f) * CELL;
+}
+
+static void startRound(void)
+{
+    int i, tries;
+    wchar_t t[64];
+    ppos = v3(2.5f * CELL, 0, 22.5f * CELL);
+    yaw = 0.5f; pitch = 0; pvy = 0; php = 100;
+    recoil = shootCool = reloadT = dmgFlash = hitMark = 0;
+    mag[0] = WEAP[0].mag; mag[1] = WEAP[1].mag;
+    res[0] = WEAP[0].reserve; res[1] = WEAP[1].reserve;
+    weapon = 0;
+    memset(tracers, 0, sizeof(tracers));
+    memset(parts, 0, sizeof(parts));
+    nbots = 3 + roundNo;
+    if (nbots > MAX_BOTS) nbots = MAX_BOTS;
+    for (i = 0; i < nbots; i++) {
+        Bot *b = &bots[i];
+        memset(b, 0, sizeof(*b));
+        for (tries = 0; tries < 500; tries++) {
+            float x, z;
+            randomCell(&x, &z);
+            b->pos = v3(x, 0, z);
+            if (len(sub(b->pos, ppos)) > 18 && !visible(add(ppos, v3(0, 1.6f, 0)), add(b->pos, v3(0, 1.5f, 0)))) break;
+        }
+        b->hp = 100;
+        b->alive = 1;
+        b->yaw = frand() * 2 * PI;
+        randomCell(&b->tx, &b->tz);
+    }
+    swprintf(t, 64, L"Runda %d - przeciwnicy: %d", roundNo, nbots);
+    say(t);
+    state = ST_PLAY;
+}
+
+static void newGame(void) { roundNo = 1; kills = 0; headshots = 0; startRound(); }
+
+static void spawnParts(V3 p, float r, float g, float b, int n)
+{
+    int i, k = 0;
+    for (i = 0; i < 256 && k < n; i++) {
+        if (parts[i].life > 0) continue;
+        parts[i].p = p;
+        parts[i].v = v3(frand() * 4 - 2, frand() * 3, frand() * 4 - 2);
+        parts[i].life = 0.25f + frand() * 0.25f;
+        parts[i].r = r; parts[i].g = g; parts[i].bl = b;
+        k++;
+    }
+}
+
+static void addTracer(V3 a, V3 b)
+{
+    int i;
+    for (i = 0; i < 64; i++)
+        if (tracers[i].life <= 0) { tracers[i].a = a; tracers[i].b = b; tracers[i].life = 0.06f; return; }
+}
+
+static void alertBots(void)
+{
+    int i;
+    for (i = 0; i < nbots; i++)
+        if (bots[i].alive && len(sub(bots[i].pos, ppos)) < 22) { bots[i].hunting = 1; bots[i].lx = ppos.x; bots[i].lz = ppos.z; }
+}
+
+static void startReload(void)
+{
+    if (reloadT > 0 || mag[weapon] >= WEAP[weapon].mag || res[weapon] <= 0) return;
+    reloadT = WEAP[weapon].reload;
+    play(S_RELOAD, 0.7f);
+}
+
+static void fire(int moving)
+{
+    const WeaponDef *w = &WEAP[weapon];
+    V3 o = add(ppos, v3(0, eye, 0)), d, end, right;
+    float spread, best, tHit;
+    int i, hit = -1, head = 0, alive = 0;
+
+    if (reloadT > 0 || shootCool > 0) return;
+    if (mag[weapon] <= 0) {
+        shootCool = 0.25f;
+        play(S_EMPTY, 0.8f);
+        startReload();
+        return;
+    }
+    mag[weapon]--;
+    shootCool = w->delay;
+    spread = w->spread + recoil * 0.12f;
+    if (moving) spread += 0.025f;
+    if (!onGround) spread += 0.07f;
+    if (eye < 1.3f) spread *= 0.6f;
+    d = norm(add(dirFrom(yaw, pitch), v3((frand() - 0.5f) * 2 * spread, (frand() - 0.5f) * 2 * spread, (frand() - 0.5f) * 2 * spread)));
+    best = rayWorld(o, d, 100);
+    for (i = 0; i < nbots; i++) {
+        Bot *b = &bots[i];
+        if (!b->alive) continue;
+        tHit = rayBox(o, d, v3(b->pos.x - 0.19f, 1.46f, b->pos.z - 0.19f), v3(b->pos.x + 0.19f, 1.86f, b->pos.z + 0.19f));
+        if (tHit >= 0 && tHit < best) { best = tHit; hit = i; head = 1; }
+        tHit = rayBox(o, d, v3(b->pos.x - 0.34f, 0, b->pos.z - 0.34f), v3(b->pos.x + 0.34f, 1.46f, b->pos.z + 0.34f));
+        if (tHit >= 0 && tHit < best) { best = tHit; hit = i; head = 0; }
+    }
+    end = add(o, mul(d, best));
+    right = v3(cosf(yaw), 0, sinf(yaw));
+    addTracer(add(add(o, mul(d, 0.8f)), add(mul(right, 0.15f), v3(0, -0.12f, 0))), end);
+    play(weapon == 0 ? S_RIFLE : S_PISTOL, 0.8f);
+    recoil = clampf(recoil + (weapon == 0 ? 0.055f : 0.09f), 0, 0.35f);
+    pitch = clampf(pitch + (weapon == 0 ? 0.006f : 0.012f), -1.5f, 1.5f);
+    alertBots();
+
+    if (hit >= 0) {
+        Bot *b = &bots[hit];
+        b->hp -= w->dmg * (head ? 4.0f : 1.0f);
+        b->hunting = 1; b->lx = ppos.x; b->lz = ppos.z;
+        spawnParts(end, 0.8f, 0.1f, 0.1f, 8);
+        hitMark = 0.15f;
+        play(S_HIT, 0.5f);
+        if (b->hp <= 0) {
+            b->alive = 0;
+            b->dead = 0.001f;
+            kills++;
+            if (head) { headshots++; say(L"Strzał w głowę!"); }
+            play(S_KILL, 0.5f);
+            for (i = 0; i < nbots; i++) alive += bots[i].alive;
+            if (!alive) { state = ST_CLEAR; say(L""); }
+        }
+    } else if (best < 99) {
+        spawnParts(sub(end, mul(d, 0.05f)), 0.85f, 0.75f, 0.5f, 5);
+    }
+}
+
+static void moveBot(Bot *b, float dx, float dz)
+{
+    V3 p = b->pos;
+    p.x += dx;
+    if (!overlaps(p, 1.8f)) b->pos.x = p.x;
+    p = b->pos;
+    p.z += dz;
+    if (!overlaps(p, 1.8f)) b->pos.z = p.z;
+}
+
+static void updateBots(float dt)
+{
+    static const float reactT[3] = { 0.85f, 0.50f, 0.28f };
+    static const float fireT[3] = { 0.80f, 0.50f, 0.32f };
+    static const float acc[3] = { 0.40f, 0.60f, 0.78f };
+    static const float dmg[3] = { 7, 10, 14 };
+    int i, j;
+    for (i = 0; i < nbots; i++) {
+        Bot *b = &bots[i];
+        V3 from, to;
+        float dist, want, speed = 2.4f;
+        int moving = 0;
+        if (b->flash > 0) b->flash -= dt;
+        if (!b->alive) { if (b->dead < 1) b->dead += dt * 3; continue; }
+        from = add(b->pos, v3(0, 1.6f, 0));
+        to = add(ppos, v3(0, eye - 0.1f, 0));
+        dist = len(sub(to, from));
+        want = atan2f(ppos.x - b->pos.x, -(ppos.z - b->pos.z));
+        b->sees = 0;
+        if (dist < 40 && visible(from, to)) {
+            float diff = want - b->yaw;
+            while (diff > PI) diff -= 2 * PI;
+            while (diff < -PI) diff += 2 * PI;
+            if (b->hunting || fabsf(diff) < 1.2f || dist < 5) b->sees = 1;
+        }
+        if (b->sees) {
+            b->hunting = 1;
+            b->lx = ppos.x; b->lz = ppos.z;
+            b->yaw = want;
+            b->react += dt;
+            if (b->cool > 0) b->cool -= dt;
+            if (b->react > reactT[difficulty] && b->cool <= 0) {
+                float chance = acc[difficulty] * clampf(1.2f - dist / 35.0f, 0.15f, 1.0f);
+                V3 muzzle = add(b->pos, v3(sinf(b->yaw) * 0.7f, 1.3f, -cosf(b->yaw) * 0.7f));
+                V3 aim = to;
+                if (eye < 1.3f) chance *= 0.7f;
+                b->cool = fireT[difficulty] * (0.7f + frand() * 0.6f);
+                b->flash = 0.07f;
+                play(S_ENEMY, clampf(8.0f / dist, 0.15f, 0.8f));
+                if (frand() < chance) {
+                    php -= dmg[difficulty] * (0.8f + frand() * 0.4f);
+                    dmgFlash = 0.4f;
+                    hitFromYaw = atan2f(b->pos.x - ppos.x, -(b->pos.z - ppos.z));
+                    play(S_HURT, 0.7f);
+                    aim.y -= 0.35f;
+                } else {
+                    aim = add(aim, v3(frand() - 0.5f, frand() * 0.6f - 0.2f, frand() - 0.5f));
+                }
+                addTracer(muzzle, aim);
+                if (php <= 0) { php = 0; state = ST_DEAD; }
+            }
+            /* ruch w bok podczas walki */
+            b->think -= dt;
+            if (b->think <= 0) { b->think = 0.5f + frand(); b->tx = (float)(rand() % 3 - 1); }
+            if (b->tx > 1.5f || b->tx < -1.5f) b->tx = 0;
+            moveBot(b, cosf(b->yaw) * b->tx * 1.4f * dt, sinf(b->yaw) * b->tx * 1.4f * dt);
+            moving = b->tx != 0;
+        } else {
+            int sx = (int)(b->pos.x / CELL), sz = (int)(b->pos.z / CELL), gx, gz, nx, nz;
+            float goalx, goalz, px, pz, dx, dz, d;
+            b->react = 0;
+            if (b->hunting) { goalx = b->lx; goalz = b->lz; speed = 3.2f; }
+            else {
+                /* po walce w polu tx moze zostac kierunek uniku */
+                if (fabsf(b->tx) <= 1.5f) randomCell(&b->tx, &b->tz);
+                goalx = b->tx; goalz = b->tz;
+            }
+            gx = (int)(goalx / CELL); gz = (int)(goalz / CELL);
+            if (!walkable(gx, gz)) {      /* gracz stoi na skrzyni: idz na sasiednie pole */
+                for (j = 0; j < 4; j++) {
+                    int ox = gx + (j == 0) - (j == 1), oz = gz + (j == 2) - (j == 3);
+                    if (walkable(ox, oz)) { gx = ox; gz = oz; break; }
+                }
+            }
+            dx = goalx - b->pos.x; dz = goalz - b->pos.z;
+            if ((sx == gx && sz == gz) || !walkable(gx, gz) || !pathNext(sx, sz, gx, gz, &nx, &nz)) {
+                b->hunting = 0;
+                randomCell(&b->tx, &b->tz);
+                continue;
+            }
+            px = (nx + 0.5f) * CELL; pz = (nz + 0.5f) * CELL;
+            dx = px - b->pos.x; dz = pz - b->pos.z;
+            d = sqrtf(dx * dx + dz * dz);
+            if (d > 0.01f) {
+                b->yaw = atan2f(dx, -dz);
+                moveBot(b, dx / d * speed * dt, dz / d * speed * dt);
+                moving = 1;
+            }
+        }
+        if (moving) b->walk += dt * speed * 3;
+        for (j = 0; j < nbots; j++) {      /* boty nie wchodza w siebie */
+            float dx, dz, d;
+            if (j == i || !bots[j].alive) continue;
+            dx = b->pos.x - bots[j].pos.x; dz = b->pos.z - bots[j].pos.z;
+            d = sqrtf(dx * dx + dz * dz);
+            if (d > 0.01f && d < 0.8f) moveBot(b, dx / d * dt, dz / d * dt);
+        }
+    }
+}
+
+static void updateEffects(float dt)
+{
+    int i;
+    for (i = 0; i < 64; i++) if (tracers[i].life > 0) tracers[i].life -= dt;
+    for (i = 0; i < 256; i++) {
+        if (parts[i].life <= 0) continue;
+        parts[i].life -= dt;
+        parts[i].v.y -= 9 * dt;
+        parts[i].p = add(parts[i].p, mul(parts[i].v, dt));
+    }
+    if (dmgFlash > 0) dmgFlash -= dt;
+    if (hitMark > 0) hitMark -= dt;
+    if (msgT > 0) msgT -= dt;
+}
+
+static void updatePlayer(float dt)
+{
+    float fx, fz, mx = 0, mz = 0, l, speed, targetEye, height;
+    int crouch = keys[VK_CONTROL] || keys['C'], walk = keys[VK_SHIFT], moving;
+    V3 p;
+
+    yaw += mouseDX * sens;
+    pitch = clampf(pitch - mouseDY * sens, -1.5f, 1.5f);
+
+    fx = sinf(yaw); fz = -cosf(yaw);
+    if (keys['W']) { mx += fx; mz += fz; }
+    if (keys['S']) { mx -= fx; mz -= fz; }
+    if (keys['D']) { mx -= fz; mz += fx; }
+    if (keys['A']) { mx += fz; mz -= fx; }
+    l = sqrtf(mx * mx + mz * mz);
+    moving = l > 0.1f;
+
+    if (!crouch && eye < EYE_STAND - 0.05f && overlaps(ppos, 1.8f)) crouch = 1;
+    targetEye = crouch ? EYE_CROUCH : EYE_STAND;
+    eye += (targetEye - eye) * clampf(dt * 12, 0, 1);
+    height = crouch ? 1.2f : 1.8f;
+
+    speed = crouch ? 2.2f : (walk ? 2.6f : 5.0f);
+    if (moving) {
+        p = ppos; p.x += mx / l * speed * dt;
+        if (!overlaps(p, height)) ppos.x = p.x;
+        p = ppos; p.z += mz / l * speed * dt;
+        if (!overlaps(p, height)) ppos.z = p.z;
+    }
+
+    if (keys[VK_SPACE] && onGround) { pvy = 5.8f; onGround = 0; }
+    pvy -= 14.0f * dt;
+    p = ppos; p.y += pvy * dt;
+    if (p.y <= 0) { ppos.y = 0; pvy = 0; onGround = 1; }
+    else if (overlaps(p, height)) {
+        if (pvy < 0) {                      /* ladowanie na skrzyni */
+            int i;
+            for (i = 0; i < nbox; i++) {
+                Box *b = &boxes[i];
+                if (p.x + RADIUS > b->mn.x && p.x - RADIUS < b->mx.x && p.z + RADIUS > b->mn.z && p.z - RADIUS < b->mx.z &&
+                    b->mx.y <= ppos.y + 0.01f && b->mx.y > p.y) ppos.y = b->mx.y;
+            }
+            onGround = 1;
+        }
+        pvy = 0;
+    } else { ppos.y = p.y; onGround = 0; }
+
+    if (moving && onGround) {
+        bobT += dt * speed * 2.0f;
+        if (!walk && !crouch) {
+            stepT -= dt;
+            if (stepT <= 0) { play(S_STEP, 0.35f); stepT = 0.34f; }
+        }
+    }
+
+    if (pressed['1'] && weapon != 0) { weapon = 0; reloadT = 0; shootCool = 0.3f; }
+    if (pressed['2'] && weapon != 1) { weapon = 1; reloadT = 0; shootCool = 0.3f; }
+    if (pressed['Q'] || wheel) { weapon ^= 1; reloadT = 0; shootCool = 0.3f; }
+    if (pressed['R']) startReload();
+
+    if (shootCool > 0) shootCool -= dt;
+    recoil = clampf(recoil - dt * 0.35f, 0, 1);
+    if (reloadT > 0) {
+        reloadT -= dt;
+        if (reloadT <= 0) {
+            int need = WEAP[weapon].mag - mag[weapon];
+            if (need > res[weapon]) need = res[weapon];
+            mag[weapon] += need;
+            res[weapon] -= need;
+            play(S_RELOAD, 0.7f);
+        }
+    }
+    if (mousePressed || (mouseDown && WEAP[weapon].automatic)) fire(moving);
+}
+
+/* ---------------------------------------------------------------- grafika */
+static GLuint makeTexture(int kind)
+{
+    static unsigned char px[64 * 64 * 3];
+    GLuint id;
+    int x, y;
+    for (y = 0; y < 64; y++)
+        for (x = 0; x < 64; x++) {
+            unsigned char *p = &px[(y * 64 + x) * 3];
+            int n = rand() % 18, r, g, b;
+            if (kind == 0) {            /* cegla piaskowa */
+                int row = y / 16, bx = (x + (row & 1) * 16) % 32;
+                int mortar = (y % 16 < 2) || (bx < 2);
+                r = mortar ? 120 : 178; g = mortar ? 110 : 148; b = mortar ? 95 : 105;
+            } else if (kind == 1) {     /* podloga betonowa */
+                int line = x < 1 || y < 1;
+                r = g = b = line ? 80 : 112;
+                r += 6;
+            } else {                    /* skrzynia */
+                int frame = x < 7 || y < 7 || x > 56 || y > 56 || abs(x - y) < 4;
+                r = frame ? 105 : 150; g = frame ? 70 : 105; b = frame ? 38 : 58;
+                if (!frame && y % 10 == 0) { r -= 30; g -= 25; b -= 15; }
+            }
+            p[0] = (unsigned char)(r + n - 9); p[1] = (unsigned char)(g + n - 9); p[2] = (unsigned char)(b + n - 9);
+        }
+    glGenTextures(1, &id);
+    glBindTexture(GL_TEXTURE_2D, id);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 64, 64, 0, GL_RGB, GL_UNSIGNED_BYTE, px);
+    return id;
+}
+
+/* prostopadloscian z cieniowaniem scian; tu/tv = ile razy powtorzyc teksture (0 = bez tekstury) */
+static void drawBox(V3 a, V3 b, float r, float g, float bl, int textured, float vscale)
+{
+    float w = textured ? (b.x - a.x) / 2 : 0, d = textured ? (b.z - a.z) / 2 : 0, h = textured ? (b.y - a.y) / vscale : 0;
+#define SHADE(s) glColor3f(r * (s), g * (s), bl * (s))
+#define V(u, v, x, y, z) glTexCoord2f(u, v); glVertex3f(x, y, z)
+    glBegin(GL_QUADS);
+    SHADE(1.00f);
+    V(0, 0, a.x, b.y, a.z); V(0, d, a.x, b.y, b.z); V(w, d, b.x, b.y, b.z); V(w, 0, b.x, b.y, a.z);
+    SHADE(0.45f);
+    V(0, 0, a.x, a.y, a.z); V(w, 0, b.x, a.y, a.z); V(w, d, b.x, a.y, b.z); V(0, d, a.x, a.y, b.z);
+    SHADE(0.85f);
+    V(0, h, a.x, a.y, b.z); V(w, h, b.x, a.y, b.z); V(w, 0, b.x, b.y, b.z); V(0, 0, a.x, b.y, b.z);
+    SHADE(0.70f);
+    V(0, h, b.x, a.y, a.z); V(w, h, a.x, a.y, a.z); V(w, 0, a.x, b.y, a.z); V(0, 0, b.x, b.y, a.z);
+    SHADE(0.75f);
+    V(0, h, b.x, a.y, b.z); V(d, h, b.x, a.y, a.z); V(d, 0, b.x, b.y, a.z); V(0, 0, b.x, b.y, b.z);
+    SHADE(0.62f);
+    V(0, h, a.x, a.y, a.z); V(d, h, a.x, a.y, b.z); V(d, 0, a.x, b.y, b.z); V(0, 0, a.x, b.y, a.z);
+    glEnd();
+#undef V
+#undef SHADE
+}
+static void cube(float x, float y, float z, float w, float h, float d, float r, float g, float b)
+{
+    drawBox(v3(x - w / 2, y - h / 2, z - d / 2), v3(x + w / 2, y + h / 2, z + d / 2), r, g, b, 0, 1);
+}
+
+static void drawWorld(void)
+{
+    int i;
+    glEnable(GL_TEXTURE_2D);
+    glBindTexture(GL_TEXTURE_2D, texFloor);
+    glColor3f(1, 1, 1);
+    glBegin(GL_QUADS);
+    glTexCoord2f(0, 0); glVertex3f(0, 0, 0);
+    glTexCoord2f(0, MH); glVertex3f(0, 0, MH * CELL);
+    glTexCoord2f(MW, MH); glVertex3f(MW * CELL, 0, MH * CELL);
+    glTexCoord2f(MW, 0); glVertex3f(MW * CELL, 0, 0);
+    glEnd();
+    glBindTexture(GL_TEXTURE_2D, texWall);
+    for (i = 0; i < nbox; i++)
+        if (boxes[i].tex == 0) drawBox(boxes[i].mn, boxes[i].mx, 1, 1, 1, 1, 2.0f);
+    glBindTexture(GL_TEXTURE_2D, texCrate);
+    for (i = 0; i < nbox; i++)
+        if (boxes[i].tex == 1) drawBox(boxes[i].mn, boxes[i].mx, 1, 1, 1, 1, boxes[i].mx.y > 2 ? 1.1f : 1.0f);
+    glDisable(GL_TEXTURE_2D);
+}
+
+static void drawBots(void)
+{
+    int i;
+    for (i = 0; i < nbots; i++) {
+        Bot *b = &bots[i];
+        float swing = sinf(b->walk) * 0.22f;
+        glPushMatrix();
+        glTranslatef(b->pos.x, 0, b->pos.z);
+        glRotatef(-b->yaw * 180 / PI, 0, 1, 0);
+        if (!b->alive) { glTranslatef(0, 0.15f * clampf(b->dead, 0, 1), 0); glRotatef(90 * clampf(b->dead, 0, 1), 1, 0, 0); }
+        cube(-0.15f, 0.40f, swing, 0.22f, 0.80f, 0.26f, 0.16f, 0.17f, 0.20f);
+        cube(0.15f, 0.40f, -swing, 0.22f, 0.80f, 0.26f, 0.16f, 0.17f, 0.20f);
+        cube(0, 1.13f, 0, 0.62f, 0.66f, 0.34f, 0.72f, 0.20f, 0.14f);
+        cube(-0.39f, 1.18f, -0.14f, 0.15f, 0.16f, 0.50f, 0.55f, 0.15f, 0.11f);
+        cube(0.39f, 1.18f, -0.14f, 0.15f, 0.16f, 0.50f, 0.55f, 0.15f, 0.11f);
+        cube(0, 1.65f, 0, 0.34f, 0.34f, 0.34f, 0.90f, 0.68f, 0.52f);
+        cube(0, 1.84f, 0, 0.40f, 0.12f, 0.40f, 0.14f, 0.14f, 0.14f);
+        cube(0, 1.69f, -0.175f, 0.28f, 0.07f, 0.02f, 0.05f, 0.05f, 0.05f);
+        cube(0.14f, 1.22f, -0.50f, 0.09f, 0.13f, 0.62f, 0.08f, 0.08f, 0.09f);
+        if (b->flash > 0 && b->alive) cube(0.14f, 1.24f, -0.90f, 0.18f, 0.18f, 0.18f, 1.0f, 0.85f, 0.3f);
+        glPopMatrix();
+    }
+}
+
+static void drawEffects(void)
+{
+    int i;
+    glBegin(GL_LINES);
+    for (i = 0; i < 64; i++) {
+        if (tracers[i].life <= 0) continue;
+        glColor3f(1.0f, 0.9f, 0.45f);
+        glVertex3f(tracers[i].a.x, tracers[i].a.y, tracers[i].a.z);
+        glVertex3f(tracers[i].b.x, tracers[i].b.y, tracers[i].b.z);
+    }
+    glEnd();
+    for (i = 0; i < 256; i++)
+        if (parts[i].life > 0) cube(parts[i].p.x, parts[i].p.y, parts[i].p.z, 0.05f, 0.05f, 0.05f, parts[i].r, parts[i].g, parts[i].bl);
+}
+
+static void drawWeapon(void)
+{
+    float bx = sinf(bobT * 0.8f) * 0.008f, by = fabsf(cosf(bobT * 0.8f)) * 0.008f;
+    float dip = 0, kick = recoil * 0.18f;
+    if (reloadT > 0) dip = sinf((1 - reloadT / WEAP[weapon].reload) * PI) * 0.25f;
+    glClear(GL_DEPTH_BUFFER_BIT);
+    glLoadIdentity();
+    glTranslatef(0.22f + bx, -0.22f - by - dip, -0.55f + kick);
+    if (weapon == 0) {
+        cube(0, 0, 0, 0.07f, 0.09f, 0.40f, 0.20f, 0.21f, 0.23f);
+        cube(0, 0.012f, -0.32f, 0.030f, 0.030f, 0.26f, 0.12f, 0.12f, 0.13f);
+        cube(0, -0.005f, -0.22f, 0.065f, 0.060f, 0.14f, 0.45f, 0.30f, 0.17f);
+        cube(0, -0.10f, -0.05f, 0.045f, 0.13f, 0.07f, 0.15f, 0.15f, 0.16f);
+        cube(0, -0.01f, 0.25f, 0.06f, 0.08f, 0.14f, 0.45f, 0.30f, 0.17f);
+        cube(0, 0.065f, -0.12f, 0.012f, 0.045f, 0.015f, 0.08f, 0.08f, 0.08f);
+        cube(0, 0.060f, 0.10f, 0.040f, 0.030f, 0.015f, 0.08f, 0.08f, 0.08f);
+    } else {
+        cube(0, 0.01f, 0, 0.055f, 0.065f, 0.24f, 0.24f, 0.25f, 0.27f);
+        cube(0, -0.07f, 0.07f, 0.050f, 0.12f, 0.065f, 0.12f, 0.12f, 0.13f);
+        cube(0, 0.055f, -0.10f, 0.010f, 0.020f, 0.012f, 0.08f, 0.08f, 0.08f);
+    }
+    cube(0.01f, -0.09f, 0.12f, 0.09f, 0.08f, 0.10f, 0.85f, 0.64f, 0.48f);
+    cube(0.07f, -0.14f, 0.27f, 0.10f, 0.10f, 0.26f, 0.22f, 0.30f, 0.22f);
+    if (shootCool > WEAP[weapon].delay - 0.04f && mag[weapon] < WEAP[weapon].mag && reloadT <= 0) {
+        float z = weapon == 0 ? -0.49f : -0.16f;
+        cube(0, 0.012f, z, 0.07f, 0.07f, 0.05f, 1.0f, 0.85f, 0.35f);
+        cube(0, 0.012f, z, 0.14f, 0.025f, 0.02f, 1.0f, 0.65f, 0.2f);
+        cube(0, 0.012f, z, 0.025f, 0.14f, 0.02f, 1.0f, 0.65f, 0.2f);
+    }
+}
+
+static void rect(float x, float y, float w, float h, float r, float g, float b, float a)
+{
+    glColor4f(r, g, b, a);
+    glBegin(GL_QUADS);
+    glVertex2f(x, y); glVertex2f(x, y + h); glVertex2f(x + w, y + h); glVertex2f(x + w, y);
+    glEnd();
+}
+
+static GLuint makeFont(int height, int weight)
+{
+    HFONT f = CreateFontW(-height, 0, 0, 0, weight, 0, 0, 0, DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS,
+                          NONANTIALIASED_QUALITY, FF_DONTCARE | DEFAULT_PITCH, L"Segoe UI");
+    GLuint base = glGenLists(384);
+    HGDIOBJ old = SelectObject(hdc, f);
+    wglUseFontBitmapsW(hdc, 0, 384, base);   /* zakres obejmuje polskie znaki */
+    SelectObject(hdc, old);
+    DeleteObject(f);
+    return base;
+}
+
+static int textWidth(GLuint font, int height, int weight, const wchar_t *s)
+{
+    SIZE sz = { 0, 0 };
+    HFONT f = CreateFontW(-height, 0, 0, 0, weight, 0, 0, 0, DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS,
+                          NONANTIALIASED_QUALITY, FF_DONTCARE | DEFAULT_PITCH, L"Segoe UI");
+    HGDIOBJ old = SelectObject(hdc, f);
+    (void)font;
+    GetTextExtentPoint32W(hdc, s, (int)wcslen(s), &sz);
+    SelectObject(hdc, old);
+    DeleteObject(f);
+    return sz.cx;
+}
+
+/* align: 0 lewo, 1 srodek, 2 prawo */
+static void text(int big, float x, float y, int align, float r, float g, float b, const wchar_t *s)
+{
+    GLuint font = big ? fontBig : fontSmall;
+    int w = align ? textWidth(font, big ? 44 : 22, big ? FW_BOLD : FW_SEMIBOLD, s) : 0;
+    if (align == 1) x -= w / 2;
+    if (align == 2) x -= w;
+    glColor3f(0, 0, 0);
+    glRasterPos2f(x + 2, y + 2);
+    glListBase(font);
+    glCallLists((GLsizei)wcslen(s), GL_UNSIGNED_SHORT, s);
+    glColor3f(r, g, b);
+    glRasterPos2f(x, y);
+    glCallLists((GLsizei)wcslen(s), GL_UNSIGNED_SHORT, s);
+}
+
+static void drawRadar(void)
+{
+    float s = 6, ox = 16, oy = 16;
+    int x, z, i;
+    rect(ox - 4, oy - 4, MW * s + 8, MH * s + 8, 0, 0, 0, 0.55f);
+    for (z = 0; z < MH; z++)
+        for (x = 0; x < MW; x++) {
+            char c = cellAt(x, z);
+            if (c == '#') rect(ox + x * s, oy + z * s, s, s, 0.6f, 0.6f, 0.6f, 0.8f);
+            else if (c != '.') rect(ox + x * s, oy + z * s, s, s, 0.55f, 0.4f, 0.2f, 0.8f);
+        }
+    for (i = 0; i < nbots; i++)     /* na radarze tylko wrogowie, ktorzy widza gracza lub strzelaja */
+        if (bots[i].alive && (bots[i].sees || bots[i].flash > 0))
+            rect(ox + bots[i].pos.x / CELL * s - 3, oy + bots[i].pos.z / CELL * s - 3, 6, 6, 1, 0.2f, 0.15f, 1);
+    {
+        float px = ox + ppos.x / CELL * s, pz = oy + ppos.z / CELL * s;
+        rect(px - 3, pz - 3, 6, 6, 0.3f, 1, 0.4f, 1);
+        glColor3f(0.3f, 1, 0.4f);
+        glBegin(GL_LINES);
+        glVertex2f(px, pz);
+        glVertex2f(px + sinf(yaw) * 12, pz - cosf(yaw) * 12);
+        glEnd();
+    }
+}
+
+static const wchar_t *DIFF[3] = { L"łatwy", L"normalny", L"trudny" };
+
+static void drawHud(void)
+{
+    float cx = winW / 2.0f, cy = winH / 2.0f;
+    wchar_t t[160];
+    int i, alive = 0;
+
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    glOrtho(0, winW, winH, 0, -1, 1);
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+    glDisable(GL_DEPTH_TEST);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    if (state == ST_MENU) {
+        rect(0, 0, (float)winW, (float)winH, 0.03f, 0.04f, 0.06f, 0.80f);
+        text(1, cx, cy - 190, 1, 1.0f, 0.65f, 0.15f, L"STREFA");
+        text(0, cx, cy - 145, 1, 0.85f, 0.85f, 0.85f, L"Wyeliminuj wszystkich przeciwników. Każda runda to jeden więcej.");
+        text(0, cx, cy - 85, 1, 1, 1, 1, L"W A S D - ruch     Mysz - celowanie     Lewy przycisk - strzał");
+        text(0, cx, cy - 52, 1, 1, 1, 1, L"Spacja - skok     Ctrl lub C - kucanie     Shift - cichy chód");
+        text(0, cx, cy - 19, 1, 1, 1, 1, L"R - przeładowanie     1 / 2 / Q - broń     Esc - pauza     F11 - pełny ekran");
+        text(0, cx, cy + 14, 1, 1, 1, 1, L"Czułość myszy: klawisze [ oraz ]");
+        swprintf(t, 160, L"Poziom trudności (F1 / F2 / F3): %ls", DIFF[difficulty]);
+        text(0, cx, cy + 75, 1, 0.4f, 0.9f, 1.0f, t);
+        text(1, cx, cy + 155, 1, 0.4f, 1.0f, 0.5f, L"ENTER - start");
+        text(0, cx, cy + 205, 1, 0.65f, 0.65f, 0.65f, L"Esc - wyjście");
+        return;
+    }
+
+    if (dmgFlash > 0) {
+        float ang = hitFromYaw - yaw;
+        rect(0, 0, (float)winW, (float)winH, 0.8f, 0, 0, dmgFlash * 0.7f);
+        rect(cx + sinf(ang) * 90 - 8, cy - cosf(ang) * 90 - 8, 16, 16, 1, 0.1f, 0.1f, 0.95f);
+    }
+    {   /* celownik */
+        float gap = 5 + recoil * 70;
+        rect(cx - gap - 8, cy - 1, 8, 2, 0.2f, 1, 0.3f, 1);
+        rect(cx + gap, cy - 1, 8, 2, 0.2f, 1, 0.3f, 1);
+        rect(cx - 1, cy - gap - 8, 2, 8, 0.2f, 1, 0.3f, 1);
+        rect(cx - 1, cy + gap, 2, 8, 0.2f, 1, 0.3f, 1);
+    }
+    if (hitMark > 0) {
+        glColor3f(1, 1, 1);
+        glBegin(GL_LINES);
+        glVertex2f(cx - 12, cy - 12); glVertex2f(cx - 5, cy - 5);
+        glVertex2f(cx + 12, cy - 12); glVertex2f(cx + 5, cy - 5);
+        glVertex2f(cx - 12, cy + 12); glVertex2f(cx - 5, cy + 5);
+        glVertex2f(cx + 12, cy + 12); glVertex2f(cx + 5, cy + 5);
+        glEnd();
+    }
+    drawRadar();
+    for (i = 0; i < nbots; i++) alive += bots[i].alive;
+    swprintf(t, 160, L"Runda %d    Wrogowie: %d    Trafieni: %d (w głowę: %d)", roundNo, alive, kills, headshots);
+    text(0, winW - 20.0f, 32, 2, 1, 1, 1, t);
+
+    rect(16, winH - 62.0f, 200, 46, 0, 0, 0, 0.55f);
+    rect(24, winH - 28.0f, php * 1.84f, 5, php > 35 ? 0.3f : 1.0f, php > 35 ? 0.9f : 0.25f, 0.3f, 1);
+    swprintf(t, 160, L"Zdrowie: %d", (int)ceilf(php));
+    text(0, 24, winH - 36.0f, 0, 1, 1, 1, t);
+    swprintf(t, 160, L"%ls   %d / %d", WEAP[weapon].name, mag[weapon], res[weapon]);
+    text(0, winW - 24.0f, winH - 28.0f, 2, 1, 0.9f, 0.6f, t);
+    if (reloadT > 0) text(0, cx, cy + 70, 1, 1, 0.85f, 0.4f, L"Przeładowanie...");
+    else if (mag[weapon] == 0 && res[weapon] == 0) text(0, cx, cy + 70, 1, 1, 0.4f, 0.3f, L"Brak amunicji - zmień broń (Q)");
+    if (msgT > 0 && msg[0]) text(0, cx, cy - 90, 1, 1, 0.85f, 0.3f, msg);
+
+    if (state == ST_PAUSE) {
+        rect(0, 0, (float)winW, (float)winH, 0, 0, 0, 0.6f);
+        text(1, cx, cy - 40, 1, 1, 1, 1, L"PAUZA");
+        text(0, cx, cy + 10, 1, 1, 1, 1, L"Enter lub Esc - wróć do gry     M - menu główne");
+        swprintf(t, 160, L"Czułość myszy ( [ ] ): %d", (int)(sens * 10000 + 0.5f));
+        text(0, cx, cy + 45, 1, 0.7f, 0.9f, 1, t);
+    }
+    if (state == ST_DEAD) {
+        rect(0, 0, (float)winW, (float)winH, 0.25f, 0, 0, 0.65f);
+        text(1, cx, cy - 40, 1, 1, 0.35f, 0.3f, L"ZGINĄŁEŚ");
+        swprintf(t, 160, L"Dotrwałeś do rundy %d, trafieni przeciwnicy: %d", roundNo, kills);
+        text(0, cx, cy + 10, 1, 1, 1, 1, t);
+        text(0, cx, cy + 50, 1, 1, 1, 1, L"Enter - od nowa     Esc - menu");
+    }
+    if (state == ST_CLEAR) {
+        rect(0, 0, (float)winW, (float)winH, 0, 0.12f, 0, 0.5f);
+        text(1, cx, cy - 40, 1, 0.4f, 1, 0.5f, L"RUNDA WYGRANA");
+        text(0, cx, cy + 10, 1, 1, 1, 1, L"Enter - następna runda     Esc - menu");
+    }
+}
+
+static void render(void)
+{
+    float aspect = (float)winW / (float)(winH > 0 ? winH : 1);
+    float top = 0.05f * tanf(37.0f * PI / 180.0f), right = top * aspect;
+    V3 cam = add(ppos, v3(0, eye, 0));
+    float camYaw = yaw, camPitch = pitch;
+
+    if (state == ST_MENU) {         /* krazaca kamera w tle menu */
+        float a = (float)(GetTickCount() % 60000) / 60000.0f * 2 * PI;
+        cam = v3(MW * CELL / 2 + sinf(a) * 20, 17, MH * CELL / 2 + cosf(a) * 20);
+        camYaw = -a;
+        camPitch = -0.7f;
+    }
+    glViewport(0, 0, winW, winH);
+    glClearColor(0.55f, 0.72f, 0.92f, 1);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glEnable(GL_DEPTH_TEST);
+    glDisable(GL_BLEND);
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    glFrustum(-right, right, -top, top, 0.05, 200);
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+    glRotatef(-camPitch * 180 / PI, 1, 0, 0);
+    glRotatef(camYaw * 180 / PI, 0, 1, 0);
+    glTranslatef(-cam.x, -cam.y, -cam.z);
+    drawWorld();
+    if (state != ST_MENU) {
+        drawBots();
+        drawEffects();
+        drawWeapon();
+    }
+    drawHud();
+}
+
+/* ---------------------------------------------------------------- okno i wejscie */
+static void grabMouse(int on)
+{
+    static int grabbed = 0;
+    if (on) {
+        RECT r;
+        POINT a, b;
+        GetClientRect(hwnd, &r);
+        a.x = r.left; a.y = r.top; b.x = r.right; b.y = r.bottom;
+        ClientToScreen(hwnd, &a);
+        ClientToScreen(hwnd, &b);
+        r.left = a.x; r.top = a.y; r.right = b.x; r.bottom = b.y;
+        ClipCursor(&r);
+        SetCursorPos((a.x + b.x) / 2, (a.y + b.y) / 2);
+    } else ClipCursor(NULL);
+    if (on != grabbed) { ShowCursor(!on); grabbed = on; }
+}
+
+static void toggleFullscreen(void)
+{
+    static WINDOWPLACEMENT wp = { sizeof(WINDOWPLACEMENT) };
+    fullscreen = !fullscreen;
+    if (fullscreen) {
+        MONITORINFO mi = { sizeof(mi) };
+        GetWindowPlacement(hwnd, &wp);
+        GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTOPRIMARY), &mi);
+        SetWindowLongPtrW(hwnd, GWL_STYLE, WS_POPUP | WS_VISIBLE);
+        SetWindowPos(hwnd, HWND_TOP, mi.rcMonitor.left, mi.rcMonitor.top, mi.rcMonitor.right - mi.rcMonitor.left,
+                     mi.rcMonitor.bottom - mi.rcMonitor.top, SWP_FRAMECHANGED);
+    } else {
+        SetWindowLongPtrW(hwnd, GWL_STYLE, WS_OVERLAPPEDWINDOW | WS_VISIBLE);
+        SetWindowPlacement(hwnd, &wp);
+        SetWindowPos(hwnd, NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
+    }
+}
+
+static LRESULT CALLBACK wndProc(HWND h, UINT m, WPARAM w, LPARAM l)
+{
+    switch (m) {
+    case WM_CLOSE:
+    case WM_DESTROY: running = 0; return 0;
+    case WM_SIZE: winW = LOWORD(l); winH = HIWORD(l); return 0;
+    case WM_ACTIVATE:
+        focused = LOWORD(w) != WA_INACTIVE;
+        if (!focused) {
+            memset(keys, 0, sizeof(keys));
+            mouseDown = 0;
+            if (state == ST_PLAY) state = ST_PAUSE;
+        }
+        return 0;
+    case WM_KEYDOWN:
+    case WM_SYSKEYDOWN:
+        if (m == WM_SYSKEYDOWN && w == VK_F4) break;   /* Alt+F4 */
+        if (w < 256) { if (!(l & (1 << 30))) pressed[w] = 1; keys[w] = 1; }
+        return 0;
+    case WM_KEYUP:
+    case WM_SYSKEYUP: if (w < 256) keys[w] = 0; return 0;
+    case WM_LBUTTONDOWN: mouseDown = 1; mousePressed = 1; return 0;
+    case WM_LBUTTONUP: mouseDown = 0; return 0;
+    case WM_MOUSEWHEEL: wheel = 1; return 0;
+    case WM_INPUT: {
+        RAWINPUT ri;
+        UINT size = sizeof(ri);
+        if (GetRawInputData((HRAWINPUT)l, RID_INPUT, &ri, &size, sizeof(RAWINPUTHEADER)) != (UINT)-1 &&
+            ri.header.dwType == RIM_TYPEMOUSE && !(ri.data.mouse.usFlags & MOUSE_MOVE_ABSOLUTE)) {
+            mouseDX += ri.data.mouse.lLastX;
+            mouseDY += ri.data.mouse.lLastY;
+        }
+        break;
+    }
+    case WM_SETCURSOR:
+        if (state == ST_PLAY && LOWORD(l) == HTCLIENT) { SetCursor(NULL); return TRUE; }
+        break;
+    }
+    return DefWindowProcW(h, m, w, l);
+}
+
+static void handleKeys(void)
+{
+    if (pressed[VK_F11]) toggleFullscreen();
+    if (pressed[VK_OEM_4]) sens = clampf(sens - 0.0002f, 0.0004f, 0.008f);
+    if (pressed[VK_OEM_6]) sens = clampf(sens + 0.0002f, 0.0004f, 0.008f);
+    switch (state) {
+    case ST_MENU:
+        if (pressed[VK_F1]) difficulty = 0;
+        if (pressed[VK_F2]) difficulty = 1;
+        if (pressed[VK_F3]) difficulty = 2;
+        if (pressed[VK_RETURN]) newGame();
+        else if (pressed[VK_ESCAPE]) running = 0;
+        break;
+    case ST_PLAY:
+        if (pressed[VK_ESCAPE]) state = ST_PAUSE;
+        break;
+    case ST_PAUSE:
+        if (pressed[VK_ESCAPE] || pressed[VK_RETURN]) state = ST_PLAY;
+        if (pressed['M']) state = ST_MENU;
+        break;
+    case ST_DEAD:
+        if (pressed[VK_RETURN]) newGame();
+        if (pressed[VK_ESCAPE]) state = ST_MENU;
+        break;
+    case ST_CLEAR:
+        if (pressed[VK_RETURN]) { roundNo++; startRound(); }
+        if (pressed[VK_ESCAPE]) state = ST_MENU;
+        break;
+    }
+}
+
+#ifdef SELFTEST
+/* tylko do testow automatycznych - nie trafia do wydanej gry */
+static void saveShot(const char *name)
+{
+    int w = winW, h = winH;
+    unsigned char *px = (unsigned char *)malloc((size_t)w * h * 3);
+    FILE *f = fopen(name, "wb");
+    int y;
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glReadPixels(0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE, px);
+    fprintf(f, "P6\n%d %d\n255\n", w, h);
+    for (y = h - 1; y >= 0; y--) fwrite(px + (size_t)y * w * 3, 1, (size_t)w * 3, f);
+    fclose(f);
+    free(px);
+}
+static void selfTest(void)
+{
+    int frame, i, r, cleared = 0, died = 0, stuck = 0;
+    float dt = 1.0f / 60;
+    FILE *log = fopen("test.log", "w");
+    srand(7);
+    render(); saveShot("menu.ppm"); SwapBuffers(hdc);
+    /* 1: widok z bliska na przeciwnika */
+    newGame();
+    ppos = v3(11 * CELL, 0, 20.5f * CELL); yaw = 0; pitch = -0.05f;
+    for (i = 1; i < nbots; i++) bots[i].alive = 0, bots[i].dead = 1;
+    bots[0].pos = v3(11 * CELL + 0.2f, 0, 18.4f * CELL); bots[0].yaw = PI;
+    render(); saveShot("game.ppm"); SwapBuffers(hdc);
+    /* 2: automat gra: celuje w widocznych, idzie do pozostalych */
+    for (r = 0; r < 12; r++) {
+        float hpSum = 0;
+        newGame(); difficulty = r % 3;
+        for (frame = 0; frame < 60 * 180 && state == ST_PLAY; frame++) {
+            int target = -1; V3 o = add(ppos, v3(0, eye, 0));
+            memset(keys, 0, sizeof(keys)); mouseDX = mouseDY = 0; mouseDown = mousePressed = 0;
+            for (i = 0; i < nbots; i++)
+                if (bots[i].alive && visible(o, add(bots[i].pos, v3(0, 1.2f, 0)))) { target = i; break; }
+            if (target >= 0) {
+                V3 d = sub(add(bots[target].pos, v3(0, 1.2f, 0)), o);
+                yaw = atan2f(d.x, -d.z); pitch = atan2f(d.y, sqrtf(d.x * d.x + d.z * d.z));
+                mouseDown = 1; mousePressed = (frame % 8) == 0;
+            } else {
+                for (i = 0; i < nbots; i++) if (bots[i].alive) break;
+                if (i < nbots) {
+                    int nx, nz;
+                    if (pathNext((int)(ppos.x / CELL), (int)(ppos.z / CELL), (int)(bots[i].pos.x / CELL), (int)(bots[i].pos.z / CELL), &nx, &nz)) {
+                        yaw = atan2f((nx + 0.5f) * CELL - ppos.x, -((nz + 0.5f) * CELL - ppos.z)); pitch = 0; keys['W'] = 1;
+                    }
+                }
+            }
+            if (res[weapon] == 0 && mag[weapon] == 0) pressed['Q'] = 1;
+            updatePlayer(dt); if (state == ST_PLAY) updateBots(dt); updateEffects(dt);
+            memset(pressed, 0, sizeof(pressed));
+            for (i = 0; i < nbots; i++) if (bots[i].alive && overlaps(bots[i].pos, 1.8f)) stuck++;
+            if (target >= 0 && frame % 20 == 0 && r == 0 && frame < 2000) { render(); saveShot("fight.ppm"); SwapBuffers(hdc); }
+        }
+        hpSum = php;
+        cleared += state == ST_CLEAR; died += state == ST_DEAD;
+        fprintf(log, "gra %d poziom %d stan %d klatki %d hp %.0f trafieni %d/%d\n", r, difficulty, state, frame, hpSum, kills, nbots);
+        if (r == 0) { render(); saveShot("end.ppm"); SwapBuffers(hdc); }
+    }
+    fprintf(log, "wygrane %d przegrane %d bot_w_scianie %d gl_error %d\n", cleared, died, stuck, (int)glGetError());
+    state = ST_PAUSE; render(); saveShot("pause.ppm");
+    fclose(log);
+}
+#endif
+
+int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prevInst, PWSTR cmd, int show)
+{
+    WNDCLASSW wc = { 0 };
+    PIXELFORMATDESCRIPTOR pfd = { sizeof(pfd), 1, PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER, PFD_TYPE_RGBA, 32 };
+    RAWINPUTDEVICE rid;
+    RECT r = { 0, 0, 1280, 720 };
+    LARGE_INTEGER freq, last, now;
+    HGLRC rc;
+    BOOL (WINAPI *swapInterval)(int);
+    (void)prevInst; (void)cmd;
+
+    SetProcessDPIAware();
+    wc.style = CS_OWNDC;
+    wc.lpfnWndProc = wndProc;
+    wc.hInstance = inst;
+    wc.hCursor = LoadCursorW(NULL, (LPCWSTR)IDC_ARROW);
+    wc.lpszClassName = L"StrefaFPS";
+    RegisterClassW(&wc);
+    AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, FALSE);
+    hwnd = CreateWindowW(wc.lpszClassName, L"Strefa", WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT,
+                         r.right - r.left, r.bottom - r.top, NULL, NULL, inst, NULL);
+    hdc = GetDC(hwnd);
+    pfd.cDepthBits = 24;
+    if (!SetPixelFormat(hdc, ChoosePixelFormat(hdc, &pfd), &pfd) || !(rc = wglCreateContext(hdc)) || !wglMakeCurrent(hdc, rc)) {
+        MessageBoxW(hwnd, L"Nie udało się uruchomić OpenGL. Zaktualizuj sterownik karty graficznej.", L"Strefa", MB_ICONERROR);
+        return 1;
+    }
+    ShowWindow(hwnd, show);
+    swapInterval = (BOOL (WINAPI *)(int))(void *)wglGetProcAddress("wglSwapIntervalEXT");
+    if (swapInterval) swapInterval(1);
+
+    rid.usUsagePage = 1; rid.usUsage = 2; rid.dwFlags = 0; rid.hwndTarget = hwnd;
+    RegisterRawInputDevices(&rid, 1, sizeof(rid));
+
+    srand((unsigned)GetTickCount());
+    buildMap();
+    texWall = makeTexture(0);
+    texFloor = makeTexture(1);
+    texCrate = makeTexture(2);
+    fontSmall = makeFont(22, FW_SEMIBOLD);
+    fontBig = makeFont(44, FW_BOLD);
+    initAudio();
+
+#ifdef SELFTEST
+    selfTest();
+    return 0;
+#endif
+
+    QueryPerformanceFrequency(&freq);
+    QueryPerformanceCounter(&last);
+    while (running) {
+        MSG m;
+        float dt;
+        int wasPlaying = state == ST_PLAY;
+        memset(pressed, 0, sizeof(pressed));
+        mousePressed = 0; mouseDX = mouseDY = 0; wheel = 0;
+        while (PeekMessageW(&m, NULL, 0, 0, PM_REMOVE)) { TranslateMessage(&m); DispatchMessageW(&m); }
+        QueryPerformanceCounter(&now);
+        dt = (float)(now.QuadPart - last.QuadPart) / (float)freq.QuadPart;
+        last = now;
+        if (dt > 0.05f) dt = 0.05f;
+
+        handleKeys();
+        if (!wasPlaying) { mousePressed = 0; mouseDX = mouseDY = 0; }
+        grabMouse(focused && state == ST_PLAY);
+        if (state == ST_PLAY) {
+            updatePlayer(dt);
+            if (state == ST_PLAY) updateBots(dt);
+        }
+        if (state != ST_PAUSE) updateEffects(dt);
+        pumpAudio();
+        render();
+        SwapBuffers(hdc);
+        if (IsIconic(hwnd)) Sleep(50);
+        else if (!swapInterval) Sleep(5);
+        else Sleep(1);
+    }
+    grabMouse(0);
+    if (audioOk) { waveOutReset(wo); waveOutClose(wo); }
+    wglMakeCurrent(NULL, NULL);
+    wglDeleteContext(rc);
+    return 0;
+}
