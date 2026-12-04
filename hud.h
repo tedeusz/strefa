@@ -1,0 +1,662 @@
+/* hud.h - menu, wybor postaci i mapy, zakupy, informacje na ekranie.
+ * Wlaczany w strefa.c po funkcjach rect() i text(). */
+
+static const wchar_t *DIFF[3] = { L"łatwy", L"normalny", L"trudny" };
+static const float SIDE_COL[2][3] = { { 1.0f, 0.66f, 0.22f }, { 0.50f, 0.74f, 1.0f } };      /* ciemni, jasni */
+#define MAP_COLS 7
+
+static void setOrtho(void)
+{
+    glViewport(0, 0, winW, winH);
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    glOrtho(0, winW, winH, 0, -1, 1);
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+    glDisable(GL_DEPTH_TEST);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+}
+
+/* podpis wysrodkowany; gdy sie nie miesci, dzielony na spacji na dwa wiersze */
+static void textFit(float cx, float y, float maxw, float r, float g, float b, const wchar_t *s)
+{
+    wchar_t first[48];
+    const wchar_t *sp = wcschr(s, L' ');
+    if (!sp || textWidth(fontTiny, 17, FW_SEMIBOLD, s) <= maxw) { text(2, cx, y, 1, r, g, b, s); return; }
+    {
+        const wchar_t *p, *best = sp;
+        int n;
+        for (p = sp; p; p = wcschr(p + 1, L' '))                      /* spacja najblizej srodka */
+            if (fabs((double)(p - s) - wcslen(s) / 2.0) < fabs((double)(best - s) - wcslen(s) / 2.0)) best = p;
+        n = (int)(best - s);
+        if (n > 47) n = 47;
+        wcsncpy(first, s, n); first[n] = 0;
+        text(2, cx, y - 16, 1, r, g, b, first);
+        text(2, cx, y, 1, r, g, b, best + 1);
+    }
+}
+
+/* model 3D w prostokacie ekranu */
+static void begin3d(int x, int y, int w, int h)
+{
+    glViewport(x, winH - y - h, w, h);
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(x, winH - y - h, w, h);
+    glClear(GL_DEPTH_BUFFER_BIT);
+    glDisable(GL_SCISSOR_TEST);
+    glDisable(GL_BLEND);
+    glEnable(GL_DEPTH_TEST);
+}
+
+/* full = cala sylwetka, inaczej popiersie */
+static void portrait(int x, int y, int w, int h, int id, int full, float turn)
+{
+    float dist = full ? 4.0f : 1.6f, mid = full ? 1.10f : (h < 110 ? 1.76f : 1.70f), half = (full ? 0.31f : (h < 110 ? 0.225f : 0.272f)) * 0.1f;
+    if (w < 4 || h < 4) return;
+    begin3d(x, y, w, h);
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    glFrustum(-half * w / h, half * w / h, -half, half, 0.1, 20);
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+    glTranslatef(0, -mid, -dist);
+    glRotatef(180 + turn, 0, 1, 0);
+    if (full) drawCharacter(id, 0, 0);
+    else drawBust(id);
+    setOrtho();
+}
+
+/* bomba albo zestaw obracane w okienku */
+static void propView(int x, int y, int w, int h, int kit, float turn)
+{
+    if (w < 4 || h < 4) return;
+    begin3d(x, y, w, h);
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    {
+        float half = (kit ? 0.20f : 0.40f) * 0.1f / 1.5f;
+        glFrustum(-half * w / h, half * w / h, -half, half, 0.1, 20);
+    }
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+    glTranslatef(0, kit ? 0.0f : -0.02f, -1.5f);
+    glRotatef(24, 1, 0, 0);
+    glRotatef(turn, 0, 1, 0);
+    if (kit) { glRotatef(90, 0, 1, 0); drawKitProp(curMap); }
+    else { glTranslatef(0, -0.19f, -0.04f); drawBombProp(curMap, 4, 1); }
+    setOrtho();
+}
+
+/* ---------------------------------------------------------------- wybor postaci: dwie kolumny druzyn */
+static int charAllowed(int i) { return !halftime || (isDark(i) ? SIDE_DARK : SIDE_LIGHT) == playerSide; }
+
+/* pozycja w siatce: kolumny 0-3 ciemni, 4-7 jasni */
+static void charGrid(int i, int *col, int *row)
+{
+    int k, n = 0;
+    for (k = 0; k < i; k++) n += isDark(k) == isDark(i);
+    *col = n % 4 + (isDark(i) ? 0 : 4);
+    *row = n / 4;
+}
+
+static void charCell(int i, int *x, int *y, int *w, int *h)
+{
+    int col, row, gap = 14;
+    charGrid(i, &col, &row);
+    *w = ((int)(winW * 0.69f) - gap) / 8;
+    *h = (winH - 140) / 5;
+    *x = (int)(winW * 0.012f) + col * *w + (col >= 4 ? gap : 0);
+    *y = 108 + row * *h;
+}
+
+/* strzalki: najblizsza postac w danym kierunku */
+static int charStep(int from, int dx, int dy)
+{
+    int c0, r0, i, best = from, bestScore = 1000;
+    charGrid(from, &c0, &r0);
+    for (i = 0; i < NCHAR; i++) {
+        int c, r, along, across, sc;
+        if (i == from || !charAllowed(i)) continue;
+        charGrid(i, &c, &r);
+        along = dx ? (c - c0) * dx : (r - r0) * dy;
+        across = dx ? abs(r - r0) : abs(c - c0);
+        if (along <= 0) continue;
+        sc = along + across * 10;
+        if (sc < bestScore) { bestScore = sc; best = i; }
+    }
+    return best;
+}
+
+static void drawSelect(void)
+{
+    float cx = winW / 2.0f;
+    int i, x, y, w, h, s, side = isDark(playerChar) ? SIDE_DARK : SIDE_LIGHT;
+    wchar_t t[128];
+    rect(0, 0, (float)winW, (float)winH, 0.05f, 0.06f, 0.09f, 0.92f);
+    if (halftime) {
+        swprintf(t, 128, L"Zmiana stron  %d : %d  -  teraz grasz po stronie: %ls", score[0], score[1], SIDE_NAME[playerSide]);
+        text(0, cx, 40, 1, 1.0f, 0.65f, 0.15f, t);
+    } else text(1, cx, 52, 1, 1.0f, 0.65f, 0.15f, L"Wybierz postać");
+    for (s = 0; s < 2; s++) {
+        int bw = ((int)(winW * 0.69f) - 14) / 2;
+        x = (int)(winW * 0.012f) + s * (bw + 14);
+        rect((float)x + 3, 70, (float)bw - 6, 32, SIDE_COL[s][0] * 0.35f, SIDE_COL[s][1] * 0.35f, SIDE_COL[s][2] * 0.35f, 1);
+        text(0, x + bw / 2.0f, 94, 1, SIDE_COL[s][0], SIDE_COL[s][1], SIDE_COL[s][2], s == SIDE_DARK ? L"CIEMNI  (podkładają bombę)" : L"JAŚNI  (bronią i rozbrajają)");
+    }
+    for (i = 0; i < NCHAR; i++) {
+        int ok = charAllowed(i), dark = isDark(i);
+        charCell(i, &x, &y, &w, &h);
+        if (i == playerChar) rect((float)x + 1, (float)y + 1, (float)w - 2, (float)h - 2, 1.0f, 0.65f, 0.15f, 0.95f);
+        rect((float)x + 3, (float)y + 3, (float)w - 6, (float)h - 6, dark ? 0.12f : 0.24f, dark ? 0.12f : 0.30f, dark ? 0.15f : 0.40f, 1);
+        portrait(x + 3, y + 3, w - 6, h - 24, i, 0, 0);
+        if (!ok) rect((float)x + 3, (float)y + 3, (float)w - 6, (float)h - 6, 0.03f, 0.03f, 0.05f, 0.75f);
+        textFit(x + w / 2.0f, (float)(y + h - 8), (float)w - 6, 1, 1, 1, CHARS[i].name);
+    }
+    x = (int)(winW * 0.72f); w = (int)(winW * 0.26f);
+    rect((float)x, 70, (float)w, (float)winH - 190, 0.13f, 0.17f, 0.24f, 1);
+    portrait(x, 74, w, winH - 198, playerChar, 1, sinf((GetTickCount() % 6000) / 6000.0f * 2 * PI) * 35);
+    text(0, x + w / 2.0f, winH - 90.0f, 1, 1, 1, 1, CHARS[playerChar].name);
+    text(0, x + w / 2.0f, winH - 62.0f, 1, SIDE_COL[side][0], SIDE_COL[side][1], SIDE_COL[side][2], side == SIDE_DARK ? L"drużyna: Ciemni" : L"drużyna: Jaśni");
+    text(0, x + w / 2.0f, winH - 34.0f, 1, 0.4f, 1.0f, 0.5f, halftime ? L"ENTER - graj dalej" : L"ENTER - dalej (mapa)");
+    text(2, winW * 0.36f, winH - 12.0f, 1, 0.75f, 0.75f, 0.75f, halftime ? L"Mysz lub strzałki - wybór     L - losowo     M - przerwij mecz" : L"Mysz lub strzałki - wybór     L - losowo     Esc - wstecz");
+}
+
+/* ---------------------------------------------------------------- wybor mapy */
+static void mapCell(int i, int *x, int *y, int *w, int *h)
+{
+    *w = (int)(winW * 0.70f) / MAP_COLS;
+    *h = (winH - 100) / ((NMAPS + MAP_COLS - 1) / MAP_COLS);
+    *x = (int)(winW * 0.01f) + (i % MAP_COLS) * *w;
+    *y = 68 + (i / MAP_COLS) * *h;
+}
+
+/* miniatura planu mapy */
+static void miniMap(float ox, float oy, float s, int id)
+{
+    const MapDef *m = &MAPS[id];
+    int x, z, k;
+    rect(ox, oy, s * MW, s * MH, m->fa[0] / 255.0f, m->fa[1] / 255.0f, m->fa[2] / 255.0f, 1);
+    for (z = 0; z < MH; z++)
+        for (x = 0; x < MW; x++) {
+            char c = m->row[z][x];
+            if (c == '#') rect(ox + x * s, oy + z * s, s, s, m->wa[0] / 330.0f, m->wa[1] / 330.0f, m->wa[2] / 330.0f, 1);
+            else if (c == '+' || isProp(c)) rect(ox + x * s, oy + z * s, s, s, 0.20f, 0.14f, 0.10f, 0.85f);
+            else if (c == 'T' || c == 'J') rect(ox + x * s, oy + z * s, s, s, SIDE_COL[c == 'J'][0], SIDE_COL[c == 'J'][1], SIDE_COL[c == 'J'][2], 1);
+        }
+    for (k = 0; k < 2; k++)
+        rect(ox + m->site[k][0] * s, oy + m->site[k][1] * s, (m->site[k][2] - m->site[k][0] + 1) * s, (m->site[k][3] - m->site[k][1] + 1) * s, 1.0f, 0.8f, 0.1f, 0.30f);
+}
+
+/* obracajacy sie widok z gory wybranej mapy */
+static void mapView(int x, int y, int w, int h)
+{
+    const MapDef *m = &MAPS[curMap];
+    float a = (float)(GetTickCount() % 40000) / 40000.0f * 2 * PI, half = 0.1f * 0.52f;
+    if (w < 4 || h < 4) return;
+    glViewport(x, winH - y - h, w, h);
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(x, winH - y - h, w, h);
+    glClearColor(m->sky[0] / 255.0f, m->sky[1] / 255.0f, m->sky[2] / 255.0f, 1);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glDisable(GL_BLEND);
+    glEnable(GL_DEPTH_TEST);
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    glFrustum(-half * w / h, half * w / h, -half, half, 0.1, 300);
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+    glRotatef(46, 1, 0, 0);
+    glTranslatef(0, -61, -57);
+    glRotatef(a * 180 / PI, 0, 1, 0);
+    glTranslatef(-MW * CELL / 2, 0, -MH * CELL / 2);
+    drawWorld(0);
+    glDisable(GL_SCISSOR_TEST);
+    setOrtho();
+}
+
+static void drawMapSelect(void)
+{
+    float cx = winW / 2.0f;
+    int i, x, y, w, h;
+    wchar_t t[128];
+    rect(0, 0, (float)winW, (float)winH, 0.05f, 0.06f, 0.09f, 0.94f);
+    text(1, cx, 52, 1, 1.0f, 0.65f, 0.15f, L"Wybierz mapę");
+    for (i = 0; i < NMAPS; i++) {
+        float s;
+        mapCell(i, &x, &y, &w, &h);
+        if (i == curMap) rect((float)x + 1, (float)y + 1, (float)w - 2, (float)h - 2, 1.0f, 0.65f, 0.15f, 0.95f);
+        rect((float)x + 3, (float)y + 3, (float)w - 6, (float)h - 6, 0.15f, 0.19f, 0.26f, 1);
+        s = (float)(h - 44) / MH;
+        if (s * MW > w - 12) s = (float)(w - 12) / MW;
+        miniMap(x + (w - s * MW) / 2, (float)y + 6, s, i);
+        textFit(x + w / 2.0f, (float)(y + h - 8), (float)w - 6, 1, 1, 1, MAPS[i].name);
+    }
+    x = (int)(winW * 0.725f); w = (int)(winW * 0.262f);
+    mapView(x, 68, w, winH - 320);
+    text(0, x + w / 2.0f, winH - 226.0f, 1, 1, 1, 1, MAPS[curMap].name);
+    propView(x, winH - 218, w / 2, 100, 0, sinf((GetTickCount() % 5000) / 5000.0f * 2 * PI) * 35);
+    propView(x + w / 2, winH - 218, w / 2, 100, 1, sinf((GetTickCount() % 5000) / 5000.0f * 2 * PI) * 35);
+    swprintf(t, 128, L"bomba: %ls", BOMBS[curMap].bomb);
+    textFit(x + w * 0.25f, winH - 90.0f, w * 0.5f - 6, 1.0f, 0.66f, 0.22f, t);
+    swprintf(t, 128, L"zestaw: %ls", BOMBS[curMap].kit);
+    textFit(x + w * 0.75f, winH - 90.0f, w * 0.5f - 6, 0.50f, 0.74f, 1.0f, t);
+    text(0, x + w / 2.0f, winH - 52.0f, 1, 0.4f, 1.0f, 0.5f, L"ENTER - graj");
+    textFit(x + w / 2.0f, winH - 16.0f, (float)w, 0.8f, 0.8f, 0.8f, CHARS[playerChar].name);
+    text(2, winW * 0.36f, winH - 12.0f, 1, 0.75f, 0.75f, 0.75f, L"Mysz lub strzałki - wybór     L - losowo     Esc - wstecz");
+}
+
+/* ---------------------------------------------------------------- zakupy */
+/* obrazek broni z boku w prostokacie ekranu */
+static void weaponIcon(int x, int y, int w, int h, int id)
+{
+    float u0 = -0.40f, u1 = 0.76f, v0 = -0.19f, v1 = 0.14f, du, dv, k, cu, cv0;
+    if (isPistol(id)) { u0 = -0.12f; u1 = 0.28f; v0 = -0.14f; v1 = 0.08f; }
+    else if (id >= W_HE) { u0 = -0.08f; u1 = 0.08f; v0 = -0.06f; v1 = 0.085f; }
+    else if (WEAP[id].kind == K_SMG) { u0 = -0.34f; u1 = 0.46f; }
+    du = u1 - u0; dv = v1 - v0;
+    k = du / w > dv / h ? du / w : dv / h;
+    cu = (u0 + u1) / 2; cv0 = (v0 + v1) / 2;
+    rect((float)x, (float)y, (float)w, (float)h, 0.62f, 0.68f, 0.76f, 1);
+    begin3d(x, y, w, h);
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    glOrtho(cu - k * w / 2, cu + k * w / 2, cv0 - k * h / 2, cv0 + k * h / 2, -3, 3);
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+    glRotatef(-90, 0, 1, 0);           /* lufa w prawo */
+    drawGun(id, 0, 0);
+    setOrtho();
+}
+
+static void drawBuyMenu(void)
+{
+    float w = 880, h = 480, x = winW / 2.0f - w / 2, y = winH / 2.0f - h / 2;
+    wchar_t t[160];
+    int i;
+    rect(x, y, w, h, 0.05f, 0.07f, 0.10f, 0.92f);
+    rect(x, y, w, 4, SIDE_COL[buySide][0], SIDE_COL[buySide][1], SIDE_COL[buySide][2], 1);
+    swprintf(t, 160, L"Zakupy: %ls      sklep: %ls", buyMenu == BM_MAIN ? L"wybierz grupę" : buyMenu == BM_EQUIP ? L"Wyposażenie" : BUY_MAIN[buyMenu - BM_PISTOLS], SIDE_NAME[buySide]);
+    text(0, x + 20, y + 34, 0, 1.0f, 0.75f, 0.3f, t);
+    swprintf(t, 160, L"$ %d      zostało %d s", money, buyTimeLeft());
+    text(0, x + w - 20, y + 34, 2, 0.45f, 1.0f, 0.5f, t);
+    if (buyMenu == BM_MAIN) {
+        for (i = 0; i < 8; i++) {
+            swprintf(t, 160, L"%d   %ls", i + 1, BUY_MAIN[i]);
+            text(0, x + 30, y + 80 + i * 38.0f, 0, 1, 1, 1, t);
+        }
+    } else {
+        const int *list = BUY_LIST[buySide][buyMenu - BM_PISTOLS];
+        if (buyMenu != BM_EQUIP) text(2, x + w - 20, y + 60, 2, 0.7f, 0.75f, 0.85f, L"obrażenia z bliska: bez pancerza / z pancerzem");
+        for (i = 0; i < 8 && list[i] != IT_NONE; i++) {
+            int it = list[i], price = itemPrice(it);
+            int have = it < W_HE ? owns(it) : it == IT_KEVLAR ? armor >= 100 : it == IT_VESTHELM ? armor >= 100 && helmet : it == IT_KIT ? pkit : nade[it - W_HE] >= NADE_MAX[it - W_HE];
+            float ry = y + 76 + i * 50.0f;
+            swprintf(t, 160, L"%d   %ls", i + 1, it == IT_KIT ? L"Rozbrajanie" : itemName(it));
+            text(0, x + 20, ry + 22, 0, 1, 1, 1, t);
+            if (have) text(0, x + 330, ry + 22, 2, 0.45f, 0.8f, 1.0f, L"masz");
+            else {
+                swprintf(t, 160, L"$ %d", price);
+                text(0, x + 330, ry + 22, 2, money >= price ? 0.45f : 1.0f, money >= price ? 1.0f : 0.35f, money >= price ? 0.5f : 0.3f, t);
+            }
+            if (it < W_COUNT) weaponIcon((int)x + 350, (int)ry - 2, 150, 44, it);
+            if (it == IT_KIT) {
+                rect(x + 350, ry - 2, 150, 44, 0.20f, 0.24f, 0.32f, 1);
+                propView((int)x + 350, (int)ry - 2, 150, 44, 1, 20);
+            }
+            if (it < W_HE) {
+                wchar_t each[24];
+                if (WEAP[it].pellets > 1) swprintf(each, 24, L"  ×%d śrutów", WEAP[it].pellets);
+                else each[0] = 0;
+                swprintf(t, 160, L"głowa %d / %d%ls", (int)hitDamage(it, HG_HEAD, 0, 0, 0), (int)hitDamage(it, HG_HEAD, 0, 100, 1), each);
+                text(2, x + 515, ry + 14, 0, 1.0f, 0.85f, 0.6f, t);
+                swprintf(t, 160, L"tułów %d / %d    nogi %d", (int)hitDamage(it, HG_CHEST, 0, 0, 0), (int)hitDamage(it, HG_CHEST, 0, 100, 1), (int)hitDamage(it, HG_LEGS, 0, 0, 0));
+                text(2, x + 515, ry + 34, 0, 0.85f, 0.88f, 0.95f, t);
+            } else {
+                if (it == IT_KIT) swprintf(t, 160, L"%ls: 5 s zamiast 10 s", BOMBS[curMap].kit);
+                else swprintf(t, 160, L"%ls", it == IT_KEVLAR ? L"chroni tułów" : it == IT_VESTHELM ? L"chroni tułów i głowę" :
+                              it == W_HE ? L"do 99 obrażeń, także dla ciebie" : it == W_FLASH ? L"oślepia na kilka sekund" : L"zasłona na 15 sekund");
+                text(2, x + 515, ry + 24, 0, 0.85f, 0.88f, 0.95f, t);
+            }
+        }
+    }
+    text(2, x + w / 2, y + h - 14, 1, 0.7f, 0.7f, 0.7f, L"cyfra - wybór    0 / B / Esc - zamknij    , . - amunicja    F1 - autozakup    F2 - powtórka");
+}
+
+/* luneta: czern poza okregiem i krzyz */
+static void drawScope(void)
+{
+    float cx = winW / 2.0f, cy = winH / 2.0f, rad = winH * 0.47f, outer = (float)(winW + winH);
+    int sniper = WEAP[weapon].kind == K_SNIPER, i;
+    glColor4f(0, 0, 0, sniper ? 1.0f : 0.75f);
+    glBegin(GL_QUAD_STRIP);
+    for (i = 0; i <= 64; i++) {
+        float a = i * PI / 32;
+        glVertex2f(cx + cosf(a) * rad, cy + sinf(a) * rad);
+        glVertex2f(cx + cosf(a) * outer, cy + sinf(a) * outer);
+    }
+    glEnd();
+    if (sniper) {
+        rect(cx - rad, cy - 0.5f, rad * 2, 1, 0, 0, 0, 1);
+        rect(cx - 0.5f, cy - rad, 1, rad * 2, 0, 0, 0, 1);
+    } else rect(cx - 2, cy - 2, 4, 4, 1, 0.15f, 0.1f, 1);
+}
+
+/* ---------------------------------------------------------------- informacje w grze */
+static void drawRadar(void)
+{
+    float s = 5, ox = 16, oy = 16;
+    int x, z, i, k;
+    rect(ox - 4, oy - 4, MW * s + 8, MH * s + 8, 0, 0, 0, 0.55f);
+    for (k = 0; k < 2; k++) {
+        const unsigned char *r = MAPS[curMap].site[k];
+        rect(ox + r[0] * s, oy + r[1] * s, (r[2] - r[0] + 1) * s, (r[3] - r[1] + 1) * s, 1.0f, 0.8f, 0.1f, 0.20f);
+    }
+    for (z = 0; z < MH; z++)
+        for (x = 0; x < MW; x++) {
+            char c = cellAt(x, z);
+            if (c == '#') rect(ox + x * s, oy + z * s, s, s, 0.62f, 0.62f, 0.64f, 0.8f);
+            else if (c == '+' || isProp(c)) rect(ox + x * s, oy + z * s, s, s, 0.55f, 0.4f, 0.2f, 0.8f);
+        }
+    for (k = 0; k < 2; k++) {
+        const unsigned char *r = MAPS[curMap].site[k];
+        text(0, ox + (r[0] + r[2] + 1) * s / 2, oy + (r[1] + r[3] + 1) * s / 2 + 8, 1, 1.0f, 0.85f, 0.2f, k ? L"B" : L"A");
+    }
+    for (i = 0; i < nbots; i++) {
+        float px = ox + bots[i].pos.x / CELL * s, pz = oy + bots[i].pos.z / CELL * s;
+        if (!bots[i].alive) continue;
+        if (bots[i].side == playerSide) rect(px - 3, pz - 3, 6, 6, 0.3f, 0.9f, 1.0f, 1);
+        else if (bots[i].seen > 0 || bots[i].flash > 0) rect(px - 3, pz - 3, 6, 6, 1, 0.2f, 0.15f, 1);
+    }
+    if (bombState == BOMB_PLANTED || (playerSide == SIDE_DARK && (bombState == BOMB_DROPPED || (bombState == BOMB_CARRIED && bombCarrier != PLAYER && bombCarrier >= 0)))) {
+        V3 p = bombState == BOMB_CARRIED ? bots[bombCarrier].pos : bombPos;
+        if (bombState != BOMB_PLANTED || ((int)(bombT * 3) & 1))
+            rect(ox + p.x / CELL * s - 3.5f, oy + p.z / CELL * s - 3.5f, 7, 7, 1.0f, 0.55f, 0.05f, 1);
+    }
+    if (!pdead) {
+        float px = ox + ppos.x / CELL * s, pz = oy + ppos.z / CELL * s;
+        rect(px - 3, pz - 3, 6, 6, 0.3f, 1, 0.4f, 1);
+        glColor3f(0.3f, 1, 0.4f);
+        glBegin(GL_LINES);
+        glVertex2f(px, pz);
+        glVertex2f(px + sinf(yaw) * 12, pz - cosf(yaw) * 12);
+        glEnd();
+    }
+}
+
+/* gora ekranu: wynik, czas i zywi w obu druzynach */
+static void drawTopBar(void)
+{
+    float cx = winW / 2.0f;
+    int s, i, secs;
+    wchar_t t[64];
+    rect(cx - 70, 8, 140, 58, 0, 0, 0, 0.65f);
+    if (bombState == BOMB_PLANTED && phase == PH_LIVE) {
+        int on = ((int)(bombT * (bombT < 10 ? 5 : 2)) & 1);
+        text(0, cx, 33, 1, 1.0f, on ? 0.25f : 0.6f, 0.15f, L"BOMBA");
+    } else {
+        secs = phase == PH_FREEZE ? (int)ceilf(phaseT) : phase == PH_LIVE ? (int)ceilf(phaseT) : 0;
+        swprintf(t, 64, L"%d:%02d", secs / 60, secs % 60);
+        text(0, cx, 33, 1, phase == PH_LIVE && secs <= 10 ? 1.0f : 1.0f, phase == PH_LIVE && secs <= 10 ? 0.3f : 1.0f, phase == PH_LIVE && secs <= 10 ? 0.25f : 1.0f, t);
+    }
+    swprintf(t, 64, L"runda %d", roundNo);
+    text(2, cx, 56, 1, 0.75f, 0.75f, 0.8f, t);
+    for (s = 0; s < 2; s++) {                         /* s: strona; jasni po lewej, ciemni po prawej */
+        int side = s == 0 ? SIDE_LIGHT : SIDE_DARK, team = side == playerSide ? 0 : 1, n = 0, total = 0;
+        float dir = s == 0 ? -1.0f : 1.0f, x0 = cx + dir * 74 - (s == 0 ? 150 : 0);
+        rect(x0, 8, 150, 58, SIDE_COL[side][0] * 0.25f, SIDE_COL[side][1] * 0.25f, SIDE_COL[side][2] * 0.25f, 0.85f);
+        swprintf(t, 64, L"%ls  %d", SIDE_NAME[side], score[team]);
+        text(0, x0 + 75, 33, 1, SIDE_COL[side][0], SIDE_COL[side][1], SIDE_COL[side][2], t);
+        for (i = 0; i <= nbots; i++) {
+            int id = i == nbots ? PLAYER : i;
+            if ((id == PLAYER && playerOut) || sideOf(id) != side) continue;
+            total++;
+            n += aliveOf(id);
+        }
+        for (i = 0; i < total; i++)
+            rect(x0 + 75 - total * 9.0f + i * 18.0f + 3, 45, 12, 12, SIDE_COL[side][0], SIDE_COL[side][1], SIDE_COL[side][2], i < n ? 1.0f : 0.18f);
+        if (team == 0) rect(x0, 66, 150, 3, 0.3f, 1.0f, 0.4f, 1);
+    }
+}
+
+/* okienko z kodem na ekranie */
+static void drawCodeWindow(float cx, float y, const wchar_t *title, int entered, float frac)
+{
+    static const wchar_t *KEY[12] = { L"1", L"2", L"3", L"4", L"5", L"6", L"7", L"8", L"9", L"*", L"0", L"#" };
+    float w = 250, x = cx - w / 2;
+    int i, s, last = -1;
+    rect(x - 4, y - 4, w + 8, 218, 0.75f, 0.6f, 0.2f, 0.9f);
+    rect(x, y, w, 210, 0.09f, 0.10f, 0.12f, 0.96f);
+    text(2, cx, y + 20, 1, 1, 1, 1, title);
+    rect(x + 20, y + 30, w - 40, 54, 0.05f, 0.18f, 0.09f, 1);
+    for (i = 0; i < 4; i++) {
+        char ch = i < entered ? BOMB_CODE[i] : '-';
+        for (s = 0; s < 7; s++) {
+            float rx, ry, rw, rh, k = 21;
+            if (!(segmentsOf(ch) & (1 << s))) continue;
+            segRect(s, &rx, &ry, &rw, &rh);
+            rect(x + 49 + i * 44 + rx * k, y + 36 + ry * k, rw * k, rh * k, 0.35f, 1.0f, 0.45f, 1);
+        }
+    }
+    if (entered > 0) last = BOMB_CODE[entered - 1] - '1';        /* 1..9 na pozycjach 0..8 */
+    for (i = 0; i < 12; i++) {
+        float kx = x + 62 + (i % 3) * 44.0f, ky = y + 90 + (i / 3) * 26.0f;
+        rect(kx, ky, 38, 22, i == last ? 1.0f : 0.72f, i == last ? 0.75f : 0.74f, i == last ? 0.2f : 0.78f, 1);
+        text(2, kx + 19, ky + 18, 1, 0.1f, 0.1f, 0.1f, KEY[i]);
+    }
+    rect(x + 20, y + 197, w - 40, 7, 0.25f, 0.27f, 0.3f, 1);
+    rect(x + 20, y + 197, (w - 40) * clampf(frac, 0, 1), 7, 0.4f, 1.0f, 0.5f, 1);
+}
+
+static void drawFeed(void)
+{
+    int i;
+    wchar_t t[96];
+    for (i = 0; i < 5; i++) {
+        const Feed *f = &feed[i];
+        float y = 96 + i * 26.0f, x = winW - 20.0f;
+        int wb;
+        if (f->t <= 0) continue;
+        wb = textWidth(fontTiny, 17, FW_SEMIBOLD, f->b);
+        text(2, x, y, 2, SIDE_COL[f->bSide][0], SIDE_COL[f->bSide][1], SIDE_COL[f->bSide][2], f->b);
+        swprintf(t, 96, L"  [%ls]  ", f->w);
+        text(2, x - wb, y, 2, f->mine ? 1.0f : 0.85f, f->mine ? 0.4f : 0.85f, f->mine ? 0.35f : 0.85f, t);
+        text(2, x - wb - textWidth(fontTiny, 17, FW_SEMIBOLD, t), y, 2, SIDE_COL[f->aSide][0], SIDE_COL[f->aSide][1], SIDE_COL[f->aSide][2], f->a);
+    }
+}
+
+static void drawScoreboard(void)
+{
+    float w = 760, x = winW / 2.0f - w / 2, y = winH / 2.0f - 230;
+    int s, i, row;
+    wchar_t t[96];
+    rect(x, y, w, 460, 0.04f, 0.05f, 0.08f, 0.93f);
+    swprintf(t, 96, L"%ls   -   runda %d,  gra do %d wygranych", MAPS[curMap].name, roundNo, WIN_ROUNDS);
+    text(0, x + w / 2, y + 30, 1, 1, 1, 1, t);
+    for (s = 0; s < 2; s++) {
+        int side = s == 0 ? SIDE_LIGHT : SIDE_DARK, team = side == playerSide ? 0 : 1;
+        float ty = y + 62 + s * 200.0f;
+        swprintf(t, 96, L"%ls:  %d", SIDE_NAME[side], score[team]);
+        text(0, x + 20, ty, 0, SIDE_COL[side][0], SIDE_COL[side][1], SIDE_COL[side][2], t);
+        text(2, x + 470, ty, 2, 0.7f, 0.7f, 0.75f, L"pieniądze");
+        text(2, x + 590, ty, 2, 0.7f, 0.7f, 0.75f, L"eliminacje");
+        text(2, x + 700, ty, 2, 0.7f, 0.7f, 0.75f, L"zgony");
+        row = 0;
+        for (i = -1; i < nbots; i++) {
+            int id = i < 0 ? PLAYER : i, alive, cash, k, d;
+            float ry;
+            if ((id == PLAYER && playerOut) || sideOf(id) != side) continue;
+            alive = aliveOf(id);
+            cash = id == PLAYER ? money : bots[id].money;
+            k = id == PLAYER ? pkills : bots[id].kills;
+            d = id == PLAYER ? pdeaths : bots[id].deaths;
+            ry = ty + 28 + row++ * 28.0f;
+            if (id == PLAYER) rect(x + 10, ry - 19, w - 20, 26, 0.3f, 0.5f, 0.3f, 0.35f);
+            swprintf(t, 96, L"%ls%ls%ls", nameOf(id), alive ? L"" : L"  (nie żyje)", bombCarrier == id && playerSide == SIDE_DARK && bombState == BOMB_CARRIED ? L"  [bomba]" : L"");
+            text(0, x + 20, ry, 0, alive ? 1.0f : 0.5f, alive ? 1.0f : 0.5f, alive ? 1.0f : 0.5f, t);
+            if (team == 0) { swprintf(t, 96, L"$ %d", cash); text(0, x + 470, ry, 2, 0.5f, 1.0f, 0.55f, t); }
+            swprintf(t, 96, L"%d", k); text(0, x + 590, ry, 2, 1, 1, 1, t);
+            swprintf(t, 96, L"%d", d); text(0, x + 700, ry, 2, 1, 1, 1, t);
+        }
+    }
+}
+
+static void drawHud(void)
+{
+    float cx = winW / 2.0f, cy = winH / 2.0f;
+    wchar_t t[160];
+
+    setOrtho();
+
+    if (state == ST_SELECT) { drawSelect(); return; }
+    if (state == ST_MAP) { drawMapSelect(); return; }
+    if (state == ST_MENU) {
+        rect(0, 0, (float)winW, (float)winH, 0.03f, 0.04f, 0.06f, 0.82f);
+        text(1, cx, cy - 215, 1, 1.0f, 0.65f, 0.15f, L"STREFA 1.4");
+        text(0, cx, cy - 175, 1, 0.9f, 0.9f, 0.9f, L"5 na 5: Ciemni podkładają bombę na A lub B, Jaśni bronią i rozbrajają.");
+        text(0, cx, cy - 145, 1, 0.9f, 0.9f, 0.9f, L"Mecz do 13 wygranych rund, zmiana stron po 12.");
+        text(0, cx, cy - 100, 1, 1, 1, 1, L"W A S D - ruch     Mysz - celowanie     Lewy - strzał     Prawy - luneta / pchnięcie nożem");
+        text(0, cx, cy - 70, 1, 1, 1, 1, L"Spacja - skok     Ctrl - kucanie     Shift - cichy chód     R - przeładowanie");
+        text(0, cx, cy - 40, 1, 1.0f, 0.85f, 0.4f, L"B - zakupy     O - wyposażenie     , . - amunicja     F1 - autozakup     F2 - powtórka");
+        text(0, cx, cy - 10, 1, 1, 1, 1, L"1 główna   2 pistolet   3 nóż   4 granaty   5 bomba   Q - poprzednia   F - oglądanie noża");
+        text(0, cx, cy + 20, 1, 0.7f, 0.9f, 1.0f, L"Bomba: 5, potem trzymaj lewy przycisk (lub E) na A/B     G - upuść     E - rozbrajaj     Tab - tabela");
+        text(0, cx, cy + 50, 1, 1, 1, 1, L"Esc - pauza     F11 - pełny ekran");
+        swprintf(t, 160, L"Poziom trudności (F1 / F2 / F3): %ls", DIFF[difficulty]);
+        text(0, cx, cy + 95, 1, 0.4f, 0.9f, 1.0f, t);
+        text(1, cx, cy + 170, 1, 0.4f, 1.0f, 0.5f, L"ENTER - wybór postaci i mapy");
+        text(0, cx, cy + 215, 1, 0.65f, 0.65f, 0.65f, L"Esc - wyjście");
+        return;
+    }
+    if (state == ST_END) {
+        int won = score[0] > score[1], draw = score[0] == score[1];
+        rect(0, 0, (float)winW, (float)winH, 0.03f, 0.04f, 0.06f, 0.85f);
+        text(1, cx, 80, 1, draw ? 1.0f : won ? 0.4f : 1.0f, draw ? 0.85f : won ? 1.0f : 0.35f, draw ? 0.3f : won ? 0.5f : 0.3f, draw ? L"REMIS" : won ? L"WYGRANY MECZ" : L"PRZEGRANY MECZ");
+        swprintf(t, 160, L"%d : %d", score[0], score[1]);
+        text(1, cx, 130, 1, 1, 1, 1, t);
+        drawScoreboard();
+        text(0, cx, winH - 30.0f, 1, 0.4f, 1.0f, 0.5f, L"Enter - menu");
+        return;
+    }
+
+    if (!pdead && smoked(add(ppos, v3(0, eye, 0)), add(ppos, v3(0, eye, 0)))) rect(0, 0, (float)winW, (float)winH, 0.70f, 0.70f, 0.72f, 0.82f);
+    if (zoom) drawScope();
+    if (whiteT > 0) rect(0, 0, (float)winW, (float)winH, 1, 1, 1, clampf(whiteT / 1.4f, 0, 1));
+    if (nukeT > 0) rect(0, 0, (float)winW, (float)winH, 1.0f, 0.8f, 0.45f, clampf((nukeT - 0.9f) * 1.2f, 0, 0.85f));
+    if (dmgFlash > 0 && !pdead) {
+        float ang = hitFromYaw - yaw;
+        rect(0, 0, (float)winW, (float)winH, 0.8f, 0, 0, dmgFlash * 0.7f);
+        rect(cx + sinf(ang) * 90 - 8, cy - cosf(ang) * 90 - 8, 16, 16, 1, 0.1f, 0.1f, 0.95f);
+    }
+    if (!zoom && !pdead && weapon != W_BOMB && defuser != PLAYER) {   /* celownik */
+        float gap = 5 + recoil * 70 + (WEAP[weapon].kind == K_SHOTGUN ? 22 : 0);
+        rect(cx - gap - 8, cy - 1, 8, 2, 0.2f, 1, 0.3f, 1);
+        rect(cx + gap, cy - 1, 8, 2, 0.2f, 1, 0.3f, 1);
+        rect(cx - 1, cy - gap - 8, 2, 8, 0.2f, 1, 0.3f, 1);
+        rect(cx - 1, cy + gap, 2, 8, 0.2f, 1, 0.3f, 1);
+    }
+    if (hitMark > 0) {
+        glColor3f(1, 1, 1);
+        glBegin(GL_LINES);
+        glVertex2f(cx - 12, cy - 12); glVertex2f(cx - 5, cy - 5);
+        glVertex2f(cx + 12, cy - 12); glVertex2f(cx + 5, cy - 5);
+        glVertex2f(cx - 12, cy + 12); glVertex2f(cx - 5, cy + 5);
+        glVertex2f(cx + 12, cy + 12); glVertex2f(cx + 5, cy + 5);
+        glEnd();
+    }
+    if (hitT > 0 && !pdead) text(0, cx + 40, cy + 36, 0, 1.0f, 0.55f, 0.4f, hitText);
+    drawRadar();
+    drawTopBar();
+    drawFeed();
+    text(2, 16, MH * 5 + 42.0f, 0, 0.9f, 0.9f, 0.9f, MAPS[curMap].name);
+
+    if (!pdead) {
+        /* wybrana postac przy krawedzi ekranu */
+        rect(16, winH - 264.0f, 200, 180, 0, 0, 0, 0.40f);
+        portrait(16, winH - 264, 200, 154, playerChar, 0, -18);
+        textFit(116, winH - 90.0f, 196, 1.0f, 0.85f, 0.4f, CHARS[playerChar].name);
+        rect(16, winH - 82.0f, 200, 66, 0, 0, 0, 0.55f);
+        rect(24, winH - 24.0f, php * 1.84f, 5, php > 35 ? 0.3f : 1.0f, php > 35 ? 0.9f : 0.25f, 0.3f, 1);
+        swprintf(t, 160, L"Zdrowie: %d", (int)ceilf(php));
+        text(0, 24, winH - 58.0f, 0, 1, 1, 1, t);
+        swprintf(t, 160, L"Pancerz: %d%ls", (int)ceilf(armor), helmet && armor > 0 ? L" + hełm" : L"");
+        text(0, 24, winH - 33.0f, 0, 0.7f, 0.85f, 1.0f, t);
+        if (pkit) {
+            swprintf(t, 160, L"Zestaw: %ls", BOMBS[curMap].kit);
+            text(2, 228, winH - 26.0f, 0, 0.55f, 0.8f, 1.0f, t);
+        }
+        if (owns(W_BOMB) && weapon != W_BOMB) {
+            swprintf(t, 160, L"5 - bomba: %ls", BOMBS[curMap].bomb);
+            text(2, 228, winH - 26.0f, 0, 1.0f, 0.66f, 0.22f, t);
+        }
+
+        if (weapon == W_KNIFE || weapon == W_BOMB) swprintf(t, 160, L"%ls", weaponName(weapon));
+        else if (isNade(weapon)) swprintf(t, 160, L"%ls   × %d", WEAP[weapon].name, nade[weapon - W_HE]);
+        else swprintf(t, 160, L"%ls   %d / %d", WEAP[weapon].name, mag[weapon], res[weapon]);
+        text(0, winW - 24.0f, winH - 28.0f, 2, 1, 0.9f, 0.6f, t);
+        swprintf(t, 160, L"4: HE %d   błysk %d   dym %d", nade[0], nade[1], nade[2]);
+        if (nade[0] + nade[1] + nade[2]) text(2, winW - 24.0f, winH - 56.0f, 2, 0.85f, 0.9f, 0.8f, t);
+        if (reloadT > 0) text(0, cx, cy + 70, 1, 1, 0.85f, 0.4f, L"Przeładowanie...");
+        else if (isGun(weapon) && mag[weapon] == 0 && res[weapon] == 0)
+            text(0, cx, cy + 70, 1, 1, 0.4f, 0.3f, L"Brak amunicji: zmień broń");
+    } else {
+        if (spectate >= 0 && spectate < nbots && bots[spectate].alive) {
+            swprintf(t, 160, L"Obserwujesz: %ls   (zdrowie %d)      klik - następny", nameOf(spectate), (int)ceilf(bots[spectate].hp));
+            text(0, cx, winH - 40.0f, 1, 0.9f, 0.95f, 1.0f, t);
+        } else text(0, cx, winH - 40.0f, 1, 0.9f, 0.95f, 1.0f, L"Cała twoja drużyna wyeliminowana");
+        text(0, cx, winH - 72.0f, 1, 1.0f, 0.4f, 0.35f, L"ZGINĄŁEŚ - wracasz w następnej rundzie");
+    }
+    swprintf(t, 160, L"$ %d", money);
+    text(0, winW - 24.0f, winH - 82.0f, 2, 0.45f, 1.0f, 0.5f, t);
+    if (popT > 0) text(0, winW - 24.0f, winH - 110.0f, 2, 0.7f, 1.0f, 0.6f, popText);
+
+    if (msgT > 0 && msg[0] && phase != PH_OVER) text(0, cx, cy - 120, 1, 1, 0.85f, 0.3f, msg);
+    if (phase == PH_FREEZE) {
+        swprintf(t, 160, L"Start za %d", (int)ceilf(phaseT));
+        text(1, cx, cy - 160, 1, 1, 1, 1, t);
+        swprintf(t, 160, L"Grasz po stronie: %ls", SIDE_NAME[playerSide]);
+        text(0, cx, 100, 1, SIDE_COL[playerSide][0], SIDE_COL[playerSide][1], SIDE_COL[playerSide][2], t);
+    }
+    if (!pdead && buyTimeLeft() >= 0 && !buyMenu && inBuyZone()) {
+        swprintf(t, 160, L"B - zakupy (jeszcze %d s)", buyTimeLeft());
+        text(2, cx, winH - 14.0f, 1, 0.8f, 0.9f, 1.0f, t);
+    }
+
+    /* bomba: podpowiedzi i okienko kodu */
+    if (phase == PH_LIVE && !pdead) {
+        if (weapon == W_BOMB && plantT <= 0)
+            text(0, cx, cy + 110, 1, 1.0f, 0.8f, 0.4f, siteAt(ppos) >= 0 ? L"Trzymaj lewy przycisk (lub E), żeby podłożyć" : L"Idź na bombsite A albo B");
+        if (playerSide == SIDE_LIGHT && bombState == BOMB_PLANTED && defuser != PLAYER && flatDist(ppos, bombPos) < 1.8f) {
+            swprintf(t, 160, pkit ? L"Trzymaj E, żeby rozbroić (%ls, 5 s)" : L"Trzymaj E, żeby rozbroić (bez zestawu, 10 s)", BOMBS[curMap].kit);
+            text(0, cx, cy + 110, 1, 0.55f, 0.85f, 1.0f, t);
+        }
+    }
+    if (phase == PH_LIVE && bombCarrier == PLAYER && plantT > 0) {
+        swprintf(t, 160, L"%ls - uzbrajanie", BOMBS[curMap].bomb);
+        drawCodeWindow(cx + 230, cy - 110, t, codeShown, plantT / PLANT_TIME);
+    } else if (phase == PH_LIVE && defuser == PLAYER) {
+        swprintf(t, 160, L"%ls - rozbrajanie", BOMBS[curMap].bomb);
+        drawCodeWindow(cx + 230, cy - 110, t, codeShown, defuseT / (pkit ? DEFUSE_KIT : DEFUSE_TIME));
+    }
+
+    if (buyMenu && state == ST_PLAY) drawBuyMenu();
+
+    if (phase == PH_OVER) {
+        rect(cx - 320, cy - 230, 640, 130, 0, 0, 0, 0.72f);
+        swprintf(t, 160, L"%ls WYGRYWAJĄ RUNDĘ", winnerSide == SIDE_DARK ? L"CIEMNI" : L"JAŚNI");
+        text(1, cx, cy - 180, 1, SIDE_COL[winnerSide][0], SIDE_COL[winnerSide][1], SIDE_COL[winnerSide][2], t);
+        text(0, cx, cy - 145, 1, 1, 1, 1, winWhy);
+        if (blastTaken > 0) swprintf(t, 160, L"Premia: %d $      wybuch zabrał ci %d zdrowia", roundIncome, blastTaken);
+        else swprintf(t, 160, L"Premia: %d $", roundIncome);
+        text(0, cx, cy - 115, 1, 0.55f, 1.0f, 0.6f, t);
+    }
+
+    if (keys[VK_TAB] && state == ST_PLAY) drawScoreboard();
+
+    if (state == ST_PAUSE) {
+        rect(0, 0, (float)winW, (float)winH, 0, 0, 0, 0.6f);
+        text(1, cx, cy - 40, 1, 1, 1, 1, L"PAUZA");
+        text(0, cx, cy + 10, 1, 1, 1, 1, L"Enter lub Esc - wróć do gry     M - menu główne (przerywa mecz)");
+        swprintf(t, 160, L"Czułość myszy ( [ ] ): %d", (int)(sens * 10000 + 0.5f));
+        text(0, cx, cy + 45, 1, 0.7f, 0.9f, 1, t);
+    }
+}

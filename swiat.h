@@ -805,6 +805,65 @@ static void drawProp(int type, float l, float s, int seed)
         for (i = 0; i < 7; i++) ball((hashf(i, seed) - 0.5f) * 0.8f, 0.45f + hashf(i, seed + 1) * 0.45f, (hashf(i, seed + 2) - 0.5f) * 0.8f, 0.42f, 0.38f, 0.42f, 40 + i * 8, 100 + i * 9, 38);
         for (i = 0; i < 9; i++) ball((hashf(i, seed + 3) - 0.5f) * 1.2f, 0.6f + hashf(i, seed + 4) * 0.6f, (hashf(i, seed + 5) - 0.5f) * 1.2f, 0.06f, 0.06f, 0.06f, 240, 230, 120);
         break;
+    case PR_SERVER:                                  /* szafa serwerowa z diodami */
+        bx(0, 0, 0, l - 0.4f, 2.3f, s - 0.4f, 28, 30, 36);
+        for (i = 0; i < 9; i++) {
+            float y = 0.2f + i * 0.23f;
+            for (t = -(l - 0.4f) / 2 + 0.12f; t < (l - 0.4f) / 2 - 0.05f; t += 0.28f) {
+                bx(t + 0.08f, y, (s - 0.4f) / 2 + 0.005f, 0.22f, 0.14f, 0.01f, 52, 56, 66);
+                bx(t + 0.04f, y + 0.05f, (s - 0.4f) / 2 + 0.015f, 0.03f, 0.03f, 0.01f, 60, hashf(i, (int)(t * 50) + seed) > 0.3f ? 240 : 60, 120);
+                bx(t + 0.12f, y + 0.05f, -(s - 0.4f) / 2 - 0.015f, 0.03f, 0.03f, 0.01f, 240, 160, 40);
+            }
+        }
+        break;
+    case PR_ANVIL:                                   /* kowadlo na pniu */
+        cy(0, 0, 0, 0.34f, 0.30f, 0.55f, 110, 74, 44);
+        bx(0, 0.55f, 0, 0.36f, 0.10f, 0.26f, 56, 58, 66); bx(0, 0.65f, 0, 0.20f, 0.18f, 0.18f, 66, 68, 78); bx(0.04f, 0.83f, 0, 0.60f, 0.16f, 0.26f, 78, 82, 94);
+        tube(v3(-0.26f, 0.91f, 0), v3(-0.54f, 0.93f, 0), 0.08f, 0.01f, rgb(78, 82, 94), 10);
+        rod(0.36f, 0.05f, 0.30f, 0.30f, 0.75f, 0.12f, 0.025f, 140, 96, 56); bx(0.30f, 0.72f, 0.12f, 0.22f, 0.12f, 0.12f, 50, 52, 60);
+        break;
+    case PR_FURNACE:                                 /* piec kowalski z paleniskiem */
+        bx(0, 0, 0, l - 0.4f, 1.0f, s - 0.4f, 120, 66, 48);
+        bx(0, 1.0f, 0, l - 0.8f, 0.14f, s - 0.8f, 60, 40, 34);
+        for (i = 0; i < 12; i++) ball((hashf(i, seed) - 0.5f) * (l - 1.2f), 1.17f, (hashf(i, seed + 1) - 0.5f) * (s - 1.2f), 0.13f, 0.08f, 0.13f, 255, 90 + (int)(hashf(i, seed + 2) * 150), 20);
+        tube(v3(0, 1.75f, 0), v3(0, 2.4f, 0), (s - 0.5f) / 2, 0.22f, rgb(70, 70, 78), 4);
+        rod(-(l - 0.5f) / 2, 1.0f, -(s - 0.5f) / 2, -(l - 0.5f) / 2, 1.8f, -(s - 0.5f) / 2, 0.05f, 60, 60, 66);
+        rod((l - 0.5f) / 2, 1.0f, -(s - 0.5f) / 2, (l - 0.5f) / 2, 1.8f, -(s - 0.5f) / 2, 0.05f, 60, 60, 66);
+        break;
+    case PR_XMASTREE:                                /* choinka */
+        cy(0, 0, 0, 0.20f, 0.18f, 0.5f, 110, 72, 40);
+        for (i = 0; i < 4; i++) cy(0, 0.4f + i * 0.62f, 0, l * 0.36f - i * l * 0.065f, 0.06f, 0.95f, 28 + i * 6, 108 + i * 10, 56);
+        for (i = 0; i < 26; i++) {
+            float a = hashf(i, seed) * 2 * PI, u = hashf(i, seed + 1), rr = l * 0.34f * (1 - u * 0.85f);
+            ball(sinf(a) * rr, 0.55f + u * 2.3f, cosf(a) * rr, 0.07f, 0.07f, 0.07f, i % 3 == 0 ? 230 : 240, i % 3 == 0 ? 40 : i % 3 == 1 ? 200 : 240, i % 3 == 2 ? 250 : 50);
+        }
+        ball(0, 3.35f, 0, 0.14f, 0.14f, 0.06f, 255, 220, 60);
+        break;
+    case PR_GIFTS:                                   /* stos prezentow */
+        for (i = 0; i < 4; i++) {
+            static const int col[4][3] = { { 200, 36, 40 }, { 36, 130, 70 }, { 40, 90, 200 }, { 220, 170, 40 } };
+            float w = 0.9f - i * 0.17f, h = 0.45f - i * 0.05f, y = i == 0 ? 0 : i == 1 ? 0.45f : i == 2 ? 0.85f : 0.0f;
+            float px = i == 3 ? l / 2 - 0.45f : (hashf(i, seed) - 0.5f) * 0.2f, pz = i == 3 ? s / 2 - 0.45f : (hashf(i, seed + 3) - 0.5f) * 0.2f;
+            int c = (i + seed) & 3;
+            bx(px, y, pz, w, h, w, col[c][0], col[c][1], col[c][2]);
+            bx(px, y, pz, 0.12f, h + 0.01f, w + 0.01f, 245, 240, 230);
+            bx(px, y, pz, w + 0.01f, h + 0.01f, 0.12f, 245, 240, 230);
+        }
+        break;
+    case PR_BEEHIVE:                                 /* ul na nozkach */
+        for (i = 0; i < 4; i++) bx(i & 1 ? 0.25f : -0.25f, 0, i < 2 ? -0.25f : 0.25f, 0.07f, 0.25f, 0.07f, 90, 64, 40);
+        for (i = 0; i < 3; i++) bx(0, 0.25f + i * 0.28f, 0, 0.68f, 0.26f, 0.68f, (seed + i) % 3 == 0 ? 232 : 210, (seed + i) % 3 == 1 ? 190 : 160, (seed + i) % 3 == 2 ? 190 : 60);
+        bx(0, 1.09f, 0, 0.80f, 0.12f, 0.80f, 150, 60, 44);
+        bx(0, 0.30f, 0.345f, 0.34f, 0.05f, 0.02f, 30, 22, 14);
+        for (i = 0; i < 8; i++) ball((hashf(i, seed) - 0.5f) * 1.4f, 0.4f + hashf(i, seed + 1) * 1.2f, (hashf(i, seed + 2) - 0.5f) * 1.4f, 0.04f, 0.03f, 0.03f, i & 1 ? 250 : 30, i & 1 ? 200 : 26, 20);
+        break;
+    case PR_NET:                                     /* siatka tenisowa */
+        rod(-l / 2 + 0.2f, 0, 0, -l / 2 + 0.2f, 1.12f, 0, 0.06f, 60, 64, 72);
+        rod(l / 2 - 0.2f, 0, 0, l / 2 - 0.2f, 1.12f, 0, 0.06f, 60, 64, 72);
+        bx(0, 1.00f, 0, l - 0.4f, 0.08f, 0.04f, 244, 244, 240);
+        for (t = -l / 2 + 0.35f; t < l / 2 - 0.25f; t += 0.14f) rod(t, 0.10f, 0, t, 1.0f, 0, 0.008f, 30, 30, 34);
+        for (i = 0; i < 7; i++) rod(-l / 2 + 0.2f, 0.12f + i * 0.13f, 0, l / 2 - 0.2f, 0.12f + i * 0.13f, 0, 0.008f, 30, 30, 34);
+        break;
     default:
         break;
     }
@@ -865,7 +924,7 @@ static void drawBackdrop(const MapDef *m)
         }
     if (m->flags & (MF_CITY | MF_STARS) || m->wallKind == WL_TREELINE || m->wallKind == WL_TENEMENT)
         for (i = 0; i < 72; i++) {                    /* pierscien budynkow, drzew albo skal */
-            float a = i * PI / 36, r = 38 + hashf(i, 205) * 22, x = c + sinf(a) * r, z = c + cosf(a) * r, h = hashf(i, 206);
+            float a = i * PI / 36, r = 50 + hashf(i, 205) * 22, x = c + sinf(a) * r, z = c + cosf(a) * r, h = hashf(i, 206);
             if (m->flags & MF_STARS) ellipsoid(x, 0, z, 3 + h * 4, 1 + h * 4, 3 + h * 3, rgb(96, 96, 102));
             else if (m->wallKind == WL_TREELINE) tube(v3(x, 0, z), v3(x, 7 + h * 6, z), 2.6f, 0.2f, rgb(30, 70 + (int)(h * 30), 40), 8);
             else {
@@ -889,6 +948,43 @@ static void drawBackdrop(const MapDef *m)
         ellipsoid(c - 30, 38, c - 70, 9, 9, 9, rgb(50, 110, 210));                 /* Ziemia */
         ellipsoid(c - 31, 40, c - 62.5f, 4, 3, 2, rgb(70, 160, 80));
         ellipsoid(c - 27, 35, c - 62, 3, 2, 1.5f, rgb(240, 244, 250));
+    }
+}
+
+/* litera A / B z prostokatow 5x7; flat = na podlodze, inaczej pionowo (przodem do +z i -z) */
+static void bigLetter(int site, float x, float y, float z, float k, int flat, RGB8 c)
+{
+    static const unsigned char G[2][7] = { {14,17,17,31,17,17,17}, {30,17,17,30,17,17,30} };
+    int i, j;
+    for (j = 0; j < 7; j++)
+        for (i = 0; i < 5; i++) {
+            if (!(G[site][j] & (16 >> i))) continue;
+            if (flat) sbox(x + (i - 2) * k, y, z + (j - 3) * k, k, 0.008f, k, c);
+            else {
+                sbox(x + (i - 2) * k, y - (j - 3) * k, z + 0.05f, k, k, 0.02f, c);
+                sbox(x - (i - 2) * k, y - (j - 3) * k, z - 0.05f, k, k, 0.02f, c);
+            }
+        }
+}
+
+/* obrys bombsite'u, litera na podlodze i tablice nad wejsciami */
+static void drawSites(const MapDef *m)
+{
+    int s, e;
+    RGB8 yellow = rgb(240, 200, 30), black = rgb(24, 24, 26), red = rgb(190, 36, 30);
+    for (s = 0; s < 2; s++) {
+        float x0 = m->site[s][0] * CELL, z0 = m->site[s][1] * CELL, x1 = (m->site[s][2] + 1) * CELL, z1 = (m->site[s][3] + 1) * CELL;
+        float cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, t;
+        for (t = x0 + 0.5f; t < x1; t += 1.0f) { sbox(t, 0.01f, z0 + 0.15f, 0.6f, 0.012f, 0.18f, yellow); sbox(t, 0.01f, z1 - 0.15f, 0.6f, 0.012f, 0.18f, yellow); }
+        for (t = z0 + 0.5f; t < z1; t += 1.0f) { sbox(x0 + 0.15f, 0.01f, t, 0.18f, 0.012f, 0.6f, yellow); sbox(x1 - 0.15f, 0.01f, t, 0.18f, 0.012f, 0.6f, yellow); }
+        sbox(cx, 0.012f, cz, 3.2f, 0.01f, 4.2f, black);
+        bigLetter(s, cx, 0.022f, cz, 0.5f, 1, yellow);
+        for (e = 0; e < 2; e++) {
+            float ex = (m->entry[s][e][0] + 0.5f) * CELL, ez = (m->entry[s][e][1] + 0.5f) * CELL;
+            float y = m->wallH < 3.4f ? 2.55f : 2.8f;
+            sbox(ex, y, ez, 0.9f, 1.0f, 0.06f, red);
+            bigLetter(s, ex, y, ez, 0.12f, 0, rgb(250, 246, 236));
+        }
     }
 }
 
@@ -918,6 +1014,7 @@ static void drawStatic(void)
         }
     glDisable(GL_TEXTURE_2D);
     drawDecals(m);
+    drawSites(m);
     for (z = 0; z < MH; z++)
         for (x = 0; x < MW; x++) {
             char ch = m->row[z][x];

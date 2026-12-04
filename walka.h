@@ -3,13 +3,18 @@
 
 
 /* ---------------------------------------------------------------- zakupy */
+static const wchar_t *weaponName(int w) { return w == W_BOMB ? BOMBS[curMap].bomb : WEAP[w].name; }
+
 static const wchar_t *itemName(int it)
 {
+    static wchar_t kit[64];
+    if (it == IT_KIT) { swprintf(kit, 64, L"Zestaw: %ls", BOMBS[curMap].kit); return kit; }
     return it == IT_KEVLAR ? L"Kamizelka" : it == IT_VESTHELM ? L"Kamizelka i hełm" : WEAP[it].name;
 }
 
 static int itemPrice(int it)
 {
+    if (it == IT_KIT) return KIT_PRICE;
     if (it == IT_KEVLAR) return 650;
     if (it == IT_VESTHELM) return armor >= 100 && !helmet ? 350 : helmet && armor < 100 ? 650 : 1000;
     return WEAP[it].price;
@@ -17,11 +22,33 @@ static int itemPrice(int it)
 
 static const int NADE_MAX[3] = { 1, 2, 1 };       /* HE, blyskowe, dymny */
 
+/* strefa zakupow: okolica wlasnego spawnu */
+static int inBuyZone(void)
+{
+    int x, z;
+    char want = playerSide == SIDE_DARK ? 'T' : 'J';
+    for (z = 0; z < MH; z++)
+        for (x = 0; x < MW; x++)
+            if (cellAt(x, z) == want) {
+                float dx = (x + 0.5f) * CELL - ppos.x, dz = (z + 0.5f) * CELL - ppos.z;
+                if (dx * dx + dz * dz < 49.0f) return 1;
+            }
+    return 0;
+}
+
+static int buyTimeLeft(void)
+{
+    if (phase == PH_FREEZE) return (int)ceilf(phaseT + BUY_TIME);
+    if (phase == PH_LIVE && roundT <= BUY_TIME) return (int)ceilf(BUY_TIME - roundT);
+    return -1;
+}
+
 static int canShop(void)
 {
-    if (roundT <= BUY_TIME) return 1;
-    say(L"Czas na zakupy minął");
-    return 0;
+    if (pdead) return 0;
+    if (buyTimeLeft() < 0) { say(L"Czas na zakupy minął"); return 0; }
+    if (!inBuyZone()) { say(L"Jesteś poza strefą zakupów"); return 0; }
+    return 1;
 }
 
 static void giveGun(int w)
@@ -50,7 +77,8 @@ static void selectWeapon(int w)
 static int owns(int w)
 {
     if (w == W_KNIFE) return 1;
-    if (w >= W_HE) return nade[w - W_HE] > 0;
+    if (w == W_BOMB) return bombCarrier == PLAYER && bombState == BOMB_CARRIED;
+    if (isNade(w)) return nade[w - W_HE] > 0;
     return w == priW || w == secW;
 }
 
@@ -61,13 +89,15 @@ static int buy(int it)
     if (!canShop()) return 0;
     if (it == IT_KEVLAR && armor >= 100) { say(L"Masz już kamizelkę"); return 0; }
     if (it == IT_VESTHELM && armor >= 100 && helmet) { say(L"Masz już kamizelkę i hełm"); return 0; }
-    if (it >= W_HE && it < W_COUNT && nade[it - W_HE] >= NADE_MAX[it - W_HE]) { say(L"Nie uniesiesz więcej takich granatów"); return 0; }
+    if (it == IT_KIT && pkit) { say(L"Masz już zestaw do rozbrajania"); return 0; }
+    if (isNade(it) && nade[it - W_HE] >= NADE_MAX[it - W_HE]) { say(L"Nie uniesiesz więcej takich granatów"); return 0; }
     if (it < W_HE && owns(it)) { say(L"Masz już tę broń"); return 0; }
     if (money < price) { say(L"Za mało pieniędzy"); return 0; }
     addMoney(-price);
     if (it == IT_KEVLAR) armor = 100;
     else if (it == IT_VESTHELM) { armor = 100; helmet = 1; }
-    else if (it >= W_HE) nade[it - W_HE]++;
+    else if (it == IT_KIT) pkit = 1;
+    else if (isNade(it)) nade[it - W_HE]++;
     else {
         int old = isPrimary(it) ? priW : secW;
         if (isPrimary(it)) priW = it; else secW = it;
@@ -116,6 +146,7 @@ static void autoBuy(void)
     }
     if (priW >= 0 && res[priW] < WEAP[priW].reserve) fillAmmo(priW);
     if (res[secW] < WEAP[secW].reserve) fillAmmo(secW);
+    if (playerSide == SIDE_LIGHT && !pkit && money >= KIT_PRICE) buy(IT_KIT);
     if (!nade[0] && money >= WEAP[W_HE].price) buy(W_HE);
 }
 
@@ -128,8 +159,8 @@ static void reBuy(void)
     for (i = 0; i < n; i++) {
         int it = list[i];
         /* rzeczy, ktore przetrwaly runde, pomijamy po cichu */
-        if ((it < W_HE && owns(it)) || (it == IT_KEVLAR && armor >= 100) || (it == IT_VESTHELM && armor >= 100 && helmet)) continue;
-        if (it >= W_HE && it < W_COUNT && nade[it - W_HE] >= NADE_MAX[it - W_HE]) continue;
+        if ((it < W_HE && owns(it)) || (it == IT_KEVLAR && armor >= 100) || (it == IT_VESTHELM && armor >= 100 && helmet) || (it == IT_KIT && pkit)) continue;
+        if (isNade(it) && nade[it - W_HE] >= NADE_MAX[it - W_HE]) continue;
         buy(it);
     }
     if (priW >= 0 && res[priW] < WEAP[priW].reserve) fillAmmo(priW);
@@ -148,6 +179,7 @@ static int digitPressed(void)
 static void buyInput(void)
 {
     int d = digitPressed();
+    buySide = playerSide;
     if (pressed['B']) { if (buyMenu) buyMenu = BM_CLOSED; else if (canShop()) buyMenu = BM_MAIN; }
     if (pressed['O'] && canShop()) buyMenu = BM_EQUIP;
     if (pressed[VK_OEM_COMMA]) buyAmmo(priW);
@@ -155,8 +187,8 @@ static void buyInput(void)
     if (pressed[VK_F1]) autoBuy();
     if (pressed[VK_F2]) reBuy();
     if (!buyMenu) return;
-    if (roundT > BUY_TIME) { buyMenu = BM_CLOSED; say(L"Czas na zakupy minął"); return; }
-    if (pressed[VK_TAB]) buySide ^= 1;
+    if (buyTimeLeft() < 0) { buyMenu = BM_CLOSED; say(L"Czas na zakupy minął"); return; }
+    if (!inBuyZone()) { buyMenu = BM_CLOSED; return; }
     if (d < 0) return;
     {
         int k;
@@ -245,7 +277,7 @@ static void explodeHE(V3 at)
         Bot *b = &bots[i];
         V3 chest = add(b->pos, v3(0, 1.1f, 0));
         float dmg;
-        if (!b->alive) continue;
+        if (!b->alive || b->side == playerSide) continue;      /* bez ognia sojuszniczego */
         d = len(sub(chest, o));
         if (d > 6.7f || !visible(o, chest)) continue;
         dmg = throughArmor(b, W_HE, WEAP[W_HE].dmg * expf(-d * d / (2 * sig * sig)), HG_CHEST);
@@ -254,7 +286,7 @@ static void explodeHE(V3 at)
     {
         V3 me = add(ppos, v3(0, 1.1f, 0));
         d = len(sub(me, o));
-        if (d <= 6.7f && visible(o, me) && state == ST_PLAY) {
+        if (d <= 6.7f && visible(o, me) && state == ST_PLAY && !pdead) {
             float dmg = WEAP[W_HE].dmg * expf(-d * d / (2 * sig * sig));
             if (armor > 0) {
                 float through = dmg * WEAP[W_HE].pen;
@@ -262,15 +294,14 @@ static void explodeHE(V3 at)
                 dmg = through;
             }
             if (dmg >= 1) {
-                php -= floorf(dmg);
                 dmgFlash = 0.4f;
                 hitFromYaw = atan2f(o.x - ppos.x, -(o.z - ppos.z));
                 play(S_HURT, 0.7f);
-                if (php <= 0) { php = 0; state = ST_DEAD; buyMenu = BM_CLOSED; }
+                applyDamage(PLAYER, floorf(dmg), -1, W_HE, 0);
             }
         }
     }
-    alertBots();
+    noise(at, playerSide);
 }
 
 static void popFlash(V3 at)
@@ -292,7 +323,7 @@ static void popFlash(V3 at)
     {
         V3 to = sub(o, me);
         float d = len(to);
-        if (d < 22 && visible(o, me) && !smoked(o, me)) {
+        if (!pdead && d < 22 && visible(o, me) && !smoked(o, me)) {
             V3 look = dirFrom(yaw, pitch);
             float dot = d > 0.01f ? (look.x * to.x + look.y * to.y + look.z * to.z) / d : 1;
             whiteT = (dot > 0.35f ? 2.8f : 0.7f) * clampf(1.25f - d / 28.0f, 0.3f, 1.0f);

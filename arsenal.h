@@ -6,8 +6,8 @@ enum { W_KNIFE, W_GLOCK, W_USP, W_P228, W_DEAGLE, W_FIVESEVEN, W_ELITE,
        W_MAC10, W_TMP, W_MP5, W_UMP45, W_P90,
        W_GALIL, W_FAMAS, W_SCOUT, W_AK, W_M4A1, W_SG552, W_AUG, W_AWP, W_G3SG1, W_SG550,
        W_M249,
-       W_HE, W_FLASH, W_SMOKE, W_COUNT };
-enum { K_KNIFE, K_PISTOL, K_SHOTGUN, K_SMG, K_RIFLE, K_SNIPER, K_MG, K_GRENADE };
+       W_HE, W_FLASH, W_SMOKE, W_BOMB, W_COUNT };
+enum { K_KNIFE, K_PISTOL, K_SHOTGUN, K_SMG, K_RIFLE, K_SNIPER, K_MG, K_GRENADE, K_BOMB };
 
 typedef struct {
     const wchar_t *name;
@@ -56,10 +56,12 @@ static const WeaponDef WEAP[W_COUNT] = {
  { L"Granat HE",       K_GRENADE,  300,  300,  99, 1, 0.575f, 1.00f,   60, 0,   0,   0,  0,   0, 0.0f, 0.000f, 0.000f, 0.00f, 0.000f, 245, 0 },
  { L"Granat błyskowy", K_GRENADE,  200,  300,   0, 1, 1.000f, 1.00f,   60, 0,   0,   0,  0,   0, 0.0f, 0.000f, 0.000f, 0.00f, 0.000f, 245, 0 },
  { L"Granat dymny",    K_GRENADE,  300,  300,   0, 1, 1.000f, 1.00f,   60, 0,   0,   0,  0,   0, 0.0f, 0.000f, 0.000f, 0.00f, 0.000f, 245, 0 },
+ { L"Bomba",           K_BOMB,       0,    0,   0, 1, 1.000f, 1.00f,   60, 0,   0,   0,  0,   0, 0.0f, 0.000f, 0.000f, 0.00f, 0.000f, 245, 0 },
 };
 
 static int isGun(int w) { return w > W_KNIFE && w < W_HE; }
 static int isPrimary(int w) { return w >= W_M3 && w < W_HE; }
+static int isNade(int w) { return w >= W_HE && w <= W_SMOKE; }
 static int isPistol(int w) { return w >= W_GLOCK && w <= W_ELITE; }
 
 /* ---------------------------------------------------------------- obrazenia */
@@ -83,14 +85,14 @@ static float hitDamage(int w, int group, float dist, float armor, int helmet)
 }
 
 /* ---------------------------------------------------------------- menu zakupow (uklad cyfr jak w CS 1.6) */
-enum { IT_KEVLAR = W_COUNT, IT_VESTHELM, IT_NONE };
+enum { IT_KEVLAR = W_COUNT, IT_VESTHELM, IT_KIT, IT_NONE };
 enum { BM_CLOSED, BM_MAIN, BM_PISTOLS, BM_SHOTGUNS, BM_SMGS, BM_RIFLES, BM_MG, BM_EQUIP };
 
 static const wchar_t *BUY_MAIN[8] = { L"Pistolety", L"Strzelby", L"Pistolety maszynowe", L"Karabiny", L"Karabin maszynowy",
                                       L"Amunicja do broni głównej", L"Amunicja do pistoletu", L"Wyposażenie" };
-static const wchar_t *SIDE_NAME[2] = { L"terroryści", L"antyterroryści" };
+static const wchar_t *SIDE_NAME[2] = { L"Ciemni", L"Jaśni" };
 
-/* pozycje podmenu; [0] uklad terrorystow, [1] antyterrorystow; IT_NONE konczy liste */
+/* pozycje podmenu; [0] sklep ciemnych, [1] jasnych; IT_NONE konczy liste */
 static const int BUY_LIST[2][6][8] = {
     { { W_GLOCK, W_USP, W_P228, W_DEAGLE, W_ELITE, IT_NONE },
       { W_M3, W_XM1014, IT_NONE },
@@ -103,7 +105,7 @@ static const int BUY_LIST[2][6][8] = {
       { W_TMP, W_MP5, W_UMP45, W_P90, IT_NONE },
       { W_FAMAS, W_SCOUT, W_M4A1, W_AUG, W_SG550, W_AWP, IT_NONE },
       { W_M249, IT_NONE },
-      { IT_KEVLAR, IT_VESTHELM, W_FLASH, W_HE, W_SMOKE, IT_NONE } },
+      { IT_KEVLAR, IT_VESTHELM, W_FLASH, W_HE, W_SMOKE, IT_KIT, IT_NONE } },
 };
 
 /* ---------------------------------------------------------------- modele */

@@ -1,22 +1,69 @@
-# Strefa 1.3
+# Strefa 1.4
 
-Prosta strzelanka 3D (FPS) dla jednego gracza z botami, na Windows 11. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
+Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
 
-![Podgląd gry](docs/podglad.png)
+![Podgląd gry](docs/podglad14.png)
 
-## Nowości w 1.3
+## Nowości w 1.4
 
-- 24 bronie palne i 3 granaty (zestaw z CS 1.6) oraz nóż.
-- Menu zakupów ze skrótami jak w CS 1.6, pieniądze, kamizelka i hełm.
-- Różne obrażenia za głowę, tułów, brzuch i nogi, wartości wzorowane na CS:GO.
-- Granat HE, błyskowy i dymny, lunety, strzelby ładowane po jednym naboju.
-- Poprawka: boty nie klinują się już przy przedmiotach.
+- Tryb z bombą: **Ciemni** podkładają ją na bombsite A albo B, **Jaśni** bronią i rozbrajają.
+- Dwie drużyny po 5. Mecz do 13 wygranych rund, zmiana stron po 12, przy 12:12 remis.
+- 34 postacie (17 ciemnych, 17 jasnych), w tym 9 nowych.
+- 34 mapy (25 przebudowanych od zera i 9 nowych), każda z bombsite A i B.
+- Na każdej mapie bomba jest innym przedmiotem i ma okienko z kodem **2137**. Jaśni mogą kupić zestaw do rozbrajania pasujący do mapy.
+- Boty obu drużyn walczą, kupują broń, podkładają, bronią i rozbrajają.
+
+![Bomby i zestawy](docs/bomby.png)
+
+## Zasady rundy
+
+| | |
+|---|---|
+| Przygotowanie | 10 s bez ruchu i strzelania |
+| Czas rundy | 1:55 |
+| Zakupy | w pobliżu własnego spawnu, w przygotowaniu i przez 20 s rundy |
+| Podkładanie | 3,2 s, tylko na A lub B |
+| Bomba | wybucha po 40 s |
+| Rozbrajanie | 10 s, z zestawem 5 s |
+
+**Jaśni wygrywają**, gdy minie czas, gdy rozbroją bombę albo gdy wyeliminują ciemnych przed podłożeniem.
+**Ciemni wygrywają**, gdy bomba wybuchnie albo gdy wyeliminują wszystkich jasnych. Po podłożeniu śmierć wszystkich ciemnych nie kończy rundy: bombę trzeba jeszcze rozbroić.
+
+Wybuch zadaje obrażenia malejące z odległością; kamizelka zmniejsza je o połowę, ściany nie chronią.
+
+| Odległość | 0 m | 5 m | 10 m | 15 m | 20 m | 25 m | 30 m |
+|---|---|---|---|---|---|---|---|
+| Bez pancerza | 500 | 450 | 330 | 197 | 95 | 37 | 12 |
+| Z pancerzem | 250 | 225 | 165 | 98 | 47 | 18 | 6 |
+
+## Sterowanie
+
+| Klawisz | Działanie |
+|---|---|
+| W A S D | ruch |
+| Mysz | celowanie |
+| Lewy przycisk myszy | strzał / cięcie nożem / daleki rzut granatem / podkładanie bomby |
+| Prawy przycisk myszy | luneta / pchnięcie nożem / krótki rzut granatem |
+| 1 / 2 / 3 / 4 / 5 | broń główna / pistolet / nóż / granaty / bomba |
+| E (przytrzymaj) | podkładanie / rozbrajanie |
+| G (z bombą w ręce) | upuszczenie bomby |
+| Tab (przytrzymaj) | tabela wyników |
+| F | oglądanie noża |
+| Spacja | skok |
+| Ctrl lub C | kucanie |
+| Shift | cichy chód |
+| R | przeładowanie |
+| Q / kółko myszy | poprzednia / następna broń |
+| F1 / F2 / F3 (w menu głównym) | poziom trudności |
+| [ oraz ] | czułość myszy |
+| Esc | pauza |
+| F11 | pełny ekran |
+
+Po śmierci obserwujesz kolegów (klik: następny) i wracasz w kolejnej rundzie.
+
+## Zakupy i pieniądze
 
 ![Menu zakupów](docs/zakupy.png)
-
-## Zakupy
-
-Zaczynasz z Glockiem i $800. Kupować można przez 90 sekund od startu rundy, w dowolnym miejscu mapy. Przez pierwsze 5 sekund nikt się nie rusza ani nie strzela.
 
 | Klawisz | Działanie |
 |---|---|
@@ -26,12 +73,11 @@ Zaczynasz z Glockiem i $800. Kupować można przez 90 sekund od startu rundy, w 
 | . | magazynek do pistoletu |
 | F1 | autozakup |
 | F2 | to samo co w poprzedniej rundzie |
-| TAB (w menu) | układ terrorystów / antyterrorystów |
 | 0, B, Esc | zamknięcie menu |
 
-Cyfry w menu (klawiatura główna lub numeryczna). Domyślny układ to terroryści.
+Sklep zależy od strony.
 
-| B, potem | Terroryści: 1, 2, 3… | Antyterroryści: 1, 2, 3… |
+| B, potem | Ciemni: 1, 2, 3… | Jaśni: 1, 2, 3… |
 |---|---|---|
 | 1 Pistolety | Glock, USP, P228, Desert Eagle, Dual Berettas | Glock, USP, P228, Desert Eagle, Five-SeveN |
 | 2 Strzelby | M3, XM1014 | M3, XM1014 |
@@ -39,15 +85,81 @@ Cyfry w menu (klawiatura główna lub numeryczna). Domyślny układ to terroryś
 | 4 Karabiny | Galil, AK-47, Scout, SG552, AWP, G3SG1 | Famas, Scout, M4A1, AUG, SG550, AWP |
 | 5 Karabin maszynowy | M249 | M249 |
 | 6 / 7 | pełna amunicja: główna / pistolet | pełna amunicja: główna / pistolet |
-| 8 Wyposażenie | Kamizelka, Kamizelka i hełm, błyskowy, HE, dymny | jak obok |
+| 8 Wyposażenie | Kamizelka, Kamizelka i hełm, błyskowy, HE, dymny | to samo oraz zestaw do rozbrajania ($400) |
 
-Przykłady: `B 4 2` to AK-47, `B TAB 4 3` to M4A1, `B 4 5` to AWP (układ terrorystów).
+Przykłady: `B 4 2` to AK-47 (ciemni), `B 4 3` to M4A1 (jaśni), `B 8 6` to zestaw (jaśni).
 
-**Pieniądze:** $3250 za wygraną rundę, nagroda za trafienie zależy od broni (np. AWP $100, karabiny $300, pistolety maszynowe zwykle $600, strzelby $900, nóż $1500), najwięcej $16000. Broń, pancerz i granaty zostają na kolejną rundę. Po śmierci gra zaczyna się od nowa.
+Ekonomia jak w CS: start $800, wygrana runda $3250 (wybuch lub rozbrojenie $3500), przegrane w serii od $1400 do $3400, podłożenie i rozbrojenie +$300, najwięcej $16000. Broń i pancerz zostają, jeśli przeżyjesz.
+
+## Mapy, bomby i zestawy
+
+| Mapa | Bomba | Zestaw |
+|---|---|---|
+| Bazylika | Relikwiarz | Młotek jubilerski |
+| Katedra | Kadzielnica | Wiadro wody |
+| Zamek królewski | Skrzynia ze skarbem | Łom |
+| Ogrody pałacowe | Szkatułka z klejnotami | Wytrych |
+| Komisariat | Pudełko pączków | Głodny pies |
+| Remiza strażacka | Gaśnica | Klucz do zaworów |
+| Baza wojskowa | Skrzynka amunicyjna | Wiadro wody |
+| Rynek miejski | Blokada na koło | Szlifierka kątowa |
+| Statek | Beczułka rumu | Kufel pirata |
+| Lotnisko | Czarna skrzynka | Magnes neodymowy |
+| Szpital | Walizka lekarska | Skalpel |
+| Przychodnia | Autoklaw | Klucz nastawny |
+| Wypadek na drodze | Defibrylator | Butelka wody |
+| Kuchnia restauracji | Szybkowar | Wiadro z lodem |
+| Kopalnia | Wiązka dynamitu | Nożyce do lontu |
+| Plac budowy | Skrzynka narzędziowa | Łom |
+| Rozdzielnia | Akumulator | Izolowane szczypce |
+| Gospodarstwo | Bańka z mlekiem | Kot |
+| Sortownia pocztowa | Paczka pocztowa | Nożyk do paczek |
+| Sąd | Teczka z aktami | Niszczarka |
+| Klasztor | Wielka księga | Świeca |
+| Baza księżycowa | Kapsuła z próbkami | Przecinak laserowy |
+| Cyrk | Pajac w pudełku | Szpilka |
+| Dachy kamienic | Wiadro sadzy | Miotła |
+| Las | Budka lęgowa | Piła |
+| Serwerownia | Laptop | Kubek kawy |
+| Kuźnia | Kowadło | Palnik acetylenowy |
+| Dzielnica neonów | Torebka | Nożyczki |
+| Wioska Mikołaja | Prezent | Rózga |
+| Piekarnia | Bochenek chleba | Nóż do chleba |
+| Pasieka | Ul | Podkurzacz |
+| Kamienica w remoncie | Wiadro farby | Rozpuszczalnik |
+| Dojo | Bęben taiko | Bambusowy miecz |
+| Korty tenisowe | Torba tenisowa | Rakieta |
+
+## Balans map
+
+Każda mapa ma spawn ciemnych na dole, jasnych na górze, A po lewej, B po prawej i trzy drogi: długą A, środek z łącznikami i długą B. Generator sprawdza przy tym, że spawny się nie widzą, jaśni są na bombsite pierwsi i na każdy bombsite prowadzą dwa wejścia.
+
+**Balans nie jest jeszcze wyrównany: w meczach botów ciemni wygrywają zdecydowanie częściej.**
+
+| Pomiar (same boty, obie drużyny równie inteligentne) | Rundy wygrane przez ciemnych |
+|---|---|
+| 34 mapy × 30 rund, układ bazowy | 84% |
+| 34 mapy × 30 rund, warianty map z tej wersji | 85% |
+| tylko 2 pierwsze rundy meczu, 68 rund | 62% |
+| próba kontrolna: wszyscy zawsze z tą samą bronią i pancerzem | ok. 64% |
+
+- Modyfikacje układu (zwężone wejścia, zwężony środek, stanowiska obronne, warianty rozstawienia) **nie dały mierzalnej poprawy**. Wariant wybrany jako najlepszy z 24 prób dla każdej mapy wyglądał dobrze (ok. 73%), ale na nowych losowaniach ta różnica zniknęła: to był przypadek.
+- Dużą część przewagi robi ekonomia: kto przegra początek, długo gra słabszą bronią, a jaśni mają droższą broń i dodatkowo płacą za zestaw.
+- Boty ciemnych podkładały bombę w ok. 70% rund.
+- Wyniki dotyczą botów. Z graczem i ludzką taktyką mogą być inne.
+
+## Postacie
+
+Wybór postaci to wybór drużyny.
+
+- **Ciemni:** Biskup, Król, Królowa, Policjant, Strażak, Żołnierz, Strażniczka, Górnik, Elektryk, Rolnik, Listonosz, Sędzia, Zakonnica, Kominiarz, Leśnik, Programista, Thomas Blacksmither.
+- **Jaśni:** Papież, Marynarz, Pilot, Lekarka, Pielęgniarka, Ratownik, Kucharz, Budowlaniec, Astronautka, Klaun, Prostytutka, Święty Mikołaj, Piekarz, Pszczelarz, Malarz, Karateka, Tenisistka.
+
+Twarze i stroje są malowane w kodzie; to nie są portrety prawdziwych osób.
 
 ## Obrażenia
 
-Z bliska: **bez pancerza / z pancerzem**. Z odległością obrażenia maleją. Kamizelka chroni tułów i brzuch, hełm głowę, nogi nie są chronione. Bot ma 100 zdrowia; od 3. rundy boty noszą kamizelki, od 5. także hełmy.
+Z bliska: **bez pancerza / z pancerzem**. Z odległością obrażenia maleją. Kamizelka chroni tułów i brzuch, hełm głowę, nogi nie są chronione. Każdy ma 100 zdrowia. Przeciw swojej drużynie broń i granaty nie działają.
 
 | Broń | Cena | Głowa | Tułów | Brzuch | Nogi |
 |---|---|---|---|---|---|
@@ -76,27 +188,6 @@ Z bliska: **bez pancerza / z pancerzem**. Z odległością obrażenia maleją. K
 | SG550 | $5000 | 320 / 264 | 80 / 66 | 100 / 82 | 60 |
 | M249 | $4200 | 140 / 112 | 35 / 28 | 43 / 35 | 26 |
 
-## Z wersji 1.2
-
-- Wybór mapy: po wybraniu postaci pojawia się ekran z 25 planami i podglądem 3D. Domyślnie zaznaczona jest mapa pasująca do postaci.
-- 25 map pod 25 zawodów, każda z własnym układem, teksturami podłogi i ścian, przedmiotami i niebem.
-- Przedmioty są przeszkodami: dają osłonę, a na niższe można wskoczyć.
-
-| | | | | |
-|---|---|---|---|---|
-| Bazylika | Katedra | Zamek królewski | Ogrody pałacowe | Komisariat |
-| Remiza strażacka | Baza wojskowa | Rynek miejski | Statek | Lotnisko |
-| Szpital | Przychodnia | Wypadek na drodze | Kuchnia restauracji | Kopalnia |
-| Plac budowy | Rozdzielnia | Gospodarstwo | Sortownia pocztowa | Sąd |
-| Klasztor | Baza księżycowa | Cyrk | Dachy kamienic | Las |
-
-## Z wersji 1.1
-
-- 25 postaci do wyboru, boty bez powtórek, teksturowane AK-47 i Glock, nóż motylkowy ze sprężystą fizyką.
-- Twarze i stroje malowane w kodzie. Postacie są fikcyjne i nie przedstawiają prawdziwych osób.
-
-Film demonstracyjny z wersji 1.0: [docs/demo.mp4](docs/demo.mp4)
-
 ## Uruchomienie
 
 1. Pobierz [Strefa.exe](Strefa.exe) (przycisk „Download raw file”).
@@ -104,30 +195,7 @@ Film demonstracyjny z wersji 1.0: [docs/demo.mp4](docs/demo.mp4)
 
 Plik nie ma podpisu cyfrowego, więc Windows może pokazać ostrzeżenie „Windows ochronił ten komputer”.
 
-## Sterowanie
-
-| Klawisz | Działanie |
-|---|---|
-| W A S D | ruch |
-| Mysz | celowanie |
-| Lewy przycisk myszy | strzał / cięcie nożem / daleki rzut granatem |
-| Prawy przycisk myszy | luneta / pchnięcie nożem / krótki rzut granatem |
-| F | oglądanie noża |
-| Spacja | skok |
-| Ctrl lub C | kucanie |
-| Shift | cichy chód |
-| R | przeładowanie |
-| 1 / 2 / 3 / 4 | broń główna / pistolet / nóż / granaty |
-| Q / kółko myszy | poprzednia / następna broń |
-| B, O, `,` `.`, F1, F2 | zakupy (wyżej) |
-| F1 / F2 / F3 (w menu głównym) | poziom trudności |
-| [ oraz ] | czułość myszy |
-| Esc | pauza |
-| F11 | pełny ekran |
-
-## Zasady
-
-Wyeliminuj wszystkich przeciwników, żeby wygrać rundę. Każda kolejna runda to jeden bot więcej (maksymalnie 12). Strzał w głowę zadaje czterokrotne obrażenia (hełm je zmniejsza). Pchnięcie nożem w plecy zabija od razu.
+Film demonstracyjny z wersji 1.0 (stary tryb): [docs/demo.mp4](docs/demo.mp4)
 
 ## Kompilacja
 
@@ -139,23 +207,29 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 
 ## Pliki
 
-- `strefa.c` – rozgrywka, grafika, dźwięk
-- `postacie.h` – 25 postaci: tekstury i modele
+- `strefa.c` – rozgrywka gracza, grafika, dźwięk
+- `tryb.h` – mecz, rundy, bomba, ekonomia
+- `boty.h` – sztuczna inteligencja (ta sama dla obu drużyn, różnią się tylko zadania)
+- `bomba.h` – modele bomb, zestawów i okienka z kodem
+- `hud.h` – menu i informacje na ekranie
+- `postacie.h` – 34 postacie: tekstury i modele
 - `bron.h` – AK-47, Glock, nóż motylkowy
-- `arsenal.h` – parametry wszystkich broni, obrażenia, układ menu, modele
+- `arsenal.h` – parametry broni, obrażenia, układ sklepu, modele
 - `walka.h` – zakupy i granaty
-- `mapy.h` – układy 25 map
+- `mapy.h` – układy 34 map
 - `swiat.h` – tekstury map, przedmioty, niebo i otoczenie
 - `Strefa.exe` – gotowy program (64-bit)
 - `build.sh` – kompilacja
 - `tools/mapgen.py` – generator `mapy.h` (`python3 tools/mapgen.py mapy.h`)
-- `docs/` – podgląd i film
+- `docs/` – obrazki i film
 
 ## Ograniczenia
 
 - Brak gry sieciowej.
-- Boty nie kupują broni i nie rzucają granatów; strzelają z jednego typu broni.
-- Pominięte z CS 1.6: zestaw do rozbrajania, noktowizor, tarcza, nakręcanie tłumika i tryb serii.
-- Obrażenia, ceny i szybkostrzelność pochodzą z odpowiedników w CS:GO (np. M3 → Nova, TMP → MP9, Scout → SSG 08). Czasy przeładowania, rozrzut i ceny amunicji są przybliżone.
+- Boty nie rzucają granatów.
+- Klawisz G upuszcza tylko bombę.
+- Drużyny są stałe w obrębie połowy; po zmianie stron wybierasz postać z drugiej drużyny.
+- Żeby podłożyć bombę, trzeba ją najpierw wziąć do ręki (5), stanąć na A lub B i trzymać lewy przycisk albo E.
+- Balans był mierzony meczami samych botów. Z ludźmi może wyglądać inaczej.
+- Obrażenia, ceny i szybkostrzelność pochodzą z odpowiedników w CS:GO. Czasy przeładowania, rozrzut i ceny amunicji są przybliżone.
 - Gra była testowana w wersji linuksowej tego samego kodu; plik `.exe` nie był automatycznie testowany na Windows.
-- Film i podgląd pochodzą z wersji testowej; podpisy i podświetlane klawisze są dodane tylko na filmie.

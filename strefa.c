@@ -1,5 +1,5 @@
 /* STREFA - prosta strzelanka FPS dla Windows (Win32 + OpenGL 1.1, bez zewnetrznych bibliotek).
- * Wersja 1.3. Pliki: strefa.c, postacie.h, bron.h, arsenal.h, walka.h, mapy.h, swiat.h
+ * Wersja 1.4. Pliki: strefa.c, postacie.h, bron.h, arsenal.h, walka.h, boty.h, tryb.h, bomba.h, mapy.h, swiat.h
  * Kompilacja (MinGW-w64):
  *   x86_64-w64-mingw32-gcc -O2 -municode -mwindows -static strefa.c -o Strefa.exe -lopengl32 -lgdi32 -lwinmm -luser32
  */
@@ -14,19 +14,32 @@
 #include <wchar.h>
 
 #define PI 3.14159265f
-#define MW 24
-#define MH 24
+#define MW 32
+#define MH 32
 #define CELL 2.0f
 #define WALL_H 3.6f
 #define MAX_BOX (MW*MH)
-#define MAX_BOTS 12
+#define MAX_BOTS 10                /* normalnie 9 botow + gracz */
+#define PLAYER MAX_BOTS            /* numer gracza wsrod uczestnikow */
+#define SIDE_DARK 0
+#define SIDE_LIGHT 1
 #define EYE_STAND 1.65f
 #define EYE_CROUCH 1.05f
 #define RADIUS 0.35f
-#define BUY_TIME 90.0f      /* tyle sekund od startu rundy mozna kupowac */
-#define FREEZE_TIME 5.0f    /* na starcie rundy nikt sie nie rusza i nie strzela */
+#define FREEZE_TIME 10.0f   /* na starcie rundy nikt sie nie rusza i nie strzela */
+#define BUY_TIME 20.0f      /* tyle sekund po starcie mozna jeszcze kupowac */
+#define ROUND_TIME 115.0f   /* 1:55 */
+#define BOMB_TIME 40.0f
+#define PLANT_TIME 3.2f
+#define DEFUSE_TIME 10.0f
+#define DEFUSE_KIT 5.0f
+#define OVER_TIME 6.0f      /* pauza po rundzie */
+#define HALF_ROUNDS 12      /* po tylu rundach zmiana stron */
+#define WIN_ROUNDS 13
+#define BLAST_DAMAGE 500.0f
+#define BLAST_RADIUS 33.0f
+#define KIT_PRICE 400
 #define START_MONEY 800
-#define WIN_MONEY 3250
 #define MAX_MONEY 16000
 #define MAX_NADES 8
 #define MAX_CLOUDS 4
@@ -42,10 +55,12 @@ typedef struct {
     float yaw, hp, react, cool, think, dead, walk, flash;
     float armor, blind;      /* kamizelka; czas oslepienia */
     int helmet;
-    int alive, sees, ch;     /* ch: numer postaci */
-    float tx, tz;      /* cel marszu */
-    float lx, lz;      /* ostatnio widziana pozycja gracza */
-    int hunting;
+    int alive, ch, side;     /* ch: numer postaci */
+    int money, pri, sec, kit, shots, kills, deaths;
+    int target;              /* widziany przeciwnik albo -1 */
+    int post, route, stage, anchor;      /* przydzial: 0 A, 1 B, 2 srodek */
+    float hunt, seen, strafe, lookT;
+    V3 last, hold, goal, off, look;
 } Bot;
 typedef struct { V3 a, b; float life; } Tracer;
 typedef struct { V3 p, v; float life; float r, g, bl; } Particle;
@@ -65,7 +80,9 @@ static int onGround, kills, headshots, roundNo, difficulty = 1;
 static float hitFromYaw;
 static wchar_t msg[128];
 
-enum { ST_MENU, ST_PLAY, ST_PAUSE, ST_DEAD, ST_CLEAR, ST_SELECT, ST_MAP };
+enum { ST_MENU, ST_PLAY, ST_PAUSE, ST_END, ST_SELECT, ST_MAP };
+enum { PH_FREEZE, PH_LIVE, PH_OVER };
+enum { BOMB_CARRIED, BOMB_DROPPED, BOMB_PLANTED, BOMB_DEFUSED, BOMB_EXPLODED };
 static int playerChar = 4, mouseX, mouseY, mouseDownR, mousePressedR;
 static float deployT, swingT;        /* wyciaganie broni; czas do trafienia nozem */
 static int swingHeavy;
@@ -94,6 +111,7 @@ static V3 dirFrom(float y, float p) { return v3(sinf(y) * cosf(p), sinf(p), -cos
 #include "bron.h"
 static Knife knife;
 #include "arsenal.h"
+#include "bomba.h"
 
 static int weapon = W_GLOCK, lastWeapon = W_KNIFE, mag[W_COUNT], res[W_COUNT];
 static int money, helmet, priW = -1, secW = W_GLOCK, nade[3];
@@ -104,13 +122,27 @@ static Nade flying[MAX_NADES];
 static Cloud clouds[MAX_CLOUDS];
 static V3 boomPos;
 
+/* ------------------------------------------------------------ stan meczu */
+static int playerSide, pdead, pkit, pkills, pdeaths, halftime, spectate, playerOut;   /* playerOut: tylko boty (testy) */
+static int score[2], lossN[2];              /* 0: druzyna gracza, 1: przeciwna */
+static int phase, winnerSide, roundIncome, blastTaken, timeOut;
+static float phaseT, nukeT;
+static wchar_t winWhy[96];
+static int bombState, bombCarrier = -1, bombSite, bombPlanted, defuser = -1, codeShown;
+static float bombT, plantT, defuseT, beepT, dropDelay, bombYaw;
+static V3 bombPos;
+static int darkSite, alertSite = -1;
+static float alertT;
+typedef struct { wchar_t a[24], b[24], w[24]; float t; int aSide, bSide, mine; } Feed;
+static Feed feed[5];
+
 /* ---------------------------------------------------------------- dzwiek (wlasny mikser) */
 #define RATE 22050
 #define NBUF 4
 #define BUFS 512
 #define NVOICE 24
 enum { S_RIFLE, S_PISTOL, S_ENEMY, S_HIT, S_HURT, S_RELOAD, S_STEP, S_KILL, S_EMPTY, S_SLASH, S_CLICK,
-       S_SHOTGUN, S_SNIPER, S_SMG, S_BOOM, S_BANG, S_SMOKE, S_BUY, S_COUNT };
+       S_SHOTGUN, S_SNIPER, S_SMG, S_BOOM, S_BANG, S_SMOKE, S_BUY, S_BEEP, S_KEY, S_NUKE, S_COUNT };
 static short *snd[S_COUNT];
 static int sndLen[S_COUNT];
 static struct { int id, pos; float vol; } voice[NVOICE];
@@ -157,6 +189,9 @@ static void initAudio(void)
     makeSound(S_BANG, 0.55f, 0.8f, 0.8f, 2300, 1700, 5);
     makeSound(S_SMOKE, 0.75f, 0.7f, 0.0f, 100, 100, 3);
     makeSound(S_BUY, 0.12f, 0.1f, 0.6f, 900, 1900, 4);
+    makeSound(S_BEEP, 0.09f, 0.0f, 0.8f, 2100, 2100, 1.5f);
+    makeSound(S_KEY, 0.11f, 0.0f, 0.7f, 1250, 1250, 1.2f);
+    makeSound(S_NUKE, 2.2f, 1.7f, 0.9f, 60, 18, 2.6f);
     for (i = 0; i < NVOICE; i++) voice[i].id = -1;
     if (waveOutOpen(&wo, WAVE_MAPPER, &wf, 0, 0, CALLBACK_NULL) != MMSYSERR_NOERROR) return;
     for (i = 0; i < NBUF; i++) {
@@ -206,7 +241,7 @@ static char cellAt(int cx, int cz)
     if (cx < 0 || cz < 0 || cx >= MW || cz >= MH) return '#';
     return MAPS[curMap].row[cz][cx];
 }
-static int walkable(int cx, int cz) { char c = cellAt(cx, cz); return c == '.' || c == ',' || c == 'S'; }
+static int walkable(int cx, int cz) { char c = cellAt(cx, cz); return c == '.' || c == ',' || c == 'T' || c == 'J'; }
 static int isProp(char c) { return (c >= 'A' && c <= 'E') || (c >= 'a' && c <= 'e'); }
 /* wymiary pola zajmowanego przez przedmiot (metry); mala litera = obrocony */
 static void slotSize(const Slot *s, char c, float *w, float *d)
@@ -330,102 +365,13 @@ static int pathNext(int sx, int sz, int gx, int gz, int *nx, int *nz)
 /* ---------------------------------------------------------------- rozgrywka */
 static void say(const wchar_t *s) { wcsncpy(msg, s, 127); msgT = 2.5f; }
 
-static void randomCell(float *x, float *z)
-{
-    int cx, cz;
-    do { cx = rand() % MW; cz = rand() % MH; } while (!walkable(cx, cz));
-    *x = (cx + 0.5f) * CELL;
-    *z = (cz + 0.5f) * CELL;
-}
-
-/* talia postaci: bez powtorek w rundzie i bez powrotow, dopoki nie wyjda wszystkie */
-static int deck[NCHAR], deckN;
-static int dealCharacter(const int *used)
-{
-    int i, c;
-    for (;;) {
-        if (deckN == 0) {
-            for (i = 0; i < NCHAR; i++)
-                if (i != playerChar && !used[i]) deck[deckN++] = i;
-            for (i = deckN - 1; i > 0; i--) { int j = rand() % (i + 1), t = deck[i]; deck[i] = deck[j]; deck[j] = t; }
-        }
-        c = deck[--deckN];
-        if (!used[c] && c != playerChar) return c;
-    }
-}
-
-static void startRound(void)
-{
-    int i, tries, used[NCHAR] = { 0 };
-    wchar_t t[64];
-    {
-        int x, z;
-        for (z = 0; z < MH; z++)
-            for (x = 0; x < MW; x++)
-                if (cellAt(x, z) == 'S') ppos = v3((x + 0.5f) * CELL, 0, (z + 0.5f) * CELL);
-    }
-    yaw = atan2f(MW * CELL / 2 - ppos.x, -(MH * CELL / 2 - ppos.z)) * 0.5f; pitch = 0; pvy = 0; php = 100;
-    recoil = shootCool = reloadT = dmgFlash = hitMark = 0;
-    flashT = whiteT = popT = hitT = throwT = boomT = roundT = 0;
-    freezeT = FREEZE_TIME;
-    buyMenu = BM_CLOSED; zoom = rezoom = 0;
-    memset(flying, 0, sizeof(flying));
-    memset(clouds, 0, sizeof(clouds));
-    memcpy(lastBought, bought, sizeof(bought)); nLastBought = nBought; nBought = 0;
-    weapon = priW >= 0 ? priW : secW;          /* bron i amunicja zostaja z poprzedniej rundy */
-    lastWeapon = priW >= 0 ? secW : W_KNIFE;
-    deployT = 0.3f; swingT = 0;
-    knifeReset(&knife);
-    memset(tracers, 0, sizeof(tracers));
-    memset(parts, 0, sizeof(parts));
-    nbots = 3 + roundNo;
-    if (nbots > MAX_BOTS) nbots = MAX_BOTS;
-    for (i = 0; i < nbots; i++) {
-        Bot *b = &bots[i];
-        memset(b, 0, sizeof(*b));
-        {
-            V3 best = v3(0, 0, 0);
-            float bestScore = -1;
-            for (tries = 0; tries < 300; tries++) {
-                float x, z, score;
-                V3 p;
-                randomCell(&x, &z);
-                p = v3(x, 0, z);
-                score = len(sub(p, ppos));
-                if (score > 30) score = 30 + frand() * 4;
-                if (!visible(add(ppos, v3(0, 1.6f, 0)), add(p, v3(0, 1.5f, 0)))) score += 20;
-                if (score > bestScore) { bestScore = score; best = p; }
-                if (score > 38) break;
-            }
-            b->pos = best;
-        }
-        b->hp = 100;
-        b->armor = roundNo >= 3 ? 100.0f : 0.0f;
-        b->helmet = roundNo >= 5;
-        b->alive = 1;
-        b->ch = dealCharacter(used);
-        used[b->ch] = 1;
-        b->yaw = frand() * 2 * PI;
-        randomCell(&b->tx, &b->tz);
-    }
-    swprintf(t, 64, L"Runda %d - przeciwnicy: %d%ls", roundNo, nbots,
-             roundNo >= 5 ? L" (kamizelki i hełmy)" : roundNo >= 3 ? L" (kamizelki)" : L"");
-    say(t);
-    state = ST_PLAY;
-}
-
-static void newGame(void)
-{
-    roundNo = 1; kills = 0; headshots = 0; deckN = 0;
-    money = START_MONEY; armor = 0; helmet = 0;
-    priW = -1; secW = W_GLOCK;
-    memset(nade, 0, sizeof(nade));
-    memset(mag, 0, sizeof(mag));
-    memset(res, 0, sizeof(res));
-    mag[W_GLOCK] = WEAP[W_GLOCK].mag; res[W_GLOCK] = WEAP[W_GLOCK].reserve;
-    nBought = nLastBought = 0;
-    startRound();
-}
+/* ------------------------------------------------------------ uczestnicy: boty 0..nbots-1 i gracz */
+static int aliveOf(int id) { return id == PLAYER ? !pdead : id >= 0 && id < nbots && bots[id].alive; }
+static int sideOf(int id) { return id == PLAYER ? playerSide : bots[id].side; }
+static V3 posOf(int id) { return id == PLAYER ? ppos : bots[id].pos; }
+static const wchar_t *nameOf(int id) { return CHARS[id == PLAYER ? playerChar : bots[id].ch].name; }
+/* skad slychac dzwieki: gracz albo obserwowany kolega */
+static V3 listener(void) { return pdead && spectate >= 0 && spectate < nbots && bots[spectate].alive ? bots[spectate].pos : ppos; }
 
 static void spawnParts(V3 p, float r, float g, float b, int n)
 {
@@ -445,13 +391,6 @@ static void addTracer(V3 a, V3 b)
     int i;
     for (i = 0; i < 64; i++)
         if (tracers[i].life <= 0) { tracers[i].a = a; tracers[i].b = b; tracers[i].life = 0.06f; return; }
-}
-
-static void alertBots(void)
-{
-    int i;
-    for (i = 0; i < nbots; i++)
-        if (bots[i].alive && len(sub(bots[i].pos, ppos)) < 22) { bots[i].hunting = 1; bots[i].lx = ppos.x; bots[i].lz = ppos.z; }
 }
 
 static void startReload(void)
@@ -480,33 +419,88 @@ static float throughArmor(Bot *b, int w, float raw, int group)
     return floorf(d + 0.001f);
 }
 
+static void dropBomb(V3 at);
+static void giveMoney(int id, int n);
+
+static void killActor(int id, int from, int w, int head)
+{
+    int i;
+    if (id == PLAYER) {
+        php = 0; pdead = 1; pdeaths++;
+        buyMenu = BM_CLOSED; zoom = rezoom = 0; reloadT = 0;
+        spectate = -1;
+        for (i = 0; i < nbots; i++) if (bots[i].alive && bots[i].side == playerSide) { spectate = i; break; }
+    } else {
+        bots[id].alive = 0; bots[id].dead = 0.001f; bots[id].deaths++; bots[id].hp = 0;
+    }
+    if (bombState == BOMB_CARRIED && bombCarrier == id) dropBomb(posOf(id));
+    if (defuser == id) { defuser = -1; defuseT = 0; }
+    if (from >= 0 && from != id) {
+        int enemy = sideOf(from) != sideOf(id);
+        if (from == PLAYER) { pkills++; kills++; if (head) headshots++; } else bots[from].kills++;
+        if (enemy) giveMoney(from, WEAP[w].award);
+        if (from == PLAYER) {
+            wchar_t t[96];
+            swprintf(t, 96, head ? L"Strzał w głowę: %ls" : L"Wyeliminowano: %ls", nameOf(id));
+            say(t);
+            play(S_KILL, 0.5f);
+            swprintf(popText, 64, L"+%d $", WEAP[w].award);
+            popT = 1.6f;
+        }
+    }
+    {
+        Feed *f = &feed[0];
+        memmove(&feed[1], &feed[0], sizeof(Feed) * 4);
+        wcsncpy(f->a, from >= 0 && from != id ? nameOf(from) : L"", 23); f->a[23] = 0;
+        wcsncpy(f->b, nameOf(id), 23); f->b[23] = 0;
+        wcsncpy(f->w, w == W_BOMB ? L"wybuch" : head ? L"głowa" : w == W_HE ? L"granat" : w == W_KNIFE ? L"nóż" : WEAP[w].name, 23); f->w[23] = 0;
+        f->aSide = from >= 0 ? sideOf(from) : 0; f->bSide = sideOf(id);
+        f->mine = from == PLAYER || id == PLAYER;
+        f->t = 6.0f;
+    }
+}
+
+/* obrazenia juz po pancerzu */
+static void applyDamage(int id, float d, int from, int w, int head)
+{
+    float *hp;
+    if (!aliveOf(id)) return;
+    hp = id == PLAYER ? &php : &bots[id].hp;
+    *hp -= d;
+    if (id != PLAYER && from >= 0) { bots[id].hunt = 4.0f; bots[id].last = posOf(from); }
+    if (*hp <= 0) killActor(id, from, w, head);
+}
+
+/* trafienie przez bota: pancerz ofiary sie zuzywa */
+static void hurtActor(int id, float raw, int group, int from, int w)
+{
+    float *arm = id == PLAYER ? &armor : &bots[id].armor, d = raw;
+    if (armorCovers(group, *arm, id == PLAYER ? helmet : bots[id].helmet)) {
+        d = raw * WEAP[w].pen;
+        *arm = clampf(*arm - (raw - d) * 0.5f, 0, 100);
+    }
+    d = floorf(d + 0.001f);
+    if (d < 1) return;
+    if (id == PLAYER) {
+        dmgFlash = 0.4f;
+        hitFromYaw = atan2f(bots[from].pos.x - ppos.x, -(bots[from].pos.z - ppos.z));
+        play(S_HURT, 0.7f);
+    }
+    applyDamage(id, d, from, w, group == HG_HEAD);
+}
+
+/* trafienie przez gracza (dmg juz po pancerzu) */
 static void damageBot(int hit, float dmg, int group, V3 at, int w)
 {
-    Bot *b = &bots[hit];
-    wchar_t t[96];
-    int i, alive = 0, head = group == HG_HEAD;
-    swprintf(hitText, 64, L"-%d  %ls%ls", (int)dmg, HG_NAME[group], armorCovers(group, b->armor, b->helmet) ? L" (pancerz)" : L"");
+    swprintf(hitText, 64, L"-%d  %ls%ls", (int)dmg, HG_NAME[group], armorCovers(group, bots[hit].armor, bots[hit].helmet) ? L" (pancerz)" : L"");
     hitT = 1.4f;
-    b->hp -= dmg;
-    b->hunting = 1; b->lx = ppos.x; b->lz = ppos.z;
     spawnParts(at, 0.8f, 0.1f, 0.1f, 8);
     hitMark = 0.15f;
     play(S_HIT, 0.5f);
-    if (b->hp > 0) return;
-    b->alive = 0;
-    b->dead = 0.001f;
-    kills++;
-    if (head) headshots++;
-    swprintf(t, 96, head ? L"Strzał w głowę: %ls" : L"Wyeliminowano: %ls", CHARS[b->ch].name);
-    say(t);
-    play(S_KILL, 0.5f);
-    addMoney(WEAP[w].award);
-    swprintf(popText, 64, L"+%d $", WEAP[w].award);
-    popT = 1.6f;
-    for (i = 0; i < nbots; i++) alive += bots[i].alive;
-    if (!alive) { state = ST_CLEAR; say(L""); buyMenu = BM_CLOSED; zoom = rezoom = 0; addMoney(WIN_MONEY); }
+    applyDamage(hit, dmg, PLAYER, w, group == HG_HEAD);
 }
 
+static void noise(V3 at, int side);
 #include "walka.h"
 
 static void knifeAttack(int heavy)
@@ -528,7 +522,7 @@ static void knifeStrike(void)
     for (i = 0; i < nbots; i++) {
         Bot *b = &bots[i];
         float dx = b->pos.x - ppos.x, dz = b->pos.z - ppos.z, d = sqrtf(dx * dx + dz * dz), ang, back, raw;
-        if (!b->alive || d > range || fabsf(b->pos.y - ppos.y) > 1.2f) continue;
+        if (!b->alive || b->side == playerSide || d > range || fabsf(b->pos.y - ppos.y) > 1.2f) continue;
         ang = atan2f(dx, -dz) - yaw;
         while (ang > PI) ang -= 2 * PI;
         while (ang < -PI) ang += 2 * PI;
@@ -586,7 +580,7 @@ static void fire(int moving)
         int hit = -1, group = HG_CHEST;
         for (i = 0; i < nbots; i++) {
             Bot *b = &bots[i];
-            if (!b->alive) continue;
+            if (!b->alive || b->side == playerSide) continue;
             t = rayBox(o, d, v3(b->pos.x - 0.19f, 1.46f, b->pos.z - 0.19f), v3(b->pos.x + 0.19f, 1.86f, b->pos.z + 0.19f));
             if (t >= 0 && t < best) { best = t; hit = i; group = HG_HEAD; }
             t = rayBox(o, d, v3(b->pos.x - 0.34f, 0, b->pos.z - 0.34f), v3(b->pos.x + 0.34f, 1.46f, b->pos.z + 0.34f));
@@ -607,7 +601,7 @@ static void fire(int moving)
     flashT = 0.05f;
     recoil = clampf(recoil + w->kick, 0, 0.35f);
     pitch = clampf(pitch + w->climb, -1.5f, 1.5f);
-    alertBots();
+    noise(ppos, playerSide);
     if (zoom && (weapon == W_AWP || weapon == W_SCOUT)) { rezoom = zoom; zoom = 0; }     /* przeladowanie zamka */
 
     for (i = 0; i < nbots; i++)
@@ -631,113 +625,8 @@ static void moveBot(Bot *b, float dx, float dz)
     if (botMayStand(b, p)) b->pos.z = p.z;
 }
 
-static void updateBots(float dt)
-{
-    static const float reactT[3] = { 0.85f, 0.50f, 0.28f };
-    static const float fireT[3] = { 0.80f, 0.50f, 0.32f };
-    static const float acc[3] = { 0.40f, 0.60f, 0.78f };
-    static const float dmg[3] = { 7, 10, 14 };
-    int i, j;
-    for (i = 0; i < nbots; i++) {
-        Bot *b = &bots[i];
-        V3 from, to;
-        float dist, want, speed = 2.4f;
-        int moving = 0;
-        if (b->flash > 0) b->flash -= dt;
-        if (!b->alive) { if (b->dead < 1) b->dead += dt * 3; continue; }
-        if (freezeT > 0) continue;
-        if (b->blind > 0) { b->blind -= dt; b->sees = 0; b->react = 0; continue; }     /* oslepiony stoi */
-        from = add(b->pos, v3(0, 1.6f, 0));
-        to = add(ppos, v3(0, eye - 0.1f, 0));
-        dist = len(sub(to, from));
-        want = atan2f(ppos.x - b->pos.x, -(ppos.z - b->pos.z));
-        b->sees = 0;
-        if (dist < 40 && visible(from, to) && !smoked(from, to)) {
-            float diff = want - b->yaw;
-            while (diff > PI) diff -= 2 * PI;
-            while (diff < -PI) diff += 2 * PI;
-            if (b->hunting || fabsf(diff) < 1.2f || dist < 5) b->sees = 1;
-        }
-        if (b->sees) {
-            b->hunting = 1;
-            b->lx = ppos.x; b->lz = ppos.z;
-            b->yaw = want;
-            b->react += dt;
-            if (b->cool > 0) b->cool -= dt;
-            if (b->react > reactT[difficulty] && b->cool <= 0) {
-                float chance = acc[difficulty] * clampf(1.2f - dist / 35.0f, 0.15f, 1.0f);
-                V3 muzzle = add(b->pos, v3(sinf(b->yaw) * 0.95f + cosf(b->yaw) * 0.16f, 1.25f, -cosf(b->yaw) * 0.95f + sinf(b->yaw) * 0.16f));
-                V3 aim = to;
-                if (eye < 1.3f) chance *= 0.7f;
-                b->cool = fireT[difficulty] * (0.7f + frand() * 0.6f);
-                b->flash = 0.07f;
-                play(S_ENEMY, clampf(8.0f / dist, 0.15f, 0.8f));
-                if (frand() < chance) {
-                    float hurt = dmg[difficulty] * (0.8f + frand() * 0.4f);
-                    if (armor > 0) {              /* kamizelka gracza */
-                        float through = hurt * 0.775f;
-                        armor = clampf(armor - (hurt - through) * 0.5f, 0, 100);
-                        hurt = through;
-                    }
-                    php -= hurt;
-                    dmgFlash = 0.4f;
-                    hitFromYaw = atan2f(b->pos.x - ppos.x, -(b->pos.z - ppos.z));
-                    play(S_HURT, 0.7f);
-                    aim.y -= 0.35f;
-                } else {
-                    aim = add(aim, v3(frand() - 0.5f, frand() * 0.6f - 0.2f, frand() - 0.5f));
-                }
-                addTracer(muzzle, aim);
-                if (php <= 0) { php = 0; state = ST_DEAD; buyMenu = BM_CLOSED; zoom = rezoom = 0; }
-            }
-            /* ruch w bok podczas walki */
-            b->think -= dt;
-            if (b->think <= 0) { b->think = 0.5f + frand(); b->tx = (float)(rand() % 3 - 1); }
-            if (b->tx > 1.5f || b->tx < -1.5f) b->tx = 0;
-            moveBot(b, cosf(b->yaw) * b->tx * 1.4f * dt, sinf(b->yaw) * b->tx * 1.4f * dt);
-            moving = b->tx != 0;
-        } else {
-            int sx = (int)(b->pos.x / CELL), sz = (int)(b->pos.z / CELL), gx, gz, nx, nz;
-            float goalx, goalz, px, pz, dx, dz, d;
-            b->react = 0;
-            if (b->hunting) { goalx = b->lx; goalz = b->lz; speed = 3.2f; }
-            else {
-                /* po walce w polu tx moze zostac kierunek uniku */
-                if (fabsf(b->tx) <= 1.5f) randomCell(&b->tx, &b->tz);
-                goalx = b->tx; goalz = b->tz;
-            }
-            gx = (int)(goalx / CELL); gz = (int)(goalz / CELL);
-            if (!walkable(gx, gz)) {      /* gracz stoi na skrzyni: idz na sasiednie pole */
-                for (j = 0; j < 4; j++) {
-                    int ox = gx + (j == 0) - (j == 1), oz = gz + (j == 2) - (j == 3);
-                    if (walkable(ox, oz)) { gx = ox; gz = oz; break; }
-                }
-            }
-            dx = goalx - b->pos.x; dz = goalz - b->pos.z;
-            if ((sx == gx && sz == gz) || !walkable(gx, gz) || !pathNext(sx, sz, gx, gz, &nx, &nz)) {
-                b->hunting = 0;
-                randomCell(&b->tx, &b->tz);
-                continue;
-            }
-            px = (nx + 0.5f) * CELL; pz = (nz + 0.5f) * CELL;
-            dx = px - b->pos.x; dz = pz - b->pos.z;
-            d = sqrtf(dx * dx + dz * dz);
-            if (d > 0.01f) {
-                b->yaw = atan2f(dx, -dz);
-                moveBot(b, dx / d * speed * dt, dz / d * speed * dt);
-                moving = 1;
-            }
-        }
-        if (moving) b->walk += dt * speed * 3;
-        for (j = 0; j < nbots; j++) {      /* boty nie wchodza w siebie */
-            float dx, dz, d;
-            if (j == i || !bots[j].alive) continue;
-            dx = b->pos.x - bots[j].pos.x; dz = b->pos.z - bots[j].pos.z;
-            d = sqrtf(dx * dx + dz * dz);
-            if (d > 0.01f && d < 0.8f) moveBot(b, dx / d * dt, dz / d * dt);
-        }
-    }
-}
+#include "boty.h"
+#include "tryb.h"
 
 static void updateEffects(float dt)
 {
@@ -756,6 +645,7 @@ static void updateEffects(float dt)
     if (whiteT > 0) whiteT -= dt;
     if (popT > 0) popT -= dt;
     if (hitT > 0) hitT -= dt;
+    for (i = 0; i < 5; i++) if (feed[i].t > 0) feed[i].t -= dt;
 }
 
 /* polowa pionowego kata widzenia w stopniach */
@@ -775,11 +665,12 @@ static void cycleNade(void)
 
 static void nextWeapon(void)
 {
-    int list[6], n = 0, i;
+    int list[8], n = 0, i;
     if (priW >= 0) list[n++] = priW;
     list[n++] = secW;
     list[n++] = W_KNIFE;
     for (i = 0; i < 3; i++) if (nade[i]) list[n++] = W_HE + i;
+    if (owns(W_BOMB)) list[n++] = W_BOMB;
     for (i = 0; i < n; i++)
         if (list[i] == weapon) break;
     selectWeapon(list[(i + 1) % n]);
@@ -788,13 +679,45 @@ static void nextWeapon(void)
 static void updatePlayer(float dt)
 {
     float fx, fz, mx = 0, mz = 0, l, speed, targetEye, height, look = sens * tanf(viewHalf() * PI / 180) / tanf(37.0f * PI / 180);
-    int crouch = keys[VK_CONTROL] || keys['C'], walk = keys[VK_SHIFT], moving, frozen = freezeT > 0;
+    int crouch = keys[VK_CONTROL] || keys['C'], walk = keys[VK_SHIFT], moving, frozen = freezeT > 0, planting = 0, defusing = 0;
     V3 p;
+
+    if (pdead) {                       /* obserwowanie kolegow */
+        int k, next = mousePressed || spectate < 0 || !bots[spectate].alive;
+        if (next) {
+            int from = spectate < 0 ? nbots - 1 : spectate;
+            spectate = -1;
+            for (k = 1; k <= nbots; k++) {
+                int i = (from + k) % nbots;
+                if (bots[i].alive && bots[i].side == playerSide) { spectate = i; break; }
+            }
+        }
+        zoom = rezoom = 0;
+        updateNades(dt);
+        return;
+    }
 
     yaw += mouseDX * look;
     pitch = clampf(pitch - mouseDY * look, -1.5f, 1.5f);
-    roundT += dt;
-    if (freezeT > 0) freezeT -= dt;
+    /* podkladanie bomby i rozbrajanie: trzymasz przycisk i stoisz w miejscu */
+    if (weapon == W_BOMB && !owns(W_BOMB)) { weapon = priW >= 0 ? priW : secW; deployT = 0.3f; }
+    if (weapon == W_BOMB && phase == PH_LIVE && (mouseDown || keys['E'])) {
+        if (siteAt(ppos) < 0) { if (mousePressed || pressed['E']) say(L"Bombę podłożysz tylko na A albo B"); }
+        else if (onGround) planting = 1;
+    }
+    if (planting) {
+        if (plantT <= 0) codeShown = 0;
+        plantT += dt;
+        if (plantT >= PLANT_TIME) { plantBomb(PLAYER); planting = 0; }
+    } else if (bombCarrier == PLAYER) plantT = 0;
+    if (playerSide == SIDE_LIGHT && bombState == BOMB_PLANTED && phase == PH_LIVE && keys['E'] && onGround &&
+        flatDist(ppos, bombPos) < 1.8f && (defuser < 0 || defuser == PLAYER)) {
+        if (defuser < 0) { defuser = PLAYER; defuseT = 0; codeShown = 0; buyMenu = BM_CLOSED; zoom = rezoom = 0; reloadT = 0; }
+        defuseT += dt;
+        defusing = 1;
+        if (defuseT >= (pkit ? DEFUSE_KIT : DEFUSE_TIME)) { defuseDone(PLAYER); defusing = 0; }
+    } else if (defuser == PLAYER) { defuser = -1; defuseT = 0; }
+    if (planting || defusing) frozen = 1;
 
     fx = sinf(yaw); fz = -cosf(yaw);
     if (!frozen) {
@@ -845,11 +768,19 @@ static void updatePlayer(float dt)
         }
     }
 
+    if (defusing) { updateNades(dt); return; }
     buyInput();                              /* przy otwartym menu zuzywa cyfry */
     if (pressed['1'] && priW >= 0) selectWeapon(priW);
     if (pressed['2']) selectWeapon(secW);
     if (pressed['3']) selectWeapon(W_KNIFE);
     if (pressed['4']) cycleNade();
+    if (pressed['5'] && owns(W_BOMB)) selectWeapon(W_BOMB);
+    if (pressed['G'] && weapon == W_BOMB && phase != PH_FREEZE) {
+        dropBomb(spotAhead(ppos, yaw));
+        dropDelay = 1.5f;
+        selectWeapon(priW >= 0 ? priW : secW);
+        lastWeapon = W_KNIFE;
+    }
     if (pressed['Q'] && owns(lastWeapon)) selectWeapon(lastWeapon);
     if (wheel) nextWeapon();
     if (pressed['R']) startReload();
@@ -883,7 +814,9 @@ static void updatePlayer(float dt)
             swingT -= dt;
             if (swingT <= 0) knifeStrike();
         }
-    } else if (weapon >= W_HE) {
+    } else if (weapon == W_BOMB) {
+        /* obsluzone wyzej */
+    } else if (isNade(weapon)) {
         if (!frozen && shootCool <= 0 && nade[weapon - W_HE]) {
             if (mousePressed) throwNade(0);
             else if (mousePressedR) throwNade(1);
@@ -949,17 +882,19 @@ static void drawBots(void)
     int i;
     for (i = 0; i < nbots; i++) {
         Bot *b = &bots[i];
+        int w = botGun(b), pistol = isPistol(w);
+        if (pdead && spectate == i && state == ST_PLAY && b->alive && 0) continue;
         glPushMatrix();
         glTranslatef(b->pos.x, 0, b->pos.z);
         glRotatef(-b->yaw * 180 / PI, 0, 1, 0);
         if (!b->alive) { glTranslatef(0, 0.18f * clampf(b->dead, 0, 1), 0); glRotatef(90 * clampf(b->dead, 0, 1), 1, 0, 0); }
         drawCharacter(b->ch, b->walk, 1);
         glPushMatrix();
-        glTranslatef(0.15f, 1.25f, -0.33f);
+        glTranslatef(0.15f, pistol ? 1.20f : 1.25f, pistol ? -0.55f : -0.33f);
         glScalef(1.05f, 1.05f, 1.05f);
-        drawAK(0, 0);
+        drawGun(w, 0, 0);
         glPopMatrix();
-        if (b->flash > 0 && b->alive) cube(0.15f, 1.25f, -0.97f, 0.16f, 0.16f, 0.12f, 1.0f, 0.85f, 0.3f);
+        if (b->flash > 0 && b->alive) cube(0.15f, 1.25f, pistol ? -0.80f : -0.97f, 0.16f, 0.16f, 0.12f, 1.0f, 0.85f, 0.3f);
         glPopMatrix();
     }
 }
@@ -1033,7 +968,7 @@ static void drawWeapon(void)
     float bx = sinf(bobT * 0.8f) * 0.008f, by = fabsf(cosf(bobT * 0.8f)) * 0.008f;
     float dip = 0, kick = recoil * 0.14f, magDrop = 0, p = 0, deploy = clampf(deployT / 0.3f, 0, 1);
     int fired = flashT > 0, shotgun = w->kind == K_SHOTGUN;
-    if (zoom) return;
+    if (zoom || pdead) return;
     if (reloadT > 0) {
         p = 1 - reloadT / w->reload;
         if (shotgun) dip = 0.5f;
@@ -1046,8 +981,31 @@ static void drawWeapon(void)
     glLoadIdentity();
     glTranslatef(bx, -by - deploy * 0.25f - dip * 0.07f, kick * 0.6f);
 
-    if (weapon == W_KNIFE) drawKnifeView();
-    else if (weapon >= W_HE) {
+    if (defuser == PLAYER) {                         /* rozbrajanie: rece (i zestaw) */
+        float shake = sinf(defuseT * 17) * 0.006f;
+        if (pkit) {
+            glPushMatrix();
+            glTranslatef(0.08f + shake, -0.12f, -0.42f);
+            glRotatef(35, 0, 1, 0);
+            glRotatef(14, 1, 0, 0);
+            drawKitProp(curMap);
+            glPopMatrix();
+        }
+        drawArm(v3(0.24f, -0.32f, -0.05f), v3(0.10f + shake, -0.14f, -0.36f));
+        drawArm(v3(-0.24f, -0.32f, -0.05f), v3(-0.07f - shake, -0.17f, -0.40f));
+    } else if (weapon == W_KNIFE) drawKnifeView();
+    else if (weapon == W_BOMB) {
+        float set = clampf(plantT / 0.5f, 0, 1);
+        glPushMatrix();
+        glTranslatef(0.11f - set * 0.11f, -0.22f - set * 0.03f, -0.66f + set * 0.05f);
+        glRotatef(18 - set * 18, 0, 1, 0);
+        glRotatef(16 + set * 14, 1, 0, 0);
+        glScalef(0.60f, 0.60f, 0.60f);
+        drawBombProp(curMap, plantT > 0 ? codeShown : 0, plantT > 0);
+        glPopMatrix();
+        drawArm(v3(0.30f, -0.36f, -0.20f), v3(0.18f - set * 0.07f, -0.24f, -0.55f));
+        drawArm(v3(-0.28f, -0.36f, -0.20f), v3(-0.04f - set * 0.07f, -0.24f, -0.58f));
+    } else if (isNade(weapon)) {
         float s = throwT > 0 ? sinf((1 - throwT / 0.35f) * PI) : 0;
         V3 hand = v3(0.016f, -0.040f, 0.022f);
         float mx = -s * 0.05f, my = s * 0.07f, mz = -s * 0.12f;
@@ -1218,388 +1176,99 @@ static void text(int big, float x, float y, int align, float r, float g, float b
     glCallLists((GLsizei)wcslen(s), GL_UNSIGNED_SHORT, s);
 }
 
-static void drawRadar(void)
+/* bomba na ziemi, zestaw przy rozbrajajacym i wybuch */
+static void drawBombWorld(float camYaw)
 {
-    float s = 6, ox = 16, oy = 16;
-    int x, z, i;
-    rect(ox - 4, oy - 4, MW * s + 8, MH * s + 8, 0, 0, 0, 0.55f);
-    for (z = 0; z < MH; z++)
-        for (x = 0; x < MW; x++) {
-            char c = cellAt(x, z);
-            if (c == '#') rect(ox + x * s, oy + z * s, s, s, 0.62f, 0.62f, 0.64f, 0.8f);
-            else if (c == '+' || isProp(c)) rect(ox + x * s, oy + z * s, s, s, 0.55f, 0.4f, 0.2f, 0.8f);
+    int led = ((int)(bombState == BOMB_PLANTED ? bombT * (bombT < 10 ? 6 : 2) : 0)) & 1, i;
+    V3 at = bombPos;
+    float turn = bombYaw;
+    int digits = 0, show = 0;
+    if (bombState == BOMB_PLANTED || bombState == BOMB_DEFUSED) { show = 1; digits = defuser >= 0 ? codeShown : 4; }
+    else if (bombState == BOMB_DROPPED) show = 1;
+    else if (bombState == BOMB_CARRIED && bombCarrier >= 0 && bombCarrier != PLAYER && plantT > 0) {
+        show = 1; digits = codeShown; turn = bots[bombCarrier].yaw; at = spotAhead(bots[bombCarrier].pos, turn);
+    }
+    if (show) {
+        glPushMatrix();
+        glTranslatef(at.x, 0, at.z);
+        glRotatef(-turn * 180 / PI, 0, 1, 0);
+        glScalef(1.25f, 1.25f, 1.25f);
+        drawBombProp(curMap, digits, led);
+        glPopMatrix();
+    }
+    if (defuser >= 0 && defuser != PLAYER && bots[defuser].kit) {
+        glPushMatrix();
+        glTranslatef((bombPos.x * 2 + bots[defuser].pos.x) / 3, 0.55f, (bombPos.z * 2 + bots[defuser].pos.z) / 3);
+        glRotatef(-bots[defuser].yaw * 180 / PI, 0, 1, 0);
+        drawKitProp(curMap);
+        glPopMatrix();
+    }
+    if (nukeT > 0) {
+        float u = 1 - nukeT / 1.6f;
+        glEnable(GL_TEXTURE_2D);
+        glBindTexture(GL_TEXTURE_2D, texPuff);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        glDepthMask(GL_FALSE);
+        for (i = 0; i < 40; i++) {
+            float an = hashf(i, 401) * 2 * PI, r = hashf(i, 402) * (1.5f + u * 10), y = 0.5f + hashf(i, 403) * (1 + u * 7);
+            puff(add(bombPos, v3(sinf(an) * r, y, cosf(an) * r)), 1.0f + u * 3.5f, camYaw, 1.0f, 0.35f + 0.6f * hashf(i, 404) * (1 - u), 0.08f, (1 - u) * 0.9f);
         }
-    for (i = 0; i < nbots; i++)     /* na radarze tylko wrogowie, ktorzy widza gracza lub strzelaja */
-        if (bots[i].alive && (bots[i].sees || bots[i].flash > 0))
-            rect(ox + bots[i].pos.x / CELL * s - 3, oy + bots[i].pos.z / CELL * s - 3, 6, 6, 1, 0.2f, 0.15f, 1);
-    {
-        float px = ox + ppos.x / CELL * s, pz = oy + ppos.z / CELL * s;
-        rect(px - 3, pz - 3, 6, 6, 0.3f, 1, 0.4f, 1);
-        glColor3f(0.3f, 1, 0.4f);
-        glBegin(GL_LINES);
-        glVertex2f(px, pz);
-        glVertex2f(px + sinf(yaw) * 12, pz - cosf(yaw) * 12);
-        glEnd();
+        glDepthMask(GL_TRUE);
+        glDisable(GL_BLEND);
+        glDisable(GL_TEXTURE_2D);
     }
 }
 
-static const wchar_t *DIFF[3] = { L"łatwy", L"normalny", L"trudny" };
-
-static void setOrtho(void)
+/* trojkat nad glowa kolegi z druzyny, widoczny takze przez mury */
+static void drawMarkers(float camYaw)
 {
-    glViewport(0, 0, winW, winH);
-    glMatrixMode(GL_PROJECTION);
-    glLoadIdentity();
-    glOrtho(0, winW, winH, 0, -1, 1);
-    glMatrixMode(GL_MODELVIEW);
-    glLoadIdentity();
-    glDisable(GL_DEPTH_TEST);
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-}
-
-/* model 3D w prostokacie ekranu; full = cala sylwetka, inaczej popiersie */
-static void portrait(int x, int y, int w, int h, int id, int full, float turn)
-{
-    float dist = full ? 4.0f : 1.6f, mid = full ? 1.10f : (h < 110 ? 1.76f : 1.70f), half = (full ? 0.31f : (h < 110 ? 0.225f : 0.272f)) * 0.1f;
-    if (w < 4 || h < 4) return;
-    glViewport(x, winH - y - h, w, h);
-    glEnable(GL_SCISSOR_TEST);
-    glScissor(x, winH - y - h, w, h);
-    glClear(GL_DEPTH_BUFFER_BIT);
-    glDisable(GL_SCISSOR_TEST);
-    glDisable(GL_BLEND);
-    glEnable(GL_DEPTH_TEST);
-    glMatrixMode(GL_PROJECTION);
-    glLoadIdentity();
-    glFrustum(-half * w / h, half * w / h, -half, half, 0.1, 20);
-    glMatrixMode(GL_MODELVIEW);
-    glLoadIdentity();
-    glTranslatef(0, -mid, -dist);
-    glRotatef(180 + turn, 0, 1, 0);
-    if (full) drawCharacter(id, 0, 0);
-    else drawBust(id);
-    setOrtho();
-}
-
-/* uklad siatki wyboru postaci (5 x 5) */
-static void selectCell(int i, int *x, int *y, int *w, int *h)
-{
-    *w = (int)(winW * 0.68f) / 5;
-    *h = (winH - 120) / 5;
-    *x = (int)(winW * 0.02f) + (i % 5) * *w;
-    *y = 76 + (i / 5) * *h;
-}
-
-static void drawSelect(void)
-{
-    float cx = winW / 2.0f;
-    int i, x, y, w, h;
-    rect(0, 0, (float)winW, (float)winH, 0.05f, 0.06f, 0.09f, 0.90f);
-    text(1, cx, 52, 1, 1.0f, 0.65f, 0.15f, L"Wybierz postać");
-    for (i = 0; i < NCHAR; i++) {
-        selectCell(i, &x, &y, &w, &h);
-        if (i == playerChar) rect((float)x + 2, (float)y + 1, (float)w - 4, (float)h - 2, 1.0f, 0.65f, 0.15f, 0.95f);
-        rect((float)x + 5, (float)y + 4, (float)w - 10, (float)h - 8, 0.17f, 0.21f, 0.29f, 1);
-        portrait(x + 5, y + 4, w - 10, h - 28, i, 0, 0);
-        text(0, x + w / 2.0f, (float)(y + h - 9), 1, 1, 1, 1, CHARS[i].name);
-    }
-    x = (int)(winW * 0.72f); w = (int)(winW * 0.26f);
-    rect((float)x, 76, (float)w, (float)winH - 196, 0.13f, 0.17f, 0.24f, 1);
-    portrait(x, 80, w, winH - 204, playerChar, 1, sinf((GetTickCount() % 6000) / 6000.0f * 2 * PI) * 35);
-    text(1, x + w / 2.0f, winH - 74.0f, 1, 1, 1, 1, CHARS[playerChar].name);
-    text(0, x + w / 2.0f, winH - 40.0f, 1, 0.4f, 1.0f, 0.5f, L"ENTER - dalej (mapa)");
-    text(0, winW * 0.36f, winH - 16.0f, 1, 0.75f, 0.75f, 0.75f, L"Mysz lub strzałki - wybór     L - losowo     Esc - wstecz");
-}
-
-/* miniatura planu mapy */
-static void miniMap(float ox, float oy, float s, int id)
-{
-    const MapDef *m = &MAPS[id];
-    int x, z;
-    rect(ox, oy, s * MW, s * MH, m->fa[0] / 255.0f, m->fa[1] / 255.0f, m->fa[2] / 255.0f, 1);
-    for (z = 0; z < MH; z++)
-        for (x = 0; x < MW; x++) {
-            char c = m->row[z][x];
-            if (c == '#') rect(ox + x * s, oy + z * s, s, s, m->wa[0] / 330.0f, m->wa[1] / 330.0f, m->wa[2] / 330.0f, 1);
-            else if (c == '+' || isProp(c)) rect(ox + x * s, oy + z * s, s, s, 0.20f, 0.14f, 0.10f, 0.85f);
-            else if (c == ',') rect(ox + x * s, oy + z * s, s, s, m->run[0] / 255.0f, m->run[1] / 255.0f, m->run[2] / 255.0f, 0.9f);
-        }
-}
-
-/* obracajacy sie widok z gory wybranej mapy w prostokacie ekranu */
-static void mapView(int x, int y, int w, int h)
-{
-    const MapDef *m = &MAPS[curMap];
-    float a = (float)(GetTickCount() % 40000) / 40000.0f * 2 * PI, half = 0.1f * 0.52f;
-    if (w < 4 || h < 4) return;
-    glViewport(x, winH - y - h, w, h);
-    glEnable(GL_SCISSOR_TEST);
-    glScissor(x, winH - y - h, w, h);
-    glClearColor(m->sky[0] / 255.0f, m->sky[1] / 255.0f, m->sky[2] / 255.0f, 1);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    glDisable(GL_BLEND);
-    glEnable(GL_DEPTH_TEST);
-    glMatrixMode(GL_PROJECTION);
-    glLoadIdentity();
-    glFrustum(-half * w / h, half * w / h, -half, half, 0.1, 300);
-    glMatrixMode(GL_MODELVIEW);
-    glLoadIdentity();
-    glRotatef(46, 1, 0, 0);
-    glTranslatef(0, -46, -43);
-    glRotatef(a * 180 / PI, 0, 1, 0);
-    glTranslatef(-MW * CELL / 2, 0, -MH * CELL / 2);
-    drawWorld(0);
-    glDisable(GL_SCISSOR_TEST);
-    setOrtho();
-}
-
-static void drawMapSelect(void)
-{
-    float cx = winW / 2.0f;
-    int i, x, y, w, h;
-    wchar_t t[96];
-    rect(0, 0, (float)winW, (float)winH, 0.05f, 0.06f, 0.09f, 0.93f);
-    text(1, cx, 52, 1, 1.0f, 0.65f, 0.15f, L"Wybierz mapę");
-    for (i = 0; i < NMAPS; i++) {
-        float s;
-        selectCell(i, &x, &y, &w, &h);
-        if (i == curMap) rect((float)x + 2, (float)y + 1, (float)w - 4, (float)h - 2, 1.0f, 0.65f, 0.15f, 0.95f);
-        rect((float)x + 5, (float)y + 4, (float)w - 10, (float)h - 8, 0.15f, 0.19f, 0.26f, 1);
-        s = (float)(h - 36) / MH;
-        miniMap(x + (w - s * MW) / 2, (float)y + 8, s, i);
-        text(2, x + w / 2.0f, (float)(y + h - 9), 1, 1, 1, 1, MAPS[i].name);
-    }
-    x = (int)(winW * 0.72f); w = (int)(winW * 0.26f);
-    mapView(x, 80, w, winH - 204);
-    text(1, x + w / 2.0f, winH - 74.0f, 1, 1, 1, 1, MAPS[curMap].name);
-    swprintf(t, 96, L"ENTER - graj   (postać: %ls)", CHARS[playerChar].name);
-    text(0, x + w / 2.0f, winH - 40.0f, 1, 0.4f, 1.0f, 0.5f, t);
-    text(0, winW * 0.36f, winH - 16.0f, 1, 0.75f, 0.75f, 0.75f, L"Mysz lub strzałki - wybór     L - losowo     Esc - wstecz");
-}
-
-/* obrazek broni z boku w prostokacie ekranu */
-static void weaponIcon(int x, int y, int w, int h, int id)
-{
-    float u0 = -0.40f, u1 = 0.76f, v0 = -0.19f, v1 = 0.14f, du, dv, k, cu, cv0;
-    if (isPistol(id)) { u0 = -0.12f; u1 = 0.28f; v0 = -0.14f; v1 = 0.08f; }
-    else if (id >= W_HE) { u0 = -0.08f; u1 = 0.08f; v0 = -0.06f; v1 = 0.085f; }
-    else if (WEAP[id].kind == K_SMG) { u0 = -0.34f; u1 = 0.46f; }
-    du = u1 - u0; dv = v1 - v0;
-    k = du / w > dv / h ? du / w : dv / h;
-    cu = (u0 + u1) / 2; cv0 = (v0 + v1) / 2;
-    rect((float)x, (float)y, (float)w, (float)h, 0.62f, 0.68f, 0.76f, 1);
-    glViewport(x, winH - y - h, w, h);
-    glEnable(GL_SCISSOR_TEST);
-    glScissor(x, winH - y - h, w, h);
-    glClear(GL_DEPTH_BUFFER_BIT);
-    glDisable(GL_BLEND);
-    glEnable(GL_DEPTH_TEST);
-    glMatrixMode(GL_PROJECTION);
-    glLoadIdentity();
-    glOrtho(cu - k * w / 2, cu + k * w / 2, cv0 - k * h / 2, cv0 + k * h / 2, -3, 3);
-    glMatrixMode(GL_MODELVIEW);
-    glLoadIdentity();
-    glRotatef(-90, 0, 1, 0);           /* lufa w prawo */
-    drawGun(id, 0, 0);
-    glDisable(GL_SCISSOR_TEST);
-    setOrtho();
-}
-
-static void drawBuyMenu(void)
-{
-    float w = 880, h = 430, x = winW / 2.0f - w / 2, y = winH / 2.0f - h / 2;
-    wchar_t t[160];
     int i;
-    rect(x, y, w, h, 0.05f, 0.07f, 0.10f, 0.92f);
-    rect(x, y, w, 4, 1.0f, 0.65f, 0.15f, 1);
-    swprintf(t, 160, L"Zakupy: %ls      układ: %ls (TAB)", buyMenu == BM_MAIN ? L"wybierz grupę" : buyMenu == BM_EQUIP ? L"Wyposażenie" : BUY_MAIN[buyMenu - BM_PISTOLS], SIDE_NAME[buySide]);
-    text(0, x + 20, y + 34, 0, 1.0f, 0.75f, 0.3f, t);
-    swprintf(t, 160, L"$ %d      zostało %d s", money, (int)ceilf(BUY_TIME - roundT));
-    text(0, x + w - 20, y + 34, 2, 0.45f, 1.0f, 0.5f, t);
-    if (buyMenu == BM_MAIN) {
-        for (i = 0; i < 8; i++) {
-            swprintf(t, 160, L"%d   %ls", i + 1, BUY_MAIN[i]);
-            text(0, x + 30, y + 80 + i * 38.0f, 0, 1, 1, 1, t);
-        }
-    } else {
-        const int *list = BUY_LIST[buySide][buyMenu - BM_PISTOLS];
-        if (buyMenu != BM_EQUIP) text(2, x + w - 20, y + 60, 2, 0.7f, 0.75f, 0.85f, L"obrażenia z bliska: bez pancerza / z pancerzem");
-        for (i = 0; i < 8 && list[i] != IT_NONE; i++) {
-            int it = list[i], price = itemPrice(it), have = it < W_HE ? owns(it) : it == IT_KEVLAR ? armor >= 100 : it == IT_VESTHELM ? armor >= 100 && helmet : nade[it - W_HE] >= NADE_MAX[it - W_HE];
-            float ry = y + 76 + i * 50.0f;
-            swprintf(t, 160, L"%d   %ls", i + 1, itemName(it));
-            text(0, x + 20, ry + 22, 0, 1, 1, 1, t);
-            if (have) text(0, x + 330, ry + 22, 2, 0.45f, 0.8f, 1.0f, L"masz");
-            else {
-                swprintf(t, 160, L"$ %d", price);
-                text(0, x + 330, ry + 22, 2, money >= price ? 0.45f : 1.0f, money >= price ? 1.0f : 0.35f, money >= price ? 0.5f : 0.3f, t);
-            }
-            if (it < W_COUNT) weaponIcon((int)x + 350, (int)ry - 2, 150, 44, it);
-            if (it < W_HE) {
-                wchar_t each[24];
-                if (WEAP[it].pellets > 1) swprintf(each, 24, L"  ×%d śrutów", WEAP[it].pellets);
-                else each[0] = 0;
-                swprintf(t, 160, L"głowa %d / %d%ls", (int)hitDamage(it, HG_HEAD, 0, 0, 0), (int)hitDamage(it, HG_HEAD, 0, 100, 1), each);
-                text(2, x + 515, ry + 14, 0, 1.0f, 0.85f, 0.6f, t);
-                swprintf(t, 160, L"tułów %d / %d    nogi %d", (int)hitDamage(it, HG_CHEST, 0, 0, 0), (int)hitDamage(it, HG_CHEST, 0, 100, 1), (int)hitDamage(it, HG_LEGS, 0, 0, 0));
-                text(2, x + 515, ry + 34, 0, 0.85f, 0.88f, 0.95f, t);
-            } else {
-                const wchar_t *d = it == IT_KEVLAR ? L"chroni tułów" : it == IT_VESTHELM ? L"chroni tułów i głowę" :
-                                   it == W_HE ? L"do 99 obrażeń, także dla ciebie" : it == W_FLASH ? L"oślepia na kilka sekund" : L"zasłona na 15 sekund";
-                text(2, x + 515, ry + 24, 0, 0.85f, 0.88f, 0.95f, d);
-            }
-        }
-    }
-    text(2, x + w / 2, y + h - 14, 1, 0.7f, 0.7f, 0.7f, L"cyfra - wybór    0 / B / Esc - zamknij    , . - amunicja    F1 - autozakup    F2 - powtórka");
-}
-
-/* luneta: czern poza okregiem i krzyz */
-static void drawScope(void)
-{
-    float cx = winW / 2.0f, cy = winH / 2.0f, rad = winH * 0.47f, outer = (float)(winW + winH);
-    int sniper = WEAP[weapon].kind == K_SNIPER, i;
-    glColor4f(0, 0, 0, sniper ? 1.0f : 0.75f);
-    glBegin(GL_QUAD_STRIP);
-    for (i = 0; i <= 64; i++) {
-        float a = i * PI / 32;
-        glVertex2f(cx + cosf(a) * rad, cy + sinf(a) * rad);
-        glVertex2f(cx + cosf(a) * outer, cy + sinf(a) * outer);
+    V3 rt = v3(cosf(camYaw) * 0.12f, 0, sinf(camYaw) * 0.12f);
+    glDisable(GL_DEPTH_TEST);
+    glBegin(GL_TRIANGLES);
+    for (i = 0; i < nbots; i++) {
+        V3 p;
+        if (!bots[i].alive || bots[i].side != playerSide || (pdead && spectate == i)) continue;
+        p = add(bots[i].pos, v3(0, 2.18f, 0));
+        if (i == bombCarrier) glColor3f(1.0f, 0.55f, 0.1f); else glColor3f(0.25f, 0.95f, 0.45f);
+        glVertex3f(p.x - rt.x, p.y + 0.18f, p.z - rt.z);
+        glVertex3f(p.x + rt.x, p.y + 0.18f, p.z + rt.z);
+        glVertex3f(p.x, p.y, p.z);
     }
     glEnd();
-    if (sniper) {
-        rect(cx - rad, cy - 0.5f, rad * 2, 1, 0, 0, 0, 1);
-        rect(cx - 0.5f, cy - rad, 1, rad * 2, 0, 0, 0, 1);
-    } else rect(cx - 2, cy - 2, 4, 4, 1, 0.15f, 0.1f, 1);
+    glEnable(GL_DEPTH_TEST);
 }
 
-static void drawHud(void)
-{
-    float cx = winW / 2.0f, cy = winH / 2.0f;
-    wchar_t t[160];
-    int i, alive = 0;
-
-    setOrtho();
-
-    if (state == ST_SELECT) { drawSelect(); return; }
-    if (state == ST_MAP) { drawMapSelect(); return; }
-    if (state == ST_MENU) {
-        rect(0, 0, (float)winW, (float)winH, 0.03f, 0.04f, 0.06f, 0.80f);
-        text(1, cx, cy - 190, 1, 1.0f, 0.65f, 0.15f, L"STREFA 1.3");
-        text(0, cx, cy - 145, 1, 0.85f, 0.85f, 0.85f, L"Wyeliminuj wszystkich przeciwników. Każda runda to jeden więcej.");
-        text(0, cx, cy - 95, 1, 1, 1, 1, L"W A S D - ruch     Mysz - celowanie     Lewy - strzał     Prawy - luneta / pchnięcie nożem");
-        text(0, cx, cy - 64, 1, 1, 1, 1, L"Spacja - skok     Ctrl lub C - kucanie     Shift - cichy chód     R - przeładowanie");
-        text(0, cx, cy - 33, 1, 1.0f, 0.85f, 0.4f, L"B - zakupy     O - wyposażenie     , . - amunicja     F1 - autozakup     F2 - powtórka");
-        text(0, cx, cy - 2, 1, 1, 1, 1, L"1 główna   2 pistolet   3 nóż   4 granaty   Q - poprzednia   F - oglądanie noża");
-        text(0, cx, cy + 29, 1, 1, 1, 1, L"Esc - pauza     F11 - pełny ekran");
-        swprintf(t, 160, L"Poziom trudności (F1 / F2 / F3): %ls", DIFF[difficulty]);
-        text(0, cx, cy + 75, 1, 0.4f, 0.9f, 1.0f, t);
-        text(1, cx, cy + 155, 1, 0.4f, 1.0f, 0.5f, L"ENTER - wybór postaci i mapy");
-        text(0, cx, cy + 205, 1, 0.65f, 0.65f, 0.65f, L"Esc - wyjście");
-        return;
-    }
-
-    if (smoked(add(ppos, v3(0, eye, 0)), add(ppos, v3(0, eye, 0)))) rect(0, 0, (float)winW, (float)winH, 0.70f, 0.70f, 0.72f, 0.82f);
-    if (zoom) drawScope();
-    if (whiteT > 0) rect(0, 0, (float)winW, (float)winH, 1, 1, 1, clampf(whiteT / 1.4f, 0, 1));
-    if (dmgFlash > 0) {
-        float ang = hitFromYaw - yaw;
-        rect(0, 0, (float)winW, (float)winH, 0.8f, 0, 0, dmgFlash * 0.7f);
-        rect(cx + sinf(ang) * 90 - 8, cy - cosf(ang) * 90 - 8, 16, 16, 1, 0.1f, 0.1f, 0.95f);
-    }
-    if (!zoom) {   /* celownik */
-        float gap = 5 + recoil * 70 + (WEAP[weapon].kind == K_SHOTGUN ? 22 : 0);
-        rect(cx - gap - 8, cy - 1, 8, 2, 0.2f, 1, 0.3f, 1);
-        rect(cx + gap, cy - 1, 8, 2, 0.2f, 1, 0.3f, 1);
-        rect(cx - 1, cy - gap - 8, 2, 8, 0.2f, 1, 0.3f, 1);
-        rect(cx - 1, cy + gap, 2, 8, 0.2f, 1, 0.3f, 1);
-    }
-    if (hitMark > 0) {
-        glColor3f(1, 1, 1);
-        glBegin(GL_LINES);
-        glVertex2f(cx - 12, cy - 12); glVertex2f(cx - 5, cy - 5);
-        glVertex2f(cx + 12, cy - 12); glVertex2f(cx + 5, cy - 5);
-        glVertex2f(cx - 12, cy + 12); glVertex2f(cx - 5, cy + 5);
-        glVertex2f(cx + 12, cy + 12); glVertex2f(cx + 5, cy + 5);
-        glEnd();
-    }
-    if (hitT > 0) text(0, cx + 40, cy + 36, 0, 1.0f, 0.55f, 0.4f, hitText);
-    drawRadar();
-    for (i = 0; i < nbots; i++) alive += bots[i].alive;
-    swprintf(t, 160, L"%ls    Runda %d    Wrogowie: %d    Trafieni: %d (w głowę: %d)", MAPS[curMap].name, roundNo, alive, kills, headshots);
-    text(0, winW - 20.0f, 32, 2, 1, 1, 1, t);
-
-    /* wybrana postac przy krawedzi ekranu */
-    rect(16, winH - 264.0f, 200, 180, 0, 0, 0, 0.40f);
-    portrait(16, winH - 264, 200, 154, playerChar, 0, -18);
-    text(0, 116, winH - 92.0f, 1, 1.0f, 0.85f, 0.4f, CHARS[playerChar].name);
-    rect(16, winH - 82.0f, 200, 66, 0, 0, 0, 0.55f);
-    rect(24, winH - 24.0f, php * 1.84f, 5, php > 35 ? 0.3f : 1.0f, php > 35 ? 0.9f : 0.25f, 0.3f, 1);
-    swprintf(t, 160, L"Zdrowie: %d", (int)ceilf(php));
-    text(0, 24, winH - 58.0f, 0, 1, 1, 1, t);
-    swprintf(t, 160, L"Pancerz: %d%ls", (int)ceilf(armor), helmet && armor > 0 ? L" + hełm" : L"");
-    text(0, 24, winH - 33.0f, 0, 0.7f, 0.85f, 1.0f, t);
-
-    if (weapon == W_KNIFE) swprintf(t, 160, L"%ls", WEAP[weapon].name);
-    else if (weapon >= W_HE) swprintf(t, 160, L"%ls   × %d", WEAP[weapon].name, nade[weapon - W_HE]);
-    else swprintf(t, 160, L"%ls   %d / %d", WEAP[weapon].name, mag[weapon], res[weapon]);
-    text(0, winW - 24.0f, winH - 28.0f, 2, 1, 0.9f, 0.6f, t);
-    swprintf(t, 160, L"4: HE %d   błysk %d   dym %d", nade[0], nade[1], nade[2]);
-    if (nade[0] + nade[1] + nade[2]) text(2, winW - 24.0f, winH - 56.0f, 2, 0.85f, 0.9f, 0.8f, t);
-    swprintf(t, 160, L"$ %d", money);
-    text(0, winW - 24.0f, winH - 82.0f, 2, 0.45f, 1.0f, 0.5f, t);
-    if (popT > 0) text(0, winW - 24.0f, winH - 110.0f, 2, 0.7f, 1.0f, 0.6f, popText);
-
-    if (reloadT > 0) text(0, cx, cy + 70, 1, 1, 0.85f, 0.4f, L"Przeładowanie...");
-    else if (isGun(weapon) && mag[weapon] == 0 && res[weapon] == 0)
-        text(0, cx, cy + 70, 1, 1, 0.4f, 0.3f, isPrimary(weapon) ? L"Brak amunicji: dokup klawiszem ,  albo zmień broń" : L"Brak amunicji: dokup klawiszem .  albo zmień broń");
-    if (msgT > 0 && msg[0]) text(0, cx, cy - 90, 1, 1, 0.85f, 0.3f, msg);
-    if (freezeT > 0 && state == ST_PLAY) {
-        swprintf(t, 160, L"Start za %d", (int)ceilf(freezeT));
-        text(1, cx, cy - 130, 1, 1, 1, 1, t);
-    }
-    if (state == ST_PLAY && roundT < BUY_TIME && !buyMenu) {
-        swprintf(t, 160, L"B - zakupy (jeszcze %d s)", (int)ceilf(BUY_TIME - roundT));
-        text(2, cx, winH - 20.0f, 1, 0.8f, 0.9f, 1.0f, t);
-    }
-    if (buyMenu && state == ST_PLAY) drawBuyMenu();
-
-    if (state == ST_PAUSE) {
-        rect(0, 0, (float)winW, (float)winH, 0, 0, 0, 0.6f);
-        text(1, cx, cy - 40, 1, 1, 1, 1, L"PAUZA");
-        text(0, cx, cy + 10, 1, 1, 1, 1, L"Enter lub Esc - wróć do gry     M - menu główne");
-        swprintf(t, 160, L"Czułość myszy ( [ ] ): %d", (int)(sens * 10000 + 0.5f));
-        text(0, cx, cy + 45, 1, 0.7f, 0.9f, 1, t);
-    }
-    if (state == ST_DEAD) {
-        rect(0, 0, (float)winW, (float)winH, 0.25f, 0, 0, 0.65f);
-        text(1, cx, cy - 40, 1, 1, 0.35f, 0.3f, L"ZGINĄŁEŚ");
-        swprintf(t, 160, L"Dotrwałeś do rundy %d, trafieni przeciwnicy: %d", roundNo, kills);
-        text(0, cx, cy + 10, 1, 1, 1, 1, t);
-        text(0, cx, cy + 50, 1, 1, 1, 1, L"Enter - od nowa     Esc - menu");
-    }
-    if (state == ST_CLEAR) {
-        rect(0, 0, (float)winW, (float)winH, 0, 0.12f, 0, 0.5f);
-        text(1, cx, cy - 40, 1, 0.4f, 1, 0.5f, L"RUNDA WYGRANA");
-        swprintf(t, 160, L"Premia za rundę: %d $     Masz: %d $", WIN_MONEY, money);
-        text(0, cx, cy + 10, 1, 0.6f, 1, 0.6f, t);
-        text(0, cx, cy + 50, 1, 1, 1, 1, L"Enter - następna runda     Esc - menu");
-    }
-}
+#include "hud.h"
 
 static void render(void)
 {
     float aspect = (float)winW / (float)(winH > 0 ? winH : 1);
-    float menuCam = state == ST_MENU || state == ST_SELECT || state == ST_MAP;
-    float top = 0.05f * tanf((menuCam ? 37.0f : viewHalf()) * PI / 180.0f), right = top * aspect;
+    int menuCam = state == ST_MENU || state == ST_SELECT || state == ST_MAP;
+    float half = menuCam || pdead ? 37.0f : viewHalf();
+    float top = 0.05f * tanf(half * PI / 180.0f), right = top * aspect;
     V3 cam = add(ppos, v3(0, eye, 0));
     float camYaw = yaw, camPitch = pitch;
 
-    if (state == ST_MENU || state == ST_SELECT || state == ST_MAP) {         /* krazaca kamera w tle menu */
+    if (menuCam) {         /* krazaca kamera w tle menu */
         float a = (float)(GetTickCount() % 60000) / 60000.0f * 2 * PI;
-        cam = v3(MW * CELL / 2 + sinf(a) * 20, 17, MH * CELL / 2 + cosf(a) * 20);
+        cam = v3(MW * CELL / 2 + sinf(a) * 27, 23, MH * CELL / 2 + cosf(a) * 27);
         camYaw = -a;
         camPitch = -0.7f;
+    } else if (pdead) {    /* zza plecow kolegi albo z gory nad miejscem smierci / bomba */
+        if (spectate >= 0 && spectate < nbots && bots[spectate].alive) {
+            V3 head = add(bots[spectate].pos, v3(0, 1.9f, 0)), back = norm(v3(-sinf(bots[spectate].yaw), 0.22f, cosf(bots[spectate].yaw)));
+            float d = rayWorld(head, back, 2.4f) - 0.25f;
+            cam = add(head, mul(back, d > 0.1f ? d : 0.1f));
+            camYaw = bots[spectate].yaw;
+            camPitch = -0.14f;
+        } else {
+            V3 c = bombState == BOMB_PLANTED || bombState == BOMB_EXPLODED || bombState == BOMB_DEFUSED ? bombPos : ppos;
+            cam = v3(c.x, 14.0f, c.z + 9.0f);
+            camYaw = 0;
+            camPitch = -1.0f;
+        }
     }
     glViewport(0, 0, winW, winH);
     glClearColor(MAPS[curMap].sky[0] / 255.0f, MAPS[curMap].sky[1] / 255.0f, MAPS[curMap].sky[2] / 255.0f, 1);
@@ -1608,17 +1277,19 @@ static void render(void)
     glDisable(GL_BLEND);
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
-    glFrustum(-right, right, -top, top, 0.05, 200);
+    glFrustum(-right, right, -top, top, 0.05, 220);
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
     glRotatef(-camPitch * 180 / PI, 1, 0, 0);
     glRotatef(camYaw * 180 / PI, 0, 1, 0);
     glTranslatef(-cam.x, -cam.y, -cam.z);
-    drawWorld(state != ST_MENU && state != ST_SELECT && state != ST_MAP);
-    if (state != ST_MENU && state != ST_SELECT && state != ST_MAP) {
+    drawWorld(!menuCam && !(pdead && cam.y > MAPS[curMap].wallH));
+    if (!menuCam) {
         drawBots();
+        drawBombWorld(camYaw);
         drawEffects();
         drawNades(camYaw);
+        drawMarkers(camYaw);
         glMatrixMode(GL_PROJECTION);          /* bron zawsze w zwyklym kacie widzenia */
         glLoadIdentity();
         glFrustum(-0.05f * tanf(37.0f * PI / 180) * aspect, 0.05f * tanf(37.0f * PI / 180) * aspect, -0.05f * tanf(37.0f * PI / 180), 0.05f * tanf(37.0f * PI / 180), 0.05, 200);
@@ -1725,31 +1396,35 @@ static void handleKeys(void)
         break;
     case ST_SELECT: {
         int i, x, y, w, h;
-        if (pressed[VK_LEFT]) playerChar = (playerChar + NCHAR - 1) % NCHAR;
-        if (pressed[VK_RIGHT]) playerChar = (playerChar + 1) % NCHAR;
-        if (pressed[VK_UP]) playerChar = (playerChar + NCHAR - 5) % NCHAR;
-        if (pressed[VK_DOWN]) playerChar = (playerChar + 5) % NCHAR;
-        if (pressed['L']) playerChar = rand() % NCHAR;
+        if (pressed[VK_LEFT]) playerChar = charStep(playerChar, -1, 0);
+        if (pressed[VK_RIGHT]) playerChar = charStep(playerChar, 1, 0);
+        if (pressed[VK_UP]) playerChar = charStep(playerChar, 0, -1);
+        if (pressed[VK_DOWN]) playerChar = charStep(playerChar, 0, 1);
+        if (pressed['L']) do { playerChar = rand() % NCHAR; } while (!charAllowed(playerChar));
         if (mousePressed)
             for (i = 0; i < NCHAR; i++) {
-                selectCell(i, &x, &y, &w, &h);
-                if (mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h) playerChar = i;
+                charCell(i, &x, &y, &w, &h);
+                if (charAllowed(i) && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h) playerChar = i;
             }
         if (pressed[VK_RETURN] || (mousePressed && mouseX > winW * 0.72f && mouseY > winH - 110)) {
-            state = ST_MAP;
-            loadMap(playerChar);          /* domyslnie mapa pasujaca do postaci */
-        } else if (pressed[VK_ESCAPE]) state = ST_MENU;
+            if (halftime) startHalf();
+            else {
+                state = ST_MAP;
+                loadMap(playerChar);          /* domyslnie mapa pasujaca do postaci */
+            }
+        } else if (halftime) { if (pressed['M']) { halftime = 0; state = ST_MENU; } }
+        else if (pressed[VK_ESCAPE]) state = ST_MENU;
         break; }
     case ST_MAP: {
         int i, x, y, w, h, sel = curMap;
         if (pressed[VK_LEFT]) sel = (sel + NMAPS - 1) % NMAPS;
         if (pressed[VK_RIGHT]) sel = (sel + 1) % NMAPS;
-        if (pressed[VK_UP]) sel = (sel + NMAPS - 5) % NMAPS;
-        if (pressed[VK_DOWN]) sel = (sel + 5) % NMAPS;
+        if (pressed[VK_UP] && sel >= MAP_COLS) sel -= MAP_COLS;
+        if (pressed[VK_DOWN] && sel + MAP_COLS < NMAPS) sel += MAP_COLS;
         if (pressed['L']) sel = rand() % NMAPS;
         if (mousePressed)
             for (i = 0; i < NMAPS; i++) {
-                selectCell(i, &x, &y, &w, &h);
+                mapCell(i, &x, &y, &w, &h);
                 if (mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h) sel = i;
             }
         if (sel != curMap) loadMap(sel);
@@ -1763,83 +1438,11 @@ static void handleKeys(void)
         if (pressed[VK_ESCAPE] || pressed[VK_RETURN]) state = ST_PLAY;
         if (pressed['M']) state = ST_MENU;
         break;
-    case ST_DEAD:
-        if (pressed[VK_RETURN]) newGame();
-        if (pressed[VK_ESCAPE]) state = ST_MENU;
-        break;
-    case ST_CLEAR:
-        if (pressed[VK_RETURN]) { roundNo++; startRound(); }
-        if (pressed[VK_ESCAPE]) state = ST_MENU;
+    case ST_END:
+        if (pressed[VK_RETURN] || pressed[VK_ESCAPE]) state = ST_MENU;
         break;
     }
 }
-
-#ifdef SELFTEST
-/* tylko do testow automatycznych - nie trafia do wydanej gry */
-static void saveShot(const char *name)
-{
-    int w = winW, h = winH;
-    unsigned char *px = (unsigned char *)malloc((size_t)w * h * 3);
-    FILE *f = fopen(name, "wb");
-    int y;
-    glPixelStorei(GL_PACK_ALIGNMENT, 1);
-    glReadPixels(0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE, px);
-    fprintf(f, "P6\n%d %d\n255\n", w, h);
-    for (y = h - 1; y >= 0; y--) fwrite(px + (size_t)y * w * 3, 1, (size_t)w * 3, f);
-    fclose(f);
-    free(px);
-}
-static void selfTest(void)
-{
-    int frame, i, r, cleared = 0, died = 0, stuck = 0;
-    float dt = 1.0f / 60;
-    FILE *log = fopen("test.log", "w");
-    srand(7);
-    render(); saveShot("menu.ppm"); SwapBuffers(hdc);
-    /* 1: widok z bliska na przeciwnika */
-    newGame();
-    ppos = v3(11 * CELL, 0, 20.5f * CELL); yaw = 0; pitch = -0.05f;
-    for (i = 1; i < nbots; i++) bots[i].alive = 0, bots[i].dead = 1;
-    bots[0].pos = v3(11 * CELL + 0.2f, 0, 18.4f * CELL); bots[0].yaw = PI;
-    render(); saveShot("game.ppm"); SwapBuffers(hdc);
-    /* 2: automat gra: celuje w widocznych, idzie do pozostalych */
-    for (r = 0; r < 12; r++) {
-        float hpSum = 0;
-        newGame(); difficulty = r % 3;
-        for (frame = 0; frame < 60 * 180 && state == ST_PLAY; frame++) {
-            int target = -1; V3 o = add(ppos, v3(0, eye, 0));
-            memset(keys, 0, sizeof(keys)); mouseDX = mouseDY = 0; mouseDown = mousePressed = 0;
-            for (i = 0; i < nbots; i++)
-                if (bots[i].alive && visible(o, add(bots[i].pos, v3(0, 1.2f, 0)))) { target = i; break; }
-            if (target >= 0) {
-                V3 d = sub(add(bots[target].pos, v3(0, 1.2f, 0)), o);
-                yaw = atan2f(d.x, -d.z); pitch = atan2f(d.y, sqrtf(d.x * d.x + d.z * d.z));
-                mouseDown = 1; mousePressed = (frame % 8) == 0;
-            } else {
-                for (i = 0; i < nbots; i++) if (bots[i].alive) break;
-                if (i < nbots) {
-                    int nx, nz;
-                    if (pathNext((int)(ppos.x / CELL), (int)(ppos.z / CELL), (int)(bots[i].pos.x / CELL), (int)(bots[i].pos.z / CELL), &nx, &nz)) {
-                        yaw = atan2f((nx + 0.5f) * CELL - ppos.x, -((nz + 0.5f) * CELL - ppos.z)); pitch = 0; keys['W'] = 1;
-                    }
-                }
-            }
-            if (res[weapon] == 0 && mag[weapon] == 0) pressed['Q'] = 1;
-            updatePlayer(dt); if (state == ST_PLAY) updateBots(dt); updateEffects(dt);
-            memset(pressed, 0, sizeof(pressed));
-            for (i = 0; i < nbots; i++) if (bots[i].alive && overlaps(bots[i].pos, 1.8f)) stuck++;
-            if (target >= 0 && frame % 20 == 0 && r == 0 && frame < 2000) { render(); saveShot("fight.ppm"); SwapBuffers(hdc); }
-        }
-        hpSum = php;
-        cleared += state == ST_CLEAR; died += state == ST_DEAD;
-        fprintf(log, "gra %d poziom %d stan %d klatki %d hp %.0f trafieni %d/%d\n", r, difficulty, state, frame, hpSum, kills, nbots);
-        if (r == 0) { render(); saveShot("end.ppm"); SwapBuffers(hdc); }
-    }
-    fprintf(log, "wygrane %d przegrane %d bot_w_scianie %d gl_error %d\n", cleared, died, stuck, (int)glGetError());
-    state = ST_PAUSE; render(); saveShot("pause.ppm");
-    fclose(log);
-}
-#endif
 
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prevInst, PWSTR cmd, int show)
 {
@@ -1886,11 +1489,6 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prevInst, PWSTR cmd, int show)
     loadMap(0);
     initAudio();
 
-#ifdef SELFTEST
-    selfTest();
-    return 0;
-#endif
-
     QueryPerformanceFrequency(&freq);
     QueryPerformanceCounter(&last);
     while (running) {
@@ -1911,6 +1509,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prevInst, PWSTR cmd, int show)
         if (state == ST_PLAY) {
             updatePlayer(dt);
             if (state == ST_PLAY) updateBots(dt);
+            if (state == ST_PLAY) updateRound(dt);
         }
         if (state != ST_PAUSE) updateEffects(dt);
         pumpAudio();

@@ -1,6 +1,6 @@
-/* postacie.h - 25 fikcyjnych postaci: twarze i stroje malowane w kodzie, modele 3D.
- * Twarze sa generowane proceduralnie i nie przedstawiaja zadnych prawdziwych osob. */
-#define NCHAR 25
+/* postacie.h - 34 postacie (17 ciemnych, 17 jasnych): twarze i stroje malowane w kodzie, modele 3D.
+ * Twarze sa generowane proceduralnie i nie sa portretami prawdziwych osob. */
+#define NCHAR 34
 #ifndef GL_CLAMP_TO_EDGE
 #define GL_CLAMP_TO_EDGE 0x812F
 #endif
@@ -8,16 +8,18 @@
 typedef struct { unsigned char r, g, b; } RGB8;
 
 enum { H_NONE, H_ZUCCHETTO, H_MITRE, H_CROWN, H_TIARA, H_POLICE, H_FIRE, H_ARMY, H_GUARD, H_SAILOR, H_PILOT,
-       H_NURSE, H_CHEF, H_MINER, H_HARDHAT, H_ELECTRIC, H_STRAW, H_POSTMAN, H_VEIL, H_ASTRO, H_CLOWN, H_TOPHAT, H_FOREST };
+       H_NURSE, H_CHEF, H_MINER, H_HARDHAT, H_ELECTRIC, H_STRAW, H_POSTMAN, H_VEIL, H_ASTRO, H_CLOWN, H_TOPHAT, H_FOREST,
+       H_HEADPHONES, H_SANTA, H_BAKER, H_BEEVEIL, H_PAINTCAP, H_HEADBAND, H_VISOR };
 enum { T_CASSOCK, T_BISHOP, T_KING, T_QUEEN, T_POLICE, T_FIRE, T_CAMO, T_GUARD, T_SAILOR, T_PILOT, T_COAT, T_SCRUBS,
-       T_MEDIC, T_CHEF, T_MINER, T_HIVIS, T_ELECTRIC, T_PLAID, T_POSTMAN, T_TOGA, T_NUN, T_SPACE, T_CLOWN, T_SWEEP, T_FOREST };
+       T_MEDIC, T_CHEF, T_MINER, T_HIVIS, T_ELECTRIC, T_PLAID, T_POSTMAN, T_TOGA, T_NUN, T_SPACE, T_CLOWN, T_SWEEP, T_FOREST,
+       T_HOODIE, T_LEATHER, T_PARTY, T_SANTA, T_BAKER, T_BEE, T_PAINTER, T_GI, T_TENNIS };
 enum { HS_BALD, HS_SHORT, HS_LONG, HS_SIDES };
 enum { BE_NONE, BE_STUBBLE, BE_MOUSTACHE, BE_FULL, BE_LONG };
 
 typedef struct {
     const wchar_t *name;
     RGB8 skin, hair, eyes, top, legs, accent;
-    int hairStyle, beard, glasses, female, age, hat, torso, robe, extra; /* extra: 1 sadza, 2 klaun */
+    int hairStyle, beard, glasses, female, age, hat, torso, robe, extra; /* extra: 1 sadza, 2 klaun, 3 mocny makijaz */
 } CharDef;
 
 #define SK1 {232,190,162}
@@ -53,7 +55,26 @@ static const CharDef CHARS[NCHAR] = {
  { L"Klaun",        SK1, {230,80,30},   {60,130,200}, {240,210,40},  {60,160,90},   {220,40,60},   HS_BALD,  BE_NONE,     0,0,0, H_CLOWN,     T_CLOWN,   0,2 },
  { L"Kominiarz",    SK2, {35,28,22},    {80,60,40},   {26,26,28},    {22,22,24},    {225,185,60},  HS_SHORT, BE_MOUSTACHE,0,0,1, H_TOPHAT,    T_SWEEP,   0,1 },
  { L"Leśnik",       SK1, {120,75,40},   {70,110,70},  {60,95,55},    {75,70,45},    {200,170,90},  HS_SHORT, BE_LONG,     0,0,1, H_FOREST,    T_FOREST,  0,0 },
+ { L"Programista",  SK3, {110,76,44},   {80,110,130}, {38,40,48},    {55,68,100},   {80,220,130},  HS_SHORT, BE_STUBBLE,  1,0,0, H_HEADPHONES,T_HOODIE,  0,0 },
+ { L"Thomas Blacksmither", SK2, {78,52,34}, {80,100,115}, {34,28,26}, {40,42,50},   {170,175,185}, HS_BALD,  BE_FULL,     0,0,1, H_NONE,      T_LEATHER, 0,0 },
+ { L"Prostytutka",  SK1, {235,200,115}, {80,130,160}, {240,150,190}, {230,225,235}, {250,250,250}, HS_LONG,  BE_NONE,     0,1,0, H_NONE,      T_PARTY,   0,3 },
+ { L"Święty Mikołaj", SK3, {238,236,232}, {70,120,170}, {196,28,36}, {170,22,30},   {245,244,240}, HS_LONG,  BE_LONG,     1,0,2, H_SANTA,     T_SANTA,   0,0 },
+ { L"Piekarz",      SK1, {170,110,60},  {90,80,60},   {232,214,180}, {205,200,190}, {248,246,238}, HS_SHORT, BE_MOUSTACHE,0,0,1, H_BAKER,     T_BAKER,   0,0 },
+ { L"Pszczelarz",   SK2, {120,90,60},   {80,110,90},  {236,232,205}, {226,220,192}, {230,180,40},  HS_SHORT, BE_STUBBLE,  0,0,1, H_BEEVEIL,   T_BEE,     0,0 },
+ { L"Malarz",       SK4, {30,22,18},    {55,35,22},   {236,236,232}, {226,226,222}, {40,120,210},  HS_SHORT, BE_STUBBLE,  0,0,0, H_PAINTCAP,  T_PAINTER, 0,0 },
+ { L"Karateka",     SK1, {32,24,20},    {60,40,28},   {244,242,236}, {240,238,232}, {200,40,40},   HS_SHORT, BE_NONE,     0,0,0, H_HEADBAND,  T_GI,      0,0 },
+ { L"Tenisistka",   SK2, {120,66,34},   {80,120,90},  {244,246,248}, {238,240,244}, {60,180,120},  HS_LONG,  BE_NONE,     0,1,0, H_VISOR,     T_TENNIS,  0,0 },
 };
+
+/* podzial na druzyny po ubraniach: 'c' = ciemni (ciemniejsze stroje), 'j' = jasni (jasniejsze) */
+static const char CHAR_SIDE[NCHAR + 1] =
+    "jccccccc"      /* Papiez j, Biskup..Straznik c */
+    "jjjjjj"        /* Marynarz..Kucharz */
+    "c" "j"         /* Gornik, Budowlaniec */
+    "ccccc"         /* Elektryk..Zakonnica */
+    "jj" "cc"       /* Astronautka, Klaun, Kominiarz, Lesnik */
+    "cc" "jjjjjjj"; /* nowi */
+static int isDark(int ch) { return CHAR_SIDE[ch] == 'c'; }
 
 static GLuint faceTex[NCHAR], torsoTex[NCHAR];
 
@@ -208,7 +229,7 @@ static void paintFace(const CharDef *c)
     if (c->age >= 1)
         for (i = 0; i < (c->age >= 2 ? 3 : 1); i++) cvCurve(82, 80 - i * 9, 128, 73 - i * 9, 174, 80 - i * 9, 0.9f, dark, 0.42f);
     /* usta */
-    lip = c->female ? rgb(172, 62, 70) : tint(rgb(178, 102, 94), c->skin.r < 190 ? 0.72f : 1.0f);
+    lip = c->extra == 3 ? rgb(206, 24, 52) : c->female ? rgb(172, 62, 70) : tint(rgb(178, 102, 94), c->skin.r < 190 ? 0.72f : 1.0f);
     cvEll(128, 184.5f, 30, 4.5f, tint(lip, 0.86f), 0.9f, 0.45f);
     cvEll(128, 191, 27, 5.5f, lip, 0.85f, 0.55f);
     cvEll(128, 192, 13, 2.6f, tint(lip, 1.3f), 0.45f, 0.8f);
@@ -237,6 +258,8 @@ static void paintFace(const CharDef *c)
             for (i = 0; i < 3; i++) cvCurve(128 + side * 3.0f, 172 + i * 3, 128 + side * 18.0f, 170 + i * 3, 128 + side * 30.0f, 184 + i * 3, 0.7f, tint(c->hair, 0.55f), 0.7f);
         }
     paintHair(c);
+    if (c->extra == 3)            /* cienie do powiek */
+        for (side = -1; side <= 1; side += 2) cvEll(128 + side * 37.0f, 106, 20, 8, rgb(140, 80, 190), 0.55f, 0.8f);
     if (c->extra == 1) {          /* sadza / pyl */
         for (i = 0; i < 26; i++)
             cvEll(40 + hashf(i, 3) * 176, 60 + hashf(i, 7) * 170, 7 + hashf(i, 11) * 18, 5 + hashf(i, 13) * 11, black, 0.30f, 0.9f);
@@ -471,6 +494,76 @@ static void paintTorso(const CharDef *c)
         cvButtons(48, 44, 96, 17, gold); cvButtons(80, 44, 96, 17, gold);
         cvBand(98, 9, rgb(90, 80, 60)); cvRect(54, 96, 74, 110, gold, 1);
         for (i = 0; i < 40; i++) cvEll(14 + (float)(i % 8) * 1.2f + (i / 8) * 1.0f, 20.0f + i * 2, 5, 5, black, 1, 0.3f);  /* zwinieta lina */
+        break;
+    case T_HOODIE:                                              /* bluza programisty z ">_" */
+        cvCurve(30, 0, 40, 34, 64, 36, 6, d, 1); cvCurve(98, 0, 88, 34, 64, 36, 6, d, 1);
+        cvCurve(54, 32, 52, 52, 54, 70, 1.4f, white, 1); cvCurve(74, 32, 76, 52, 74, 70, 1.4f, white, 1);
+        cvCurve(40, 52, 48, 58, 56, 62, 3, a, 1); cvCurve(56, 62, 48, 66, 40, 72, 3, a, 1);
+        cvRect(66, 70, 90, 76, a, 1);
+        cvCurve(24, 126, 34, 90, 64, 90, 1.4f, black, 1); cvCurve(104, 126, 94, 90, 64, 90, 1.4f, black, 1);
+        break;
+    case T_LEATHER:                                             /* skorzana kurtka */
+        for (i = 0; i < 70; i++) cvRect(64 - 20 + i * 20 / 70, i, 64 + 20 - i * 20 / 70, i + 1, rgb(110, 112, 120), 1);
+        cvCurve(40, 0, 36, 30, 52, 38, 5, tint(c->top, 1.7f), 1); cvCurve(88, 0, 92, 30, 76, 38, 5, tint(c->top, 1.7f), 1);
+        cvRect(63, 70, 65, 128, a, 1);
+        cvCurve(20, 40, 24, 80, 20, 120, 2, tint(c->top, 1.9f), 0.7f);
+        cvCurve(30, 86, 40, 82, 50, 78, 1.4f, a, 1); cvCurve(98, 86, 88, 82, 78, 78, 1.4f, a, 1);
+        cvBand(108, 10, black); cvRect(56, 107, 72, 119, a, 1); cvRect(60, 110, 68, 116, black, 1);
+        break;
+    case T_PARTY:                                               /* rozowe futerko, bialy top */
+        cvRect(46, 14, 82, 128, c->legs, 1);
+        cvEll(64, 4, 18, 16, skin, 1, 0.05f);
+        for (i = 0; i < 260; i++) {
+            float fx = (i & 1 ? 8 : 82) + hashf(i, 41) * 38, fy = hashf(i, 42) * 128;
+            cvEll(fx, fy, 4, 4, tint(c->top, 0.85f + 0.35f * hashf(i, 43)), 0.9f, 0.6f);
+        }
+        for (i = 0; i <= 10; i++) cvEll(48 + i * 3.2f, 20 + 14 * sinf(PI * i / 10.0f), 2.4f, 2.4f, gold, 1, 0.2f);
+        cvBand(100, 8, rgb(200, 60, 130)); cvRect(58, 98, 70, 110, silver, 1);
+        break;
+    case T_SANTA:
+        cvRect(56, 0, 72, 128, a, 1); cvBand(0, 12, a); cvBand(116, 12, a);
+        cvButtons(64, 26, 80, 18, gold);
+        cvBand(90, 16, black); cvRect(50, 87, 78, 109, gold, 1); cvRect(57, 92, 71, 104, black, 1);
+        break;
+    case T_BAKER:
+        cvCurve(40, 0, 46, 20, 44, 40, 3, c->accent, 1); cvCurve(88, 0, 82, 20, 84, 40, 3, c->accent, 1);
+        cvRect(32, 40, 96, 128, a, 1);
+        cvRect(44, 76, 84, 100, tint(a, 0.9f), 1);
+        cvButtons(64, 10, 34, 12, rgb(150, 110, 70));
+        for (i = 0; i < 18; i++) cvEll(24 + hashf(i, 51) * 80, 40 + hashf(i, 52) * 84, 3 + hashf(i, 53) * 8, 3 + hashf(i, 54) * 5, white, 0.75f, 0.9f);
+        cvEll(78, 62, 9, 6, rgb(190, 130, 60), 1, 0.2f);
+        break;
+    case T_BEE:
+        cvRect(62, 0, 66, 128, rgb(130, 124, 100), 1);
+        cvBand(98, 8, rgb(150, 130, 80));
+        for (i = 0; i < 2; i++) cvRect(18 + i * 60, 62, 50 + i * 60, 90, tint(c->top, 0.9f), 1);
+        cvEll(30, 32, 10, 8, a, 1, 0.1f); cvRect(26, 24, 29, 40, black, 1); cvRect(33, 24, 36, 40, black, 1);
+        cvEll(25, 24, 5, 4, white, 0.9f, 0.3f); cvEll(36, 24, 5, 4, white, 0.9f, 0.3f);
+        break;
+    case T_PAINTER:
+        cvRect(0, 0, 128, 40, rgb(222, 224, 226), 1);
+        cvRect(28, 0, 40, 56, c->top, 1); cvRect(88, 0, 100, 56, c->top, 1); cvRect(28, 40, 100, 128, c->top, 1);
+        cvRect(46, 54, 82, 76, tint(c->top, 0.9f), 1);
+        cvButtons(34, 52, 52, 9, silver); cvButtons(94, 52, 52, 9, silver);
+        for (i = 0; i < 24; i++) {
+            RGB8 pc = i % 4 == 0 ? a : i % 4 == 1 ? rgb(220, 60, 50) : i % 4 == 2 ? rgb(240, 190, 30) : rgb(60, 170, 90);
+            cvEll(20 + hashf(i, 61) * 88, 40 + hashf(i, 62) * 84, 2 + hashf(i, 63) * 7, 2 + hashf(i, 64) * 6, pc, 0.92f, 0.2f);
+        }
+        break;
+    case T_GI:
+        for (i = 0; i < 40; i++) cvRect(64 - 18 + i * 18 / 40, i, 64 + 18 - i * 18 / 40, i + 1, skin, 1);
+        cvCurve(40, 0, 56, 50, 88, 96, 4, tint(c->top, 0.82f), 1); cvCurve(88, 0, 76, 34, 58, 50, 4, tint(c->top, 0.82f), 1);
+        cvBand(92, 12, black); cvRect(58, 90, 70, 106, black, 1);
+        cvCurve(62, 102, 54, 114, 50, 128, 3.5f, black, 1); cvCurve(66, 102, 74, 114, 78, 128, 3.5f, black, 1);
+        cvEll(94, 34, 9, 9, a, 1, 0.1f);
+        break;
+    case T_TENNIS:
+        for (i = 0; i < 30; i++) cvRect(64 - 14 + i * 14 / 30, i, 64 + 14 - i * 14 / 30, i + 1, skin, 1);
+        cvCurve(40, 0, 52, 18, 64, 30, 3.5f, a, 1); cvCurve(88, 0, 76, 18, 64, 30, 3.5f, a, 1);
+        cvButtons(64, 38, 56, 9, silver);
+        cvBand(66, 6, a); cvBand(75, 3, rgb(30, 60, 140));
+        cvEll(96, 40, 8, 8, rgb(210, 230, 60), 1, 0.1f); cvCurve(90, 36, 96, 42, 102, 36, 0.8f, white, 1);
+        cvBand(100, 4, d);
         break;
     default: /* T_FOREST */
         cvRect(62, 0, 66, 100, d, 1); cvButtons(64, 16, 90, 18, a);
@@ -734,6 +827,53 @@ static void drawHat(int id)
         tube(v3(0, y + 0.030f, 0), v3(0, y + 0.25f, 0), 0.128f, 0.140f, black, 16);
         tube(v3(0, y + 0.035f, 0), v3(0, y + 0.075f, 0), 0.131f, 0.133f, rgb(70, 70, 76), 16);
         break;
+    case H_HEADPHONES:
+        tube(v3(-0.155f, HEAD_Y, 0.01f), v3(-0.13f, HEAD_Y + 0.17f, 0.01f), 0.016f, 0.016f, black, 8);
+        tube(v3(0.155f, HEAD_Y, 0.01f), v3(0.13f, HEAD_Y + 0.17f, 0.01f), 0.016f, 0.016f, black, 8);
+        tube(v3(-0.13f, HEAD_Y + 0.17f, 0.01f), v3(0, HEAD_Y + 0.215f, 0.01f), 0.016f, 0.016f, black, 8);
+        tube(v3(0.13f, HEAD_Y + 0.17f, 0.01f), v3(0, HEAD_Y + 0.215f, 0.01f), 0.016f, 0.016f, black, 8);
+        for (i = -1; i <= 1; i += 2) {
+            ellipsoid(i * 0.162f, HEAD_Y, 0.008f, 0.032f, 0.062f, 0.052f, black);
+            ellipsoid(i * 0.192f, HEAD_Y, 0.008f, 0.008f, 0.030f, 0.026f, a);
+        }
+        break;
+    case H_SANTA:
+        tube(v3(0, y - 0.006f, 0.005f), v3(0, y + 0.045f, 0.005f), 0.158f, 0.152f, white, 18);
+        tube(v3(0, y + 0.045f, 0.005f), v3(0.07f, y + 0.17f, 0.02f), 0.140f, 0.075f, rgb(196, 28, 36), 16);
+        tube(v3(0.07f, y + 0.17f, 0.02f), v3(0.20f, y + 0.13f, 0.03f), 0.075f, 0.020f, rgb(196, 28, 36), 12);
+        ellipsoid(0.215f, y + 0.12f, 0.03f, 0.048f, 0.048f, 0.048f, white);
+        break;
+    case H_BAKER:
+        tube(v3(0, y, 0), v3(0, y + 0.065f, 0), 0.134f, 0.140f, rgb(240, 238, 228), 16);
+        ellipsoid(0.01f, y + 0.08f, 0, 0.165f, 0.052f, 0.165f, white);
+        break;
+    case H_BEEVEIL: {
+        RGB8 h = rgb(224, 206, 150), mesh = rgb(40, 40, 40);
+        tube(v3(0, y + 0.03f, 0), v3(0, y + 0.048f, 0), 0.27f, 0.26f, h, 18);
+        tube(v3(0, y + 0.048f, 0), v3(0, y + 0.13f, 0), 0.14f, 0.11f, tint(h, 1.05f), 16);
+        for (i = 0; i < 13; i++) {                      /* siatka */
+            float t = -2.2f + i * 4.4f / 12.0f, px = sinf(t) * 0.225f, pz = -cosf(t) * 0.225f;
+            tube(v3(px, y + 0.03f, pz), v3(px * 0.86f, 1.45f, pz * 0.86f), 0.0022f, 0.0022f, mesh, 4);
+        }
+        break; }
+    case H_PAINTCAP:
+        glBegin(GL_TRIANGLES);
+        for (i = 0; i < 4; i++) {
+            float t0 = PI / 2 * i, t1 = PI / 2 * (i + 1);
+            colorLit(white, 0.8f + 0.07f * i);
+            glVertex3f(sinf(t0) * 0.18f, y + 0.015f, cosf(t0) * 0.18f); glVertex3f(sinf(t1) * 0.18f, y + 0.015f, cosf(t1) * 0.18f); glVertex3f(0, y + 0.17f, 0);
+        }
+        glEnd();
+        break;
+    case H_HEADBAND:
+        tube(v3(0, y - 0.008f, 0.004f), v3(0, y + 0.030f, 0.004f), 0.146f, 0.142f, a, 18);
+        tube(v3(0.02f, y + 0.01f, 0.145f), v3(0.07f, y - 0.14f, 0.19f), 0.016f, 0.010f, a, 6);
+        tube(v3(-0.02f, y + 0.01f, 0.145f), v3(-0.05f, y - 0.16f, 0.18f), 0.016f, 0.010f, a, 6);
+        break;
+    case H_VISOR:
+        tube(v3(0, y - 0.004f, 0.004f), v3(0, y + 0.036f, 0.004f), 0.148f, 0.145f, white, 18);
+        sbox(0, y + 0.004f, -0.175f, 0.20f, 0.012f, 0.095f, a);
+        break;
     default: break;
     }
 }
@@ -799,6 +939,7 @@ static void drawCharacter(int id, float walk, int armsForward)
     }
     if (c->torso == T_KING) sbox(0, 0.80f, 0.20f, 0.60f, 1.28f, 0.04f, rgb(150, 18, 35));     /* plaszcz */
     drawTorso(id);
+    if (c->torso == T_SANTA) ellipsoid(0, 1.00f, -0.07f, 0.23f, 0.19f, 0.16f, c->top);     /* brzuszek */
     drawHead(id);
     drawHat(id);
     for (s = -1; s <= 1; s += 2) {
