@@ -1,16 +1,27 @@
-# Strefa 1.1
+# Strefa 1.2
 
 Prosta strzelanka 3D (FPS) dla jednego gracza z botami, na Windows 11. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
 
 ![Podgląd gry](docs/podglad.png)
 
-## Nowości w 1.1
+## Nowości w 1.2
 
-- Wybór postaci spośród 25 zawodów; portret gracza przy krawędzi ekranu, a rękawy w kolorach stroju.
-- Boty grają losowymi postaciami: bez powtórek w rundzie i bez powrotów, dopóki nie wyjdą wszystkie.
+- Wybór mapy: po wybraniu postaci pojawia się ekran z 25 planami i podglądem 3D. Domyślnie zaznaczona jest mapa pasująca do postaci.
+- 25 map pod 25 zawodów, każda z własnym układem, teksturami podłogi i ścian, przedmiotami i niebem.
+- Przedmioty są przeszkodami: dają osłonę, a na niższe można wskoczyć.
+
+| | | | | |
+|---|---|---|---|---|
+| Bazylika | Katedra | Zamek królewski | Ogrody pałacowe | Komisariat |
+| Remiza strażacka | Baza wojskowa | Rynek miejski | Statek | Lotnisko |
+| Szpital | Przychodnia | Wypadek na drodze | Kuchnia restauracji | Kopalnia |
+| Plac budowy | Rozdzielnia | Gospodarstwo | Sortownia pocztowa | Sąd |
+| Klasztor | Baza księżycowa | Cyrk | Dachy kamienic | Las |
+
+## Z wersji 1.1
+
+- 25 postaci do wyboru, boty bez powtórek, teksturowane AK-47 i Glock, nóż motylkowy ze sprężystą fizyką.
 - Twarze i stroje malowane w kodzie. Postacie są fikcyjne i nie przedstawiają prawdziwych osób.
-- Teksturowane AK-47 i Glock z animacjami strzału i przeładowania.
-- Nóż motylkowy z własnym wzorem, sprężystą fizyką rękojeści, cięciem, pchnięciem i oglądaniem.
 
 Film demonstracyjny z wersji 1.0: [docs/demo.mp4](docs/demo.mp4)
 
@@ -58,12 +69,15 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `strefa.c` – rozgrywka, grafika, dźwięk
 - `postacie.h` – 25 postaci: tekstury i modele
 - `bron.h` – AK-47, Glock, nóż motylkowy
+- `mapy.h` – układy 25 map
+- `swiat.h` – tekstury map, przedmioty, niebo i otoczenie
 - `Strefa.exe` – gotowy program (64-bit)
 - `build.sh` – kompilacja
+- `tools/mapgen.py` – generator `mapy.h` (`python3 tools/mapgen.py mapy.h`)
 - `docs/` – podgląd i film
 
 ## Ograniczenia
 
-- Jedna mapa, brak gry sieciowej.
+- Brak gry sieciowej.
 - Gra była testowana w wersji linuksowej tego samego kodu; plik `.exe` nie był automatycznie testowany na Windows.
 - Film i podgląd pochodzą z wersji testowej; podpisy i podświetlane klawisze są dodane tylko na filmie.
