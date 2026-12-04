@@ -13,6 +13,9 @@ Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Nap
 - Granat leci dopiero po puszczeniu przycisku myszy.
 - Czerwony celownik na przeciwniku, znak zakazu na swoim.
 - Ogień do swoich: pełne obrażenia, za zabicie swojego -1 frag.
+- Boty strzelają celniej i szybciej reagują (na każdym poziomie trudności).
+- Boty obu drużyn czasem chowają się za osłoną (przy przeładowaniu albo po mocnym trafieniu) i szybciej strzelają, gdy stoją i pilnują kąta.
+- Część Jaśnych w każdej rundzie trzyma kąt przy osłonie z widokiem na jedno wejście i nie biegnie za hałasem.
 
 ![Nowe postacie](docs/postacie15.png)
 
@@ -156,6 +159,7 @@ Dalszy spawn jasnych (same boty, 34 mapy × 30 rund, przed pozostałymi zmianami
 
 - Odwrotny wariant (ciemni dalej) dał 83% i 84%.
 - Po zmianach w zachowaniu botów zrobiony był tylko krótki test (40 map × 3 rundy): ciemni 62% przed i 65% po. To za mała próba, żeby wyciągać wnioski, i nie da się jej porównać z tabelą wyżej (to same początkowe rundy).
+- Po wzmocnieniu botów ten sam krótki test dał 65% przed i 66% po: bez wyraźnej zmiany.
 - W 1.4 modyfikacje układu map nie dały mierzalnej poprawy, a dużą część przewagi robiła ekonomia.
 - Wyniki dotyczą botów. Z graczem i ludzką taktyką mogą być inne.
 

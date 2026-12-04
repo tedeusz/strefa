@@ -60,6 +60,9 @@ typedef struct {
     float peek;                        /* ile czeka po uslyszeniu rozbrajania, zanim wyjdzie (0: jeszcze nie slyszal) */
     int target;              /* widziany przeciwnik albo -1 */
     int post, route, stage, anchor;      /* przydzial: 0 A, 1 B, 2 srodek */
+    int angler, reload;                  /* trzyma kat w tej rundzie; wlasnie zaczal przeladowywac */
+    float still, hide, lasthp;           /* ile stoi nieruchomo; ile jeszcze siedzi za oslona */
+    V3 hidePos, angle;
     float hunt, seen, strafe, lookT;
     V3 last, hold, goal, off, look;
 } Bot;
