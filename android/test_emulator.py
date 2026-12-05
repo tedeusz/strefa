@@ -61,13 +61,40 @@ shot("4_start")
 tap(91, 274)                           # SKLEP
 shot("5_sklep")
 tap(cx - 440 + 110, cy + 240 - 24)     # ZAMKNIJ
-time.sleep(14)
-swipe(200, 520, 200, 380, 2500)        # galka: do przodu
+
+
+def state():
+    time.sleep(11)                     # gra zapisuje stan co 5 s
+    found = re.findall(r"gra: faza (\d+), pozycja ([\d.-]+) ([\d.-]+), kierunek ([\d.-]+), naboje (\d+)", log())
+    f = found[-1]
+    return int(f[0]), float(f[1]), float(f[2]), float(f[3]), int(f[4])
+
+
+for _ in range(40):                    # emulator jest wolny, wiec czas w grze plynie wolniej
+    before = state()
+    if before[0] == 1:
+        break
+print("przed ruchem", before)
+swipe(200, 520, 200, 380, 5000)        # galka: do przodu
+moved = state()
+print("po ruchu", moved)
+if abs(moved[1] - before[1]) + abs(moved[2] - before[2]) < 0.3:
+    print("UWAGA: galka nie ruszyla postaci")
+    failed = True
 shot("6_po_ruchu")
-swipe(gw * 0.6, 300, gw * 0.7, 300, 400)
-swipe(gw - 175, gh - 235, gw - 175, gh - 235, 1200)   # ogien
+swipe(gw * 0.6, 300, gw * 0.7, 300, 600)             # celowanie
+turned = state()
+print("po obrocie", turned)
+if abs(turned[3] - moved[3]) < 0.1:
+    print("UWAGA: przeciaganie nie obraca widoku")
+    failed = True
+swipe(gw - 175, gh - 235, gw - 175, gh - 235, 3000)  # ogien
+fired = state()
+print("po strzale", fired)
+if fired[4] >= turned[4]:
+    print("UWAGA: przycisk ognia nie strzela")
+    failed = True
 shot("7_po_strzalach")
-time.sleep(12)
 shot("8_pozniej")
 tap(gw - 44, 36)                       # pauza
 shot("9_pauza")
@@ -93,7 +120,7 @@ for l in errors[:20]:
 if errors:
     sys.exit("sa bledy OpenGL")
 if failed:
-    sys.exit("gra nie przetrwala odtworzenia okna")
+    sys.exit("test nie przeszedl (patrz UWAGA wyzej)")
 if not alive:
     sys.exit("gra nie dziala na koncu testu")
 if "FATAL EXCEPTION" in text or "Fatal signal" in text and PKG in text:

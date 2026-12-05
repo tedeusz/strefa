@@ -219,6 +219,7 @@ void android_main(struct android_app *app)
         frames++;
         if (state != lastState) { LOG("ekran: %d", state); lastState = state; }
         if (GetTickCount() - statT >= 5000) {
+            LOG("gra: faza %d, pozycja %.2f %.2f, kierunek %.2f, naboje %d", phase, ppos.x, ppos.z, yaw, mag[weapon]);
             LOG("klatki/s %.1f, stan %d, wywolan rysowania %ld, wierzcholkow %ld (na klatke), glError 0x%x", frames * 1000.0f / (GetTickCount() - statT),
                 state, sgDrawCalls / frames, sgVertices / frames, glGetError());
             frames = 0;

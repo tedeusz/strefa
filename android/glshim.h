@@ -289,12 +289,16 @@ static void sg_PolygonOffset(float a, float b) { sgFlush(); glPolygonOffset(a, b
 static void sg_Viewport(int x, int y, int w, int h)
 {
     sgFlush();
+    sgCheck("przed glViewport");
     glViewport((int)(x * sgScale + 0.5f), (int)(y * sgScale + 0.5f), (int)(w * sgScale + 0.5f), (int)(h * sgScale + 0.5f));
+    sgCheck("glViewport");
 }
 static void sg_Scissor(int x, int y, int w, int h)
 {
     sgFlush();
+    sgCheck("przed glScissor");
     glScissor((int)(x * sgScale + 0.5f), (int)(y * sgScale + 0.5f), (int)(w * sgScale + 0.5f), (int)(h * sgScale + 0.5f));
+    sgCheck("glScissor");
 }
 static void sg_Clear(GLbitfield mask)
 {
@@ -302,7 +306,7 @@ static void sg_Clear(GLbitfield mask)
     sgCheck("przed glClear");
     glClear(mask);
 #ifdef SG_DEBUG
-    glGetError();               /* tlumacz GLES1 w emulatorze zglasza tu 0x502, choc ekran czysci sie dobrze */
+    sgCheck("glClear");
 #endif
 }
 static void sg_TexImage2D(GLenum t, int level, int ifmt, int w, int h, int border, GLenum fmt, GLenum type, const void *px)
