@@ -2,7 +2,7 @@
 
 Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
 
-Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (gotowy plik APK to jeszcze 1.7).
+Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (też 1.8).
 
 ![Podgląd gry](docs/podglad14.png)
 
@@ -283,7 +283,7 @@ Film demonstracyjny z wersji 1.0 (stary tryb): [docs/demo.mp4](docs/demo.mp4)
 
 Wiodąca jest wersja na Windows; wersja na Androida powstaje z tego samego kodu i jest odświeżana tylko na żądanie, więc może być starsza.
 
-**Instalacja:** pobierz na telefonie [Strefa.apk](https://github.com/tedeusz/strefa/raw/feature/1.7/Strefa.apk), otwórz plik i zezwól na instalację z tego źródła. Android lub Play Protect może ostrzec, bo to aplikacja spoza sklepu, z kluczem testowym. Każde budowanie ma nowy klucz, więc **przed instalacją nowszej wersji odinstaluj starą**. Wymaga Androida 7.0 lub nowszego (procesor ARM), gra w poziomie.
+**Instalacja:** pobierz na telefonie [Strefa.apk](https://github.com/tedeusz/strefa/raw/feature/1.8/Strefa.apk), otwórz plik i zezwól na instalację z tego źródła. Android lub Play Protect może ostrzec, bo to aplikacja spoza sklepu. Od 1.8 plik jest podpisany stałym kluczem, więc kolejne wersje z tym samym podpisem instalują się na poprzedniej. **Jeśli masz 1.7 lub starszą, raz ją odinstaluj** (miała klucz jednorazowy). Wymaga Androida 7.0 lub nowszego (procesor ARM), gra w poziomie.
 
 **Sterowanie:**
 
@@ -295,7 +295,8 @@ Wiodąca jest wersja na Windows; wersja na Androida powstaje z tego samego kodu 
 | LUNETA / MOCNO / LEKKO | prawy przycisk myszy |
 | przycisk Głośność+ / Głośność− telefonu | w grze: lewy / prawy przycisk myszy (ogień / luneta, mocne cięcie, lekki rzut); w menu i na pauzie zwykła regulacja dźwięku |
 | KRZYK / PODNIEŚ | klawisz E: okrzyk albo podniesienie przedmiotu |
-| OGLĄDAJ / ODŁÓŻ / UPUŚĆ | oglądanie broni, odłożenie przedmiotu, upuszczenie bomby (w kodzie 1.8 nie ma jeszcze przycisku wyrzucania broni) |
+| OGLĄDAJ / ODŁÓŻ / UPUŚĆ | oglądanie broni, odłożenie przedmiotu, upuszczenie bomby |
+| WYRZUĆ | wyrzucenie trzymanej broni albo granatu do przodu |
 | Przedmiot (pasek na dole) | klawisz 6: wyjęcie przedmiotu; OGIEŃ rzuca mocno, LEKKO lekko |
 | SKOK, KUCNIJ | kucnij działa jak przełącznik; dotknięte w locie daje wyższy skok |
 | pasek na dole | broń główna, pistolet, nóż, granaty, bomba |

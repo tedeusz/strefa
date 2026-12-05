@@ -122,6 +122,8 @@ static int touchLayout(TouchBtn *b)
         if (itemOut && hands[PLAYER].held >= 0) tbCircle(b, &n, W - 440, H - 210, 46, TB_DROP, L"ODŁÓŻ");
         else if (weapon != W_BOMB) tbCircle(b, &n, W - 440, H - 210, 46, TB_LOOK, L"OGLĄDAJ");
         else if (phase != PH_FREEZE) tbCircle(b, &n, W - 440, H - 210, 46, TB_DROP, L"UPUŚĆ");
+        if (!itemOut && ((isGun(weapon) && (weapon == priW || weapon == secW)) || isNade(weapon)))
+            tbCircle(b, &n, W - 545, H - 210, 46, TB_DROP, L"WYRZUĆ");   /* G: bron albo granat do przodu */
         {                                           /* pasek broni na dole */
             int have[6], k = 0;
             have[0] = priW >= 0;

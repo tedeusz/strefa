@@ -41,10 +41,21 @@ javac -nowarn -source 1.8 -target 1.8 -classpath "$JAR" -d "$OUT/classes" androi
 (cd "$OUT/apk" && zip -q -r -9 ../base.apk classes.dex lib)
 "$BT/zipalign" -f -p 4 "$OUT/base.apk" "$OUT/aligned.apk"
 
-# klucz testowy tworzony na nowo przy kazdym budowaniu (klucza nie trzymamy w publicznym repo),
-# dlatego przed instalacja nowszej wersji trzeba odinstalowac stara
-keytool -genkeypair -keystore "$OUT/test.keystore" -storepass android -keypass android -alias test \
-    -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Strefa test" >/dev/null 2>&1
-"$BT/apksigner" sign --ks "$OUT/test.keystore" --ks-pass pass:android --key-pass pass:android --out "$OUT/Strefa.apk" "$OUT/aligned.apk"
+# Podpis. Staly klucz (zmienna STREFA_KLUCZ = plik PKCS12 w base64, na GitHubie sekret o tej nazwie) pozwala
+# instalowac nowa wersje na starej. Bez niego powstaje klucz jednorazowy i stara trzeba odinstalowac.
+# Klucza nie wolno trzymac w publicznym repo.
+if [ -n "${STREFA_KLUCZ:-}" ]; then
+    printf '%s' "$STREFA_KLUCZ" | base64 -d > "$OUT/klucz.p12"
+    HASLO=strefa ALIAS=strefa
+    echo "== podpis stalym kluczem"
+else
+    HASLO=android ALIAS=test
+    keytool -genkeypair -keystore "$OUT/klucz.p12" -storepass "$HASLO" -keypass "$HASLO" -alias "$ALIAS" \
+        -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Strefa test" >/dev/null 2>&1
+    echo "== UWAGA: podpis kluczem jednorazowym"
+fi
+"$BT/apksigner" sign --ks "$OUT/klucz.p12" --ks-key-alias "$ALIAS" --ks-pass "pass:$HASLO" --key-pass "pass:$HASLO" \
+    --out "$OUT/Strefa.apk" "$OUT/aligned.apk"
+rm -f "$OUT/klucz.p12"
 "$BT/apksigner" verify "$OUT/Strefa.apk"
 ls -l "$OUT/Strefa.apk"

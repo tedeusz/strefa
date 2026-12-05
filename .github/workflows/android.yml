@@ -17,6 +17,8 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Budowanie APK
+        env:
+          STREFA_KLUCZ: ${{ secrets.STREFA_KLUCZ }}      # staly klucz podpisu (opcjonalny)
         run: |
           mkdir -p wyniki
           set -o pipefail
