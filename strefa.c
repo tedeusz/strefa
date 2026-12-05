@@ -3,7 +3,11 @@
  *   dzwieki.h (strzaly), muzyka.h, glosy.h, okrzyki.h + okrzyki.bin (z tools/okrzyki.py)
  * Kompilacja (MinGW-w64):
  *   x86_64-w64-mingw32-gcc -O2 -municode -mwindows -static strefa.c -o Strefa.exe -lopengl32 -lgdi32 -lwinmm -luser32
+ * Android (budowany na zadanie): katalog android/, pliki tylko dla niego; w kodzie gry pod STREFA_ANDROID.
  */
+#ifdef STREFA_ANDROID
+#include "android/platform.h"
+#else
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <mmsystem.h>
@@ -13,6 +17,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
+#endif
 
 #define PI 3.14159265f
 #define MW 32
@@ -104,8 +109,10 @@ static float deployT, swingT;        /* wyciaganie broni; czas do trafienia noze
 static int swingHeavy;
 static int state = ST_MENU;
 
+#ifndef STREFA_ANDROID
 static HWND hwnd;
 static HDC hdc;
+#endif
 static int winW = 1280, winH = 720, running = 1, focused = 1, fullscreen = 0;
 static int keys[256], pressed[256], mouseDown, mousePressed, mouseDX, mouseDY, wheel;
 static float sens = 0.0004f;
@@ -170,8 +177,10 @@ enum { S_HIT, S_HURT, S_RELOAD, S_FOOT, S_JUMP = S_FOOT + 4, S_LAND, S_KILL, S_E
 static short *snd[S_COUNT];
 static int sndLen[S_COUNT];
 static struct { int id, pos; float vol; } voice[NVOICE];
+#ifndef STREFA_ANDROID
 static HWAVEOUT wo;
 static WAVEHDR hdr[NBUF];
+#endif
 static short wbuf[NBUF][BUFS];
 static int audioOk = 0;
 
@@ -289,9 +298,14 @@ static void makeDefuse(void)
     }
 }
 
+#ifdef STREFA_ANDROID
+static int slOpen(void);
+#endif
 static void initAudio(void)
 {
+#ifndef STREFA_ANDROID
     WAVEFORMATEX wf = { WAVE_FORMAT_PCM, 1, RATE, RATE * 2, 2, 16, 0 };
+#endif
     int i;
     makeSound(S_HIT, 0.06f, 0.1f, 0.7f, 1400, 1100, 3);
     makeSound(S_HURT, 0.20f, 0.3f, 0.8f, 180, 70, 4);
@@ -310,6 +324,9 @@ static void initAudio(void)
     makeSound(S_NUKE, 2.2f, 1.7f, 0.9f, 60, 18, 2.6f);
     for (i = 0; i < 24; i++) snd[S_GUN + i] = makeGun(&GUNSND[i], &sndLen[S_GUN + i]);
     for (i = 0; i < NVOICE; i++) voice[i].id = -1;
+#ifdef STREFA_ANDROID
+    if (!slOpen()) return;
+#else
     if (waveOutOpen(&wo, WAVE_MAPPER, &wf, 0, 0, CALLBACK_NULL) != MMSYSERR_NOERROR) return;
     for (i = 0; i < NBUF; i++) {
         hdr[i].lpData = (LPSTR)wbuf[i];
@@ -317,6 +334,7 @@ static void initAudio(void)
         waveOutPrepareHeader(wo, &hdr[i], sizeof(WAVEHDR));
         hdr[i].dwFlags |= WHDR_DONE;
     }
+#endif
     audioOk = 1;
 }
 
@@ -361,6 +379,9 @@ static float mixSample(void)
     return s;
 }
 
+#ifdef STREFA_ANDROID
+#include "android/dzwiek.h"
+#else
 static void pumpAudio(void)
 {
     int b, i;
@@ -379,6 +400,7 @@ static void pumpAudio(void)
         waveOutWrite(wo, &hdr[b], sizeof(WAVEHDR));
     }
 }
+#endif
 
 /* ---------------------------------------------------------------- mapa i kolizje */
 static char cellAt(int cx, int cz)
@@ -945,6 +967,10 @@ static void updatePlayer(float dt)
         if (keys['S']) { mx -= fx; mz -= fz; }
         if (keys['D']) { mx -= fz; mz += fx; }
         if (keys['A']) { mx += fz; mz -= fx; }
+#ifdef STREFA_ANDROID
+        mx += fx * joyF - fz * joyR;
+        mz += fz * joyF + fx * joyR;
+#endif
     }
     l = sqrtf(mx * mx + mz * mz);
     moving = l > 0.1f;
@@ -1383,46 +1409,12 @@ static void rect(float x, float y, float w, float h, float r, float g, float b, 
     glEnd();
 }
 
-static GLuint makeFont(int height, int weight)
-{
-    HFONT f = CreateFontW(-height, 0, 0, 0, weight, 0, 0, 0, DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS,
-                          NONANTIALIASED_QUALITY, FF_DONTCARE | DEFAULT_PITCH, L"Segoe UI");
-    GLuint base = glGenLists(384);
-    HGDIOBJ old = SelectObject(hdc, f);
-    wglUseFontBitmapsW(hdc, 0, 384, base);   /* zakres obejmuje polskie znaki */
-    SelectObject(hdc, old);
-    DeleteObject(f);
-    return base;
-}
-
-static int textWidth(GLuint font, int height, int weight, const wchar_t *s)
-{
-    SIZE sz = { 0, 0 };
-    HFONT f = CreateFontW(-height, 0, 0, 0, weight, 0, 0, 0, DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS,
-                          NONANTIALIASED_QUALITY, FF_DONTCARE | DEFAULT_PITCH, L"Segoe UI");
-    HGDIOBJ old = SelectObject(hdc, f);
-    (void)font;
-    GetTextExtentPoint32W(hdc, s, (int)wcslen(s), &sz);
-    SelectObject(hdc, old);
-    DeleteObject(f);
-    return sz.cx;
-}
-
-/* align: 0 lewo, 1 srodek, 2 prawo */
-static void text(int big, float x, float y, int align, float r, float g, float b, const wchar_t *s)
-{
-    GLuint font = big == 2 ? fontTiny : big ? fontBig : fontSmall;     /* 0 zwykla, 1 duza, 2 mala */
-    int w = align ? textWidth(font, big == 2 ? 17 : big ? 44 : 22, big == 1 ? FW_BOLD : FW_SEMIBOLD, s) : 0;
-    if (align == 1) x -= w / 2;
-    if (align == 2) x -= w;
-    glColor3f(0, 0, 0);
-    glRasterPos2f(x + 2, y + 2);
-    glListBase(font);
-    glCallLists((GLsizei)wcslen(s), GL_UNSIGNED_SHORT, s);
-    glColor3f(r, g, b);
-    glRasterPos2f(x, y);
-    glCallLists((GLsizei)wcslen(s), GL_UNSIGNED_SHORT, s);
-}
+/* ---------------------------------------------------------------- czcionka */
+#ifdef STREFA_ANDROID
+#include "android/tekst.h"
+#else
+#include "winfont.h"
+#endif
 
 /* bomba na ziemi, zestaw przy rozbrajajacym i wybuch */
 
@@ -1528,6 +1520,9 @@ static void drawMarkers(float camYaw)
 }
 
 #include "hud.h"
+#ifdef STREFA_ANDROID
+#include "android/dotyk.h"
+#endif
 
 static void render(void)
 {
@@ -1588,9 +1583,13 @@ static void render(void)
         drawWeapon();
     }
     drawHud();
+#ifdef STREFA_ANDROID
+    drawTouch();
+#endif
 }
 
 /* ---------------------------------------------------------------- okno i wejscie */
+#ifndef STREFA_ANDROID
 static void grabMouse(int on)
 {
     static int grabbed = 0;
@@ -1672,15 +1671,24 @@ static LRESULT CALLBACK wndProc(HWND h, UINT m, WPARAM w, LPARAM l)
     }
     return DefWindowProcW(h, m, w, l);
 }
+#endif
 
 static void handleKeys(void)
 {
     if (pressed[VK_F11]) toggleFullscreen();
+#ifdef STREFA_ANDROID
+    if (pressed[VK_F5]) { musicOn = !musicOn; say(musicOn ? L"Muzyka włączona" : L"Muzyka wyłączona"); }
+#else
     if (pressed[VK_F5]) { musicOn = !musicOn; say(musicOn ? L"Muzyka włączona (F5)" : L"Muzyka wyłączona (F5)"); }
+#endif
     if (pressed[VK_F6]) {
         tauntsOn = !tauntsOn;
         if (!tauntsOn) hushTaunts();
+#ifdef STREFA_ANDROID
+        say(tauntsOn ? L"Okrzyki włączone" : L"Okrzyki wyłączone");
+#else
         say(tauntsOn ? L"Okrzyki włączone (F6)" : L"Okrzyki wyłączone (F6)");
+#endif
     }
     if (state != ST_PLAY && state != ST_PAUSE && tauntT > 0) hushTaunts();
     if (pressed[VK_OEM_4]) sens = clampf(sens - 0.0002f, 0.0004f, 0.008f);
@@ -1743,6 +1751,10 @@ static void handleKeys(void)
     }
 }
 
+/* ---------------------------------------------------------------- start programu */
+#ifdef STREFA_ANDROID
+#include "android/app.h"
+#else
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prevInst, PWSTR cmd, int show)
 {
     WNDCLASSW wc = { 0 };
@@ -1825,3 +1837,4 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prevInst, PWSTR cmd, int show)
     wglDeleteContext(rc);
     return 0;
 }
+#endif

@@ -5,6 +5,28 @@ static const wchar_t *DIFF[3] = { L"łatwy", L"normalny", L"trudny" };
 static const float SIDE_COL[2][3] = { { 1.0f, 0.66f, 0.22f }, { 0.50f, 0.74f, 1.0f } };      /* ciemni, jasni */
 #define MAP_COLS 8
 
+/* gdzie stoja stale elementy: na telefonie dol ekranu zajmuja kciuki i pasek broni */
+#ifdef STREFA_ANDROID
+#define HX(v) ((v) + 184)
+#define HBOT 272
+#define AMMO_Y 146
+#define NADE_Y 174
+#define MONEY_Y 90
+#define POP_Y 118
+#define BUYHINT_Y (winH - 80.0f)
+#define FEED_Y 216
+#define CODE_X (cx - 330)
+#else
+#define HX(v) v
+#define HBOT winH
+#define AMMO_Y winH - 28.0f
+#define NADE_Y winH - 56.0f
+#define MONEY_Y winH - 82.0f
+#define POP_Y winH - 110.0f
+#define BUYHINT_Y winH - 14.0f
+#define FEED_Y 96
+#define CODE_X cx + 230
+#endif
 static void setOrtho(void)
 {
     glViewport(0, 0, winW, winH);
@@ -202,8 +224,10 @@ static void drawSelect(void)
     portrait(x, 74, w, winH - 198, playerChar, 1, sinf((GetTickCount() % 6000) / 6000.0f * 2 * PI) * 35);
     text(0, x + w / 2.0f, winH - 90.0f, 1, 1, 1, 1, CHARS[playerChar].name);
     text(0, x + w / 2.0f, winH - 62.0f, 1, SIDE_COL[side][0], SIDE_COL[side][1], SIDE_COL[side][2], side == SIDE_DARK ? L"drużyna: Ciemni" : L"drużyna: Jaśni");
+#ifndef STREFA_ANDROID
     text(0, x + w / 2.0f, winH - 34.0f, 1, 0.4f, 1.0f, 0.5f, halftime ? L"ENTER - graj dalej" : L"ENTER - dalej (mapa)");
     text(2, winW * 0.36f, winH - 12.0f, 1, 0.75f, 0.75f, 0.75f, halftime ? L"Mysz lub strzałki - wybór     L - losowo     M - przerwij mecz" : L"Mysz lub strzałki - wybór     L - losowo     Esc - wstecz");
+#endif
 }
 
 /* ---------------------------------------------------------------- wybor mapy */
@@ -285,9 +309,13 @@ static void drawMapSelect(void)
     textFit(x + w * 0.25f, winH - 90.0f, w * 0.5f - 6, 1.0f, 0.66f, 0.22f, t);
     swprintf(t, 128, L"zestaw: %ls", BOMBS[curMap].kit);
     textFit(x + w * 0.75f, winH - 90.0f, w * 0.5f - 6, 0.50f, 0.74f, 1.0f, t);
+#ifndef STREFA_ANDROID
     text(0, x + w / 2.0f, winH - 52.0f, 1, 0.4f, 1.0f, 0.5f, L"ENTER - graj");
+#endif
     textFit(x + w / 2.0f, winH - 16.0f, (float)w, 0.8f, 0.8f, 0.8f, CHARS[playerChar].name);
+#ifndef STREFA_ANDROID
     text(2, winW * 0.36f, winH - 12.0f, 1, 0.75f, 0.75f, 0.75f, L"Mysz lub strzałki - wybór     L - losowo     Esc - wstecz");
+#endif
 }
 
 /* ---------------------------------------------------------------- zakupy */
@@ -366,7 +394,9 @@ static void drawBuyMenu(void)
             }
         }
     }
+#ifndef STREFA_ANDROID
     text(2, x + w / 2, y + h - 14, 1, 0.7f, 0.7f, 0.7f, L"cyfra - wybór    0 / B / Esc - zamknij    F3 - autozakup    F4 - powtórka");
+#endif
 }
 
 /* luneta: czern poza okregiem i krzyz */
@@ -533,7 +563,7 @@ static void drawFeed(void)
     wchar_t t[96];
     for (i = 0; i < 5; i++) {
         const Feed *f = &feed[i];
-        float y = 96 + i * 26.0f, x = winW - 20.0f;
+        float y = FEED_Y + i * 26.0f, x = winW - 20.0f;
         int wb;
         if (f->t <= 0) continue;
         wb = textWidth(fontTiny, 17, FW_SEMIBOLD, f->b);
@@ -619,6 +649,14 @@ static void drawHud(void)
         text(1, cx, cy - 215, 1, 1.0f, 0.65f, 0.15f, L"STREFA 1.6");
         text(0, cx, cy - 175, 1, 0.9f, 0.9f, 0.9f, L"5 na 5: Ciemni podkładają bombę na A lub B, Jaśni bronią i rozbrajają.");
         text(0, cx, cy - 145, 1, 0.9f, 0.9f, 0.9f, L"Mecz do 13 wygranych rund, zmiana stron po 12.");
+#ifdef STREFA_ANDROID
+        text(0, cx, cy - 90, 1, 1, 1, 1, L"Lewy kciuk - ruch (lekko: cichy chód)     prawy - przeciągnij, żeby celować");
+        text(0, cx, cy - 55, 1, 1, 1, 1, L"OGIEŃ można trzymać i jednocześnie przeciągać, żeby poprawić cel");
+        text(0, cx, cy - 20, 1, 1.0f, 0.85f, 0.4f, L"SKLEP na starcie rundy     bronie wybierasz na pasku na dole");
+        text(0, cx, cy + 15, 1, 0.7f, 0.9f, 1.0f, L"PODŁÓŻ i ROZBRÓJ: przytrzymaj przycisk, który pojawi się na miejscu");
+        swprintf(t, 160, L"Poziom trudności: %ls", DIFF[difficulty]);
+        text(0, cx, cy + 72, 1, 0.4f, 0.9f, 1.0f, t);
+#else
         text(0, cx, cy - 100, 1, 1, 1, 1, L"W A S D - ruch     Mysz - celowanie     Lewy - strzał     Prawy - luneta / pchnięcie nożem");
         text(0, cx, cy - 70, 1, 1, 1, 1, L"Spacja - skok     Ctrl - kucanie     Shift - cichy chód     R - przeładowanie");
         text(0, cx, cy - 40, 1, 1.0f, 0.85f, 0.4f, L"B - zakupy (cyfry jak w CS:GO)     F3 - autozakup     F4 - powtórka");
@@ -629,6 +667,7 @@ static void drawHud(void)
         text(0, cx, cy + 95, 1, 0.4f, 0.9f, 1.0f, t);
         text(1, cx, cy + 170, 1, 0.4f, 1.0f, 0.5f, L"ENTER - wybór postaci i mapy");
         text(0, cx, cy + 215, 1, 0.65f, 0.65f, 0.65f, L"Esc - wyjście");
+#endif
         return;
     }
     if (state == ST_END) {
@@ -638,7 +677,9 @@ static void drawHud(void)
         swprintf(t, 160, L"%d : %d", score[0], score[1]);
         text(1, cx, 130, 1, 1, 1, 1, t);
         drawScoreboard();
+#ifndef STREFA_ANDROID
         text(0, cx, winH - 30.0f, 1, 0.4f, 1.0f, 0.5f, L"Enter - menu");
+#endif
         return;
     }
 
@@ -695,58 +736,66 @@ static void drawHud(void)
 
     if (!pdead) {
         /* wybrana postac przy krawedzi ekranu */
-        rect(16, winH - 264.0f, 200, 180, 0, 0, 0, 0.40f);
+        rect(HX(16), HBOT - 264.0f, 200, 180, 0, 0, 0, 0.40f);
         wornKit = pkit && playerSide == SIDE_LIGHT;
         miniLive = 1;
-        portrait(16, winH - 264, 200, 154, playerChar, 0, -18);
+        portrait(HX(16), HBOT - 264, 200, 154, playerChar, 0, -18);
         miniLive = 0;
-        miniOverlay(16, winH - 264.0f, 200, 154, hurtLevel(php), miniFlinch, miniT);
+        miniOverlay(HX(16), HBOT - 264.0f, 200, 154, hurtLevel(php), miniFlinch, miniT);
         if (hurtLevel(php)) {
             int lv = hurtLevel(php);
-            text(2, 22, winH - 246.0f, 0, 1.0f, lv == 1 ? 0.85f : lv == 2 ? 0.55f : 0.25f, lv == 1 ? 0.35f : 0.2f, MINI_STATE[lv]);
+            text(2, HX(22), HBOT - 246.0f, 0, 1.0f, lv == 1 ? 0.85f : lv == 2 ? 0.55f : 0.25f, lv == 1 ? 0.35f : 0.2f, MINI_STATE[lv]);
         }
         if (wornKit) {                                   /* przedmiot z plecow, powiekszony w rogu miniatury */
-            rect(146, winH - 262.0f, 68, 68, 0.16f, 0.34f, 0.55f, 0.90f);
+            rect(HX(146), HBOT - 262.0f, 68, 68, 0.16f, 0.34f, 0.55f, 0.90f);
             propIcon = 1;
-            if (defuser != PLAYER) propView(146, winH - 262, 68, 68, 1, 0);
+            if (defuser != PLAYER) propView(HX(146), HBOT - 262, 68, 68, 1, 0);
             propIcon = 0;
         }
         wornKit = 0;
-        textFit(116, winH - 90.0f, 196, 1.0f, 0.85f, 0.4f, CHARS[playerChar].name);
-        rect(16, winH - 82.0f, 200, 66, 0, 0, 0, 0.55f);
-        rect(24, winH - 24.0f, php * 1.84f, 5, php > 35 ? 0.3f : 1.0f, php > 35 ? 0.9f : 0.25f, 0.3f, 1);
+        textFit(HX(116), HBOT - 90.0f, 196, 1.0f, 0.85f, 0.4f, CHARS[playerChar].name);
+        rect(HX(16), HBOT - 82.0f, 200, 66, 0, 0, 0, 0.55f);
+        rect(HX(24), HBOT - 24.0f, php * 1.84f, 5, php > 35 ? 0.3f : 1.0f, php > 35 ? 0.9f : 0.25f, 0.3f, 1);
         swprintf(t, 160, L"Zdrowie: %d", (int)ceilf(php));
-        text(0, 24, winH - 58.0f, 0, 1, 1, 1, t);
+        text(0, HX(24), HBOT - 58.0f, 0, 1, 1, 1, t);
         swprintf(t, 160, L"Pancerz: %d%ls", (int)ceilf(armor), helmet && armor > 0 ? L" + hełm" : L"");
-        text(0, 24, winH - 33.0f, 0, 0.7f, 0.85f, 1.0f, t);
+        text(0, HX(24), HBOT - 33.0f, 0, 0.7f, 0.85f, 1.0f, t);
         if (pkit) {
             swprintf(t, 160, L"Zestaw: %ls", BOMBS[curMap].kit);
-            text(2, 228, winH - 26.0f, 0, 0.55f, 0.8f, 1.0f, t);
+            text(2, HX(228), HBOT - 26.0f, 0, 0.55f, 0.8f, 1.0f, t);
         }
         if (owns(W_BOMB) && weapon != W_BOMB) {
+#ifdef STREFA_ANDROID
+            swprintf(t, 160, L"Masz bombę: %ls", BOMBS[curMap].bomb);
+#else
             swprintf(t, 160, L"5 - bomba: %ls", BOMBS[curMap].bomb);
-            text(2, 228, winH - 26.0f, 0, 1.0f, 0.66f, 0.22f, t);
+#endif
+            text(2, HX(228), HBOT - 26.0f, 0, 1.0f, 0.66f, 0.22f, t);
         }
 
         if (weapon == W_KNIFE || weapon == W_BOMB) swprintf(t, 160, L"%ls", weaponName(weapon));
         else if (isNade(weapon)) swprintf(t, 160, L"%ls   × %d", WEAP[weapon].name, nade[weapon - W_HE]);
         else swprintf(t, 160, L"%ls   %d / %d", WEAP[weapon].name, mag[weapon], res[weapon]);
-        text(0, winW - 24.0f, winH - 28.0f, 2, 1, 0.9f, 0.6f, t);
+        text(0, winW - 24.0f, AMMO_Y, 2, 1, 0.9f, 0.6f, t);
         swprintf(t, 160, L"4: HE %d   błysk %d   dym %d", nade[0], nade[1], nade[2]);
-        if (nade[0] + nade[1] + nade[2]) text(2, winW - 24.0f, winH - 56.0f, 2, 0.85f, 0.9f, 0.8f, t);
+        if (nade[0] + nade[1] + nade[2]) text(2, winW - 24.0f, NADE_Y, 2, 0.85f, 0.9f, 0.8f, t);
         if (reloadT > 0) text(0, cx, cy + 70, 1, 1, 0.85f, 0.4f, L"Przeładowanie...");
         else if (isGun(weapon) && mag[weapon] == 0 && res[weapon] == 0)
             text(0, cx, cy + 70, 1, 1, 0.4f, 0.3f, L"Brak amunicji: zmień broń");
     } else {
         if (spectate >= 0 && spectate < nbots && bots[spectate].alive) {
+#ifdef STREFA_ANDROID
+            swprintf(t, 160, L"Obserwujesz: %ls   (zdrowie %d)      dotknij - następny", nameOf(spectate), (int)ceilf(bots[spectate].hp));
+#else
             swprintf(t, 160, L"Obserwujesz: %ls   (zdrowie %d)      klik - następny", nameOf(spectate), (int)ceilf(bots[spectate].hp));
+#endif
             text(0, cx, winH - 40.0f, 1, 0.9f, 0.95f, 1.0f, t);
         } else text(0, cx, winH - 40.0f, 1, 0.9f, 0.95f, 1.0f, L"Cała twoja drużyna wyeliminowana");
         text(0, cx, winH - 72.0f, 1, 1.0f, 0.4f, 0.35f, L"ZGINĄŁEŚ - wracasz w następnej rundzie");
     }
     swprintf(t, 160, L"$ %d", money);
-    text(0, winW - 24.0f, winH - 82.0f, 2, 0.45f, 1.0f, 0.5f, t);
-    if (popT > 0) text(0, winW - 24.0f, winH - 110.0f, 2, 0.7f, 1.0f, 0.6f, popText);
+    text(0, winW - 24.0f, MONEY_Y, 2, 0.45f, 1.0f, 0.5f, t);
+    if (popT > 0) text(0, winW - 24.0f, POP_Y, 2, 0.7f, 1.0f, 0.6f, popText);
 
     if (msgT > 0 && msg[0] && phase != PH_OVER) text(0, cx, cy - 120, 1, 1, 0.85f, 0.3f, msg);
     if (phase == PH_FREEZE) {
@@ -756,25 +805,37 @@ static void drawHud(void)
         text(0, cx, 100, 1, SIDE_COL[playerSide][0], SIDE_COL[playerSide][1], SIDE_COL[playerSide][2], t);
     }
     if (!pdead && buyTimeLeft() >= 0 && !buyMenu && inBuyZone()) {
+#ifdef STREFA_ANDROID
+        swprintf(t, 160, L"Zakupy jeszcze %d s", buyTimeLeft());
+#else
         swprintf(t, 160, L"B - zakupy (jeszcze %d s)", buyTimeLeft());
-        text(2, cx, winH - 14.0f, 1, 0.8f, 0.9f, 1.0f, t);
+#endif
+        text(2, cx, BUYHINT_Y, 1, 0.8f, 0.9f, 1.0f, t);
     }
 
     /* bomba: podpowiedzi i okienko kodu */
     if (phase == PH_LIVE && !pdead) {
         if (weapon == W_BOMB && plantT <= 0)
+#ifdef STREFA_ANDROID
+            text(0, cx, cy + 110, 1, 1.0f, 0.8f, 0.4f, siteAt(ppos) >= 0 ? L"Przytrzymaj PODŁÓŻ albo OGIEŃ" : L"Idź na bombsite A albo B");
+#else
             text(0, cx, cy + 110, 1, 1.0f, 0.8f, 0.4f, siteAt(ppos) >= 0 ? L"Trzymaj lewy przycisk (lub E), żeby podłożyć" : L"Idź na bombsite A albo B");
+#endif
         if (playerSide == SIDE_LIGHT && bombState == BOMB_PLANTED && defuser != PLAYER && flatDist(ppos, bombPos) < 1.8f) {
+#ifdef STREFA_ANDROID
+            swprintf(t, 160, pkit ? L"Przytrzymaj ROZBRÓJ (%ls, 5 s)" : L"Przytrzymaj ROZBRÓJ (bez zestawu, 10 s)", BOMBS[curMap].kit);
+#else
             swprintf(t, 160, pkit ? L"Trzymaj E, żeby rozbroić (%ls, 5 s)" : L"Trzymaj E, żeby rozbroić (bez zestawu, 10 s)", BOMBS[curMap].kit);
+#endif
             text(0, cx, cy + 110, 1, 0.55f, 0.85f, 1.0f, t);
         }
     }
     if (phase == PH_LIVE && bombCarrier == PLAYER && plantT > 0) {
         swprintf(t, 160, L"%ls - uzbrajanie", BOMBS[curMap].bomb);
-        drawCodeWindow(cx + 230, cy - 110, t, codeShown, plantT / PLANT_TIME);
+        drawCodeWindow(CODE_X, cy - 110, t, codeShown, plantT / PLANT_TIME);
     } else if (phase == PH_LIVE && defuser == PLAYER) {
         swprintf(t, 160, L"%ls - rozbrajanie", BOMBS[curMap].bomb);
-        drawCodeWindow(cx + 230, cy - 110, t, codeShown, defuseT / (pkit ? DEFUSE_KIT : DEFUSE_TIME));
+        drawCodeWindow(CODE_X, cy - 110, t, codeShown, defuseT / (pkit ? DEFUSE_KIT : DEFUSE_TIME));
     }
 
     /* napis do okrzyku */
@@ -811,8 +872,10 @@ static void drawHud(void)
     if (state == ST_PAUSE) {
         rect(0, 0, (float)winW, (float)winH, 0, 0, 0, 0.6f);
         text(1, cx, cy - 40, 1, 1, 1, 1, L"PAUZA");
+#ifndef STREFA_ANDROID
         text(0, cx, cy + 10, 1, 1, 1, 1, L"Enter lub Esc - wróć do gry     M - menu główne (przerywa mecz)");
         swprintf(t, 160, L"Czułość myszy ( [ ] ): %d", (int)(sens * 10000 + 0.5f));
         text(0, cx, cy + 45, 1, 0.7f, 0.9f, 1, t);
+#endif
     }
 }

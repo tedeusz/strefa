@@ -256,7 +256,11 @@ static void startRound(void)
     phaseT = freezeT = FREEZE_TIME;
     for (i = 0; i < nbots; i++) botBuy(&bots[i]);
     botPlanRound();
+#ifdef STREFA_ANDROID
+    swprintf(t, 96, bombCarrier == PLAYER ? L"Runda %d  -  masz bombę" : L"Runda %d", roundNo);
+#else
     swprintf(t, 96, bombCarrier == PLAYER ? L"Runda %d  -  masz bombę (klawisz 5)" : L"Runda %d", roundNo);
+#endif
     say(t);
     state = ST_PLAY;
 }
@@ -361,7 +365,11 @@ static void updateRound(float dt)
             if (id == PLAYER && dropDelay > 0) continue;
             bombState = BOMB_CARRIED;
             bombCarrier = id;
+#ifdef STREFA_ANDROID
+            if (id == PLAYER) say(L"Masz bombę");
+#else
             if (id == PLAYER) say(L"Masz bombę (klawisz 5)");
+#endif
             else { bots[id].stage = 0; botNewHold(&bots[id]); }
             break;
         }
