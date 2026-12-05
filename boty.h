@@ -179,7 +179,7 @@ static int botLook(int i)
         V3 to;
         float d, diff;
         if (id == i || !aliveOf(id) || sideOf(id) == b->side) continue;
-        to = add(posOf(id), v3(0, id == PLAYER ? eye - 0.1f : 1.45f, 0));
+        to = bodyAim(id, id == PLAYER ? eye - 0.1f : 1.45f);
         d = len(sub(to, from));
         if (d >= best) continue;
         diff = atan2f(to.x - from.x, -(to.z - from.z)) - b->yaw;
@@ -214,7 +214,7 @@ static void botShoot(int i, int target, float dt)
 {
     Bot *b = &bots[i];
     int w = botGun(b), kind = WEAP[w].kind;
-    V3 from = add(b->pos, v3(0, 1.6f, 0)), to = add(posOf(target), v3(0, target == PLAYER ? eye - 0.1f : 1.2f, 0)), muzzle, aim;
+    V3 from = add(b->pos, v3(0, 1.6f, 0)), to = bodyAim(target, target == PLAYER ? eye - 0.1f : 1.2f), muzzle, aim;
     float dist = len(sub(to, from)), reach, chance, interval;
     b->yaw = atan2f(to.x - from.x, -(to.z - from.z));
     b->react += dt;
@@ -236,6 +236,7 @@ static void botShoot(int i, int target, float dt)
     if (b->burst > 0 && b->burst < 3) chance *= 0.85f;                    /* odrzut w dalszej czesci serii */
     if (kind == K_SNIPER) chance *= 1.35f;
     if (target == PLAYER && eye < 1.3f) chance *= 0.75f;
+    if (lieness(target) > 0.5f) chance *= 0.85f;                          /* lezacy to mniejszy cel */
     soundAt(b->pos, S_GUN + w - W_GLOCK, 0.75f, GUN_RANGE);
     muzzle = add(b->pos, v3(sinf(b->yaw) * 0.95f + cosf(b->yaw) * 0.16f, 1.25f, -cosf(b->yaw) * 0.95f + sinf(b->yaw) * 0.16f));
     aim = to;
@@ -401,7 +402,7 @@ static int nearestBot(int side, V3 p, int preferKit)
     for (i = 0; i < nbots; i++) {
         float d;
         if (!bots[i].alive || bots[i].side != side) continue;
-        d = flatDist(bots[i].pos, p) + (preferKit && !bots[i].kit ? 14.0f : 0.0f);
+        d = flatDist(bots[i].pos, p) + (preferKit && !bots[i].kit ? 14.0f : 0.0f) + (stunned(i) ? 12.0f : 0.0f);
         if (d < bd) { bd = d; best = i; }
     }
     return best;
@@ -478,6 +479,90 @@ static void botObjective(int i, float dt)
     }
 }
 
+#define WIND_T 0.35f                /* tyle trwa zamach: widac, co sie szykuje */
+
+/* rzut bota w upatrzony punkt: luk jak z reki, blad zalezy od poziomu trudnosci */
+static void botToss(int i)
+{
+    Bot *b = &bots[i];
+    Hands *h = &hands[i];
+    V3 from = add(b->pos, v3(0, 1.55f, 0)), to = h->aim, d;
+    float flat, T, err;
+    int kind = h->held;
+    if (kind < 0) return;
+    flat = flatDist(from, to);
+    T = flat / throwSpeed(kind);
+    if (b->target >= 0 && aliveOf(b->target)) {          /* z poprawka na ruch celu w czasie zamachu */
+        V3 now = bodyAim(b->target, b->target == PLAYER ? eye - 0.4f : 1.2f), vel = mul(sub(now, h->aim), 1.0f / WIND_T);
+        vel.y = 0;
+        if (len(vel) > 6.0f) vel = v3(0, 0, 0);
+        to = add(now, mul(vel, T * AIM_ACC[difficulty]));
+    }
+    flat = flatDist(from, to);
+    err = (1.0f - AIM_ACC[difficulty]) * 0.14f * flat;
+    to.x += (frand() - 0.5f) * 2 * err; to.z += (frand() - 0.5f) * 2 * err;
+    to.y += (frand() - 0.5f) * err;
+    d = sub(to, from);
+    T = flatDist(from, to) / throwSpeed(kind);
+    if (T < 0.08f) T = 0.08f;
+    launch(kind, i, add(from, mul(norm(v3(d.x, 0, d.z)), 0.35f)), v3(d.x / T, d.y / T + 7.0f * T, d.z / T));
+    h->held = -1;
+    h->cool = 1.0f;
+    soundAt(b->pos, S_SLASH, 0.7f, VOICE_RANGE);
+}
+
+/* przedmioty u bota; zwraca 1, gdy jest tym zajety (nie strzela i nie idzie dalej wlasnym planem) */
+static int botItems(int i, int target, float dt)
+{
+    Bot *b = &bots[i];
+    Hands *h = &hands[i];
+    int k;
+    if (h->cool > 0) h->cool -= dt;
+    h->seen = target >= 0 ? h->seen + dt : 0;
+    if (h->pick > 0) { h->pick -= dt; return 1; }
+    if (h->wind > 0) {
+        faceTo(b, h->aim, dt * 3);
+        h->wind -= dt;
+        if (h->wind <= 0) botToss(i);
+        return 1;
+    }
+    if (h->held >= 0) {
+        if (target >= 0 && phase == PH_LIVE && h->cool <= 0 && h->seen > 0.05f) {
+            float d = flatDist(b->pos, posOf(target));
+            if (d > 2.0f && d < 12.0f && !friendInLine(i, target)) {
+                if (frand() < 0.85f) { h->wind = WIND_T; h->aim = bodyAim(target, target == PLAYER ? eye - 0.4f : 1.2f); b->yaw = atan2f(h->aim.x - b->pos.x, -(h->aim.z - b->pos.z)); return 1; }
+                h->cool = 0.8f;
+            }
+        }
+        return 0;
+    }
+    /* schyla sie po cos tylko w spokoju i gdy nie goni go czas */
+    if (!h->keen || target >= 0 || b->hunt > 0 || i == bombCarrier ||
+        (b->side == SIDE_LIGHT && bombState == BOMB_PLANTED) || (bombState != BOMB_PLANTED && phaseT < 40.0f)) { h->want = -1; return 0; }
+    if (h->want >= 0 && !ground[h->want].on) h->want = -1;
+    if (h->want < 0) {
+        float bd = 4.5f;
+        for (k = 0; k < MAX_ITEMS; k++) {
+            float d;
+            if (!ground[k].on || ground[k].p.y > 0.1f) continue;
+            d = flatDist(b->pos, ground[k].p);
+            if (d < bd && visible(add(b->pos, v3(0, 1.6f, 0)), add(ground[k].p, v3(0, 0.15f, 0))) &&
+                pathSteps(cellX(b->pos), cellZ(b->pos), cellX(ground[k].p), cellZ(ground[k].p), 3) <= 3) { bd = d; h->want = k; h->wantT = 0; }
+        }
+        if (h->want < 0) return 0;
+    }
+    if (flatDist(b->pos, ground[h->want].p) < 0.9f) {
+        h->held = ground[h->want].kind;
+        ground[h->want].on = 0;
+        h->want = -1;
+        h->pick = PICK_ANIM;
+        soundAt(b->pos, S_CLICK, 0.8f, VOICE_RANGE);
+        return 1;
+    }
+    if (botWalk(b, ground[h->want].p, 4.4f, dt) || (h->wantT += dt) > 3.0f) { h->want = -1; h->keen = 0; }
+    return 1;
+}
+
 static void updateBots(float dt)
 {
     int i, j;
@@ -493,6 +578,7 @@ static void updateBots(float dt)
         if (b->seen > 0) b->seen -= dt;
         if (!b->alive) { if (b->dead < 1) b->dead += dt * 3; continue; }
         if (phase == PH_FREEZE) continue;
+        if (stunned(i)) { b->target = -1; b->react = 0; b->running = 0; b->still = 0; continue; }     /* przewrocony: nic nie robi */
         if (b->cool > 0) b->cool -= dt;
         if (b->hunt > 0) b->hunt -= dt;
         if (b->blind > 0) { b->blind -= dt; b->target = -1; b->react = 0; continue; }       /* oslepiony stoi */
@@ -563,7 +649,9 @@ static void updateBots(float dt)
         b->reload = 0;
         b->lasthp = b->hp;
         if (heard) b->hide = 0;
-        if (b->hide > 0) {                                     /* za oslona: strzela, jesli jeszcze widzi */
+        if (botItems(i, target, dt)) {
+            /* podnosi cos albo rzuca */
+        } else if (b->hide > 0) {                                     /* za oslona: strzela, jesli jeszcze widzi */
             int there;
             b->hide -= dt;
             there = botWalk(b, b->hidePos, 4.4f, dt);

@@ -1062,7 +1062,7 @@ static void drawCharacter(int id, float walk, int armsForward)
     glPushMatrix();
     glScalef(bx, by, bz);
     for (s = -1; s <= 1; s += 2) {
-        float f = swing * s;
+        float f = swing * s + sprawl * (s > 0 ? -0.22f : 0.18f);
         if (!c->robe) {
             tube(v3(s * 0.12f, 0.86f, 0), v3(s * 0.135f, 0.46f, f * 0.45f), 0.105f, 0.080f, c->legs, 10);
             tube(v3(s * 0.135f, 0.46f, f * 0.45f), v3(s * 0.14f, 0.09f, f), 0.080f, 0.062f, c->legs, 10);
@@ -1088,6 +1088,14 @@ static void drawCharacter(int id, float walk, int armsForward)
         } else {
             el = v3(s * 0.34f, 1.07f, -swing * s * 0.3f);
             hd = v3(s * 0.35f, 0.80f, -swing * s * 0.6f);
+        }
+        if (sprawl > 0) {                               /* rece rozrzucone przy upadku */
+            el = add(mul(el, 1 - sprawl), mul(v3(s * 0.55f, 1.42f + s * 0.08f, 0.02f), sprawl));
+            hd = add(mul(hd, 1 - sprawl), mul(v3(s * 0.72f, 1.62f + s * 0.18f, 0.00f), sprawl));
+        }
+        if (throwArm > 0 && s > 0) {                    /* reka w zamachu nad barkiem */
+            el = add(mul(el, 1 - throwArm), mul(v3(0.40f, 1.55f, 0.08f), throwArm));
+            hd = add(mul(hd, 1 - throwArm), mul(v3(0.36f, 1.82f, 0.16f), throwArm));
         }
         ellipsoid(sh.x, sh.y, sh.z, 0.082f, 0.082f, 0.095f, c->top);
         tube(sh, el, 0.075f, 0.062f, c->top, 8);

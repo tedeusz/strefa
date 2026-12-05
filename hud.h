@@ -130,6 +130,48 @@ static void portrait(int x, int y, int w, int h, int id, int full, float turn)
     setOrtho();
 }
 
+/* obracajacy sie przedmiot w okienku */
+static void itemView(int x, int y, int w, int h, const ItemDef *d, float turn)
+{
+    if (w < 4 || h < 4) return;
+    begin3d(x, y, w, h);
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    glFrustum(-0.022f * w / h, 0.022f * w / h, -0.022f, 0.022f, 0.1, 20);
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+    glTranslatef(0, 0, -1.5f);
+    glRotatef(18, 1, 0, 0);
+    glRotatef(turn, 0, 1, 0);
+    glRotatef(-28, 0, 0, 1);
+    itemModel(d);
+    setOrtho();
+}
+
+/* okienko po podniesieniu: obraz przedmiotu, nazwa i sila trafienia */
+static void drawPickNote(void)
+{
+    const ItemDef *d;
+    float x, y = winH / 2.0f - 130, slide;
+    int k, dmg;
+    wchar_t t[64];
+    if (noteT <= 0 || hands[PLAYER].held < 0 || pdead) return;
+    d = itemDef(hands[PLAYER].held);
+    dmg = itemDamage(d);
+    slide = clampf((2.2f - noteT) / 0.18f, 0, 1) * clampf(noteT / 0.25f, 0, 1);
+    x = winW - 244.0f * slide;
+    rect(x, y, 232, 214, 0, 0, 0, 0.62f);
+    rect(x + 12, y + 30, 208, 118, 0.30f, 0.42f, 0.58f, 0.90f);              /* jasniejsze tlo pod obrazkiem */
+    rect(x, y, 4, 214, 1.0f, 0.80f, 0.25f, 1);
+    text(2, x + 118, y + 22, 1, 1.0f, 0.85f, 0.35f, L"PODNIESIONO");
+    itemView((int)x + 12, (int)y + 30, 208, 118, d, (2.2f - noteT) * 150.0f);
+    textFit(x + 118, y + 168, 220, 1, 1, 1, d->name);
+    swprintf(t, 64, L"Trafienie: %d zdrowia", dmg);
+    text(2, x + 118, y + 190, 1, 0.8f, 0.9f, 1.0f, t);
+    for (k = 0; k < 20; k++)
+        rect(x + 18 + k * 10, y + 198, 8, 8, k < dmg ? 1.0f : 0.25f, k < dmg ? 0.90f - k * 0.037f : 0.25f, k < dmg ? 0.15f : 0.28f, 1);
+}
+
 static int propIcon;     /* ikonka na miniaturze: wieksza i na ukos */
 
 /* bomba albo zestaw obracane w okienku */
@@ -646,7 +688,7 @@ static void drawHud(void)
     if (state == ST_MAP) { drawMapSelect(); return; }
     if (state == ST_MENU) {
         rect(0, 0, (float)winW, (float)winH, 0.03f, 0.04f, 0.06f, 0.82f);
-        text(1, cx, cy - 215, 1, 1.0f, 0.65f, 0.15f, L"STREFA 1.6");
+        text(1, cx, cy - 215, 1, 1.0f, 0.65f, 0.15f, L"STREFA 1.7");
         text(0, cx, cy - 175, 1, 0.9f, 0.9f, 0.9f, L"5 na 5: Ciemni podkładają bombę na A lub B, Jaśni bronią i rozbrajają.");
         text(0, cx, cy - 145, 1, 0.9f, 0.9f, 0.9f, L"Mecz do 13 wygranych rund, zmiana stron po 12.");
 #ifdef STREFA_ANDROID
@@ -663,8 +705,9 @@ static void drawHud(void)
         text(0, cx, cy - 10, 1, 1, 1, 1, L"1 główna   2 pistolet   3 nóż   4 granaty   5 bomba   Q - poprzednia   F - oglądanie noża");
         text(0, cx, cy + 20, 1, 0.7f, 0.9f, 1.0f, L"Bomba: 5, potem trzymaj lewy przycisk (lub E) na A/B     G - upuść     E - rozbrajaj     Tab - tabela");
         text(0, cx, cy + 50, 1, 1, 1, 1, L"Esc - pauza     F11 - pełny ekran     F5 - muzyka     F6 - okrzyki");
+        text(0, cx, cy + 80, 1, 1.0f, 0.9f, 0.5f, L"Przedmioty: E - podnieś     trzymaj i puść lewy - rzut (prawy: lekki)     G - odłóż     6 - wyjmij");
         swprintf(t, 160, L"Poziom trudności (F1 / F2 / F3): %ls", DIFF[difficulty]);
-        text(0, cx, cy + 95, 1, 0.4f, 0.9f, 1.0f, t);
+        text(0, cx, cy + 118, 1, 0.4f, 0.9f, 1.0f, t);
         text(1, cx, cy + 170, 1, 0.4f, 1.0f, 0.5f, L"ENTER - wybór postaci i mapy");
         text(0, cx, cy + 215, 1, 0.65f, 0.65f, 0.65f, L"Esc - wyjście");
 #endif
@@ -692,7 +735,7 @@ static void drawHud(void)
         rect(0, 0, (float)winW, (float)winH, 0.8f, 0, 0, dmgFlash * 0.7f);
         rect(cx + sinf(ang) * 90 - 8, cy - cosf(ang) * 90 - 8, 16, 16, 1, 0.1f, 0.1f, 0.95f);
     }
-    if (!pdead && weapon != W_BOMB && defuser != PLAYER) {   /* celownik */
+    if (!pdead && (weapon != W_BOMB || itemOut) && defuser != PLAYER && !stunned(PLAYER)) {   /* celownik */
         int aim = aimedAt(), foe = aim >= 0 && bots[aim].side != playerSide, mate = aim >= 0 && !foe;
         if (mate) {                                          /* swoj: znak zakazu zamiast celownika */
             int k, pass;
@@ -773,14 +816,42 @@ static void drawHud(void)
             text(2, HX(228), HBOT - 26.0f, 0, 1.0f, 0.66f, 0.22f, t);
         }
 
-        if (weapon == W_KNIFE || weapon == W_BOMB) swprintf(t, 160, L"%ls", weaponName(weapon));
+        if (hands[PLAYER].held >= 0) {
+            const ItemDef *d = itemDef(hands[PLAYER].held);
+#ifdef STREFA_ANDROID
+            if (!itemOut) swprintf(t, 160, L"W kieszeni: %ls", d->name);
+#else
+            if (!itemOut) swprintf(t, 160, L"6 - %ls", d->name);
+#endif
+            else swprintf(t, 160, L"trzymaj i puść: rzut     G - odłóż");
+#ifdef STREFA_ANDROID
+            text(2, winW - 24.0f, NADE_Y - (nade[0] + nade[1] + nade[2] ? 26.0f : 0.0f) - (MONEY_Y > AMMO_Y ? 0.0f : 52.0f), 2, 1.0f, 0.88f, 0.45f, t);
+#else
+            text(2, winW - 24.0f, POP_Y - 28.0f, 2, 1.0f, 0.88f, 0.45f, t);     /* nad kwota i dopiskiem o nagrodzie */
+#endif
+        }
+        if (itemOut && hands[PLAYER].held >= 0) swprintf(t, 160, L"%ls   -%d zdrowia", itemDef(hands[PLAYER].held)->name, itemDamage(itemDef(hands[PLAYER].held)));
+        else if (weapon == W_KNIFE || weapon == W_BOMB) swprintf(t, 160, L"%ls", weaponName(weapon));
         else if (isNade(weapon)) swprintf(t, 160, L"%ls   × %d", WEAP[weapon].name, nade[weapon - W_HE]);
         else swprintf(t, 160, L"%ls   %d / %d", WEAP[weapon].name, mag[weapon], res[weapon]);
         text(0, winW - 24.0f, AMMO_Y, 2, 1, 0.9f, 0.6f, t);
         swprintf(t, 160, L"4: HE %d   błysk %d   dym %d", nade[0], nade[1], nade[2]);
         if (nade[0] + nade[1] + nade[2]) text(2, winW - 24.0f, NADE_Y, 2, 0.85f, 0.9f, 0.8f, t);
-        if (reloadT > 0) text(0, cx, cy + 70, 1, 1, 0.85f, 0.4f, L"Przeładowanie...");
-        else if (isGun(weapon) && mag[weapon] == 0 && res[weapon] == 0)
+        if (stunned(PLAYER)) {                               /* przewrocony: ciemne brzegi i pasek dochodzenia do siebie */
+            float k = lieness(PLAYER), u = stun[PLAYER].t / stun[PLAYER].dur;
+            int e;
+            for (e = 0; e < 6; e++) {
+                float m = e * 18.0f, a = (0.42f - e * 0.065f) * k;
+                rect(m, m, winW - 2 * m, 18, 0.05f, 0, 0, a);
+                rect(m, winH - m - 18, winW - 2 * m, 18, 0.05f, 0, 0, a);
+                rect(m, m + 18, 18, winH - 2 * m - 36, 0.05f, 0, 0, a);
+                rect(winW - m - 18, m + 18, 18, winH - 2 * m - 36, 0.05f, 0, 0, a);
+            }
+            text(0, cx, cy + 64, 1, 1.0f, 0.85f, 0.4f, rising(PLAYER) ? L"Wstajesz..." : L"Przewrócony! Dochodzisz do siebie...");
+            rect(cx - 130, cy + 76, 260, 10, 0, 0, 0, 0.6f);
+            rect(cx - 128, cy + 78, 256 * clampf(u, 0, 1), 6, 1.0f, 0.8f, 0.25f, 1);
+        } else if (reloadT > 0 && !itemOut) text(0, cx, cy + 70, 1, 1, 0.85f, 0.4f, L"Przeładowanie...");
+        else if (!itemOut && isGun(weapon) && mag[weapon] == 0 && res[weapon] == 0)
             text(0, cx, cy + 70, 1, 1, 0.4f, 0.3f, L"Brak amunicji: zmień broń");
     } else {
         if (spectate >= 0 && spectate < nbots && bots[spectate].alive) {
@@ -836,6 +907,21 @@ static void drawHud(void)
     } else if (phase == PH_LIVE && defuser == PLAYER) {
         swprintf(t, 160, L"%ls - rozbrajanie", BOMBS[curMap].bomb);
         drawCodeWindow(CODE_X, cy - 110, t, codeShown, defuseT / (pkit ? DEFUSE_KIT : DEFUSE_TIME));
+    }
+
+    /* przedmiot w zasiegu i okienko po podniesieniu */
+    if (!pdead && !buyMenu && state == ST_PLAY) {
+        int g = itemNear();
+        if (g >= 0 && defuser != PLAYER && plantT <= 0) {
+            const ItemDef *d = itemDef(ground[g].kind);
+#ifdef STREFA_ANDROID
+            swprintf(t, 160, L"Podnieś: %ls  (-%d)", d->name, itemDamage(d));
+#else
+            swprintf(t, 160, hands[PLAYER].held >= 0 ? L"E - zamień na: %ls  (-%d zdrowia)" : L"E - podnieś: %ls  (-%d zdrowia)", d->name, itemDamage(d));
+#endif
+            text(0, cx, cy + 145, 1, 1.0f, 0.9f, 0.5f, t);
+        }
+        drawPickNote();
     }
 
     /* napis do okrzyku */

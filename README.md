@@ -1,10 +1,19 @@
-# Strefa 1.6
+# Strefa 1.7
 
 Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
 
-Jest też [wersja na Androida](#android) ze sterowaniem dotykowym.
+Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.6).
 
 ![Podgląd gry](docs/podglad14.png)
+
+## Nowości w 1.7
+
+- **Przedmioty zawodu na mapie:** każda z 40 map ma 4 swoje rzeczy (np. w lesie siekiera, szyszka, pieniek i piła; w bazylice mszał, świecznik, kielich i poduszka). W każdej rundzie 14 sztuk leży w losowych miejscach.
+- **Podnoszenie** pod E: sięgnięcie ręką i okienko z obracającym się przedmiotem, nazwą i siłą trafienia.
+- **Rzucanie:** trzymaj i puść lewy przycisk (daleko) albo prawy (lekko). Przedmiot leci łukiem i po upadku można go znów podnieść.
+- **Trafienie** zabiera 1–20 zdrowia: `1 + 2 × waga w kg + 4,5 × ostrość (0–3)`, najwyżej 20. Kamizelka nie pomaga. Trafiony kolega też obrywa.
+- **Upadek:** każde trafienie przewraca. Siedem rodzajów (na plecy, na twarz, na lewy i prawy bok, piruet, na kolana, salto), losowanych. Potem postać wstaje; razem trwa to ok. 1,8–3,5 s. W tym czasie nie może się ruszać, strzelać, podkładać ani rozbrajać, ale można ją ranić.
+- **Boty** obu drużyn też zbierają przedmioty i rzucają nimi w przeciwników.
 
 ## Nowości w 1.6
 
@@ -83,6 +92,10 @@ Wybuch zadaje obrażenia malejące z odległością; kamizelka zmniejsza je o po
 | 1 / 2 / 3 / 4 / 5 | broń główna / pistolet / nóż / granaty / bomba |
 | E (przytrzymaj) | podkładanie / rozbrajanie |
 | G (z bombą w ręce) | upuszczenie bomby |
+| E (przy przedmiocie) | podniesienie albo zamiana na leżący |
+| Lewy / prawy (z przedmiotem w ręce) | rzut daleki / lekki (po puszczeniu) |
+| G (z przedmiotem w ręce) | odłożenie przedmiotu |
+| 6 | wyjęcie przedmiotu z kieszeni (1–5, Q i kółko go chowają) |
 | Tab (przytrzymaj) | tabela wyników |
 | F | oglądanie noża |
 | Spacja | skok (Ctrl wciśnięty w locie: wyżej) |
@@ -286,6 +299,8 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `glosy.h` – kto i kiedy krzyczy
 - `okrzyki.h`, `okrzyki.bin` – teksty i nagrania okrzyków (wbudowane w exe)
 - `tryb.h` – mecz, rundy, bomba, ekonomia
+- `przedmioty.h` – przedmioty map: lista, obrażenia, kształty, upadki
+- `rzuty.h` – podnoszenie, rzuty, trafienia i przewracanie
 - `boty.h` – sztuczna inteligencja (ta sama dla obu drużyn, różnią się tylko zadania)
 - `bomba.h` – modele bomb, zestawów i okienka z kodem
 - `hud.h` – menu i informacje na ekranie
@@ -320,7 +335,7 @@ Modele głosów Piper `pl_PL` [darkman i gosia](https://github.com/OHF-Voice/voi
 - Za ścianą dźwięk jest cichszy, ale nie zmienia barwy (w CS jest też przytłumiony).
 - Statystyki należą do miejsca w drużynie: po zmianie stron przechodzą na nową postać na tym miejscu.
 - Dźwięk jest mono: słychać, jak daleko ktoś jest, ale nie z której strony.
-- Klawisz G upuszcza tylko bombę.
+- Naraz można mieć jeden przedmiot; broni z ziemi nie da się podnosić ani wyrzucać.
 - Drużyny są stałe w obrębie połowy; po zmianie stron wybierasz postać z drugiej drużyny.
 - Żeby podłożyć bombę, trzeba ją najpierw wziąć do ręki (5), stanąć na A lub B i trzymać lewy przycisk albo E.
 - Balans był mierzony meczami samych botów. Z ludźmi może wyglądać inaczej.

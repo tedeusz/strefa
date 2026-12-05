@@ -233,6 +233,7 @@ static void startRound(void)
     memset(clouds, 0, sizeof(clouds));
     memset(tracers, 0, sizeof(tracers));
     clearHoles();
+    itemsReset();
     memset(parts, 0, sizeof(parts));
     memset(feed, 0, sizeof(feed));
     memcpy(lastBought, bought, sizeof(bought)); nLastBought = nBought; nBought = 0;
@@ -342,6 +343,7 @@ static void updateRound(float dt)
 {
     int i, alive[2] = { 0, 0 };
     updateTaunts(dt, phase == PH_LIVE);
+    updateItems(dt);
     if (phase == PH_FREEZE) {
         phaseT -= dt;
         freezeT = phaseT;
@@ -361,7 +363,7 @@ static void updateRound(float dt)
         if (dropDelay > 0) dropDelay -= dt;
         for (i = 0; i <= nbots; i++) {
             int id = i == nbots ? PLAYER : i;
-            if (!aliveOf(id) || sideOf(id) != SIDE_DARK || flatDist(posOf(id), bombPos) > 1.1f) continue;
+            if (!aliveOf(id) || stunned(id) || sideOf(id) != SIDE_DARK || flatDist(posOf(id), bombPos) > 1.1f) continue;
             if (id == PLAYER && dropDelay > 0) continue;
             bombState = BOMB_CARRIED;
             bombCarrier = id;

@@ -59,6 +59,7 @@ static void giveGun(int w)
 
 static void selectWeapon(int w)
 {
+    itemOut = itemArm = 0;
     if (w == weapon) { deployT = 0.3f; return; }
     lastWeapon = weapon;
     weapon = w;
@@ -245,7 +246,7 @@ static void explodeHE(V3 at)
     for (i = 0; i < 4; i++) spawnParts(o, 1.0f, 0.55f + i * 0.1f, 0.15f, 14);
     for (i = 0; i < nbots && state == ST_PLAY; i++) {
         Bot *b = &bots[i];
-        V3 chest = add(b->pos, v3(0, 1.1f, 0));
+        V3 chest = lieness(i) > 0.5f ? add(b->pos, v3(0, 0.3f, 0)) : add(b->pos, v3(0, 1.1f, 0));
         float dmg;
         if (!b->alive) continue;                               /* granat rani tez swoich */
         d = len(sub(chest, o));
