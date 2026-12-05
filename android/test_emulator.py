@@ -49,7 +49,8 @@ def swipe(x0, y0, x1, y1, ms):
     adb("shell", "input", "swipe", *(str(int(v)) for v in (x0 * k + off, y0 * k, x1 * k + off, y1 * k, ms)))
 
 
-time.sleep(8)
+time.sleep(20)                         # swiezo uruchomiony system potrafi jeszcze przestawiac motyw
+failed = False
 shot("1_menu")
 tap(cx, cy + 231)                      # GRAJ
 shot("2_postacie")
@@ -75,6 +76,13 @@ time.sleep(3)
 adb("shell", "am", "start", "-W", "-n", PKG + "/.StrefaActivity")
 time.sleep(6)
 shot("10_po_powrocie")
+# system niszczy i odtwarza okno (tu: zmiana rozmiaru czcionki) - gra ma przetrwac
+adb("shell", "settings", "put", "system", "font_scale", "1.15")
+time.sleep(10)
+shot("11_po_odtworzeniu")
+if "okno zniszczone" not in log() or "wznowienie okna" not in log().split("okno zniszczone")[-1]:
+    print("UWAGA: okno nie zostalo odtworzone")
+    failed = True
 alive = adb("shell", "pidof", PKG).strip()
 text = log()
 open(OUT + "/logcat.txt", "w").write("\n".join(l for l in text.splitlines() if re.search(r"Strefa|AndroidRuntime|DEBUG|FATAL|libc|strefa|ANR", l)))
@@ -84,6 +92,8 @@ for l in errors[:20]:
     print(l)
 if errors:
     sys.exit("sa bledy OpenGL")
+if failed:
+    sys.exit("gra nie przetrwala odtworzenia okna")
 if not alive:
     sys.exit("gra nie dziala na koncu testu")
 if "FATAL EXCEPTION" in text or "Fatal signal" in text and PKG in text:

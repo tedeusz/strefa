@@ -63,7 +63,6 @@ static void appInterrupt(void)
 #include <android_native_app_glue.h>
 #include <android/log.h>
 #include <EGL/egl.h>
-#include <unistd.h>
 
 #define LOG(...) __android_log_print(ANDROID_LOG_INFO, "Strefa", __VA_ARGS__)
 
@@ -128,7 +127,7 @@ static void onCommand(struct android_app *app, int32_t cmd)
                 appReady = 1;
                 LOG("start: ekran %dx%d, gra %dx%d, %u ms, OpenGL %s, %s", surfW, surfH, winW, winH, GetTickCount() - t0,
                     (const char *)glGetString(GL_VERSION), (const char *)glGetString(GL_RENDERER));
-            }
+            } else LOG("wznowienie okna");
         } else ANativeActivity_finish(app->activity);
         break;
     case APP_CMD_TERM_WINDOW:
@@ -188,6 +187,7 @@ void android_main(struct android_app *app)
 
     app->onAppCmd = onCommand;
     app->onInputEvent = onInput;
+    appVisible = appFocus = 0;      /* po odtworzeniu okna przez system zmienne (i tekstury) sa jeszcze w pamieci */
     clock_gettime(CLOCK_MONOTONIC, &last);
     appBeginFrame();
     for (;;) {
@@ -195,7 +195,15 @@ void android_main(struct android_app *app)
         int events, active = appReady && appVisible && appFocus;
         while (ALooper_pollOnce(active ? 0 : -1, NULL, &events, (void **)&source) >= 0) {
             if (source) source->process(app, source);
-            if (app->destroyRequested) _exit(0);     /* nastepne uruchomienie ma czyste zmienne */
+            if (app->destroyRequested) {
+                /* system potrafi zniszczyc i od razu odtworzyc okno (np. po zmianie rozmiaru czcionki albo motywu).
+                   Wychodzimy z watku, ale zostawiamy kontekst graficzny: nastepny android_main gra dalej. */
+                if (appReady) { appInterrupt(); slPause(1); }
+                closeSurface();
+                eglReleaseThread();
+                LOG("okno zniszczone");
+                return;
+            }
             active = appReady && appVisible && appFocus;
         }
         if (!(appReady && appVisible)) continue;
