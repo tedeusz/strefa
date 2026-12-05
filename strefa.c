@@ -302,7 +302,7 @@ static void play(int id, float vol)
     voice[best].vol = vol;
 }
 
-/* jedna probka miksu: odglosy, glos i cicha muzyka (ciszej, gdy ktos mowi) */
+/* jedna probka miksu: odglosy, glos i cicha muzyka (duzo ciszej, gdy ktos mowi) */
 static float mixSample(void)
 {
     static float duck = 1.0f;
@@ -317,10 +317,13 @@ static float mixSample(void)
     if (talk.on) {
         talk.frac += (float)TAUNT_RATE / RATE;
         while (talk.frac >= 1.0f) { talk.frac -= 1.0f; talk.cur = talk.next; talk.next = (float)talkDecode(); }
-        s += (talk.cur + (talk.next - talk.cur) * talk.frac) * talk.vol * 0.75f;
+        {                                             /* glos mocno podbity, szczyty miekko przyciete */
+            float v = (talk.cur + (talk.next - talk.cur) * talk.frac) * 2.2f;
+            s += 30000.0f * tanhf(v / 30000.0f) * talk.vol;
+        }
         if (talk.left <= 0) talk.on = 0;
     }
-    duck += ((talk.on ? 0.55f : 1.0f) - duck) * 0.0004f;
+    duck += ((talk.on && talk.vol > 0.02f ? 0.28f : 1.0f) - duck) * 0.0004f;
     if (music && musicOn) {
         s += music[musicPos] * 0.12f * duck;
         if (++musicPos >= musicLen) musicPos = 0;
