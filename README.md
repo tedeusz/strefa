@@ -7,7 +7,7 @@ Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Nap
 ## Nowości w 1.6
 
 - **Okrzyki bojowe:** każda z 40 postaci ma 10 własnych docinków pasujących do zawodu, po polsku, z napisem na ekranie. Odzywa się tylko żywa postać (gdy zginie w pół zdania, milknie): czasem sama z siebie, czasem po eliminacji przeciwnika.
-- Głosy są **w całości syntetyczne** (espeak-ng z efektami), więc brzmią sztucznie. Każda postać ma wymyślony głos i nie naśladuje żadnej prawdziwej osoby.
+- Głosy są **syntetyczne** (neuronowy syntezator [Piper](https://github.com/OHF-Voice/piper1-gpl), użyty tylko do przygotowania nagrań). Bazują na trzech polskich modelach: darkman, mc_speech i gosia; postacie różnią się wysokością, tempem i efektem. Nie naśladują żadnych znanych osób.
 - **Muzyka w tle**, inna na każdej mapie, z odgłosami otoczenia.
 - **Własny odgłos strzału** dla każdej z 24 broni palnych (wygenerowany w kodzie, nie z nagrań).
 - **Kroki** kolegów i przeciwników: inne podłoże i pogłos na każdej mapie. Cichy chód (Shift) i kucanie są niesłyszalne; **skok i lądowanie słychać zawsze**. Boty słyszą to na tych samych zasadach (do 12 m, za ścianą do 8 m).
@@ -259,8 +259,12 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `Strefa.exe` – gotowy program (64-bit)
 - `build.sh` – kompilacja
 - `tools/mapgen.py` – generator `mapy.h` (`python3 tools/mapgen.py mapy.h`)
-- `tools/okrzyki.py` – generator okrzyków (`python3 tools/okrzyki.py`, wymaga espeak-ng i ffmpeg)
+- `tools/okrzyki.py` – generator okrzyków (`python3 tools/okrzyki.py KATALOG_Z_MODELAMI`, wymaga piper-tts, ffmpeg i modeli głosów, których nie ma w repozytorium)
 - `docs/` – obrazki i film
+
+## Głosy: źródła
+
+Modele głosów Piper `pl_PL` [darkman i gosia](https://github.com/OHF-Voice/voice-datasets) oraz [mc_speech](https://www.kaggle.com/datasets/czyzi0/the-mc-speech-dataset). Ich karty podają dla nagrań licencję CC0 oraz dotrenowanie z angielskiego głosu `lessac`. Dane `lessac` mają osobne warunki, więc przed wykorzystaniem komercyjnym trzeba to sprawdzić.
 
 ## Ograniczenia
 

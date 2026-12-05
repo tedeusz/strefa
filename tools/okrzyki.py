@@ -2,37 +2,37 @@
 # -*- coding: utf-8 -*-
 """Okrzyki bojowe: teksty, glosy i generator.
 
-Uzycie:  python3 tools/okrzyki.py            (w katalogu gry; tworzy okrzyki.h i okrzyki.bin)
-Wymaga:  espeak-ng i ffmpeg.
+Uzycie:  python3 tools/okrzyki.py KATALOG_Z_MODELAMI      (w katalogu gry; tworzy okrzyki.h i okrzyki.bin)
+Wymaga:  pip install piper-tts, ffmpeg oraz trzech modeli Piper (pl_PL: darkman, gosia, mc_speech),
+         np. z https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models
+         (vits-piper-pl_PL-*-medium.tar.bz2, rozpakowane do KATALOG_Z_MODELAMI). Modeli nie ma w repozytorium.
 
-Glosy sa wymyslone i w calosci syntetyczne: nie nasladuja zadnej prawdziwej osoby.
-Kolejnosc postaci musi byc taka jak CHARS w postacie.h.
+Glosy sa syntetyczne (neuronowe). Modele powstaly z nagran lektorow udostepnionych na CC0 i dotrenowano je
+z angielskiego glosu lessac. Nie nasladuja zadnych znanych osob.
 """
-import os, re, struct, subprocess, sys, tempfile
+import os, re, subprocess, sys, tempfile, wave
 
-RATE = 16000
+RATE = 22050
+D, M, G = 'darkman', 'mc_speech', 'gosia'
 
 # efekty ffmpeg
 FX = {
     '': '',
-    'katedra': 'aecho=0.8:0.75:90|180|310:0.45|0.3|0.2',
-    'sala': 'aecho=0.8:0.8:45|95:0.35|0.22',
-    'radio': 'highpass=f=500,lowpass=f=3200,acrusher=bits=8:mix=0.4',
-    'megafon': 'highpass=f=700,lowpass=f=3800,volume=2.2,alimiter=limit=0.9,aecho=0.8:0.6:60:0.2',
-    'helm': 'lowpass=f=2600,aecho=0.8:0.9:8|14:0.55|0.4',
-    'kopalnia': 'lowpass=f=4000,aecho=0.8:0.8:140|260:0.4|0.25',
-    'las': 'aecho=0.8:0.6:220:0.22',
-    'kask': 'lowpass=f=3000,aecho=0.8:0.8:5|9:0.4|0.3',
-    'cyrk': 'vibrato=f=9:d=0.6',
-    'drzenie': 'tremolo=f=6:d=0.35',
-    'studio': 'bass=g=7,acompressor=ratio=4,aecho=0.8:0.5:25:0.2',
-    'bas': 'bass=g=9,lowpass=f=5000',
-    'kosmos': 'highpass=f=350,lowpass=f=3400,aecho=0.8:0.7:35|70:0.4|0.25',
+    'katedra': 'aecho=0.9:0.8:90|180:0.28|0.16',
+    'sala': 'aecho=0.9:0.85:45|95:0.2|0.12',
+    'radio': 'highpass=f=350,lowpass=f=4200',
+    'megafon': 'highpass=f=450,lowpass=f=4800,aecho=0.9:0.8:60:0.15',
+    'helm': 'lowpass=f=3600,aecho=0.9:0.9:9:0.35',
+    'kopalnia': 'aecho=0.9:0.8:140|260:0.25|0.15',
+    'las': 'aecho=0.9:0.8:220:0.15',
+    'kask': 'lowpass=f=4200,aecho=0.9:0.9:6:0.3',
+    'studio': 'bass=g=4',
+    'bas': 'bass=g=6',
 }
 
-# (nazwa, glos espeak, wysokosc 0-99, tempo slow/min, przerwa miedzy slowami, efekt, 10 okrzykow)
+# (nazwa, glos, wysokosc: 1.0 = bez zmian, tempo: >1 wolniej, efekt, 10 okrzykow)
 CHARS = [
- ('Papież', 'grandpa', 22, 112, 5, 'katedra', [
+ ('Papież', D, 0.88, 1.28, 'katedra', [
   'Dziecko, tobie nawet modlitwa nie pomoże.',
   'Przyszedłeś po rozgrzeszenie? Za późno.',
   'Strzelasz tak, że to wymaga cudu.',
@@ -43,7 +43,7 @@ CHARS = [
   'Taka gra to już ciężki grzech.',
   'Zapiszę cię w księdze przegranych.',
   'Idź w pokoju. Najlepiej do domu.']),
- ('Biskup', 'm7', 28, 135, 2, 'sala', [
+ ('Biskup', M, 0.90, 1.15, 'sala', [
   'Przyszła wizytacja, a ty nieprzygotowany!',
   'Moim pastorałem celniej bym trafił.',
   'Za pokutę przegrasz tę rundę.',
@@ -54,7 +54,7 @@ CHARS = [
   'Marny z ciebie ministrant, jeszcze gorszy strzelec.',
   'Dzwony już biją, i to na ciebie.',
   'Kazanie będzie krótkie: leżysz.']),
- ('Król', 'm3', 30, 138, 2, 'sala', [
+ ('Król', D, 0.92, 1.05, 'sala', [
   'Klękaj przed koroną, pachołku!',
   'Do lochu z takim strzelcem!',
   'Mój błazen walczy lepiej od ciebie.',
@@ -65,7 +65,7 @@ CHARS = [
   'Nie jesteś godzien mojej amunicji.',
   'Zamek mój, bomba moja, runda moja!',
   'Straż! Wynieść te zwłoki.']),
- ('Królowa', 'f3', 55, 140, 2, 'sala', [
+ ('Królowa', G, 0.95, 1.12, 'sala', [
   'Ściąć mu głowę! Zresztą i tak pusta.',
   'Cóż za brak manier i celności.',
   'Nie życzę sobie takich przeciwników.',
@@ -76,7 +76,7 @@ CHARS = [
   'Ten strój i ta gra. Skandal!',
   'Mój pudel ma więcej sprytu.',
   'Audiencja skończona, żegnam.']),
- ('Policjant', 'm1', 42, 165, 1, 'megafon', [
+ ('Policjant', M, 0.97, 0.95, 'megafon', [
   'Stój, bo strzelam! I tak strzelam.',
   'Dokumenty! I naukę celowania!',
   'Mandat za żenującą grę.',
@@ -87,7 +87,7 @@ CHARS = [
   'Rozejść się, tu nie ma czego oglądać. Zwłaszcza ciebie.',
   'Pałką bym trafił lepiej niż ty.',
   'Spiszę cię i zaraz skreślę.']),
- ('Strażak', 'm4', 40, 170, 1, 'kask', [
+ ('Strażak', D, 0.98, 0.90, 'kask', [
   'Pali się! To twoja kariera.',
   'Ugaszę cię jak niedopałek.',
   'Nawet drabina cię nie uratuje.',
@@ -98,7 +98,7 @@ CHARS = [
   'Woda, piana i twoje łzy.',
   'Ewakuuj się, póki możesz!',
   'Z ciebie żaden ogień, sam dym.']),
- ('Żołnierz', 'm2', 35, 180, 1, 'radio', [
+ ('Żołnierz', D, 0.93, 0.85, 'radio', [
   'Baczność, ofermo!',
   'W moim plutonie obierałbyś ziemniaki.',
   'Padnij! Sam albo ci pomogę.',
@@ -109,7 +109,7 @@ CHARS = [
   'Maskowanie słabe, strach widać z daleka.',
   'Odmaszerować do przegranych!',
   'To nie poligon, to twoja klęska.']),
- ('Strażniczka', 'f2', 40, 160, 1, '', [
+ ('Strażniczka', G, 0.88, 0.95, '', [
   'Do celi, i to biegiem!',
   'Spacerniak skończony, kochaniutki.',
   'Nie wyjdziesz stąd za dobre sprawowanie.',
@@ -120,7 +120,7 @@ CHARS = [
   'Przeszukanie wykazało brak talentu.',
   'Taki ucieknier to dla mnie nuda.',
   'Dożywocie na ostatnim miejscu.']),
- ('Marynarz', 'm5', 48, 175, 1, '', [
+ ('Marynarz', M, 0.92, 0.95, '', [
   'Za burtę, szczurze lądowy!',
   'Idziesz na dno jak kotwica.',
   'Masz chorobę morską czy tak już celujesz?',
@@ -131,7 +131,7 @@ CHARS = [
   'Twój okręt właśnie tonie.',
   'Mewa ma lepsze oko od ciebie.',
   'Cała naprzód, po twoją klęskę!']),
- ('Pilot', 'm1', 38, 150, 2, 'radio', [
+ ('Pilot', D, 1.02, 1.05, 'radio', [
   'Tu kapitan: za chwilę upadniesz.',
   'Zapnij pasy, będzie bolało.',
   'Wieża, mam tu zgubę zamiast przeciwnika.',
@@ -142,7 +142,7 @@ CHARS = [
   'Bez autopilota nawet nie trafisz w niebo.',
   'Mayday, mayday, wróg się rozpłakał.',
   'Dziękujemy za wybranie przegranej.']),
- ('Lekarka', 'f1', 50, 160, 1, '', [
+ ('Lekarka', G, 1.00, 1.00, '', [
   'Diagnoza: ostry brak celności.',
   'Zapisuję ci długie leżenie.',
   'To będzie bolało tylko ciebie.',
@@ -153,7 +153,7 @@ CHARS = [
   'Proszę się nie ruszać, celuję.',
   'Zwolnienie z wygrywania wystawione.',
   'Tu już nic nie poradzę, i nie chcę.']),
- ('Pielęgniarka', 'f4', 62, 172, 1, '', [
+ ('Pielęgniarka', G, 1.08, 0.92, '', [
   'Będzie tylko małe ukłucie.',
   'Zastrzyk z ołowiu, odwróć się.',
   'Pan to już chyba po dyżurze mózgu.',
@@ -164,7 +164,7 @@ CHARS = [
   'Kroplówka ci nie pomoże na takie pudła.',
   'Cichutko, pacjent zaraz zaśnie.',
   'Odwiedziny skończone!']),
- ('Ratownik', 'm6', 50, 180, 0, 'megafon', [
+ ('Ratownik', M, 1.04, 0.85, 'megafon', [
   'Nie reanimuję takich graczy.',
   'Karetka już jedzie, po ciebie.',
   'Brak pulsu w twojej taktyce.',
@@ -175,7 +175,7 @@ CHARS = [
   'Trzymaj się! Albo nie, i tak padniesz.',
   'Pierwsza pomoc? Najpierw druga seria.',
   'Sygnał włączony, zejdź z drogi.']),
- ('Kucharz', 'm3', 55, 175, 1, '', [
+ ('Kucharz', M, 1.06, 0.90, '', [
   'Posiekam cię jak natkę pietruszki!',
   'Surowy, niedoprawiony i bez smaku.',
   'Wypad z mojej kuchni!',
@@ -186,7 +186,7 @@ CHARS = [
   'Strzelasz jak kluska.',
   'Dosolę ci ołowiem.',
   'Zmywak, i to w tej chwili!']),
- ('Górnik', 'croak', 25, 150, 2, 'kopalnia', [
+ ('Górnik', D, 0.84, 1.10, 'kopalnia', [
   'Zakopię cię na tysiąc metrów!',
   'Fedruję takich jak ty od rana.',
   'Ciemno ci? To już na zawsze.',
@@ -197,7 +197,7 @@ CHARS = [
   'Tąpnęło? Nie, to ty upadłeś.',
   'Miękki jesteś jak węgiel brunatny.',
   'Szychta skończona, chłopie.']),
- ('Budowlaniec', 'm4', 33, 158, 2, '', [
+ ('Budowlaniec', M, 0.86, 1.00, '', [
   'Panie, kto panu tak to spartaczył?',
   'Zaleję cię betonem razem z fundamentem.',
   'Krzywo stoisz, krzywo strzelasz.',
@@ -208,7 +208,7 @@ CHARS = [
   'Poziomicy ci trzeba, i to do głowy.',
   'Rozbiórka rozpoczęta.',
   'Majster mówi: zjeżdżaj.']),
- ('Elektryk', 'm2', 52, 192, 0, 'drzenie', [
+ ('Elektryk', M, 1.00, 0.95, '', [
   'Zaraz cię uziemię!',
   'Masz zwarcie między uszami.',
   'Napięcie rośnie, a ty już mokry.',
@@ -219,7 +219,7 @@ CHARS = [
   'Różnicówka cię nie uratuje.',
   'Słaby styk masz z rzeczywistością.',
   'Odłączam cię od zasilania!']),
- ('Rolnik', 'm5', 30, 150, 2, '', [
+ ('Rolnik', D, 0.90, 1.05, '', [
   'Precz z mojego pola!',
   'Wymłócę cię jak snopek.',
   'Kury ze śmiechu przestały się nieść.',
@@ -230,7 +230,7 @@ CHARS = [
   'Widłami cię przerzucę na gnojownik.',
   'Miastowy, wracaj do bloków!',
   'Zaorane i posiane.']),
- ('Listonosz', 'm6', 58, 180, 0, '', [
+ ('Listonosz', M, 1.12, 0.88, '', [
   'Polecony do ciebie, odbierz kulkę!',
   'Awizo zostawiam na twoim nagrobku.',
   'Przesyłka priorytetowa: porażka.',
@@ -241,7 +241,7 @@ CHARS = [
   'Zwrot do nadawcy!',
   'Doręczone prosto w czoło.',
   'Poczekasz w kolejce do respawnu.']),
- ('Sędzia', 'm7', 36, 128, 3, 'sala', [
+ ('Sędzia', D, 0.94, 1.22, 'sala', [
   'Winny! Wyjątkowo słabej gry.',
   'Wyrok: leżeć do końca rundy.',
   'Sprzeciw oddalony, ciebie też zaraz oddalę.',
@@ -252,7 +252,7 @@ CHARS = [
   'Twoja obrona nie ma obrońcy.',
   'Młotek w dół, ty też.',
   'Rozprawa zakończona.']),
- ('Zakonnica', 'f2', 58, 150, 2, 'katedra', [
+ ('Zakonnica', G, 1.04, 1.12, 'katedra', [
   'Linijką po łapach za takie strzelanie!',
   'Do kąta, i to na klęczkach.',
   'Wstyd, mój drogi, wstyd.',
@@ -263,7 +263,7 @@ CHARS = [
   'Nieszpory będą bez ciebie.',
   'Grzeczniej padaj!',
   'Śluby milczenia ci zalecam.']),
- ('Astronautka', 'f1', 56, 152, 2, 'kosmos', [
+ ('Astronautka', G, 0.98, 1.05, 'radio', [
   'Houston, widzę zero inteligencji.',
   'Wystrzelę cię na orbitę.',
   'W próżni nikt nie usłyszy twojego płaczu.',
@@ -274,7 +274,7 @@ CHARS = [
   'Mały krok dla mnie, duży upadek dla ciebie.',
   'Brak ci tlenu w mózgu.',
   'Koniec misji, kosmiczny śmieciu.']),
- ('Klaun', 'm6', 85, 185, 0, 'cyrk', [
+ ('Klaun', M, 1.30, 0.90, '', [
   'Ha ha, i to ma być przeciwnik?',
   'Konkurujesz ze mną o śmieszność? Wygrywasz!',
   'Mam dla ciebie balonik i kulkę.',
@@ -285,7 +285,7 @@ CHARS = [
   'Taki numer, a nikt nie klaszcze.',
   'Potknąłeś się o własny talent?',
   'Przedstawienie skończone, hi hi.']),
- ('Kominiarz', 'm4', 45, 168, 1, '', [
+ ('Kominiarz', D, 1.08, 0.92, '', [
   'Złap się za guzik, nic ci nie pomoże.',
   'Dziś przynoszę ci pecha.',
   'Przeczyszczę tobą komin.',
@@ -296,7 +296,7 @@ CHARS = [
   'Spadłeś niżej niż popiół.',
   'Szczotą po głowie i do widzenia.',
   'Wylecisz przez komin!']),
- ('Leśnik', 'm5', 36, 142, 3, 'las', [
+ ('Leśnik', D, 0.96, 1.15, 'las', [
   'Dzik myśli szybciej od ciebie.',
   'Zetnę cię jak suchą gałąź.',
   'W lesie się nie hałasuje, ofermo.',
@@ -307,7 +307,7 @@ CHARS = [
   'Sezon na takich właśnie się zaczął.',
   'Śpij w mchu, miastowy.',
   'Drzewa się z ciebie śmieją.']),
- ('Programista', 'm1', 62, 190, 0, '', [
+ ('Programista', M, 1.14, 0.85, '', [
   'Jesteś bugiem, a ja jestem poprawką.',
   'Błąd czterysta cztery: celność nie znaleziona.',
   'Usuwam cię bez kopii zapasowej.',
@@ -318,7 +318,7 @@ CHARS = [
   'Skrypt napisałby się z ciebie ze śmiechu.',
   'Przepełnienie bufora porażek!',
   'Commit: wyrzucono przeciwnika.']),
- ('Thomas Blacksmither', 'm3', 24, 145, 2, 'sala', [
+ ('Thomas Blacksmither', D, 0.82, 1.12, 'sala', [
   'Przekuję cię na podkowę!',
   'Między młotem a kowadłem, kolego.',
   'Miękki jak rozgrzane żelazo.',
@@ -329,7 +329,7 @@ CHARS = [
   'Tępy jak nieostrzony nóż.',
   'Iskry lecą, a z ciebie nic.',
   'Do pieca z tobą!']),
- ('Prostytutka', 'f5', 52, 160, 1, '', [
+ ('Prostytutka', G, 0.93, 1.05, '', [
   'Nie stać cię nawet na wygraną.',
   'Skarbie, ty to masz pecha do wszystkiego.',
   'Takich nudziarzy to ja omijam.',
@@ -340,7 +340,7 @@ CHARS = [
   'Płacz sobie, ja nie pocieszam.',
   'Nie dzwoń więcej, przegrywie.',
   'Buziaczek i kulka na drogę.']),
- ('Święty Mikołaj', 'm3', 32, 132, 3, '', [
+ ('Święty Mikołaj', D, 0.84, 1.20, '', [
   'Ho ho ho, byłeś niegrzeczny!',
   'Dostaniesz rózgę i serię.',
   'Skreślam cię z listy prezentów.',
@@ -351,7 +351,7 @@ CHARS = [
   'Wrzucę cię do worka z reklamacjami.',
   'Komin za ciasny, głowa za pusta.',
   'W tym roku bez prezentu.']),
- ('Piekarz', 'm5', 52, 165, 1, '', [
+ ('Piekarz', M, 1.08, 0.97, '', [
   'Zagniotę cię jak ciasto!',
   'Zakalec, nie przeciwnik.',
   'Wstaję o trzeciej, żeby cię rozwałkować.',
@@ -362,7 +362,7 @@ CHARS = [
   'Pączek stawiałby większy opór.',
   'Pokroję cię na kromki.',
   'Świeża porcja porażki, jeszcze ciepła.']),
- ('Pszczelarz', 'm1', 55, 145, 3, 'helm', [
+ ('Pszczelarz', M, 1.02, 1.12, 'helm', [
   'Użądlę cię, aż spuchniesz.',
   'Trutniu jeden!',
   'Moje pszczoły mają lepszy cel.',
@@ -373,7 +373,7 @@ CHARS = [
   'Podkurzę cię i zaśniesz.',
   'W ulu za takie lenistwo wyrzucają.',
   'Słodko nie będzie!']),
- ('Malarz', 'm6', 42, 155, 2, '', [
+ ('Malarz', D, 1.04, 1.08, '', [
   'Przemaluję cię na przegranego.',
   'Dwie warstwy i cię nie widać.',
   'Bazgrzesz, nie strzelasz.',
@@ -384,7 +384,7 @@ CHARS = [
   'Szpachlą zbierać cię będą.',
   'Świeżo malowane, nie opieraj się, padnij.',
   'Arcydzieło nieudolności.']),
- ('Karateka', 'm2', 60, 195, 0, 'sala', [
+ ('Karateka', M, 1.10, 0.80, 'sala', [
   'Kija! Leżysz!',
   'Biały pas i to jeszcze pożyczony.',
   'Mój sensei by się za ciebie wstydził.',
@@ -395,7 +395,7 @@ CHARS = [
   'Twoja garda to zaproszenie.',
   'Koniec treningu, worku.',
   'Mata czeka na ciebie.']),
- ('Tenisistka', 'f4', 52, 180, 1, '', [
+ ('Tenisistka', G, 1.12, 0.88, '', [
   'As serwisowy, nawet nie drgnąłeś.',
   'Gem, set i po tobie!',
   'Aut, jak cała twoja gra.',
@@ -406,7 +406,7 @@ CHARS = [
   'Sędzia liniowy widział lepiej niż ty.',
   'Rakietą cię odbiję do szatni.',
   'Mecz skończony, uściśnij siatkę.']),
- ('Michael Goat', 'm1', 70, 170, 1, '', [
+ ('Michael Goat', M, 1.20, 0.92, '', [
   'Odrzucam twój pull request i ciebie.',
   'To nie błąd, to funkcja: leżysz.',
   'Twój sprint właśnie się skończył.',
@@ -417,7 +417,7 @@ CHARS = [
   'Nie masz testów i nie masz szans.',
   'Zamykam zgłoszenie: przeciwnik nieudany.',
   'Zjadłem twoją obronę jak koza trawę.']),
- ('Tede', 'm3', 38, 165, 1, 'studio', [
+ ('Tede', D, 0.95, 0.95, 'studio', [
   'Słyszysz mnie? To ostatnie, co słyszysz.',
   'Próba mikrofonu: raz, dwa, leżysz.',
   'Wyciszam cię na dobre.',
@@ -428,7 +428,7 @@ CHARS = [
   'Sto kilo spokoju, a tobie ręce się trzęsą.',
   'Nagrane, tego już nie cofniesz.',
   'Cisza w studiu, przegrany wychodzi.']),
- ('Prince', 'm2', 56, 175, 1, '', [
+ ('Prince', M, 1.07, 0.93, '', [
   'Na cienkim czy w bułce chcesz oberwać?',
   'Sos ostry, a ty łagodny jak mleko.',
   'Zawinę cię jak rollo.',
@@ -439,7 +439,7 @@ CHARS = [
   'Ty nawet frytek nie dowieziesz.',
   'Na wynos czy na miejscu padasz?',
   'Zamknięte dla takich cieniasów.']),
- ('Pezet', 'm4', 56, 158, 2, 'bas', [
+ ('Pezet', D, 1.06, 1.02, 'bas', [
   'Z naszego osiedla wracasz na tarczy.',
   'Ej, ty tu nie mieszkasz.',
   'Z góry widać, że nic nie umiesz.',
@@ -450,7 +450,7 @@ CHARS = [
   'Wróć, jak się nauczysz.',
   'Domofon dzwoni, to twoja porażka.',
   'Na ławce rezerwowych jest miejsce.']),
- ('Stefan', 'm7', 26, 122, 4, 'helm', [
+ ('Stefan', D, 0.86, 1.28, 'helm', [
   'Na krucjatę przeciw nieudacznikom!',
   'Mój naramiennik przeżyje więcej niż ty.',
   'Klękaj przed krzyżem i przed przegraną.',
@@ -461,7 +461,7 @@ CHARS = [
   'Ogłaszam bullę: leżysz.',
   'Do lochów z tym łamagą!',
   'Amen, i po zawodniku.']),
- ('Mechanik', 'm5', 42, 170, 1, 'kask', [
+ ('Mechanik', M, 0.94, 0.95, 'kask', [
   'Panie, tu się nic nie da zrobić.',
   'Rozbiorę cię na części.',
   'Silnik ci przerywa między uszami.',
@@ -509,21 +509,28 @@ def adpcm(samples):
     return bytes(out)
 
 
-def synth(text, voice, pitch, speed, gap, fx, tmp):
+def synth(model, pitch, tempo, fx, text, voices, models, tmp):
+    from piper_tts import PiperVoice, SynthesisConfig
+    import numpy as np
+    if model not in voices:
+        found = [os.path.join(d, f) for d, _, fs in os.walk(models) for f in fs if f == 'pl_PL-%s-medium.onnx' % model]
+        assert found, 'brak modelu ' + model
+        voices[model] = PiperVoice.load(found[0])
     raw, out = os.path.join(tmp, 'a.wav'), os.path.join(tmp, 'b.raw')
-    subprocess.run(['espeak-ng', '-v', 'pl+' + voice, '-p', str(pitch), '-s', str(speed), '-g', str(gap),
-                    '-a', '150', '-w', raw, text], check=True)
-    chain = ['silenceremove=start_periods=1:start_threshold=-45dB']
+    with wave.open(raw, 'wb') as w:      # tempo * pitch: przeprobkowanie nizej zmienia wysokosc bez znieksztalcen
+        voices[model].synthesize_wav(text, w, syn_config=SynthesisConfig(length_scale=tempo * pitch))
+    chain = ['asetrate=%d' % round(RATE * pitch), 'aresample=%d' % RATE,
+             'silenceremove=start_periods=1:start_threshold=-45dB', 'highpass=f=70',
+             'acompressor=threshold=-20dB:ratio=3:attack=5:release=120']
     if FX[fx]:
         chain += ['apad=pad_dur=0.25', FX[fx]]
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-af', ','.join(chain), '-ac', '1', '-ar', str(RATE),
                     '-f', 's16le', out], check=True)
-    data = open(out, 'rb').read()
-    s = list(struct.unpack('<%dh' % (len(data) // 2), data[:len(data) // 2 * 2]))
-    while s and abs(s[-1]) < 250:
-        s.pop()
-    peak = max(1, max(abs(v) for v in s))
-    return [int(v * 27000 / peak) for v in s]
+    x = np.fromfile(out, np.int16).astype(float)
+    x = x[:np.nonzero(np.abs(x) > 250)[0][-1] + 1]
+    rms = np.sqrt((x[np.abs(x) > 500] ** 2).mean())
+    x = 29000 * np.tanh(x * (7000 / rms) / 29000)          # kazdy okrzyk rownie glosny
+    return [int(v) for v in x]
 
 
 def check_names():
@@ -533,16 +540,19 @@ def check_names():
 
 
 def main():
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    models, voices = sys.argv[1], {}
     check_names()
     blob, rows = bytearray(), []
     with tempfile.TemporaryDirectory() as tmp:
-        for name, voice, pitch, speed, gap, fx, lines in CHARS:
+        for name, model, pitch, tempo, fx, lines in CHARS:
             assert len(lines) == 10 and len(set(lines)) == 10, name
             row = []
             for text in lines:
                 assert all(ord(ch) < 384 for ch in text), text          # tyle znakow ma czcionka gry
-                s = synth(text, voice, pitch, speed, gap, fx, tmp)
-                assert 0.4 * RATE < len(s) < 5.5 * RATE, (name, text, len(s) / RATE)
+                s = synth(model, pitch, tempo, fx, text, voices, models, tmp)
+                assert 0.4 * RATE < len(s) < 7.0 * RATE, (name, text, len(s) / RATE)
                 row.append((text, len(blob), len(s)))
                 blob += adpcm(s)
             rows.append((name, row))

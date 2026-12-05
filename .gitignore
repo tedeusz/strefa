@@ -1,3 +1,4 @@
 *.o
 *.obj
 *.log
+__pycache__/
