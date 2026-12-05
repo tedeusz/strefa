@@ -88,6 +88,11 @@ static void dropLoot(int id)
         itemToGround(hands[id].held, lootSpot(c, body, start + 3.6f));
         hands[id].held = -1;
     }
+    if (id == PLAYER ? pkit : bots[id].kit) {
+        addDrop(DROP_KIT, 0, 0, hand, lootSpot(c, body, start + 5.0f), -1);
+        if (id == PLAYER) pkit = 0;
+        else bots[id].kit = 0;
+    }
 }
 
 /* wyrzut lekko do przodu; gdy przed nosem jest sciana, blizej albo obok */
@@ -129,6 +134,8 @@ static void playerDropGun(void)
 
 static int wantsDrop(int id, int w)
 {
+    if (w == DROP_KIT)                       /* w trakcie rozbrajania nic sie nie zmienia */
+        return (id == PLAYER ? playerSide : bots[id].side) == SIDE_LIGHT && defuser != id && !(id == PLAYER ? pkit : bots[id].kit);
     if (id != PLAYER) return isPrimary(w) && bots[id].pri < 0;
     if (isNade(w)) return nade[w - W_HE] < NADE_MAX[w - W_HE];
     return isPrimary(w) ? priW < 0 : secW < 0;
@@ -139,6 +146,19 @@ static void takeDrop(int id, int i, int chosen)
 {
     Drop d = drops[i];
     drops[i].on = 0;
+    if (d.w == DROP_KIT) {
+        if (id == PLAYER) {
+            wchar_t t[64];
+            pkit = 1;
+            swprintf(t, 64, L"Podniesiono: %ls", BOMBS[curMap].kit);
+            say(t);
+            play(S_RELOAD, 0.7f);
+        } else {
+            bots[id].kit = 1;
+            soundAt(bots[id].pos, S_RELOAD, 0.8f, VOICE_RANGE);
+        }
+        return;
+    }
     if (id != PLAYER) {
         int used = WEAP[d.w].mag - d.mag;
         bots[id].pri = d.w;
@@ -191,6 +211,7 @@ static int gunNear(void)
     for (i = 0; i < MAX_DROPS; i++) {
         float dx, dz, d, ang;
         if (!drops[i].on || drops[i].t < DROP_FLY || fabsf(drops[i].p.y - ppos.y) > 1.3f) continue;
+        if (drops[i].w == DROP_KIT && !wantsDrop(PLAYER, DROP_KIT)) continue;    /* nie dla Ciemnych ani drugi */
         dx = drops[i].p.x - ppos.x; dz = drops[i].p.z - ppos.z; d = sqrtf(dx * dx + dz * dz);
         if (d >= bd) continue;
         ang = atan2f(dx, -dz) - yaw;
@@ -217,7 +238,8 @@ static void reachFor(int *gun, int *item)
 static void playerGrabGun(int i)
 {
     int w = drops[i].w;
-    if (isNade(w)) {
+    if (w == DROP_KIT) takeDrop(PLAYER, i, 1);
+    else if (isNade(w)) {
         if (!wantsDrop(PLAYER, w)) { say(L"Nie uniesiesz więcej takich granatów"); return; }
         takeDrop(PLAYER, i, 1);
     } else {

@@ -1,8 +1,8 @@
 /* STREFA - prosta strzelanka FPS dla Windows (Win32 + OpenGL 1.1, bez zewnetrznych bibliotek).
- * Wersja 1.8. Pliki: przedmioty.h, rzuty.h, lupy.h, strefa.c, postacie.h, bron.h, arsenal.h, walka.h, boty.h, tryb.h, bomba.h, mapy.h, swiat.h,
+ * Wersja 1.8.1. Pliki: przedmioty.h, rzuty.h, lupy.h, strefa.c, postacie.h, bron.h, arsenal.h, walka.h, boty.h, tryb.h, bomba.h, mapy.h, swiat.h,
  *   dzwieki.h (strzaly), muzyka.h, glosy.h, okrzyki.h + okrzyki.bin (z tools/okrzyki.py)
  * Kompilacja (MinGW-w64):
- *   x86_64-w64-mingw32-gcc -O2 -municode -mwindows -static strefa.c -o Strefa-1.8.exe -lopengl32 -lgdi32 -lwinmm -luser32
+ *   x86_64-w64-mingw32-gcc -O2 -municode -mwindows -static strefa.c -o Strefa-1.8.1.exe -lopengl32 -lgdi32 -lwinmm -luser32
  * Android (budowany na zadanie): katalog android/, pliki tylko dla niego; w kodzie gry pod STREFA_ANDROID.
  */
 #ifdef STREFA_ANDROID
@@ -1014,6 +1014,8 @@ static void specUpdate(float dt)
     tmp = (specVel + w * diff) * dt;
     specVel = (specVel - w * tmp) * e;
     specYaw = aim + (diff + tmp) * e;
+    while (specYaw > PI) specYaw -= 2 * PI;                  /* kat zostaje w zakresie, bez utraty dokladnosci */
+    while (specYaw < -PI) specYaw += 2 * PI;
     /* odleglosc: promienie po bokach zapowiadaja rog wczesniej, wiec kamera przysuwa sie zawczasu */
     now = want = camRoom(head, specBack(specYaw));
     for (k = -3; k <= 3; k++) {
@@ -1771,6 +1773,15 @@ static void drawDrops(void)
         int nade_;
         if (!d->on) continue;
         p = dropPos(d);
+        if (d->w == DROP_KIT) {
+            glDisable(GL_TEXTURE_2D);
+            glPushMatrix();
+            glTranslatef(p.x, p.y + 0.18f, p.z);
+            glRotatef(d->yaw + (d->t < DROP_FLY ? d->t * 900.0f : 0.0f), 0, 1, 0);
+            glScalef(2.0f, 2.0f, 2.0f);
+            drawKitProp(curMap);
+            glPopMatrix();
+        } else {
         nade_ = isNade(d->w);
         glPushMatrix();
         glTranslatef(p.x, p.y + (nade_ ? 0.09f : 0.07f), p.z);
@@ -1780,6 +1791,7 @@ static void drawDrops(void)
         drawGun(d->w, 0, 0);
         if (d->w == W_ELITE) { glTranslatef(0.16f, 0.03f, 0); drawGun(d->w, 0, 0); }
         glPopMatrix();
+        }
         dist = flatDist(d->p, ppos);
         if (!pdead && d->t >= DROP_FLY && dist < 11.0f)
             drawRing(d->p, i == aim ? 0.46f : 0.34f,

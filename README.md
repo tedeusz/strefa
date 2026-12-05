@@ -1,10 +1,15 @@
-# Strefa 1.8
+# Strefa 1.8.1
 
 Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
 
-Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (też 1.8).
+Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8).
 
 ![Podgląd gry](docs/podglad14.png)
+
+## Poprawki w 1.8.1
+
+- **Płynna kamera po śmierci:** obraz za plecami kolegi obraca się łagodnie (bez skoków razem z botem), trzyma się z dala od ścian i nie wchodzi w postacie. Gdy oglądany padnie, widok zostaje przy nim 1 s i dopiero przechodzi dalej (klik: od razu).
+- **Zestaw do rozbrajania wypada** po śmierci i leży w okolicy ciała. Podnosi go tylko Jasny, który nie ma własnego (sam, przechodząc po nim, albo pod E).
 
 ## Nowości w 1.8
 
@@ -14,7 +19,6 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (też 1.8).
 - **Oglądanie broni** przeniesione z G na **H**.
 - **Obrażenia od przedmiotów: 1–99.** Każdy ze 160 przedmiotów ma własną wartość, oszacowaną ręcznie według tego, jak jest niebezpieczny (poduszka 1, butla gazowa 99). Leżenie po trafieniu trwa dłużej po mocniejszym uderzeniu.
 - **Pochwała za trafienie:** gdy trafisz przeciwnika przedmiotem, słychać fanfarę z brawami (większą przy nokaucie albo od 60 obrażeń), a nad celownikiem na ok. 2 s pojawia się małe okienko z przedmiotem i liczbą obrażeń. Za trafienie kolegi nie ma pochwały.
-- **Płynna kamera po śmierci:** obraz za plecami kolegi obraca się łagodnie (bez skoków razem z botem), trzyma się z dala od ścian i nie wchodzi w postacie. Gdy oglądany padnie, widok zostaje przy nim 1 s i dopiero przechodzi dalej (klik: od razu).
 - **Kto Cię załatwił:** po śmierci z czyjejś ręki przez 3 s widzisz na środku ekranu tę postać, jak z Ciebie szydzi (cztery różne gesty), z nazwą i bronią.
 
 ## Nowości w 1.7
@@ -273,7 +277,7 @@ Z bliska: **bez pancerza / z pancerzem**. Z odległością obrażenia maleją. K
 
 ## Uruchomienie
 
-1. Pobierz [Strefa-1.8.exe](Strefa-1.8.exe) (przycisk „Download raw file”).
+1. Pobierz [Strefa-1.8.1.exe](Strefa-1.8.1.exe) (przycisk „Download raw file”).
 2. Uruchom. Instalacja nie jest potrzebna.
 
 Plik nie ma podpisu cyfrowego, więc Windows może pokazać ostrzeżenie „Windows ochronił ten komputer”.
@@ -347,7 +351,7 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `wyniki.h` – statystyki meczu
 - `mapy.h` – układy 40 map
 - `swiat.h` – tekstury map, przedmioty, niebo i otoczenie
-- `Strefa-1.8.exe` – gotowy program (64-bit)
+- `Strefa-1.8.1.exe` – gotowy program (64-bit)
 - `WERSJA` – numer wersji, trafia do nazw plików exe i APK
 - `build.sh` – kompilacja
 - `Strefa-1.8.apk` – gotowa aplikacja na Androida

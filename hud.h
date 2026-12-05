@@ -766,7 +766,7 @@ static void drawHud(void)
     if (state == ST_MAP) { drawMapSelect(); return; }
     if (state == ST_MENU) {
         rect(0, 0, (float)winW, (float)winH, 0.03f, 0.04f, 0.06f, 0.82f);
-        text(1, cx, cy - 215, 1, 1.0f, 0.65f, 0.15f, L"STREFA 1.8");
+        text(1, cx, cy - 215, 1, 1.0f, 0.65f, 0.15f, L"STREFA 1.8.1");
         text(0, cx, cy - 175, 1, 0.9f, 0.9f, 0.9f, L"5 na 5: Ciemni podkładają bombę na A lub B, Jaśni bronią i rozbrajają.");
         text(0, cx, cy - 145, 1, 0.9f, 0.9f, 0.9f, L"Mecz do 13 wygranych rund, zmiana stron po 12.");
 #ifdef STREFA_ANDROID
@@ -996,7 +996,14 @@ static void drawHud(void)
     if (!pdead && !buyMenu && state == ST_PLAY) {
         int g = -1, gun = -1;
         reachFor(&gun, &g);
-        if (gun >= 0 && defuser != PLAYER && plantT <= 0) {
+        if (gun >= 0 && defuser != PLAYER && plantT <= 0 && drops[gun].w == DROP_KIT) {
+#ifdef STREFA_ANDROID
+            swprintf(t, 160, L"Podnieś zestaw: %ls", BOMBS[curMap].kit);
+#else
+            swprintf(t, 160, L"E - podnieś zestaw: %ls", BOMBS[curMap].kit);
+#endif
+            text(0, cx, cy + 145, 1, 0.70f, 0.90f, 1.0f, t);
+        } else if (gun >= 0 && defuser != PLAYER && plantT <= 0) {
             int w = drops[gun].w, full = isNade(w) ? !wantsDrop(PLAYER, w) : (isPrimary(w) ? priW : secW) >= 0;
 #ifdef STREFA_ANDROID
             swprintf(t, 160, full && !isNade(w) ? L"Zamień na: %ls" : L"Podnieś: %ls", WEAP[w].name);

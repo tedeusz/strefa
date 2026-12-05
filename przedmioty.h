@@ -340,6 +340,7 @@ static GroundItem ground[MAX_ITEMS];
 /* bron i granaty na ziemi (obsluga w lupy.h) */
 #define MAX_DROPS 48
 #define DROP_FLY 0.40f
+#define DROP_KIT 1000        /* zestaw do rozbrajania: lezy jak bron, bierze go tylko Jasny bez zestawu */
 typedef struct { int on, w, mag, res, from, armed; V3 a, p; float t, yaw; } Drop;
 static Drop drops[MAX_DROPS];
 static ThrownItem thrown[MAX_ITEMS];
