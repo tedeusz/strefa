@@ -20,7 +20,9 @@ jobs:
         run: |
           mkdir -p wyniki
           set -o pipefail
-          NUMER=${{ github.run_number }} sh android/buduj.sh 2>&1 | tee wyniki/build.log
+          NUMER=${{ github.run_number }} ABIS=x86_64 sh android/buduj.sh 2>&1 | tee wyniki/build.log
+          cp android/build/Strefa.apk "$RUNNER_TEMP/Strefa-emulator.apk"
+          NUMER=${{ github.run_number }} sh android/buduj.sh 2>&1 | tee -a wyniki/build.log
           cp android/build/Strefa.apk wyniki/
 
       - name: Test na emulatorze
@@ -30,6 +32,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           SM=$ANDROID_HOME/cmdline-tools/latest/bin
+          export ANDROID_AVD_HOME=$HOME/.android/avd
+          mkdir -p "$ANDROID_AVD_HOME"
           IMG="system-images;android-34;google_apis;x86_64"
           (yes || true) | $SM/sdkmanager "emulator" "platform-tools" "$IMG" > /dev/null
           echo no | $SM/avdmanager create avd -n test -k "$IMG" -d pixel_5 --force
@@ -37,7 +41,7 @@ jobs:
           $ANDROID_HOME/emulator/emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > wyniki/emulator.log 2>&1 &
           timeout 600 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 5; done'
           sleep 20
-          adb install android/build/Strefa.apk 2>&1 | tee -a wyniki/test.log
+          adb install "$RUNNER_TEMP/Strefa-emulator.apk" 2>&1 | tee -a wyniki/test.log
           python3 android/test_emulator.py wyniki 2>&1 | tee -a wyniki/test.log
 
       - name: Wyniki na galaz android-build

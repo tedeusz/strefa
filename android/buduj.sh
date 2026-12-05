@@ -12,14 +12,20 @@ CC=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang
 GLUE=$NDK/sources/android/native_app_glue
 OUT=android/build
 NUMER=${NUMER:-1}
+ABIS=${ABIS:-"arm64-v8a armeabi-v7a"}      # telefony; do emulatora: ABIS=x86_64
 rm -rf "$OUT"
 mkdir -p "$OUT/apk" "$OUT/classes"
 
-for para in arm64-v8a:aarch64-linux-android24 armeabi-v7a:armv7a-linux-androideabi24 x86_64:x86_64-linux-android24; do
-    abi=${para%:*}
+for abi in $ABIS; do
+    case $abi in
+        arm64-v8a) cel=aarch64-linux-android24 ;;
+        armeabi-v7a) cel=armv7a-linux-androideabi24 ;;
+        x86_64) cel=x86_64-linux-android24 ;;
+        *) echo "nieznane ABI: $abi"; exit 1 ;;
+    esac
     mkdir -p "$OUT/apk/lib/$abi"
     echo "== $abi"
-    "$CC" --target="${para#*:}" -std=gnu11 -O2 -fPIC -shared -DSTREFA_ANDROID -I. -I"$GLUE" \
+    "$CC" --target="$cel" -std=gnu11 -O2 -fPIC -shared -DSTREFA_ANDROID -I. -I"$GLUE" \
         -Wall -Wno-unused -Wno-missing-braces -Wno-implicit-const-int-float-conversion \
         strefa.c "$GLUE/android_native_app_glue.c" -o "$OUT/apk/lib/$abi/libstrefa.so" \
         -u ANativeActivity_onCreate -Wl,-Bsymbolic -Wl,--no-undefined -Wl,-z,max-page-size=16384 \
