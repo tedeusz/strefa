@@ -83,6 +83,7 @@ static void plantBomb(int who)
     bombCarrier = -1;
     plantT = 0;
     beepT = 0.5f;
+    beepGap = 0.5f;                       /* pierwszy blysk od razu */
     giveMoney(who, 300);
     {
         wchar_t t[96];
@@ -187,6 +188,7 @@ static void startRound(void)
     V3 sp[2][8];
     int ns[2], used[2] = { 0, 0 }, i, carriers[12], nc = 0;
     wchar_t t[96];
+    hushTaunts();
     ns[0] = spawnCells(SIDE_DARK, sp[0], 8);
     ns[1] = spawnCells(SIDE_LIGHT, sp[1], 8);
 
@@ -313,6 +315,7 @@ static void nextRound(void)
 static void updateRound(float dt)
 {
     int i, alive[2] = { 0, 0 };
+    updateTaunts(dt, phase == PH_LIVE);
     if (phase == PH_FREEZE) {
         phaseT -= dt;
         freezeT = phaseT;
@@ -351,7 +354,7 @@ static void updateRound(float dt)
         bombT -= dt;
         beepT -= dt;
         if (beepT <= 0 && bombT > 0) {
-            beepT = 0.12f + 0.9f * clampf(bombT / BOMB_TIME, 0, 1);
+            beepT = beepGap = 0.12f + 0.9f * clampf(bombT / BOMB_TIME, 0, 1);
             play(S_BEEP, clampf(9.0f / (flatDist(listener(), bombPos) + 1.0f), 0.18f, 0.8f));
         }
         if (before > 10 && bombT <= 10) say(L"10 sekund!");
@@ -373,7 +376,7 @@ static void updateRound(float dt)
         if (n > 4) n = 4;
         if (n > codeShown && (plantT > 0 || defuser >= 0)) {
             V3 at = plantT > 0 ? posOf(bombCarrier) : bombPos;
-            play(S_KEY, clampf(6.0f / (flatDist(listener(), at) + 1.0f), 0.05f, 0.8f));
+            soundAt(at, S_KEY, 0.8f, VOICE_RANGE);
         }
         codeShown = n;
     }

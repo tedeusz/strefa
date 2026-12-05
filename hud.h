@@ -342,10 +342,43 @@ static void drawScope(void)
         glVertex2f(cx + cosf(a) * outer, cy + sinf(a) * outer);
     }
     glEnd();
+    glBegin(GL_QUAD_STRIP);                          /* przyciemnienie przy brzegu soczewki */
+    for (i = 0; i <= 64; i++) {
+        float a = i * PI / 32;
+        glColor4f(0, 0, 0, 0);
+        glVertex2f(cx + cosf(a) * rad * 0.80f, cy + sinf(a) * rad * 0.80f);
+        glColor4f(0, 0, 0, 0.85f);
+        glVertex2f(cx + cosf(a) * rad, cy + sinf(a) * rad);
+    }
+    glEnd();
+    glBegin(GL_QUAD_STRIP);                          /* metalowa obrecz z odblaskiem od gory */
+    for (i = 0; i <= 64; i++) {
+        float a = i * PI / 32, l = 0.14f + 0.20f * (sinf(a) < 0 ? -sinf(a) : 0);
+        glColor4f(l, l * 1.03f, l * 1.1f, 1);
+        glVertex2f(cx + cosf(a) * rad, cy + sinf(a) * rad);
+        glVertex2f(cx + cosf(a) * (rad + 9), cy + sinf(a) * (rad + 9));
+    }
+    glEnd();
     if (sniper) {
+        float step = rad * 0.085f;
         rect(cx - rad, cy - 0.5f, rad * 2, 1, 0, 0, 0, 1);
         rect(cx - 0.5f, cy - rad, 1, rad * 2, 0, 0, 0, 1);
-    } else rect(cx - 2, cy - 2, 4, 4, 1, 0.15f, 0.1f, 1);
+        rect(cx - rad, cy - 3, rad * 0.45f, 6, 0, 0, 0, 1);                  /* grube ramiona krzyza */
+        rect(cx + rad * 0.55f, cy - 3, rad * 0.45f, 6, 0, 0, 0, 1);
+        rect(cx - 3, cy + rad * 0.55f, 6, rad * 0.45f, 0, 0, 0, 1);
+        for (i = 1; i <= 5; i++) {                                           /* podzialka */
+            rect(cx - i * step - 1, cy - 4, 2, 8, 0, 0, 0, 1);
+            rect(cx + i * step - 1, cy - 4, 2, 8, 0, 0, 0, 1);
+            rect(cx - 4, cy + i * step - 1, 8, 2, 0, 0, 0, 1);
+            rect(cx - 4, cy - i * step - 1, 8, 2, 0, 0, 0, 1);
+        }
+        text(2, cx + rad * 0.50f, cy + rad * 0.50f, 1, 0.85f, 0.9f, 0.95f, zoom == 1 ? L"2,5x" : L"8x");
+    } else {
+        rect(cx - 2, cy - 2, 4, 4, 1, 0.15f, 0.1f, 1);
+        rect(cx - 14, cy - 0.5f, 8, 1, 0, 0, 0, 0.9f);
+        rect(cx + 6, cy - 0.5f, 8, 1, 0, 0, 0, 0.9f);
+        rect(cx - 0.5f, cy + 6, 1, 8, 0, 0, 0, 0.9f);
+    }
 }
 
 /* ---------------------------------------------------------------- informacje w grze */
@@ -518,7 +551,7 @@ static void drawHud(void)
     if (state == ST_MAP) { drawMapSelect(); return; }
     if (state == ST_MENU) {
         rect(0, 0, (float)winW, (float)winH, 0.03f, 0.04f, 0.06f, 0.82f);
-        text(1, cx, cy - 215, 1, 1.0f, 0.65f, 0.15f, L"STREFA 1.5");
+        text(1, cx, cy - 215, 1, 1.0f, 0.65f, 0.15f, L"STREFA 1.6");
         text(0, cx, cy - 175, 1, 0.9f, 0.9f, 0.9f, L"5 na 5: Ciemni podkładają bombę na A lub B, Jaśni bronią i rozbrajają.");
         text(0, cx, cy - 145, 1, 0.9f, 0.9f, 0.9f, L"Mecz do 13 wygranych rund, zmiana stron po 12.");
         text(0, cx, cy - 100, 1, 1, 1, 1, L"W A S D - ruch     Mysz - celowanie     Lewy - strzał     Prawy - luneta / pchnięcie nożem");
@@ -526,7 +559,7 @@ static void drawHud(void)
         text(0, cx, cy - 40, 1, 1.0f, 0.85f, 0.4f, L"B - zakupy     O - wyposażenie     , . - amunicja     F1 - autozakup     F2 - powtórka");
         text(0, cx, cy - 10, 1, 1, 1, 1, L"1 główna   2 pistolet   3 nóż   4 granaty   5 bomba   Q - poprzednia   F - oglądanie noża");
         text(0, cx, cy + 20, 1, 0.7f, 0.9f, 1.0f, L"Bomba: 5, potem trzymaj lewy przycisk (lub E) na A/B     G - upuść     E - rozbrajaj     Tab - tabela");
-        text(0, cx, cy + 50, 1, 1, 1, 1, L"Esc - pauza     F11 - pełny ekran");
+        text(0, cx, cy + 50, 1, 1, 1, 1, L"Esc - pauza     F11 - pełny ekran     F5 - muzyka     F6 - okrzyki");
         swprintf(t, 160, L"Poziom trudności (F1 / F2 / F3): %ls", DIFF[difficulty]);
         text(0, cx, cy + 95, 1, 0.4f, 0.9f, 1.0f, t);
         text(1, cx, cy + 170, 1, 0.4f, 1.0f, 0.5f, L"ENTER - wybór postaci i mapy");
@@ -670,6 +703,23 @@ static void drawHud(void)
     } else if (phase == PH_LIVE && defuser == PLAYER) {
         swprintf(t, 160, L"%ls - rozbrajanie", BOMBS[curMap].bomb);
         drawCodeWindow(cx + 230, cy - 110, t, codeShown, defuseT / (pkit ? DEFUSE_KIT : DEFUSE_TIME));
+    }
+
+    /* napis do okrzyku */
+    if (tauntT > 0.3f && tauntHeard > 0 && tauntText && aliveOf(tauntWho) && !buyMenu) {
+        int side = sideOf(tauntWho);
+        wchar_t line[200];
+        swprintf(line, 200, L"%ls: %ls", nameOf(tauntWho), tauntText);
+        {
+            float w = (float)textWidth(fontSmall, 22, FW_SEMIBOLD, line), maxw = winW - 470.0f;
+            if (w <= maxw) {
+                rect(cx - w / 2 - 10, winH - 128.0f, w + 20, 28, 0, 0, 0, 0.60f);
+                text(0, cx, winH - 108.0f, 1, SIDE_COL[side][0], SIDE_COL[side][1], SIDE_COL[side][2], line);
+            } else {                                      /* waskie okno: dwa mniejsze wiersze */
+                rect(cx - maxw / 2 - 6, winH - 140.0f, maxw + 12, 40, 0, 0, 0, 0.60f);
+                textFit(cx, winH - 108.0f, maxw, SIDE_COL[side][0], SIDE_COL[side][1], SIDE_COL[side][2], line);
+            }
+        }
     }
 
     if (buyMenu && state == ST_PLAY) drawBuyMenu();

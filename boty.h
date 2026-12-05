@@ -144,7 +144,7 @@ static void callOut(int i, V3 at)
     }
 }
 
-/* czy ten przeciwnik biegnie (kucanie i cichy chod nie robia halasu) */
+/* czy ten przeciwnik biegnie albo skacze (kucanie i cichy chod nie robia halasu); za sciana slychac slabiej */
 static V3 earPrev;
 static int playerRunning;
 static void listenSteps(int i)
@@ -155,7 +155,10 @@ static void listenSteps(int i)
     for (k = 0; k <= nbots; k++) {
         int id = k == nbots ? PLAYER : k;
         if (!aliveOf(id) || sideOf(id) == b->side || !(id == PLAYER ? playerRunning : bots[id].running)) continue;
-        if (flatDist(b->pos, posOf(id)) > 12.0f) continue;
+        {
+            float d = flatDist(b->pos, posOf(id));
+            if (d > 12.0f || (d > 8.0f && !visible(add(b->pos, v3(0, 1.6f, 0)), add(posOf(id), v3(0, 1.0f, 0))))) continue;
+        }
         b->hunt = 2.0f;
         b->last = posOf(id);
         return;
@@ -212,7 +215,7 @@ static void botShoot(int i, int target, float dt)
     Bot *b = &bots[i];
     int w = botGun(b), kind = WEAP[w].kind;
     V3 from = add(b->pos, v3(0, 1.6f, 0)), to = add(posOf(target), v3(0, target == PLAYER ? eye - 0.1f : 1.2f, 0)), muzzle, aim;
-    float dist = len(sub(to, from)), reach, chance, interval, volume;
+    float dist = len(sub(to, from)), reach, chance, interval;
     b->yaw = atan2f(to.x - from.x, -(to.z - from.z));
     b->react += dt;
     if (b->react <= REACT_T[difficulty] || b->cool > 0) return;
@@ -233,8 +236,7 @@ static void botShoot(int i, int target, float dt)
     if (b->burst > 0 && b->burst < 3) chance *= 0.85f;                    /* odrzut w dalszej czesci serii */
     if (kind == K_SNIPER) chance *= 1.35f;
     if (target == PLAYER && eye < 1.3f) chance *= 0.75f;
-    volume = clampf(8.0f / (flatDist(b->pos, listener()) + 0.1f), 0.08f, 0.7f);
-    play(kind == K_SNIPER ? S_SNIPER : S_ENEMY, volume);
+    soundAt(b->pos, S_GUN + w - W_GLOCK, 0.75f, GUN_RANGE);
     muzzle = add(b->pos, v3(sinf(b->yaw) * 0.95f + cosf(b->yaw) * 0.16f, 1.25f, -cosf(b->yaw) * 0.95f + sinf(b->yaw) * 0.16f));
     aim = to;
     if (frand() < chance) {
@@ -472,6 +474,7 @@ static void updateBots(float dt)
     if (alertSite >= 0) alertT += dt;
     playerRunning = dt > 0 && !pdead && flatDist(earPrev, ppos) / dt > 3.5f && flatDist(earPrev, ppos) < 1.0f;
     earPrev = ppos;
+    if (jumpLoud > 0 && !pdead) playerRunning = 1;
     for (i = 0; i < nbots; i++) {
         Bot *b = &bots[i];
         int target, heard;
@@ -591,5 +594,9 @@ static void updateBots(float dt)
         }
         b->still = flatDist(start, b->pos) < 0.002f ? b->still + dt : 0;
         b->running = dt > 0 && flatDist(start, b->pos) / dt > 3.5f;
+        if (dt > 0 && flatDist(start, b->pos) / dt > 3.0f) {          /* slychac kroki: swoich i obcych */
+            b->stride += flatDist(start, b->pos);
+            if (b->stride >= 1.7f) { b->stride = 0; footAt(b->pos, S_FOOT + rand() % 4, 1.0f); }
+        }
     }
 }

@@ -1,8 +1,20 @@
-# Strefa 1.5
+# Strefa 1.6
 
 Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
 
 ![Podgląd gry](docs/podglad14.png)
+
+## Nowości w 1.6
+
+- **Okrzyki bojowe:** każda z 40 postaci ma 10 własnych docinków pasujących do zawodu, po polsku, z napisem na ekranie. Odzywa się tylko żywa postać (gdy zginie w pół zdania, milknie): czasem sama z siebie, czasem po eliminacji przeciwnika.
+- Głosy są **w całości syntetyczne** (espeak-ng z efektami), więc brzmią sztucznie. Każda postać ma wymyślony głos i nie naśladuje żadnej prawdziwej osoby.
+- **Muzyka w tle**, inna na każdej mapie, z odgłosami otoczenia.
+- **Własny odgłos strzału** dla każdej z 24 broni palnych (wygenerowany w kodzie, nie z nagrań).
+- **Kroki** kolegów i przeciwników: inne podłoże i pogłos na każdej mapie. Cichy chód (Shift) i kucanie są niesłyszalne; **skok i lądowanie słychać zawsze**. Boty słyszą to na tych samych zasadach (do 12 m, za ścianą do 8 m).
+- Ta sama zasada (ciszej z odległością, za ścianą o 33% słabiej) dotyczy wszystkich dźwięków od postaci: kroków, okrzyków, strzałów i klikania kodu bomby. Strzał niesie do ok. 70 m, reszta do ok. 26 m. Napis okrzyku pojawia się tylko wtedy, gdy go słychać.
+- Luneta pod prawym przyciskiem myszy ma nowy wygląd: podziałka, obręcz i opis powiększenia.
+- Podłożona bomba ma diodę na antence, która błyska razem z pikaniem: wolno na początku, coraz szybciej przed wybuchem, z czerwoną poświatą widoczną z okolicy. Po rozbrojeniu świeci na zielono.
+- F5 włącza i wyłącza muzykę, F6 okrzyki.
 
 ## Nowości w 1.5
 
@@ -55,7 +67,7 @@ Wybuch zadaje obrażenia malejące z odległością; kamizelka zmniejsza je o po
 | W A S D | ruch |
 | Mysz | celowanie |
 | Lewy przycisk myszy | strzał / cięcie nożem / daleki rzut granatem (po puszczeniu) / podkładanie bomby |
-| Prawy przycisk myszy | luneta / pchnięcie nożem / krótki rzut granatem (po puszczeniu) |
+| Prawy przycisk myszy | luneta (Scout, AWP, G3SG1, SG550: dwa powiększenia; SG552, AUG: jedno) / pchnięcie nożem / krótki rzut granatem (po puszczeniu) |
 | 1 / 2 / 3 / 4 / 5 | broń główna / pistolet / nóż / granaty / bomba |
 | E (przytrzymaj) | podkładanie / rozbrajanie |
 | G (z bombą w ręce) | upuszczenie bomby |
@@ -63,13 +75,15 @@ Wybuch zadaje obrażenia malejące z odległością; kamizelka zmniejsza je o po
 | F | oglądanie noża |
 | Spacja | skok |
 | Ctrl lub C | kucanie |
-| Shift | cichy chód |
+| Shift | cichy chód (bez odgłosu kroków) |
 | R | przeładowanie |
 | Q / kółko myszy | poprzednia / następna broń |
 | F1 / F2 / F3 (w menu głównym) | poziom trudności |
 | [ oraz ] | czułość myszy |
 | Esc | pauza |
 | F11 | pełny ekran |
+| F5 | muzyka włączona / wyłączona |
+| F6 | okrzyki włączone / wyłączone |
 
 Po śmierci obserwujesz kolegów (klik: następny) i wracasz w kolejnej rundzie.
 
@@ -226,7 +240,12 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 
 ## Pliki
 
-- `strefa.c` – rozgrywka gracza, grafika, dźwięk
+- `strefa.c` – rozgrywka gracza, grafika, mikser dźwięku
+- `dzwieki.h` – odgłosy strzałów
+- `kroki.h` – kroki, skok i lądowanie
+- `muzyka.h` – muzyka map
+- `glosy.h` – kto i kiedy krzyczy
+- `okrzyki.h`, `okrzyki.bin` – teksty i nagrania okrzyków (wbudowane w exe)
 - `tryb.h` – mecz, rundy, bomba, ekonomia
 - `boty.h` – sztuczna inteligencja (ta sama dla obu drużyn, różnią się tylko zadania)
 - `bomba.h` – modele bomb, zestawów i okienka z kodem
@@ -240,12 +259,14 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `Strefa.exe` – gotowy program (64-bit)
 - `build.sh` – kompilacja
 - `tools/mapgen.py` – generator `mapy.h` (`python3 tools/mapgen.py mapy.h`)
+- `tools/okrzyki.py` – generator okrzyków (`python3 tools/okrzyki.py`, wymaga espeak-ng i ffmpeg)
 - `docs/` – obrazki i film
 
 ## Ograniczenia
 
 - Brak gry sieciowej.
-- Boty nie rzucają granatów.
+- Boty nie rzucają granatów i nie skaczą.
+- Dźwięk jest mono: słychać, jak daleko ktoś jest, ale nie z której strony.
 - Klawisz G upuszcza tylko bombę.
 - Drużyny są stałe w obrębie połowy; po zmianie stron wybierasz postać z drugiej drużyny.
 - Żeby podłożyć bombę, trzeba ją najpierw wziąć do ręki (5), stanąć na A lub B i trzymać lewy przycisk albo E.
