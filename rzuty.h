@@ -26,19 +26,28 @@ static int rayLying(int id, V3 o, V3 d, float *best, int *group)
     return hit;
 }
 
-/* upadek: rodzaj losowy, ale taki, przy ktorym cialo nie wejdzie w sciane */
-static void knockDown(int id, int dmg)
+/* upadek: rodzaj losowy, ale taki, przy ktorym cialo nie wejdzie w sciane; off: o ile jeszcze sie przesunie;
+ * toward != NULL: z mozliwych wybiera ten, ktory najbardziej leci w te strone */
+static void knockDownFrom(int id, int dmg, V3 off, const V3 *toward)
 {
     int kinds[FALL_COUNT], n = 0, k, kind;
     Stun *s = &stun[id];
     float facing = actorYaw(id);
-    V3 from = add(posOf(id), v3(0, 0.4f, 0));
+    V3 from = add(add(posOf(id), off), v3(0, 0.4f, 0));
     if (!aliveOf(id) || stunned(id)) return;
     for (k = 0; k < FALL_COUNT; k++)
-        if (k != fallLast && rayWorld(from, fallDir(k, facing), 2.0f) >= 1.85f) kinds[n++] = k;
+        if ((toward || k != fallLast) && rayWorld(from, fallDir(k, facing), 2.0f) >= 1.85f) kinds[n++] = k;
+    if (toward && n) {
+        float top = -2.0f;
+        int m = 0;
+        for (k = 0; k < n; k++) { V3 d = fallDir(kinds[k], facing); float v = d.x * toward->x + d.z * toward->z; if (v > top) top = v; }
+        for (k = 0; k < n; k++) { V3 d = fallDir(kinds[k], facing); if (d.x * toward->x + d.z * toward->z > top - 0.05f) kinds[m++] = kinds[k]; }
+        n = m;
+    }
     kind = n ? kinds[rand() % n] : FALL_KNEES;
     fallLast = kind;
-    s->kind = kind; s->yaw = facing; s->t = 0; s->corpse = 0;
+    s->kind = kind; s->yaw = facing; s->t = 0; s->corpse = 0; s->slide = v3(0, 0, 0);
+    melee[id].act = ML_NONE;
     s->dur = 1.7f + dmg * 0.018f;                      /* mocniejsze trafienie: dluzsze dochodzenie do siebie */
     hands[id].pick = hands[id].wind = hands[id].seen = 0;
     hands[id].want = -1;
@@ -56,6 +65,22 @@ static void knockDown(int id, int dmg)
         Bot *b = &bots[id];
         b->react = 0; b->target = -1; b->hide = 0; b->strafe = 0; b->burst = 0; b->flash = 0; b->running = 0; b->vel = v3(0, 0, 0); b->turnV = 0; b->aimYaw = b->yaw; b->lost = 0;
     }
+}
+
+static void knockDown(int id, int dmg) { knockDownFrom(id, dmg, v3(0, 0, 0), NULL); }
+
+/* atakujacy barkiem laduje na boku (w poprzek ataku, zeby nie lezec na ofierze) i musi wstac */
+static void knockDownAside(int id, float downFor)
+{
+    V3 from = add(posOf(id), v3(0, 0.4f, 0));
+    float facing = actorYaw(id);
+    int left, right;
+    if (!aliveOf(id) || stunned(id)) return;
+    knockDownFrom(id, 0, v3(0, 0, 0), NULL);
+    left = rayWorld(from, fallDir(FALL_LEFT, facing), 2.0f) >= 1.85f;
+    right = rayWorld(from, fallDir(FALL_RIGHT, facing), 2.0f) >= 1.85f;
+    stun[id].kind = left && (!right || rand() & 1) ? FALL_LEFT : right ? FALL_RIGHT : FALL_BACK;
+    stun[id].dur = downFor;
 }
 
 static void updateStuns(float dt)
@@ -84,6 +109,8 @@ static void itemsReset(void)
     memset(ground, 0, sizeof(ground));
     memset(thrown, 0, sizeof(thrown));
     memset(stun, 0, sizeof(stun));
+    woundsReset();
+    memset(melee, 0, sizeof(melee));
     memset(hands, 0, sizeof(hands));
     for (i = 0; i <= MAX_BOTS; i++) { hands[i].held = hands[i].want = -1; hands[i].keen = frand() < 0.6f; }
     itemOut = itemArm = 0;
@@ -144,6 +171,10 @@ static void itemHit(int victim, ThrownItem *it, V3 at)
     spawnParts(at, 0.95f, 0.85f, 0.4f, 10);
     if (d->sharp >= 2) spawnParts(at, 0.8f, 0.1f, 0.1f, 8);
     thrownName = d->name;
+    {
+        V3 way = len(it->v) > 0.1f ? norm(it->v) : norm(sub(add(posOf(victim), v3(0, 1.0f, 0)), posOf(from)));
+        woundHit(victim, sub(at, mul(way, 0.8f)), way, -1, (float)dmg, d->sharp >= 2 ? WK_CUT : WK_BLUNT);
+    }
     knockDown(victim, dmg);
     applyDamage(victim, (float)dmg, from, W_THROWN, 0);
     cryOut(victim);                                   /* krzyk (tylko gdy przezyl) */

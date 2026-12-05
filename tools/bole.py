@@ -40,7 +40,7 @@ BOLE = {
  'Kominiarz': ['Ała! Spadłem jak z komina!', 'Auć! Mój cylinder!', 'Aaa! Koniec szczęścia!', 'Oj! Prosto w guzik!', 'Au! Sadza mi w oczach!'],
  'Leśnik': ['Ała! Gałąź w plecy!', 'Auć! Jak szyszką w oko!', 'Aaa! Dzik mnie staranował!', 'Oj! Mój pień kręgowy!', 'Au! Drzewo leci!'],
  'Programista': ['Ała! Błąd krytyczny!', 'Auć! Moje okulary!', 'Aaa! Nie zapisałem zmian!', 'Oj! Wywaliło mi system!', 'Au! Prosto w klawiaturę!'],
- 'Thomas Blacksmither': ['Ała! Jak młotem!', 'Auć! Gorzej niż kowadło!', 'Aaa! Moja broda!', 'Oj! Rozgrzana podkowa!', 'Au! Prosto w łysinę!'],
+ 'Thomas Blacksmither': ['Ała! Mój krawat!', 'Auć! Jestem w zarządzie!', 'Aaa! Kto za to odpowiada?', 'Oj! Garnitur szyty na miarę!', 'Au! Zwalniam cię!'],
  'Prostytutka': ['Ała! Mój makijaż!', 'Auć! Mój obcas!', 'Aaa! Moje paznokcie!', 'Oj! Delikatniej, chamie!', 'Au! Podarłam rajstopy!'],
  'Święty Mikołaj': ['Ała! Mój brzuch!', 'Auć! Ho, ho, boli!', 'Aaa! Renifery, na pomoc!', 'Oj! Moja czapka!', 'Au! Za to dostaniesz rózgę!'],
  'Piekarz': ['Ała! Jak z pieca!', 'Auć! Zmiażdżyłeś mi bułki!', 'Aaa! Moje ciasto!', 'Oj! Prosto w mąkę!', 'Au! Twardsze niż wczorajszy chleb!'],
@@ -48,11 +48,11 @@ BOLE = {
  'Malarz': ['Ała! Siniak w kolorze śliwki!', 'Auć! Moja paleta!', 'Aaa! Zniszczyłeś mi dzieło!', 'Oj! Prosto w pędzel!', 'Au! Widzę wszystkie kolory!'],
  'Karateka': ['Ała! Mój czarny pas!', 'Auć! Tego bloku nie znam!', 'Aaa! Mistrzu, boli!', 'Oj! Prosto w goleń!', 'Au! Nieczyste zagranie!'],
  'Tenisistka': ['Ała! Aut!', 'Auć! Mój nadgarstek!', 'Aaa! Sędzia, to faul!', 'Oj! Przerwa medyczna!', 'Au! Mój łokieć!'],
- 'Michael Goat': ['Ała! Segfault!', 'Auć! Wyciek pamięci!', 'Aaa! Restart, restart!', 'Oj! Mój kręgosłup od biurka!', 'Au! To bug, nie funkcja!'],
+ 'Michael Goat': ['Ała! Nic się nie stało!', 'Auć! Spokojnie, zespole!', 'Aaa! Dobry strzał, doceniam!', 'Oj! Przyda mi się wsparcie!', 'Au! Wyciągniemy z tego wnioski!'],
  'Tede': ['Ała! Moje słuchawki!', 'Auć! Prosto w mikrofon!', 'Aaa! Moja błękitna koszulka!', 'Oj! Przerwało połączenie!', 'Au! Zaraz się zdenerwuję!'],
  'Prince': ['Ała! Mój kebab!', 'Auć! Sos czosnkowy wszędzie!', 'Aaa! Moja biała koszulka!', 'Oj! Prosto w żołądek!', 'Au! Ostry, bardzo ostry!'],
- 'Pezet': ['Ała! W sam czubek głowy!', 'Auć! Zgubiłem rytm!', 'Aaa! Mój mikrofon!', 'Oj! Przester w uszach!', 'Au! Zdarta płyta!'],
- 'Stefan': ['Ała! Mój wisior!', 'Auć! Prosto w naramiennik!', 'Aaa! Zbroja nie pomogła!', 'Oj! Moja czapka!', 'Au! Herezja!'],
+ 'Pezet': ['Ała! Prosto w cztery litery!', 'Auć! Tylko nie w klejnoty!', 'Aaa! Chyba popuściłem!', 'Oj! Miała być praca biurowa!', 'Au! Zgłaszam to do kadr!'],
+ 'Stefan': ['Ała! Tego nie było w testach!', 'Auć! Da się powtórzyć, niestety!', 'Aaa! Mój kebab!', 'Oj! Różaniec mi się posypał!', 'Au! Zgłaszam usterkę!'],
  'Mechanik': ['Ała! Jak kluczem po palcach!', 'Auć! Strzeliło mi w zawieszeniu!', 'Aaa! Panie, tak nie wolno!', 'Oj! Urwało mi tłumik!', 'Au! Lewarek, szybko!'],
 }
 

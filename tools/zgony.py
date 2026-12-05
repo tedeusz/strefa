@@ -41,7 +41,7 @@ ZGONY = {
  'Kominiarz': ['Och... szczęście się skończyło.', 'Ostatni komin w życiu.', 'Złapcie się za guzik za mnie.', 'Żegnajcie, dachy.'],
  'Leśnik': ['Och... wracam do ziemi.', 'Kto teraz dopilnuje lasu?', 'Padam jak stary dąb.', 'Żegnajcie, moje sarny.'],
  'Programista': ['Och... proces zakończony.', 'Nie zrobiłem kopii zapasowej.', 'Koniec pamięci.', 'A termin był na jutro.'],
- 'Thomas Blacksmither': ['Och... młot wypada mi z ręki.', 'Kuźnia stygnie.', 'Ostatnia iskra zgasła.', 'Żegnaj, moje kowadło.'],
+ 'Thomas Blacksmither': ['Och... kto teraz będzie krzyczał?', 'Tego nie było w budżecie.', 'Odwołajcie zebranie.', 'Mój gabinet... nie ruszać.'],
  'Prostytutka': ['Och... a miało być tak pięknie.', 'Zgaście te neony.', 'Żegnaj, miasto.', 'Nawet butów mi szkoda.'],
  'Święty Mikołaj': ['Och... kto rozwiezie prezenty?', 'Świąt w tym roku nie będzie.', 'Żegnajcie, renifery.', 'Ho, ho... żegnajcie, dzieci.'],
  'Piekarz': ['Och... chleb się przypali.', 'Ciasto już nie wyrośnie.', 'Piec gaśnie.', 'A o czwartej miałem wstać.'],
@@ -49,11 +49,11 @@ ZGONY = {
  'Malarz': ['Och... obraz niedokończony.', 'Wszystko szarzeje.', 'Docenią mnie dopiero teraz.', 'Pędzel... wypada.'],
  'Karateka': ['Och... to była ostatnia walka.', 'Wybacz, mistrzu.', 'Pas... przekażcie uczniom.', 'Nie wstanę z maty.'],
  'Tenisistka': ['Och... gem, set, mecz.', 'Nie odbiję już tej piłki.', 'A finał był tak blisko.', 'Schodzę z kortu... na zawsze.'],
- 'Michael Goat': ['Och... koniec sesji.', 'Zamknijcie mój laptop.', 'Nie zdążyłem zrobić commita.', 'Serwer... nie odpowiada.'],
+ 'Michael Goat': ['Och... poradzicie sobie, wierzę w was.', 'Podwyżki są już podpisane.', 'Dziękuję, to był świetny zespół.', 'Pamiętajcie o przerwach.'],
  'Tede': ['Och... rozłączam się.', 'Bateria w słuchawkach padła.', 'Mikrofon... wyciszony.', 'Żegnam, panowie... to koniec.'],
  'Prince': ['Och... a kebab niedojedzony.', 'Żegnaj, sosie czosnkowy.', 'Ostatni kęs był przede mną.', 'Koszulkę... oddajcie do pralni.'],
- 'Pezet': ['Och... to ostatni kawałek.', 'Bit ucichł.', 'Płyta niedokończona.', 'Zgaście światła w studiu.'],
- 'Stefan': ['Och... krzyż mi ciąży.', 'Moja krucjata skończona.', 'Zbroja... zbyt ciężka.', 'Giermku, przejmij czapkę.'],
+ 'Pezet': ['Och... ten żart się nie udał.', 'Kto teraz będzie się z was śmiał?', 'Powiedzcie, że jestem w toalecie.', 'No i po premii.'],
+ 'Stefan': ['Och... test oblany.', 'Nie zapisałem gry.', 'Zjedzcie za mnie tego kebaba.', 'Idę sprawdzić, czy niebo działa.'],
  'Mechanik': ['Och... silnik stanął.', 'Tego już się nie naprawi.', 'Kluczyki... na haczyku.', 'Klient sam odbierze auto.'],
 }
 

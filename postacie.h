@@ -1054,6 +1054,9 @@ static void buildScale(int build, float *x, float *y, float *z)
 }
 
 /* glowa z czapka; przy innej sylwetce zachowuje prawie naturalne proporcje */
+static void faceBlood(int level, float t);          /* w miniatura.h */
+#include "rany.h"
+
 static void drawHeadScaled(int id)
 {
     float x, y, z;
@@ -1061,6 +1064,8 @@ static void drawHeadScaled(int id)
     glPushMatrix();
     glScalef(1.0f / sqrtf(x), 1, 1.0f / sqrtf(z));
     drawHead(id);
+    if (bloodLook) faceBlood(bloodLook, 2.0f);
+    woundsOn(&CHARS[id], WP_HEAD);
     drawHat(id);
     glPopMatrix();
 }
@@ -1142,9 +1147,21 @@ static void drawCharacter(int id, float walk, int armsForward)
     glScalef(bx, by, bz);
     for (s = -1; s <= 1; s += 2) {
         float f = swing * s + sprawl * (s > 0 ? -0.22f : 0.18f);
+        if (kickLeg > 0 && s > 0) {                     /* kopniak prawa noga */
+            V3 knee = add(mul(v3(0.135f, 0.46f, f * 0.45f), 1 - kickLeg), mul(v3(0.13f, 0.66f, -0.42f), kickLeg));
+            V3 foot = add(mul(v3(0.14f, 0.09f, f), 1 - kickLeg), mul(v3(0.12f, 0.42f, -0.86f), kickLeg));
+            tube(v3(s * 0.12f, 0.86f, 0), knee, 0.105f, 0.080f, c->legs, 10);
+            tube(knee, foot, 0.080f, 0.062f, c->legs, 10);
+            woundsOnLimb(c, WP_THIGH_R, v3(s * 0.12f, 0.86f, 0), knee, 0.105f, 0.080f);
+            woundsOnLimb(c, WP_SHIN_R, knee, foot, 0.080f, 0.062f);
+            ellipsoid(foot.x, foot.y, foot.z - 0.04f, 0.075f, 0.075f, 0.12f, shoe);
+            continue;
+        }
         if (!c->robe) {
             tube(v3(s * 0.12f, 0.86f, 0), v3(s * 0.135f, 0.46f, f * 0.45f), 0.105f, 0.080f, c->legs, 10);
             tube(v3(s * 0.135f, 0.46f, f * 0.45f), v3(s * 0.14f, 0.09f, f), 0.080f, 0.062f, c->legs, 10);
+            woundsOnLimb(c, s > 0 ? WP_THIGH_R : WP_THIGH_L, v3(s * 0.12f, 0.86f, 0), v3(s * 0.135f, 0.46f, f * 0.45f), 0.105f, 0.080f);
+            woundsOnLimb(c, s > 0 ? WP_SHIN_R : WP_SHIN_L, v3(s * 0.135f, 0.46f, f * 0.45f), v3(s * 0.14f, 0.09f, f), 0.080f, 0.062f);
         }
         ellipsoid(s * 0.14f, 0.055f, (c->robe ? f * 0.6f - 0.10f : f - 0.045f), 0.075f, 0.058f, 0.13f, shoe);
     }
@@ -1153,11 +1170,14 @@ static void drawCharacter(int id, float walk, int armsForward)
         tube(v3(0, 0.88f, 0), v3(0, 0.06f, 0), 0.205f, flare, c->legs, 16);
         tube(v3(0, 0.12f, 0), v3(0, 0.07f, 0), flare, flare + 0.006f, c->torso == T_KING ? rgb(240, 238, 232) : c->torso == T_QUEEN ? c->accent : tint(c->legs, 0.8f), 16);
         sbox(0, 0.48f, -0.265f, 0.045f, 0.74f, 0.012f, c->torso == T_CASSOCK || c->torso == T_BISHOP || c->torso == T_TOGA || c->torso == T_QUEEN ? c->accent : tint(c->legs, 0.85f));
+        woundsOnLimb(c, WP_SKIRT, v3(0, 0.88f, 0), v3(0, 0.06f, 0), 0.205f, flare);
     }
     if (c->torso == T_KING) sbox(0, 0.80f, 0.20f, 0.60f, 1.28f, 0.04f, rgb(150, 18, 35));     /* plaszcz */
     drawTorso(id);
     if (c->torso == T_SANTA) ellipsoid(0, 1.00f, -0.07f, 0.23f, 0.19f, 0.16f, c->top);     /* brzuszek */
     drawExtras(id);
+    woundsOn(c, WP_TORSO);
+    woundsOn(c, WP_BELLY);
     if (mockPose >= 0) {                                    /* glowa odrzucona w smiechu albo kiwajaca sie */
         glPushMatrix();
         glTranslatef(0, 1.50f, 0);
@@ -1184,11 +1204,17 @@ static void drawCharacter(int id, float walk, int armsForward)
             el = add(mul(el, 1 - throwArm), mul(v3(0.40f, 1.55f, 0.08f), throwArm));
             hd = add(mul(hd, 1 - throwArm), mul(v3(0.36f, 1.82f, 0.16f), throwArm));
         }
+        if (pushArm > 0) {                              /* obie rece pchaja przed siebie */
+            el = add(mul(el, 1 - pushArm), mul(v3(s * 0.24f, 1.30f, -0.28f), pushArm));
+            hd = add(mul(hd, 1 - pushArm), mul(v3(s * 0.15f, 1.34f, -0.62f), pushArm));
+        }
         if (mockPose >= 0) { mockArm(s, &el, &hd); mockFingers(s, hd, hand); }
         ellipsoid(sh.x, sh.y, sh.z, 0.082f, 0.082f, 0.095f, c->top);
         tube(sh, el, 0.075f, 0.062f, c->top, 8);
         tube(el, hd, 0.062f, 0.046f, c->torso == T_KEBAB || c->torso == T_TEE || c->torso == T_PAULDRON || c->torso == T_SNIPER ? hand : c->top, 8);   /* krotki rekaw */
         ellipsoid(hd.x, hd.y, hd.z, 0.048f, 0.048f, 0.055f, c->torso == T_SPACE ? rgb(150, 155, 165) : hand);
+        woundsOnLimb(c, s > 0 ? WP_UPARM_R : WP_UPARM_L, sh, el, 0.075f, 0.062f);
+        woundsOnLimb(c, s > 0 ? WP_FORE_R : WP_FORE_L, el, hd, 0.062f, 0.046f);
     }
     glPopMatrix();
 }

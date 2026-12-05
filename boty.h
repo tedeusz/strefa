@@ -280,6 +280,10 @@ static void botShoot(int i, int target, float dt)
     if (b->burst > 0 && b->burst < 3) chance *= 0.85f;                    /* odrzut w dalszej czesci serii */
     if (kind == K_SNIPER) chance *= 1.35f;
     if (target == PLAYER && eye < 1.3f) chance *= 0.75f;
+    {   /* boty podlegaja tej samej karze za strzelanie w ruchu co gracz */
+        float v = len(b->vel), wide = moveCone(w, v, v < 3.0f) * dist;
+        if (wide > 0.35f) chance *= 0.35f / wide;                 /* tyle rozrzutu miesci jeszcze sylwetka */
+    }
     if (lieness(target) > 0.5f) chance *= 0.85f;                          /* lezacy to mniejszy cel */
     soundAt(b->pos, S_GUN + w - W_GLOCK, 0.75f, GUN_RANGE);
     muzzle = add(b->pos, v3(sinf(b->aimYaw) * 0.95f + cosf(b->aimYaw) * 0.16f, 1.25f, -cosf(b->aimYaw) * 0.95f + sinf(b->aimYaw) * 0.16f));
@@ -873,6 +877,31 @@ static void botSmooth(int i, V3 from, float dt)
     b->yaw = wrapAngle(b->yaw + step);
 }
 
+/* bot wrecz: tylko przeciwnikow; kopnie lezacego pod nogami, popchnie tego, kto podszedl, czasem rusza barkiem */
+static int botMelee(int i, int target, float dt)
+{
+    Bot *b = &bots[i];
+    Melee *m = &melee[i];
+    V3 toward;
+    int v = -1, act, charge = 0;
+    if (m->act) return 1;
+    if (phase == PH_FREEZE || m->cool > 0 || hands[i].wind > 0 || hands[i].pick > 0 || defuser == i || (bombCarrier == i && plantT > 0)) return 0;
+    if ((m->pause -= dt) > 0) return 0;
+    m->pause = 0.3f;
+    if (target >= 0) {
+        float d = flatDist(b->pos, posOf(target));
+        if (d > 1.6f && d < TACKLE_REACH) { toward = flatDir(b->pos, posOf(target)); charge = 1; }
+    }
+    act = meleeOption(i, b->yaw, charge ? &toward : NULL, &v, 1);
+    if (!act) return 0;
+    if (rand() % 100 >= (act == ML_KICK ? (target >= 0 && target != v ? 10 : 45) : act == ML_SHOVE ? 40 : 6)) {
+        m->pause = act == ML_LUNGE ? 0.6f : 1.0f;
+        return 0;
+    }
+    meleeStart(i, act, v);
+    return 1;
+}
+
 static void updateBots(float dt)
 {
     V3 from[MAX_BOTS];
@@ -972,7 +1001,9 @@ static void updateBots(float dt)
         b->lasthp = b->hp;
         if (heard) b->hide = 0;
         botSmoke(i, target);
-        if (botItems(i, target, dt)) {
+        if (botMelee(i, target, dt)) {
+            /* walczy wrecz */
+        } else if (botItems(i, target, dt)) {
             /* podnosi cos albo rzuca */
         } else if (b->hide > 0) {                                     /* za oslona: strzela, jesli jeszcze widzi */
             int there;

@@ -325,7 +325,14 @@ typedef struct { int live, kind, from, hot; V3 p, v; float spin, age; } ThrownIt
 enum { FALL_BACK, FALL_FACE, FALL_LEFT, FALL_RIGHT, FALL_SPIN, FALL_KNEES, FALL_FLIP, FALL_COUNT };
 #define FALL_T 0.55f                /* tyle trwa upadek */
 #define RISE_T 0.85f                /* i tyle wstawanie */
-typedef struct { float t, dur, yaw; int kind, corpse; } Stun;       /* dur > 0: lezy lub wstaje, nie moze walczyc */
+typedef struct { float t, dur, yaw; int kind, corpse; V3 slide; } Stun;  /* dur > 0: lezy lub wstaje, nie moze walczyc */
+
+/* walka wrecz (obsluga w wrecz.h) */
+enum { ML_NONE, ML_SHOVE, ML_LUNGE, ML_KICK };
+typedef struct {
+    int act, victim, done;          /* co robi; komu; czy cios juz padl */
+    float t, cool, pause;           /* czas akcji; przerwa przed nastepna; bot: odstep miedzy decyzjami */
+} Melee;
 
 typedef struct {
     int held;                       /* rodzaj trzymanego przedmiotu albo -1 */
@@ -345,6 +352,7 @@ typedef struct { int on, w, mag, res, from, armed; V3 a, p; float t, yaw; } Drop
 static Drop drops[MAX_DROPS];
 static ThrownItem thrown[MAX_ITEMS];
 static Stun stun[MAX_BOTS + 1];
+static Melee melee[MAX_BOTS + 1];
 static Hands hands[MAX_BOTS + 1];
 static int itemOut, itemArm, fallLast = -1;      /* gracz: ma przedmiot w dloniach; zamach (1 mocny, 2 lekki) */
 static float pickT, tossT, noteT;                /* animacje podniesienia i rzutu; okienko "podniesiono" */

@@ -147,6 +147,7 @@ static void explodeBomb(void)
         if (dmg < 1) continue;
         if (*arm > 0) *arm = clampf(*arm - dmg * 0.4f, 0, 100);
         if (id == PLAYER) { blastTaken = (int)dmg; dmgFlash = 0.5f; hitFromYaw = atan2f(bombPos.x - ppos.x, -(bombPos.z - ppos.z)); }
+        woundBlast(id, add(bombPos, v3(0, 0.4f, 0)), dmg);
         applyDamage(id, dmg, -1, W_BOMB, 0);
     }
 }
@@ -243,6 +244,7 @@ static void startRound(void)
     clearHoles();
     lookT = 0;
     itemsReset();
+    memset(nRoundKills, 0, sizeof(nRoundKills));
     for (i = 0; i <= MAX_BOTS; i++) hands[i].held = keep[i];
     lootReset();
     deadCamT = 0;
@@ -362,6 +364,7 @@ static void updateRound(float dt)
     int i, alive[2] = { 0, 0 };
     updateTaunts(dt, phase == PH_LIVE);
     updateItems(dt);
+    updateMelee(dt);
     updateDrops(dt);
     if (phase == PH_FREEZE) {
         phaseT -= dt;

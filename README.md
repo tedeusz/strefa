@@ -1,10 +1,18 @@
-# Strefa 1.8.3
+# Strefa 1.9
 
 Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
 
 Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8).
 
 ![Podgląd gry](docs/podglad14.png)
+
+## Nowości w 1.9
+
+- **Celność w ruchu jak w CS:** w biegu i w skoku kule rozlatują się mocno (karabiny i AWP najbardziej, pistolety i SMG mniej), przy cichym chodzie umiarkowanie. Poniżej ok. 34% prędkości biegu i w kucki strzela się jak stojąc; po puszczeniu klawiszy celność wraca po ok. 0,2 s, po skoku chwilę dłużej. Boty mają podobną karę. Celownik się nie zmienia.
+- **Walka wręcz pod E:** popchnięcie (przy kimś w zasięgu ręki), atak barkiem (w biegu na kogoś, do ok. 3,4 m; atakujący też upada i wstaje), kopanie leżącego (najwyżej raz na sekundę). Każdy cios zadaje 10–20 obrażeń, a uderzenie o ścianę lub inną przeszkodę dokłada kolejne 10–20. Działa na przeciwników i swoich, pancerz nie chroni.
+- **Listy drużyn:** po lewej Twoja drużyna (twarz, imię, zdrowie, kamizelka i hełm, broń, granaty, zestaw, bomba, przedmiot), po prawej przeciwnicy (tylko żyje / nie żyje). Przy każdym buźki tych, których załatwił w tej rundzie (czerwone tło: swój). Na razie tylko w wersji na Windows.
+- **Rany w miejscu trafienia:** widać je na ciele tam, gdzie weszła kula, nóż, przedmiot, odłamek czy cios (uderzenia tępe jako siniaki, kula przechodząca na wylot także z drugiej strony). Im większe obrażenia, tym większa rana. Twarz krwawi jak na miniaturce.
+- **Postacie:** Thomas Blacksmither jako despotyczny członek zarządu, Pezet jako szyderczy kierownik, Stefan jako tester od żartów o papieżu i kebaba, Michael Goat jako wspierający szef od podwyżek. Nowe okrzyki, krzyki bólu, pożegnania i gesty.
 
 ## Poprawki w 1.8.3
 
@@ -134,7 +142,8 @@ Wybuch zadaje obrażenia malejące z odległością; kamizelka zmniejsza je o po
 | G (z bombą w ręce) | upuszczenie bomby |
 | G (z bronią albo granatem w ręce) | wyrzucenie do przodu |
 | E (przy broni lub przedmiocie) | podniesienie albo zamiana na leżący |
-| E (gdy nie ma czego podnieść) | okrzyk Twojej postaci, potem 5 s przerwy |
+| E (przy innej postaci) | popchnięcie; w biegu w jej stronę atak barkiem; leżącego kopniak. Patrząc w dół na leżący przedmiot: podniesienie |
+| E (gdy nie ma nikogo ani czego podnieść) | okrzyk Twojej postaci, potem 5 s przerwy |
 | H | oglądanie broni |
 | Lewy / prawy / oba (z przedmiotem lub granatem) | rzut mocny / słaby / średni (po puszczeniu) |
 | G (z przedmiotem w ręce) | odłożenie przedmiotu |
@@ -293,7 +302,7 @@ Z bliska: **bez pancerza / z pancerzem**. Z odległością obrażenia maleją. K
 
 ## Uruchomienie
 
-1. Pobierz [Strefa-1.8.3.exe](Strefa-1.8.3.exe) (przycisk „Download raw file”).
+1. Pobierz [Strefa-1.9.exe](Strefa-1.9.exe) (przycisk „Download raw file”).
 2. Uruchom. Instalacja nie jest potrzebna.
 
 Plik nie ma podpisu cyfrowego, więc Windows może pokazać ostrzeżenie „Windows ochronił ten komputer”.
@@ -364,10 +373,13 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `ogladanie.h` – ruchy oglądania broni
 - `slady.h` – ślady po kulach
 - `miniatura.h` – gesty i stany zranienia na miniaturze
+- `rany.h` – rany w miejscu trafienia
+- `wrecz.h` – popchnięcie, atak barkiem i kopniak
+- `listy.h` – listy drużyn z boku ekranu
 - `wyniki.h` – statystyki meczu
 - `mapy.h` – układy 40 map
 - `swiat.h` – tekstury map, przedmioty, niebo i otoczenie
-- `Strefa-1.8.3.exe` – gotowy program (64-bit)
+- `Strefa-1.9.exe` – gotowy program (64-bit)
 - `WERSJA` – numer wersji, trafia do nazw plików exe i APK
 - `build.sh` – kompilacja
 - `Strefa-1.8.apk` – gotowa aplikacja na Androida

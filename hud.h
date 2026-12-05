@@ -123,7 +123,7 @@ static void portrait(int x, int y, int w, int h, int id, int full, float turn)
     glLoadIdentity();
     glTranslatef(0, -mid, -dist);
     glRotatef(180 + turn, 0, 1, 0);
-    if (miniLive) drawMiniature(id, hurtLevel(php), miniT, miniFlinch);
+    if (miniLive) { woundOf = PLAYER; drawMiniature(id, hurtLevel(php), miniT, miniFlinch); woundOf = -1; }
     else if (full) drawCharacter(id, 0, 0);
     else drawBust(id);
     if (wornKit && !miniLive) drawBackKit(curMap, id);
@@ -131,13 +131,15 @@ static void portrait(int x, int y, int w, int h, int id, int full, float turn)
 }
 
 /* obracajacy sie przedmiot w okienku */
+static float itemZoom = 0.022f;          /* mniejsza wartosc: przedmiot wiekszy w okienku (lista druzyny) */
+
 static void itemView(int x, int y, int w, int h, const ItemDef *d, float turn)
 {
     if (w < 4 || h < 4) return;
     begin3d(x, y, w, h);
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
-    glFrustum(-0.022f * w / h, 0.022f * w / h, -0.022f, 0.022f, 0.1, 20);
+    glFrustum(-itemZoom * w / h, itemZoom * w / h, -itemZoom, itemZoom, 0.1, 20);
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
     glTranslatef(0, 0, -1.5f);
@@ -243,7 +245,11 @@ static void drawDeadCam(void)
         glRotatef(180 + (deadCamMock == 2 ? 24 * sinf(age * 4.5f) : deadCamMock == 3 ? -12 : 8 * sinf(age * 3)), 0, 1, 0);
         mockPose = deadCamMock;
         mockT = age;
+        bloodLook = hurtLevel(deadCamHp);
+        woundOf = deadCamId;
         drawCharacter(deadCamCh, 0, 0);
+        woundOf = -1;
+        bloodLook = 0;
         mockPose = -1;
         setOrtho();
     }
@@ -755,6 +761,8 @@ static void drawScoreboard(void)
          L"K zabicia  D zgony  A asysty  HS% w głowę  DMG obrażenia  ADR na rundę  UD granatami  EF oślepieni  MVP najlepszy w rundzie");
 }
 
+#include "listy.h"
+
 static void drawHud(void)
 {
     float cx = winW / 2.0f, cy = winH / 2.0f;
@@ -766,7 +774,7 @@ static void drawHud(void)
     if (state == ST_MAP) { drawMapSelect(); return; }
     if (state == ST_MENU) {
         rect(0, 0, (float)winW, (float)winH, 0.03f, 0.04f, 0.06f, 0.82f);
-        text(1, cx, cy - 215, 1, 1.0f, 0.65f, 0.15f, L"STREFA 1.8.3");
+        text(1, cx, cy - 215, 1, 1.0f, 0.65f, 0.15f, L"STREFA 1.9");
         text(0, cx, cy - 175, 1, 0.9f, 0.9f, 0.9f, L"5 na 5: Ciemni podkładają bombę na A lub B, Jaśni bronią i rozbrajają.");
         text(0, cx, cy - 145, 1, 0.9f, 0.9f, 0.9f, L"Mecz do 13 wygranych rund, zmiana stron po 12.");
 #ifdef STREFA_ANDROID
@@ -854,6 +862,9 @@ static void drawHud(void)
     drawRadar();
     drawTopBar();
     drawFeed();
+#ifndef STREFA_ANDROID                          /* na telefonie listy zaslanialyby dotyk: osobny uklad przy nastepnym APK */
+    if (state == ST_PLAY && !buyMenu && !keys[VK_TAB]) drawTeamLists();
+#endif
     text(2, 16, MH * 5 + 42.0f, 0, 0.9f, 0.9f, 0.9f, MAPS[curMap].name);
 
     if (!pdead) {
@@ -994,8 +1005,18 @@ static void drawHud(void)
 
     /* przedmiot w zasiegu i okienko po podniesieniu */
     if (!pdead && !buyMenu && state == ST_PLAY) {
-        int g = -1, gun = -1;
+        int g = -1, gun = -1, mv = -1, act = stunned(PLAYER) || defuser == PLAYER || plantT > 0 ? ML_NONE : playerMeleeOption(&mv);
         reachFor(&gun, &g);
+        if (act) {                                 /* przy kims E to walka wrecz, nie podnoszenie */
+            const wchar_t *how = act == ML_KICK ? L"kopnij" : act == ML_LUNGE ? L"atak barkiem" : L"popchnij";
+#ifdef STREFA_ANDROID
+            swprintf(t, 160, L"E: %ls - %ls", how, nameOf(mv));
+#else
+            swprintf(t, 160, L"E - %ls: %ls", how, nameOf(mv));
+#endif
+            text(0, cx, cy + 145, 1, 1.0f, 0.62f, 0.45f, t);
+            gun = g = -1;
+        }
         if (gun >= 0 && defuser != PLAYER && plantT <= 0 && drops[gun].w == DROP_KIT) {
 #ifdef STREFA_ANDROID
             swprintf(t, 160, L"Podnieś zestaw: %ls", BOMBS[curMap].kit);

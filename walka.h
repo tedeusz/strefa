@@ -254,7 +254,7 @@ static void explodeHE(V3 at)
         d = len(sub(chest, o));
         if (d > 6.7f || !visible(o, chest)) continue;
         dmg = throughArmor(b, W_HE, WEAP[W_HE].dmg * expf(-d * d / (2 * sig * sig)), HG_CHEST);
-        if (dmg >= 1) damageBot(i, dmg, HG_CHEST, chest, W_HE);
+        if (dmg >= 1) { woundBlast(i, o, dmg); damageBot(i, dmg, HG_CHEST, chest, W_HE); }
     }
     {
         V3 me = add(ppos, v3(0, 1.1f, 0));
@@ -270,6 +270,7 @@ static void explodeHE(V3 at)
                 dmgFlash = 0.4f;
                 hitFromYaw = atan2f(o.x - ppos.x, -(o.z - ppos.z));
                 play(S_HURT, 0.7f);
+                woundBlast(PLAYER, o, dmg);
                 applyDamage(PLAYER, floorf(dmg), -1, W_HE, 0);
             }
         }

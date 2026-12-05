@@ -37,6 +37,8 @@ static void arm(int id, int side, V3 hand)
     el = v3((sh.x + hand.x) * 0.5f + side * 0.09f, (hand.y < sh.y ? hand.y : sh.y) - 0.11f, (sh.z + hand.z) * 0.5f + 0.03f);
     tube(sh, el, 0.068f, 0.054f, c->top, 8);
     tube(el, hand, 0.054f, 0.038f, shortSleeve ? skin : c->top, 8);
+    woundsOnLimb(c, side > 0 ? WP_UPARM_R : WP_UPARM_L, sh, el, 0.068f, 0.054f);
+    woundsOnLimb(c, side > 0 ? WP_FORE_R : WP_FORE_L, el, hand, 0.054f, 0.038f);
     ellipsoid(hand.x, hand.y, hand.z, 0.044f, 0.044f, 0.046f, skin);
 }
 
@@ -381,28 +383,22 @@ static void gesture(int id, float t, Pose *po)
         }
         po->nod = 9 + (cyc(t, 4.0f) > 0.8f ? -12 : 0);
         break; }
-    case 26: {                                  /* Thomas Blacksmither: kuje na kowadle */
-        float p = cyc(t, 1.1f), up = p < 0.62f ? smooth01(p / 0.62f) : 1 - smooth01((p - 0.62f) / 0.12f);
-        glTranslatef(0, 0.035f, 0);
-        R = v3(0.30f, 1.42f + 0.10f * up, -0.30f);
-        glPushMatrix();
-        glTranslatef(R.x, R.y, R.z);
-        glRotatef(100 - 85 * up, 0, 0, 1);
-        rodc(v3(0, -0.04f, 0), v3(0, 0.21f, 0), 0.015f, wood);
-        sbox(0, 0.22f, 0, 0.13f, 0.065f, 0.06f, rgb(90, 94, 104));
-        glPopMatrix();
-        boxAt(v3(0.02f, 1.325f, -0.32f), 0.24f, 0.055f, 0.11f, rgb(70, 74, 84));
-        tube(v3(-0.10f, 1.335f, -0.32f), v3(-0.20f, 1.345f, -0.32f), 0.030f, 0.004f, rgb(70, 74, 84), 8);
-        boxAt(v3(0.02f, 1.26f, -0.32f), 0.10f, 0.08f, 0.08f, rgb(60, 62, 70));
-        boxAt(v3(0.05f, 1.362f, -0.33f), 0.18f, 0.018f, 0.03f, p > 0.7f && p < 0.9f ? rgb(255, 220, 90) : rgb(255, 120, 30));
-        L = v3(-0.17f, 1.37f, -0.33f);
-        rodc(L, v3(-0.04f, 1.365f, -0.33f), 0.007f, black);
-        if (p > 0.73f)
-            for (i = 0; i < 12; i++) {
-                float q = (p - 0.73f) / 0.27f, a = 0.2f + i * 0.25f;
-                dot(v3(0.07f + cosf(a) * 0.28f * q, 1.38f + sinf(a) * 0.28f * q - q * q * 0.10f, -0.40f), 0.009f * (1.2f - q), i & 1 ? fire : rgb(255, 240, 150));
+    case 26: {                                  /* Thomas Blacksmither: grozi palcem i wali piescia w biurko */
+        float p = cyc(t, 3.2f), shake = p < 0.55f ? sinf(t * 17) : 0;
+        float lift = p >= 0.55f && p < 0.80f ? smooth01((p - 0.55f) / 0.20f) : p >= 0.80f && p < 0.86f ? 1 - smooth01((p - 0.80f) / 0.06f) : 0;
+        if (p < 0.55f) {                                   /* palec w strone podwladnego */
+            R = v3(0.16f + shake * 0.035f, 1.50f, -0.46f);
+            rodc(add(R, v3(0, 0.02f, -0.02f)), add(R, v3(shake * 0.02f, 0.07f, -0.11f)), 0.014f, CHARS[id].skin);
+        } else R = v3(0.20f, 1.30f + 0.26f * lift, -0.32f);
+        L = v3(-0.30f, 1.30f, -0.26f);
+        boxAt(v3(0, 1.225f, -0.36f), 0.70f, 0.045f, 0.26f, rgb(92, 54, 34));          /* biurko */
+        boxAt(v3(-0.16f, 1.258f, -0.38f), 0.16f, 0.014f, 0.13f, white);               /* papiery */
+        if (p >= 0.85f && p < 0.98f)
+            for (i = 0; i < 6; i++) {
+                float q = (p - 0.85f) / 0.13f;
+                boxAt(v3(-0.20f + i * 0.08f, 1.28f + q * (0.10f + 0.03f * (i % 3)), -0.40f), 0.045f, 0.006f, 0.055f, white);
             }
-        po->nod = 6;
+        po->nod = 9 + (p >= 0.80f && p < 0.90f ? 7 : 0); po->tilt = shake * 4;
         break; }
     case 27: {                                  /* Prostytutka: poprawia szminke w lusterku */
         float p = cyc(t, 4.0f), paint = pulse(p, 0.08f, 0.20f, 0.62f, 0.74f);
@@ -483,22 +479,18 @@ static void gesture(int id, float t, Pose *po)
         dot(v3(0.05f, R.y + 0.06f + h * 0.40f, -0.36f), 0.040f, rgb(200, 240, 40));
         po->nod = 5 - 13 * h;
         break; }
-    case 34: {                                  /* Michael Goat: pije kawe */
-        float up = pulse(cyc(t, 4.2f), 0.25f, 0.42f, 0.65f, 0.82f);
-        V3 m = lerp3(v3(0.22f, 1.38f, -0.31f), v3(0.04f, 1.54f, -0.24f), up);
-        R = add(m, v3(0.075f, -0.02f, 0));
-        glPushMatrix();
-        glTranslatef(m.x, m.y, m.z);
-        glRotatef(35 * up, 1, 0, 0);
-        tube(v3(0, -0.055f, 0), v3(0, 0.055f, 0), 0.043f, 0.047f, white, 14);
-        ellipsoid(0, 0.056f, 0, 0.040f, 0.004f, 0.040f, rgb(90, 50, 25));
-        ellipsoid(0, 0.0f, -0.047f, 0.016f, 0.016f, 0.004f, rgb(120, 230, 160));
-        glPopMatrix();
-        for (i = 0; i < 4; i++) {
-            float p = cyc(t * 0.7f + i / 4.0f, 1.0f);
-            if (up < 0.3f) dot(add(m, v3(sinf(p * 9 + i) * 0.022f, 0.08f + p * 0.15f, 0)), 0.008f + p * 0.007f, rgb(220, 220, 224));
-        }
-        po->nod = -10 * up;
+    case 34: {                                  /* Michael Goat: kciuk w gore i koperta z podwyzka */
+        float up = pulse(cyc(t, 4.0f), 0.08f, 0.28f, 0.72f, 0.90f);
+        V3 e;
+        R = v3(0.30f, 1.36f + 0.12f * up, -0.30f);
+        rodc(add(R, v3(0, 0.02f, 0)), add(R, v3(0, 0.12f, 0)), 0.018f, CHARS[id].skin);     /* kciuk */
+        L = v3(-0.31f, 1.24f + 0.10f * up, -0.30f);
+        e = add(L, v3(0.02f, 0.09f, -0.02f));
+        for (i = 0; i < 3; i++) boxAt(add(e, v3((i - 1) * 0.035f, 0.045f * up + i * 0.006f, 0.012f - i * 0.006f)), 0.075f, 0.12f, 0.005f, rgb(70, 160 + i * 20, 90));
+        boxAt(add(e, v3(0, -0.015f, -0.014f)), 0.17f, 0.095f, 0.008f, white);
+        boxAt(add(e, v3(0, -0.015f, -0.020f)), 0.012f, 0.055f, 0.004f, rgb(30, 150, 60));    /* plus */
+        boxAt(add(e, v3(0, -0.015f, -0.020f)), 0.055f, 0.012f, 0.004f, rgb(30, 150, 60));
+        po->nod = -3 + sinf(t * 4.0f) * 5 * up; po->tilt = 5;
         break; }
     case 35: {                                  /* Tede: reka na sluchawce, kiwa do bitu, wskazuje */
         float beat = fabsf(sinf(t * PI * 1.55f)), point = pulse(cyc(t, 5.0f), 0.55f, 0.65f, 0.85f, 0.95f);
@@ -523,30 +515,29 @@ static void gesture(int id, float t, Pose *po)
                 i % 3 == 0 ? rgb(80, 170, 60) : i % 3 == 1 ? rgb(150, 80, 40) : red);
         po->nod = p > 0.62f ? fabsf(sinf(t * 10)) * 5 : -4 * up;
         break; }
-    case 37: {                                  /* Pezet: rapuje do mikrofonu */
-        float b = sinf(t * PI * 2.0f);
-        R = v3(0.12f, 1.47f + b * 0.008f, -0.27f);
-        tube(add(R, v3(0, -0.04f, 0)), v3(0.045f, 1.525f, -0.235f), 0.017f, 0.020f, black, 10);
-        dot(v3(0.035f, 1.535f, -0.23f), 0.033f, rgb(140, 144, 154));
-        L = v3(-0.30f - fabsf(b) * 0.06f, 1.44f + sinf(t * PI * 1.0f) * 0.12f, -0.32f);
-        rodc(L, add(L, v3(-0.035f, 0.060f, -0.02f)), 0.012f, CHARS[id].skin);
-        rodc(L, add(L, v3(0.030f, 0.062f, -0.02f)), 0.012f, CHARS[id].skin);
-        po->nod = fabsf(b) * 8; po->tilt = sinf(t * PI) * 7;
+    case 37: {                                  /* Pezet: wytyka palcem i rechocze */
+        float h = fabsf(sinf(t * 9.0f)), on = pulse(cyc(t, 3.6f), 0.05f, 0.15f, 0.75f, 0.90f);
+        R = v3(0.17f, 1.45f + 0.012f * h, -0.30f - 0.16f * on);
+        rodc(add(R, v3(0, 0.015f, -0.02f)), add(R, v3(-0.015f, 0.025f, -0.12f)), 0.014f, CHARS[id].skin);
+        L = v3(-0.05f, 1.27f + 0.015f * h * on, -0.24f);                                     /* trzyma sie za brzuch */
+        po->nod = -14 * on * (0.5f + 0.5f * h); po->tilt = 9 * on; po->bob = 0.022f * h * on;
         break; }
-    case 38: {                                  /* Stefan: unosi wielki krzyz */
-        float up = pulse(cyc(t, 4.0f), 0.10f, 0.32f, 0.72f, 0.92f);
-        V3 c;
-        R = v3(0.31f, 1.36f + 0.20f * up, -0.28f);
-        c = add(R, v3(0.01f, 0.24f, 0));
-        rodc(add(R, v3(0, -0.07f, 0)), add(c, v3(0, 0.12f, 0)), 0.022f, gold);
-        rodc(add(c, v3(-0.09f, 0.04f, 0)), add(c, v3(0.09f, 0.04f, 0)), 0.022f, gold);
-        for (i = 0; i < 8; i++) {
-            float a = i * PI / 4 + t * 0.7f;
-            V3 d = v3(cosf(a), sinf(a), 0), o = add(c, v3(0, 0.04f, 0.03f));
-            if (up > 0.4f) rodc(add(o, mul(d, 0.11f)), add(o, mul(d, 0.11f + 0.09f * up)), 0.006f, rgb(255, 240, 150));
-        }
-        L = v3(-0.22f, 1.38f, -0.28f);
-        po->nod = -9 * up;
+    case 38: {                                  /* Stefan: gryzie kebaba, w drugiej rece pad */
+        float up = pulse(cyc(t, 4.4f), 0.30f, 0.46f, 0.70f, 0.84f), press = sinf(t * 14);
+        V3 k = lerp3(v3(0.22f, 1.37f, -0.30f), v3(0.05f, 1.55f, -0.25f), up), g;
+        R = add(k, v3(0.055f, -0.05f, 0));
+        tube(add(k, v3(0, -0.085f, 0)), add(k, v3(-0.01f, 0.05f, 0)), 0.026f, 0.048f, rgb(222, 184, 120), 12);   /* bulka */
+        dot(add(k, v3(-0.022f, 0.062f, 0)), 0.024f, rgb(125, 70, 38));
+        dot(add(k, v3(0.016f, 0.066f, -0.008f)), 0.022f, rgb(150, 86, 44));
+        dot(add(k, v3(-0.002f, 0.078f, 0.012f)), 0.018f, rgb(80, 170, 60));
+        dot(add(k, v3(0.028f, 0.058f, 0.014f)), 0.014f, red);
+        L = v3(-0.20f, 1.32f, -0.30f);
+        g = add(L, v3(0.04f, 0.055f, -0.02f));
+        boxAt(g, 0.17f, 0.075f, 0.030f, rgb(40, 42, 52));                                    /* pad */
+        dot(add(g, v3(-0.04f, 0.005f, -0.022f - 0.004f * press)), 0.014f, steel);
+        dot(add(g, v3(0.045f, 0.012f, -0.022f + 0.004f * press)), 0.010f, red);
+        dot(add(g, v3(0.028f, -0.010f, -0.022f)), 0.010f, blue);
+        po->nod = 6 * up + (up < 0.2f ? 8 : 0); po->tilt = up < 0.2f ? press * 1.5f : -6 * up;
         break; }
     case 39: {                                  /* Mechanik: kluczem dokreca srube w kole */
         float p = cyc(t, 1.4f), a = p < 0.65f ? -40 + 90 * smooth01(p / 0.65f) : 50 - 90 * smooth01((p - 0.65f) / 0.35f);
@@ -626,20 +617,6 @@ static void faceBlood(int level, float t)
     patch(-0.50f, -0.24f, 0.13f, 0.11f, rgb(140, 8, 12), 1.032f, 1);
 }
 
-/* plama na ubraniu; z tuz przed przodem tulowia */
-static void stain(float cx, float cy, float r, float z)
-{
-    int i;
-    colorLit(rgb(128, 6, 10), 0.95f);
-    glBegin(GL_TRIANGLE_FAN);
-    glVertex3f(cx, cy, z);
-    for (i = 0; i <= 18; i++) {
-        float a = i * 2 * PI / 18, k = r * (0.65f + 0.55f * fabsf(sinf((i % 18) * 2.3f + cy * 17)));
-        glVertex3f(cx + cosf(a) * k, cy + sinf(a) * k * 0.9f, z);
-    }
-    glEnd();
-}
-
 /* ------------------------------------------------ calosc */
 /* t - czas animacji, flinch - 0..1 tuz po trafieniu */
 static void drawMiniature(int id, int level, float t, float flinch)
@@ -678,14 +655,8 @@ static void drawMiniature(int id, int level, float t, float flinch)
     ellipsoid(-0.275f, 1.37f, 0, 0.075f, 0.075f, 0.105f, c->top);
     ellipsoid(0.275f, 1.37f, 0, 0.075f, 0.075f, 0.105f, c->top);
     drawExtras(id);
-    if (level >= 2) {
-        stain(-0.16f, 1.35f, 0.060f, -0.1485f);
-        stain(-0.15f, 1.28f, 0.032f, -0.1490f);
-    }
-    if (level >= 3) {
-        stain(0.07f, 1.30f, 0.075f, -0.1495f);
-        stain(-0.07f, 1.24f, 0.055f, -0.1500f);
-    }
+    woundsOn(c, WP_TORSO);
+    woundsOn(c, WP_BELLY);
     glPopMatrix();
     if (wornKit) drawBackKit(curMap, id);      /* paski ruszaja sie razem z tulowiem */
 
@@ -700,6 +671,7 @@ static void drawMiniature(int id, int level, float t, float flinch)
     glScalef(1.0f / sqrtf(x), 1, 1.0f / sqrtf(z));
     drawHead(id);
     faceBlood(level, t);
+    woundsOn(c, WP_HEAD);
     drawHat(id);
     glPopMatrix();
     glPopMatrix();

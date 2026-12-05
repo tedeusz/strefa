@@ -1,8 +1,8 @@
 /* STREFA - prosta strzelanka FPS dla Windows (Win32 + OpenGL 1.1, bez zewnetrznych bibliotek).
- * Wersja 1.8.3. Pliki: przedmioty.h, rzuty.h, lupy.h, strefa.c, postacie.h, bron.h, arsenal.h, walka.h, boty.h, tryb.h, bomba.h, mapy.h, swiat.h,
+ * Wersja 1.9. Pliki: wrecz.h, rany.h, listy.h, przedmioty.h, rzuty.h, lupy.h, strefa.c, postacie.h, bron.h, arsenal.h, walka.h, boty.h, tryb.h, bomba.h, mapy.h, swiat.h,
  *   dzwieki.h (strzaly), muzyka.h, glosy.h, okrzyki.h + okrzyki.bin (z tools/okrzyki.py)
  * Kompilacja (MinGW-w64):
- *   x86_64-w64-mingw32-gcc -O2 -municode -mwindows -static strefa.c -o Strefa-1.8.3.exe -lopengl32 -lgdi32 -lwinmm -luser32
+ *   x86_64-w64-mingw32-gcc -O2 -municode -mwindows -static strefa.c -o Strefa-1.9.exe -lopengl32 -lgdi32 -lwinmm -luser32
  * Android (budowany na zadanie): katalog android/, pliki tylko dla niego; w kodzie gry pod STREFA_ANDROID.
  */
 #ifdef STREFA_ANDROID
@@ -139,7 +139,11 @@ static float len(V3 a) { return sqrtf(a.x * a.x + a.y * a.y + a.z * a.z); }
 static V3 norm(V3 a) { float l = len(a); return l > 1e-6f ? mul(a, 1.0f / l) : a; }
 static V3 dirFrom(float y, float p) { return v3(sinf(y) * cosf(p), sinf(p), -cosf(y) * cosf(p)); }
 
-static float sprawl, throwArm;                /* poza modelu: rozrzucone rece przy upadku; reka w zamachu */
+#define MAX_ROUND_KILLS 10
+static int nRoundKills[MAX_BOTS + 1], roundKillCh[MAX_BOTS + 1][MAX_ROUND_KILLS], roundKillMate[MAX_BOTS + 1][MAX_ROUND_KILLS];
+static int bloodLook;                         /* zakrwawiona twarz rysowanej postaci (poziomy jak na miniaturce) */
+static float accSpeed, landPen;               /* predkosc liczona dla celnosci (gasnie jak przy hamowaniu) i kara po ladowaniu */
+static float sprawl, throwArm, pushArm, kickLeg;  /* poza modelu: upadek; reka w zamachu; popchniecie; kopniak */
 #include "slady.h"
 #include "postacie.h"
 #include "bron.h"
@@ -159,6 +163,8 @@ static wchar_t popText[64], hitText[64];
 #define DEADCAM_TIME 3.0f
 static float deadCamT;                                  /* ogladanie szydercy po wlasnej smierci */
 static int deadCamCh, deadCamSide, deadCamMock;
+static float deadCamHp;
+static int deadCamId;
 static wchar_t deadCamName[48], deadCamWith[48];
 static Nade flying[MAX_NADES];
 static Cloud clouds[MAX_CLOUDS];
@@ -755,6 +761,87 @@ static float throughArmor(Bot *b, int w, float raw, int group)
 
 static void dropBomb(V3 at);
 static void giveMoney(int id, int n);
+
+/* punkt albo kierunek ze swiata do ukladu stojacej postaci: odwraca przeksztalcenia z drawBots po kolei */
+static void unT(V3 *p, int dir, float x, float y, float z) { if (!dir) *p = sub(*p, v3(x, y, z)); }
+static void unR(V3 *p, int axis, float deg)
+{
+    float a = -deg * PI / 180, s = sinf(a), c = cosf(a);
+    V3 q = *p;
+    if (axis == 0) *p = v3(q.x, q.y * c - q.z * s, q.y * s + q.z * c);
+    else if (axis == 1) *p = v3(q.x * c + q.z * s, q.y, -q.x * s + q.z * c);
+    else *p = v3(q.x * c - q.y * s, q.x * s + q.y * c, q.z);
+}
+
+static V3 unpose(int id, V3 p, int dir)
+{
+    V3 at = posOf(id);
+    unT(&p, dir, at.x, id == PLAYER ? at.y : 0, at.z);
+    unR(&p, 1, -(id == PLAYER ? yaw : bots[id].yaw) * 180 / PI);
+    if (stun[id].corpse || stunned(id)) {                     /* to samo co fallPose */
+        float k = stun[id].corpse ? 1.0f : lieness(id);
+        int kind = stun[id].kind, up = !stun[id].corpse && rising(id);
+        if (up) {
+            unT(&p, dir, 0, -0.28f * sinf(k * PI), 0);
+            if (kind == FALL_SPIN || kind == FALL_FLIP) kind = FALL_BACK;
+            if (kind == FALL_KNEES) kind = FALL_FACE;
+        }
+        if (kind == FALL_BACK) { unT(&p, dir, 0, 0.17f * k, 0); unR(&p, 0, 90 * k); }
+        else if (kind == FALL_FACE) { unT(&p, dir, 0, 0.17f * k, 0); unR(&p, 0, -90 * k); }
+        else if (kind == FALL_LEFT) { unT(&p, dir, 0, 0.30f * k, 0); unR(&p, 2, 90 * k); }
+        else if (kind == FALL_RIGHT) { unT(&p, dir, 0, 0.30f * k, 0); unR(&p, 2, -90 * k); }
+        else if (kind == FALL_SPIN) { unT(&p, dir, 0, 0.17f * k, 0); unR(&p, 0, 90 * k); unR(&p, 1, 360 * k); }
+        else if (kind == FALL_KNEES) {
+            float a = clampf(k * 1.8f, 0, 1), b = clampf(k * 2.2f - 1.2f, 0, 1);
+            unT(&p, dir, 0, -0.45f * a * (1 - b) + 0.17f * b, 0);
+            unR(&p, 0, -12 * a * (1 - b) - 90 * b);
+        } else if (kind == FALL_FLIP) {
+            unT(&p, dir, 0, sinf(k * PI) * 0.85f + 0.95f - 0.78f * k, 0.95f * k);
+            unR(&p, 0, 450 * k);
+            unT(&p, dir, 0, -0.95f, 0);
+        }
+    } else if (id == PLAYER) {
+        p.y /= clampf(eye / EYE_STAND, 0.6f, 1.0f);           /* w kucnieciu */
+    } else if (hands[id].pick > 0) {                          /* schylony po przedmiot */
+        float u = sinf(clampf(1.0f - hands[id].pick / PICK_ANIM, 0, 1) * PI);
+        unT(&p, dir, 0, -0.30f * u, 0);
+        unT(&p, dir, 0, 0.80f, 0); unR(&p, 0, -40 * u); unT(&p, dir, 0, -0.80f, 0);
+    }
+    return p;
+}
+
+static int charOf(int id) { return id == PLAYER ? playerChar : bots[id].ch; }
+
+/* rana tam, gdzie promien (from, d w swiecie) wchodzi w cialo */
+static void woundHit(int id, V3 from, V3 d, int group, float dmg, int kind)
+{
+    woundRay(id, charOf(id), id == PLAYER ? 0 : bots[id].walk, group, unpose(id, from, 0), unpose(id, d, 1), dmg, kind);
+}
+
+/* gdy gra zna tylko czesc ciala (strzaly botow): losowy punkt tej czesci widziany od strony strzelca */
+static void woundAimed(int id, V3 from, int group, float dmg, int kind)
+{
+    V3 o = unpose(id, from, 0), q;
+    float bx, by, bz;
+    if (group == HG_HEAD) q = v3(frand() * 0.14f - 0.07f, 1.58f + frand() * 0.18f, 0);
+    else if (group == HG_CHEST) q = v3(frand() * 0.34f - 0.17f, 1.12f + frand() * 0.26f, 0);
+    else if (group == HG_STOMACH) q = v3(frand() * 0.30f - 0.15f, 0.88f + frand() * 0.20f, 0);
+    else q = v3((frand() < 0.5f ? -0.13f : 0.13f) + frand() * 0.08f - 0.04f, 0.15f + frand() * 0.68f, 0);
+    buildScale(CHARS[charOf(id)].build, &bx, &by, &bz);
+    q = v3(q.x * bx, q.y * by, q.z * bz);
+    woundRay(id, charOf(id), id == PLAYER ? 0 : bots[id].walk, group, o, sub(q, o), dmg, kind);
+}
+
+/* wybuch: kilka odlamkow od strony wybuchu */
+static void woundBlast(int id, V3 from, float dmg)
+{
+    int k, n = dmg > 45 ? 6 : dmg > 20 ? 4 : 2;
+    if (dmg < 1 || !aliveOf(id)) return;
+    for (k = 0; k < n; k++) {
+        V3 to = add(posOf(id), v3(frand() * 0.4f - 0.2f, lieness(id) > 0.5f ? 0.2f : 0.3f + frand() * 1.4f, frand() * 0.4f - 0.2f));
+        woundHit(id, from, norm(sub(to, from)), -1, dmg / n + 6.0f, WK_SHRAPNEL);
+    }
+}
 #include "wyniki.h"
 
 static void dropLoot(int id);
@@ -763,6 +850,7 @@ static void killActor(int id, int from, int w, int head)
 {
     int i;
     hands[id].wind = hands[id].pick = 0;
+    melee[id].act = ML_NONE;
     stun[id].corpse = lieness(id) > 0.4f;                  /* lezacy zostaje tak, jak upadl */
     stun[id].dur = 0;
     if (id == PLAYER) {
@@ -781,6 +869,10 @@ static void killActor(int id, int from, int w, int head)
     hushPain(id);
     if (id == PLAYER) hushOwn();
     deathCry(id);                                          /* pozegnanie, jek albo wycie */
+    if (from >= 0 && from != id && nRoundKills[from] < MAX_ROUND_KILLS) {      /* buzka ofiary przy zabojcy */
+        roundKillCh[from][nRoundKills[from]] = id == PLAYER ? playerChar : bots[id].ch;
+        roundKillMate[from][nRoundKills[from]++] = sideOf(from) == sideOf(id);
+    }
     if (from >= 0 && from != id) {
         int enemy = sideOf(from) != sideOf(id);
         if (enemy && from != PLAYER && frand() < 0.55f) shout(from, 1);   /* gracz krzyczy sam, pod E */
@@ -810,6 +902,8 @@ static void killActor(int id, int from, int w, int head)
         if (id == PLAYER && from >= 0 && from != PLAYER) {          /* 3 sekundy szydercy na srodku ekranu */
             deadCamT = DEADCAM_TIME;
             deadCamCh = bots[from].ch;
+            deadCamHp = bots[from].hp;
+            deadCamId = from;
             deadCamSide = bots[from].side;
             deadCamMock = (deadCamMock + 1 + rand() % (MOCKS - 1)) % MOCKS;
             wcsncpy(deadCamName, nameOf(from), 47); deadCamName[47] = 0;
@@ -843,6 +937,10 @@ static void hurtActor(int id, float raw, int group, int from, int w)
     }
     d = floorf(d + 0.001f);
     if (d < 1) return;
+    if (aliveOf(id)) {
+        int k, n = WEAP[w].pellets > 1 && d >= 24 ? 3 : 1;
+        for (k = 0; k < n; k++) woundAimed(id, add(posOf(from), v3(0, 1.4f, 0)), group, d / n, w == W_KNIFE ? WK_CUT : WK_BULLET);
+    }
     if (id == PLAYER) {
         dmgFlash = 0.4f;
         hitFromYaw = atan2f(bots[from].pos.x - ppos.x, -(bots[from].pos.z - ppos.z));
@@ -901,7 +999,12 @@ static void knifeStrike(void)
         float dx = b->pos.x - ppos.x, dz = b->pos.z - ppos.z, d = sqrtf(dx * dx + dz * dz), back, raw;
         back = d > 0.01f ? (sinf(b->yaw) * dx - cosf(b->yaw) * dz) / d : 0;     /* >0: bot stoi tylem */
         raw = swingHeavy ? (back > 0.4f ? 180.0f : 65.0f) : (back > 0.4f ? 90.0f : WEAP[W_KNIFE].dmg);
-        damageBot(hit, throughArmor(b, W_KNIFE, raw, HG_CHEST), HG_CHEST, add(b->pos, v3(0, 1.25f, 0)), W_KNIFE);
+        {
+            float got = throughArmor(b, W_KNIFE, raw, HG_CHEST);
+            V3 to = add(b->pos, v3(0, lieness(hit) > 0.5f ? 0.25f : 1.12f + frand() * 0.25f, 0));
+            woundHit(hit, o, norm(sub(to, o)), -1, got, WK_CUT);
+            damageBot(hit, got, HG_CHEST, add(b->pos, v3(0, 1.25f, 0)), W_KNIFE);
+        }
         return;
     }
     if (rayWorld(o, dirFrom(yaw, pitch), range) < range) {
@@ -953,7 +1056,8 @@ static void fire(int moving)
 {
     const WeaponDef *w = &WEAP[weapon];
     V3 o = add(ppos, v3(0, eye, 0)), right = v3(cosf(yaw), 0, sinf(yaw)), at[MAX_BOTS];
-    float spread, total[MAX_BOTS] = { 0 }, offX, offY;
+    float spread, total[MAX_BOTS] = { 0 }, offX, offY, cone;
+    V3 up = v3(-sinf(pitch) * sinf(yaw), cosf(pitch), sinf(pitch) * cosf(yaw));
     int i, k, where[MAX_BOTS], scoped = zoom && w->kind == K_SNIPER;
 
     if (reloadT > 0) {                       /* strzelbe mozna przerwac w trakcie ladowania */
@@ -971,22 +1075,30 @@ static void fire(int moving)
     playerFought = 1.5f;
     shootCool = (shootCool > -0.02f ? shootCool : 0) + 60.0f / w->rpm;
     spread = (scoped ? 0.0008f : w->spread) + (w->kind == K_SHOTGUN ? 0 : sprayOf(weapon) ? recoil * 0.025f : recoil * 0.08f);
-    if (moving) spread += w->moveSpread;
-    if (!onGround) spread += 0.07f;
+    (void)moving;
+    /* ruch jak w CS: w skoku bardzo niecelnie, w kucki jak stojac, po zatrzymaniu celnosc wraca */
+    cone = !onGround ? MOVEACC[weapon][1] / 1000.0f : eye < 1.3f ? 0 : moveCone(weapon, accSpeed, keys[VK_SHIFT]);
+    if (onGround) cone += landPen;
     if (eye < 1.3f) spread *= w->kind == K_SHOTGUN ? 0.85f : 0.6f;
     for (i = 0; i < MAX_BOTS; i++) where[i] = -1;
     recoilShot(weapon, &offX, &offY);              /* stopnie: o tyle pocisk ucieka od celowania */
     offX *= PI / 180; offY *= PI / 180;
 
     for (k = 0; k < w->pellets; k++) {
-        V3 d = norm(add(dirFrom(yaw + offX, pitch + offY), v3((frand() - 0.5f) * 2 * spread, (frand() - 0.5f) * 2 * spread, (frand() - 0.5f) * 2 * spread))), end;
-        float best = rayShot(o, d, 100);
+        float turn = frand() * 2 * PI, off = frand() * cone, best;
+        V3 d = add(dirFrom(yaw + offX, pitch + offY), v3((frand() - 0.5f) * 2 * spread, (frand() - 0.5f) * 2 * spread, (frand() - 0.5f) * 2 * spread)), end;
+        d = norm(add(d, add(mul(right, cosf(turn) * off), mul(up, sinf(turn) * off))));
+        best = rayShot(o, d, 100);
         int group = HG_CHEST, hit = rayActors(o, d, &best, &group);
         end = add(o, mul(d, best));
         if (k < 4) addTracer(add(add(o, mul(d, 0.8f)), add(mul(right, 0.15f), v3(0, -0.12f, 0))), end);
         if (hit >= 0) {
             float raw = w->dmg * powf(w->range, best / 9.525f) * HG_MULT[group];
-            total[hit] += throughArmor(&bots[hit], weapon, raw, group);
+            {
+                float got = throughArmor(&bots[hit], weapon, raw, group);
+                total[hit] += got;
+                if (got >= 1) woundHit(hit, o, d, group, got, WK_BULLET);
+            }
             if (where[hit] < 0 || group == HG_HEAD) { where[hit] = group; at[hit] = end; }
         } else if (best < 99) spawnParts(sub(end, mul(d, 0.05f)), 0.85f, 0.75f, 0.5f, w->pellets > 1 ? 2 : 5);
         if (hit < 0) markShot(o, d, best, holeSize(weapon));
@@ -1018,6 +1130,7 @@ static void moveBot(Bot *b, float dx, float dz)
     if (botMayStand(b, p)) b->pos.z = p.z;
 }
 
+#include "wrecz.h"
 #include "boty.h"
 #include "tryb.h"
 
@@ -1179,6 +1292,27 @@ static void updateLook(float dt)
     if (a.act < 0.008f && b.act >= 0.008f) play(S_CLICK, 0.55f);                                          /* zamek */
 }
 
+/* co zrobi E teraz: popchniecie ustepuje podnoszeniu, gdy patrzysz pod nogi na cos do wziecia */
+static int playerMeleeOption(int *victim)
+{
+    float f = (keys['W'] ? 1.0f : 0) - (keys['S'] ? 1.0f : 0), r = (keys['D'] ? 1.0f : 0) - (keys['A'] ? 1.0f : 0), l;
+    V3 move;
+    int run, act, gun = -1, thing = -1;
+#ifdef STREFA_ANDROID
+    f += joyF; r += joyR;
+#endif
+    move = v3(sinf(yaw) * f + cosf(yaw) * r, 0, -cosf(yaw) * f + sinf(yaw) * r);
+    l = sqrtf(move.x * move.x + move.z * move.z);
+    run = l > 0.5f && !keys[VK_SHIFT] && !keys[VK_CONTROL] && !keys['C'] && onGround;
+    if (run) move = mul(move, 1.0f / l);
+    act = meleeOption(PLAYER, yaw, run ? &move : NULL, victim, 0);
+    if (act == ML_SHOVE && pitch < -0.7f) {
+        reachFor(&gun, &thing);
+        if (gun >= 0 || thing >= 0) act = ML_NONE;
+    }
+    return act;
+}
+
 /* zamach jak w CS: pamieta, ktorych przyciskow uzyto (1 lewy, 2 prawy, 3 oba); rzut po puszczeniu obu */
 static void armThrow(int *arm)
 {
@@ -1193,7 +1327,7 @@ static void updatePlayer(float dt)
     float fx, fz, mx = 0, mz = 0, l, speed, targetEye, height, look = sens * tanf(viewHalf() * PI / 180) / tanf(37.0f * PI / 180);
     int down = stunned(PLAYER), grab = -1, grabGun = -1;      /* przewrocony: nie chodzi, nie strzela */
     int crouch = keys[VK_CONTROL] || keys['C'], walk = keys[VK_SHIFT], moving, frozen = freezeT > 0, planting = 0, defusing = 0;
-    V3 p;
+    V3 p, before;
 
     if (pdead) {                       /* obserwowanie kolegow */
         int k, next = mousePressed || spectate < 0;
@@ -1238,11 +1372,22 @@ static void updatePlayer(float dt)
         defusing = 1;
         if (defuseT >= (pkit ? DEFUSE_KIT : DEFUSE_TIME)) { defuseDone(PLAYER); defusing = 0; }
     } else if (defuser == PLAYER) { defuser = -1; defuseT = 0; }
-    /* E: podniesienie broni albo przedmiotu, o ile nie sluzy akurat do bomby */
-    if (pressed['E'] && !planting && !defusing) reachFor(&grabGun, &grab);
-    /* bez niczego w zasiegu (albo gdy lezysz) E to okrzyk */
-    if (pressed['E'] && !planting && !defusing && ((grab < 0 && grabGun < 0) || down)) playerShout();
-    if (planting || defusing || down) frozen = 1;
+    /* E przy kims: kopniak w lezacego, bark w biegu albo popchniecie */
+    {
+        int used = 0;
+        if (pressed['E'] && !planting && !defusing && !down) {
+            int v = -1, act = playerMeleeOption(&v);
+            if (act) {
+                used = 1;
+                if (!meleeBusy(PLAYER) && melee[PLAYER].cool <= 0) meleeStart(PLAYER, act, v);
+            }
+        }
+        /* E: podniesienie broni albo przedmiotu, o ile nie sluzy akurat do bomby */
+        if (pressed['E'] && !used && !planting && !defusing) reachFor(&grabGun, &grab);
+        /* bez niczego w zasiegu (albo gdy lezysz) E to okrzyk */
+        if (pressed['E'] && !used && !planting && !defusing && ((grab < 0 && grabGun < 0) || down)) playerShout();
+    }
+    if (planting || defusing || down || melee[PLAYER].act == ML_LUNGE || melee[PLAYER].act == ML_KICK) frozen = 1;
     if (down) crouch = 0;
 
     fx = sinf(yaw); fz = -cosf(yaw);
@@ -1258,6 +1403,7 @@ static void updatePlayer(float dt)
     }
     l = sqrtf(mx * mx + mz * mz);
     moving = l > 0.1f;
+    before = ppos;
 
     if (onGround) {
         if (!crouch && (eye < EYE_STAND - 0.05f || ppos.y + 1.8f > ceilingY()) && overlaps(ppos, 1.8f)) crouch = 1;
@@ -1309,7 +1455,16 @@ static void updatePlayer(float dt)
         pvy = 0;
     } else { ppos.y = p.y; onGround = 0; }
     if (ppos.y + eye > ceilingY() - 0.08f) eye = ceilingY() - 0.08f - ppos.y;      /* oczy nigdy za sufitem */
-    if (wasAir && onGround && fall - 14.0f * dt < -3.5f) { play(S_LAND, 0.55f); jumpLoud = 0.4f; }
+    if (wasAir && onGround && fall - 14.0f * dt < -3.5f) { play(S_LAND, 0.55f); jumpLoud = 0.4f; landPen = MOVEACC[weapon][2] / 1000.0f; }
+    {
+        float real = dt > 0 ? flatDist(before, ppos) / dt : 0;
+        if (real >= accSpeed) accSpeed = real;
+        else {
+            accSpeed *= expf(-ACC_FRICTION * dt);
+            if (accSpeed < real) accSpeed = real;
+        }
+        landPen *= powf(0.1f, dt / MOVEACC[weapon][3]);
+    }
     if (jumpLoud > 0) jumpLoud -= dt;
 
     if (moving && onGround) {
@@ -1445,6 +1600,8 @@ static void drawWorld(int ceiling)
     if (ceiling && (MAPS[curMap].flags & MF_CEILING)) drawCeiling();
 }
 
+static int hurtLevel(float hp);                    /* w miniatura.h */
+
 static void drawBots(void)
 {
     int i;
@@ -1466,9 +1623,22 @@ static void drawBots(void)
             glTranslatef(0, -0.30f * u, 0);
             glTranslatef(0, 0.80f, 0); glRotatef(-40 * u, 1, 0, 0); glTranslatef(0, -0.80f, 0);
         }
+        if (b->alive && !stunned(i) && melee[i].act) {
+            float u = melee[i].act == ML_SHOVE ? melee[i].t / SHOVE_T : melee[i].act == ML_KICK ? melee[i].t / KICK_T : melee[i].t / LUNGE_T;
+            u = clampf(u, 0, 1);
+            if (melee[i].act == ML_SHOVE) pushArm = sinf(u * PI);
+            else if (melee[i].act == ML_KICK) { kickLeg = sinf(u * PI); glTranslatef(0, 0, 0.10f * kickLeg); }
+            else {                                           /* bark do przodu */
+                glTranslatef(0, 0.80f, 0); glRotatef(-25, 0, 1, 0); glRotatef(-42 * clampf(u * 2.5f, 0, 1), 1, 0, 0); glTranslatef(0, -0.80f, 0);
+            }
+        }
         throwArm = b->alive && hands[i].wind > 0 ? 1.0f : 0.0f;
+        bloodLook = b->alive ? hurtLevel(b->hp) : 3;
+        woundOf = i;
         drawCharacter(b->ch, b->walk, 1);
-        sprawl = throwArm = 0;
+        woundOf = -1;
+        bloodLook = 0;
+        sprawl = throwArm = pushArm = kickLeg = 0;
         if (b->alive && hands[i].held >= 0) {                    /* w zamachu nad barkiem, a tak przy pasku */
             glPushMatrix();
             if (hands[i].wind > 0) glTranslatef(0.36f, 1.88f, 0.18f);
@@ -1588,6 +1758,29 @@ static void drawItemView(void)
     }
 }
 
+/* rece przy popchnieciu i barku, noga przy kopniaku */
+static void drawMeleeView(void)
+{
+    const Melee *m = &melee[PLAYER];
+    if (m->act == ML_KICK) {
+        const CharDef *c = &CHARS[playerChar];
+        float k = sinf(clampf(m->t / KICK_T, 0, 1) * PI);
+        V3 hip = v3(0.22f, -0.80f, -0.20f), knee = v3(0.13f, -0.62f + 0.30f * k, -0.52f - 0.14f * k);
+        V3 foot = v3(0.07f, -0.86f + 0.52f * k, -0.55f - 0.42f * k);
+        tube(hip, knee, 0.11f, 0.085f, c->legs, 10);
+        tube(knee, foot, 0.085f, 0.065f, c->legs, 10);
+        ellipsoid(foot.x, foot.y, foot.z - 0.05f, 0.075f, 0.065f, 0.13f, rgb(28, 24, 22));
+    } else if (m->act == ML_SHOVE) {
+        float k = sinf(clampf(m->t / SHOVE_T, 0, 1) * PI);
+        drawArm(v3(0.30f, -0.34f, -0.05f), v3(0.14f, -0.22f + 0.08f * k, -0.30f - 0.34f * k));
+        drawArm(v3(-0.30f, -0.34f, -0.05f), v3(-0.14f, -0.22f + 0.08f * k, -0.30f - 0.34f * k));
+    } else {                                     /* bark: przedramie w poprzek, coraz blizej */
+        float k = clampf(m->t / LUNGE_T * 2.0f, 0, 1);
+        drawArm(v3(0.36f, -0.22f, -0.12f), v3(-0.06f, -0.20f + 0.07f * k, -0.34f - 0.10f * k));
+        drawArm(v3(-0.30f, -0.36f, -0.10f), v3(-0.18f, -0.24f, -0.34f));
+    }
+}
+
 static void drawWeapon(void)
 {
     const WeaponDef *w = &WEAP[weapon];
@@ -1607,7 +1800,9 @@ static void drawWeapon(void)
     glLoadIdentity();
     glTranslatef(bx, -by - deploy * 0.25f - dip * 0.07f, kick * 0.6f);
 
-    if (tossT > 0) {                                 /* wymach reki po rzucie */
+    if (melee[PLAYER].act) {
+        drawMeleeView();
+    } else if (tossT > 0) {                          /* wymach reki po rzucie */
         float u = 1 - tossT / TOSS_ANIM, sw = sinf(clampf(u * 1.4f, 0, 1) * PI / 2);
         drawArm(v3(0.24f, -0.30f, -0.02f), v3(0.18f - sw * 0.16f, -0.02f - u * u * 0.22f, -0.38f - sw * 0.24f));
     } else if (itemOut && hands[PLAYER].held >= 0) {
