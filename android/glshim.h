@@ -1,4 +1,6 @@
 /* OpenGL ES 1.1 nie ma glBegin/glEnd ani list wyswietlania, wiec udajemy je tutaj.
+   Teksturowanie jest zawsze wlaczone, a "bez tekstury" to biala tekstura 1x1
+   (na emulatorze Androida glDisable(GL_TEXTURE_2D) nie dzialalo i prostokaty dostawaly litery).
    Macierz modelu liczona jest na procesorze, a wierzcholki zbierane w duze paczki
    i wysylane dopiero, gdy zmienia sie stan (tekstura, przezroczystosc, rzutowanie).
    Lista wyswietlania to bufor wierzcholkow w pamieci karty.
@@ -42,12 +44,27 @@ static int sgPrimMode, sgBatchLines;
 static float sgU, sgV;
 static unsigned char sgColor[4] = { 255, 255, 255, 255 };
 static int sgTexOn, sgBlend, sgDepthMaskOn = 1;
-static GLuint sgTex;
+static GLuint sgTex, sgWhite;
 #define SG_LISTS 16
 static SgList sgLists[SG_LISTS];
 static int sgNext = 1, sgRecording;
 static float sgSaved[16];
 static long sgDrawCalls, sgVertices;         /* do pomiarow */
+
+#if defined(SG_DEBUG) && defined(__ANDROID__)
+#include <android/log.h>
+static void sgCheck(const char *where)
+{
+    static int left = 20;
+    GLenum e = glGetError();
+    if (e && left > 0) { left--; __android_log_print(ANDROID_LOG_ERROR, "Strefa", "BLAD GL 0x%x po %s", e, where); }
+}
+#else
+#define sgCheck(where) ((void)0)
+#endif
+
+/* tekstura, ktora ma byc teraz widoczna dla karty */
+static void sgBind(int on, GLuint tex) { glBindTexture(GL_TEXTURE_2D, on ? tex : sgWhite); sgCheck("glBindTexture"); }
 
 static void sgPush(SgBuf *b, const SgVert *v)
 {
@@ -74,6 +91,7 @@ static void sgFlush(void)
     if (!sgBatch.n || sgRecording) return;
     sgPointers(sgBatch.v);
     glDrawArrays(sgBatchLines ? GL_LINES : GL_TRIANGLES, 0, sgBatch.n);
+    sgCheck("glDrawArrays (paczka)");
     sgDrawCalls++;
     sgVertices += sgBatch.n;
     sgBatch.n = 0;
@@ -98,6 +116,15 @@ static void sgMul(float *m, const float *r)
 
 static void sgInit(void)
 {
+    static const unsigned char white[4] = { 255, 255, 255, 255 };
+    sgCheck("start");
+    glGenTextures(1, &sgWhite);
+    glBindTexture(GL_TEXTURE_2D, sgWhite);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, white);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glEnable(GL_TEXTURE_2D);
+    sgCheck("biala tekstura");
     sgDepth = 0;
     sgModelMode = 1;
     sgIdentityM(sgMat[0]);
@@ -107,6 +134,7 @@ static void sgInit(void)
 
 static void sg_MatrixMode(GLenum mode)
 {
+    sgCheck("przed glMatrixMode");
     sgModelMode = mode == GL_MODELVIEW;
     if (!sgModelMode) { sgFlush(); glMatrixMode(GL_PROJECTION); }
     else glMatrixMode(GL_MODELVIEW);
@@ -215,26 +243,39 @@ static void sg_End(void)
 #undef SG_TRI
 }
 
-static void sgApply(int cap, int on) { if (on) glEnable((GLenum)cap); else glDisable((GLenum)cap); }
+static void sgApply(int cap, int on) { if (on) glEnable((GLenum)cap); else glDisable((GLenum)cap); sgCheck("glEnable/glDisable"); }
 static void sg_Enable(GLenum cap)
 {
-    if (cap == GL_TEXTURE_2D) { if (sgTexOn) return; sgFlush(); sgTexOn = 1; }
-    else if (cap == GL_BLEND) { if (sgBlend) return; sgFlush(); sgBlend = 1; }
+    if (cap == GL_TEXTURE_2D) {
+        if (sgTexOn) return;
+        sgFlush();
+        sgTexOn = 1;
+        if (!sgRecording) sgBind(1, sgTex);
+        return;
+    }
+    if (cap == GL_BLEND) { if (sgBlend) return; sgFlush(); sgBlend = 1; }
     else sgFlush();
-    if (!sgRecording) glEnable(cap);
+    if (!sgRecording) sgApply((int)cap, 1);
 }
 static void sg_Disable(GLenum cap)
 {
-    if (cap == GL_TEXTURE_2D) { if (!sgTexOn) return; sgFlush(); sgTexOn = 0; }
-    else if (cap == GL_BLEND) { if (!sgBlend) return; sgFlush(); sgBlend = 0; }
+    if (cap == GL_TEXTURE_2D) {
+        if (!sgTexOn) return;
+        sgFlush();
+        sgTexOn = 0;
+        if (!sgRecording) sgBind(0, 0);
+        return;
+    }
+    if (cap == GL_BLEND) { if (!sgBlend) return; sgFlush(); sgBlend = 0; }
     else sgFlush();
-    if (!sgRecording) glDisable(cap);
+    if (!sgRecording) sgApply((int)cap, 0);
 }
 static void sg_BindTexture(GLenum target, GLuint tex)
 {
-    if (tex != sgTex) sgFlush();
+    (void)target;
+    if (tex != sgTex && sgTexOn) sgFlush();
     sgTex = tex;
-    if (!sgRecording) glBindTexture(target, tex);
+    if (!sgRecording && sgTexOn) sgBind(1, tex);
 }
 static void sg_DepthMask(GLboolean on)
 {
@@ -243,8 +284,8 @@ static void sg_DepthMask(GLboolean on)
     if (!sgRecording) glDepthMask(on);
 }
 static void sg_BlendFunc(GLenum s, GLenum d) { sgFlush(); glBlendFunc(s, d); }
-static void sg_LineWidth(float w) { sgFlush(); glLineWidth(w * sgScale); }
-static void sg_PolygonOffset(float a, float b) { sgFlush(); glPolygonOffset(a, b); }
+static void sg_LineWidth(float w) { sgFlush(); glLineWidth(w * sgScale); sgCheck("glLineWidth"); }
+static void sg_PolygonOffset(float a, float b) { sgFlush(); glPolygonOffset(a, b); sgCheck("glPolygonOffset"); }
 static void sg_Viewport(int x, int y, int w, int h)
 {
     sgFlush();
@@ -255,13 +296,23 @@ static void sg_Scissor(int x, int y, int w, int h)
     sgFlush();
     glScissor((int)(x * sgScale + 0.5f), (int)(y * sgScale + 0.5f), (int)(w * sgScale + 0.5f), (int)(h * sgScale + 0.5f));
 }
-static void sg_Clear(GLbitfield mask) { sgFlush(); glClear(mask); }
+static void sg_Clear(GLbitfield mask) { sgFlush(); glClear(mask); sgCheck("glClear"); }
 static void sg_TexImage2D(GLenum t, int level, int ifmt, int w, int h, int border, GLenum fmt, GLenum type, const void *px)
 {
     sgFlush();
+    sgBind(1, sgTex);
     glTexImage2D(t, level, ifmt, w, h, border, fmt, type, px);
+    sgCheck("glTexImage2D");
+    sgBind(sgTexOn, sgTex);
 }
-static void sg_TexParameteri(GLenum t, GLenum p, int v) { sgFlush(); glTexParameteri(t, p, v); }
+static void sg_TexParameteri(GLenum t, GLenum p, int v)
+{
+    sgFlush();
+    sgBind(1, sgTex);
+    glTexParameteri(t, p, v);
+    sgCheck("glTexParameteri");
+    sgBind(sgTexOn, sgTex);
+}
 static void sg_DeleteTextures(int n, const GLuint *ids) { sgFlush(); glDeleteTextures(n, ids); }
 
 static GLuint sg_GenLists(int n) { GLuint id = (GLuint)sgNext; sgNext += n; return id; }
@@ -286,16 +337,16 @@ static void sg_EndList(void)
     if (!l->vbo) glGenBuffers(1, &l->vbo);
     glBindBuffer(GL_ARRAY_BUFFER, l->vbo);
     glBufferData(GL_ARRAY_BUFFER, (long)(sgRec.n * (int)sizeof(SgVert)), sgRec.v, GL_STATIC_DRAW);
+    sgCheck("glBufferData");
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     free(sgRec.v);
     sgRec.v = NULL; sgRec.n = sgRec.cap = 0;
     memcpy(sgMat[sgDepth], sgSaved, sizeof(sgSaved));
     sgRecording = 0;
     /* stan karty z powrotem zgodny z tym, co zapamietalismy */
-    sgApply(GL_TEXTURE_2D, sgTexOn);
     sgApply(GL_BLEND, sgBlend);
     glDepthMask((GLboolean)sgDepthMaskOn);
-    glBindTexture(GL_TEXTURE_2D, sgTex);
+    sgBind(sgTexOn, sgTex);
 }
 
 static void sg_CallList(GLuint id)
@@ -313,11 +364,11 @@ static void sg_CallList(GLuint id)
     for (i = 0; i < l->nseg; i++) {
         const SgSeg *s = &l->seg[i];
         if (!s->count) continue;
-        sgApply(GL_TEXTURE_2D, s->texOn);
         sgApply(GL_BLEND, s->blend);
         glDepthMask((GLboolean)s->depthMask);
-        if (s->texOn) glBindTexture(GL_TEXTURE_2D, s->tex);
+        sgBind(s->texOn, s->tex);
         glDrawArrays(s->lines ? GL_LINES : GL_TRIANGLES, s->first, s->count);
+        sgCheck("glDrawArrays (lista)");
         sgDrawCalls++;
         sgVertices += s->count;
         sgTexOn = s->texOn; sgBlend = s->blend; sgDepthMaskOn = s->depthMask;

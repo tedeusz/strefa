@@ -75,6 +75,12 @@ shot("10_po_powrocie")
 alive = adb("shell", "pidof", PKG).strip()
 text = log()
 open(OUT + "/logcat.txt", "w").write("\n".join(l for l in text.splitlines() if re.search(r"Strefa|AndroidRuntime|DEBUG|FATAL|libc|strefa|ANR", l)))
+errors = [l for l in text.splitlines() if "BLAD GL" in l]
+print("bledy GL: %d" % len(errors))
+for l in errors[:20]:
+    print(l)
+if errors:
+    sys.exit("sa bledy OpenGL")
 if not alive:
     sys.exit("gra nie dziala na koncu testu")
 if "FATAL EXCEPTION" in text or "Fatal signal" in text and PKG in text:

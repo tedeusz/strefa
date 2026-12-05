@@ -25,7 +25,7 @@ for abi in $ABIS; do
     esac
     mkdir -p "$OUT/apk/lib/$abi"
     echo "== $abi"
-    "$CC" --target="$cel" -std=gnu11 -O2 -fPIC -shared -DSTREFA_ANDROID -I. -I"$GLUE" \
+    "$CC" --target="$cel" -std=gnu11 -O2 -fPIC -shared -DSTREFA_ANDROID ${DODATKOWE:-} -I. -I"$GLUE" \
         -Wall -Wno-unused -Wno-missing-braces -Wno-implicit-const-int-float-conversion \
         strefa.c "$GLUE/android_native_app_glue.c" -o "$OUT/apk/lib/$abi/libstrefa.so" \
         -u ANativeActivity_onCreate -Wl,-Bsymbolic -Wl,--no-undefined -Wl,-z,max-page-size=16384 \

@@ -20,7 +20,7 @@ jobs:
         run: |
           mkdir -p wyniki
           set -o pipefail
-          NUMER=${{ github.run_number }} ABIS=x86_64 sh android/buduj.sh 2>&1 | tee wyniki/build.log
+          NUMER=${{ github.run_number }} ABIS=x86_64 DODATKOWE=-DSG_DEBUG sh android/buduj.sh 2>&1 | tee wyniki/build.log
           cp android/build/Strefa.apk "$RUNNER_TEMP/Strefa-emulator.apk"
           NUMER=${{ github.run_number }} sh android/buduj.sh 2>&1 | tee -a wyniki/build.log
           cp android/build/Strefa.apk wyniki/
