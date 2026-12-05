@@ -39,7 +39,7 @@ static void knockDown(int id, int dmg)
     kind = n ? kinds[rand() % n] : FALL_KNEES;
     fallLast = kind;
     s->kind = kind; s->yaw = facing; s->t = 0; s->corpse = 0;
-    s->dur = 1.7f + dmg * 0.09f;                       /* mocniejsze trafienie: dluzsze dochodzenie do siebie */
+    s->dur = 1.7f + dmg * 0.018f;                      /* mocniejsze trafienie: dluzsze dochodzenie do siebie */
     hands[id].pick = hands[id].wind = hands[id].seen = 0;
     hands[id].want = -1;
     if (defuser == id) { defuser = -1; defuseT = 0; }
@@ -87,7 +87,7 @@ static void itemsReset(void)
     memset(hands, 0, sizeof(hands));
     for (i = 0; i <= MAX_BOTS; i++) { hands[i].held = hands[i].want = -1; hands[i].keen = frand() < 0.6f; }
     itemOut = itemArm = 0;
-    pickT = tossT = noteT = 0;
+    pickT = tossT = noteT = praiseT = 0;
     for (tries = 0; tries < 4000 && n < ITEMS_PER_ROUND; tries++) {
         int x = 1 + rand() % (MW - 2), z = 1 + rand() % (MH - 2), k, taken = 0;
         char c = cellAt(x, z);
@@ -124,7 +124,7 @@ static void launch(int kind, int from, V3 start, V3 vel)
 static void itemHit(int victim, ThrownItem *it, V3 at)
 {
     const ItemDef *d = itemDef(it->kind);
-    int dmg = itemDamage(d), from = it->from;
+    int dmg = itemDamage(d), from = it->from, mate;
     if (victim == PLAYER) {
         V3 src = posOf(from);
         dmgFlash = 0.4f;
@@ -132,11 +132,14 @@ static void itemHit(int victim, ThrownItem *it, V3 at)
         play(S_HURT, 0.7f);
         play(S_THUD, 1.0f);
     } else soundAt(at, S_THUD, 1.0f, VOICE_RANGE);
+    mate = from == PLAYER && bots[victim].side == playerSide;
     if (from == PLAYER) {
-        swprintf(hitText, 64, L"-%d  %ls%ls", dmg, d->name, bots[victim].side == playerSide ? L"  SWÓJ!" : L"");
-        hitT = 1.6f;
         hitMark = 0.15f;
-        play(S_HIT, 0.5f);
+        if (mate) {
+            swprintf(hitText, 64, L"-%d  %ls  SWÓJ!", dmg, d->name);
+            hitT = 1.6f;
+            play(S_HIT, 0.5f);
+        }
     }
     spawnParts(at, 0.95f, 0.85f, 0.4f, 10);
     if (d->sharp >= 2) spawnParts(at, 0.8f, 0.1f, 0.1f, 8);
@@ -144,6 +147,13 @@ static void itemHit(int victim, ThrownItem *it, V3 at)
     knockDown(victim, dmg);
     applyDamage(victim, (float)dmg, from, W_THROWN, 0);
     cryOut(victim);                                   /* krzyk (tylko gdy przezyl) */
+    if (from == PLAYER && !mate) {                    /* pochwala: fanfarka z brawami i okienko z przedmiotem */
+        praiseKind = it->kind;
+        praiseKill = !aliveOf(victim);
+        praiseT = PRAISE_TIME;
+        hitT = 0;
+        play(praiseKill || dmg >= 60 ? S_BRAVO : S_PRAISE, 0.9f);
+    }
 }
 
 /* kogo przedmiot trafia na odcinku p -> p + dir * len (nie rzucajacego) */

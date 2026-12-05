@@ -79,6 +79,7 @@ static void selectWeapon(int w)
 
 static int owns(int w)
 {
+    if (w < 0) return 0;
     if (w == W_KNIFE) return 1;
     if (w == W_BOMB) return bombCarrier == PLAYER && bombState == BOMB_CARRIED;
     if (isNade(w)) return nade[w - W_HE] > 0;

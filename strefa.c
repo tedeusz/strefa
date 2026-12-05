@@ -1,5 +1,5 @@
 /* STREFA - prosta strzelanka FPS dla Windows (Win32 + OpenGL 1.1, bez zewnetrznych bibliotek).
- * Wersja 1.7. Pliki: przedmioty.h, rzuty.h, strefa.c, postacie.h, bron.h, arsenal.h, walka.h, boty.h, tryb.h, bomba.h, mapy.h, swiat.h,
+ * Wersja 1.8. Pliki: przedmioty.h, rzuty.h, lupy.h, strefa.c, postacie.h, bron.h, arsenal.h, walka.h, boty.h, tryb.h, bomba.h, mapy.h, swiat.h,
  *   dzwieki.h (strzaly), muzyka.h, glosy.h, okrzyki.h + okrzyki.bin (z tools/okrzyki.py)
  * Kompilacja (MinGW-w64):
  *   x86_64-w64-mingw32-gcc -O2 -municode -mwindows -static strefa.c -o Strefa.exe -lopengl32 -lgdi32 -lwinmm -luser32
@@ -147,6 +147,10 @@ static int nadeArm;                        /* odbezpieczony granat: 1 lewym (dal
 static int buyMenu, buySide, bought[16], nBought, lastBought[16], nLastBought, zoom, rezoom;
 static float armor, roundT, freezeT, flashT, whiteT, popT, hitT, throwT, boomT;
 static wchar_t popText[64], hitText[64];
+#define DEADCAM_TIME 3.0f
+static float deadCamT;                                  /* ogladanie szydercy po wlasnej smierci */
+static int deadCamCh, deadCamSide, deadCamMock;
+static wchar_t deadCamName[48], deadCamWith[48];
 static Nade flying[MAX_NADES];
 static Cloud clouds[MAX_CLOUDS];
 static V3 boomPos;
@@ -179,7 +183,7 @@ static int musicOn = 1;
 #define NVOICE 32
 enum { S_HIT, S_HURT, S_RELOAD, S_FOOT, S_JUMP = S_FOOT + 4, S_LAND, S_KILL, S_EMPTY, S_SLASH, S_CLICK,
        S_BOOM, S_BANG, S_SMOKE, S_BUY, S_BEEP, S_KEY, S_DEFUSE, S_NUKE, S_THUD,
-       S_GUN, S_END = S_GUN + 23, S_COUNT };          /* S_GUN + (bron - W_GLOCK): wlasny odglos kazdej broni */
+       S_GUN, S_END = S_GUN + 23, S_PRAISE, S_BRAVO, S_COUNT };          /* S_GUN + (bron - W_GLOCK): wlasny odglos kazdej broni */
 static short *snd[S_COUNT];
 static int sndLen[S_COUNT];
 static struct { int id, pos; float vol; } voice[NVOICE];
@@ -327,6 +331,36 @@ static void makeDefuse(void)
     }
 }
 
+/* pochwala za celny rzut: dzwieczne "ta-da!" i brawa; mocniejsza przy nokaucie */
+static void makePraise(int id, int big)
+{
+    static const float NOTE[5] = { 523.25f, 659.25f, 783.99f, 1046.5f, 1318.5f };
+    int n = (int)((big ? 1.5f : 0.95f) * RATE), notes = big ? 5 : 4, i, k, clap;
+    float *b = (float *)calloc(n, sizeof(float)), peak = 0.001f;
+    snd[id] = (short *)malloc(n * sizeof(short));
+    sndLen[id] = n;
+    for (k = 0; k < notes; k++) {
+        int from = (int)(k * 0.075f * RATE);
+        for (i = from; i < n; i++) {
+            float t = (float)(i - from) / RATE, p = 2 * PI * NOTE[k] * t;
+            float env = clampf(t * 90, 0, 1) * expf(-t * (k == notes - 1 ? 3.0f : 9.0f));
+            b[i] += (sinf(p) + 0.5f * sinf(2 * p) + 0.3f * sinf(3 * p)) * env * (k == notes - 1 ? 0.55f : 0.40f);
+        }
+    }
+    for (clap = 0; clap < (big ? 110 : 40); clap++) {
+        int from = (int)((0.18f + frand() * (big ? 1.15f : 0.60f)) * RATE), len = (int)(0.014f * RATE);
+        float lp = 0, amp = 0.10f + frand() * 0.16f;
+        for (i = 0; i < len && from + i < n; i++) {
+            float x = frand() * 2 - 1;
+            lp += (x - lp) * 0.35f;
+            b[from + i] += (x - lp) * amp * expf(-5.0f * i / len);
+        }
+    }
+    for (i = 0; i < n; i++) if (fabsf(b[i]) > peak) peak = fabsf(b[i]);
+    for (i = 0; i < n; i++) snd[id][i] = (short)(b[i] / peak * 24000.0f * clampf((float)(n - i) / (0.15f * RATE), 0, 1));
+    free(b);
+}
+
 #ifdef STREFA_ANDROID
 static int slOpen(void);
 #endif
@@ -352,6 +386,8 @@ static void initAudio(void)
     makeDefuse();
     makeSound(S_NUKE, 2.2f, 1.7f, 0.9f, 60, 18, 2.6f);
     makeSound(S_THUD, 0.22f, 0.9f, 1.0f, 170, 55, 5);
+    makePraise(S_PRAISE, 0);
+    makePraise(S_BRAVO, 1);
     for (i = 0; i < 24; i++) snd[S_GUN + i] = makeGun(&GUNSND[i], &sndLen[S_GUN + i]);
     for (i = 0; i < NVOICE; i++) voice[i].id = -1;
 #ifdef STREFA_ANDROID
@@ -658,10 +694,11 @@ static void dropBomb(V3 at);
 static void giveMoney(int id, int n);
 #include "wyniki.h"
 
+static void dropLoot(int id);
+
 static void killActor(int id, int from, int w, int head)
 {
     int i;
-    if (hands[id].held >= 0) { itemToGround(hands[id].held, posOf(id)); hands[id].held = -1; }
     hands[id].wind = hands[id].pick = 0;
     stun[id].corpse = lieness(id) > 0.4f;                  /* lezacy zostaje tak, jak upadl */
     stun[id].dur = 0;
@@ -675,6 +712,7 @@ static void killActor(int id, int from, int w, int head)
         bots[id].alive = 0; bots[id].dead = 0.001f; bots[id].deaths++; bots[id].hp = 0;
     }
     if (bombState == BOMB_CARRIED && bombCarrier == id) dropBomb(posOf(id));
+    dropLoot(id);
     if (defuser == id) { defuser = -1; defuseT = 0; }
     if (tauntWho == id && tauntT > 0) { stopTaunt(); tauntT = 0; }     /* martwy milknie */
     hushPain(id);
@@ -706,6 +744,14 @@ static void killActor(int id, int from, int w, int head)
         wcsncpy(f->a, from >= 0 && from != id ? nameOf(from) : L"", 23); f->a[23] = 0;
         wcsncpy(f->b, nameOf(id), 23); f->b[23] = 0;
         wcsncpy(f->w, w == W_THROWN ? thrownName : w == W_BOMB ? L"wybuch" : head ? L"głowa" : w == W_HE ? L"granat" : w == W_KNIFE ? L"nóż" : WEAP[w].name, 23); f->w[23] = 0;
+        if (id == PLAYER && from >= 0 && from != PLAYER) {          /* 3 sekundy szydercy na srodku ekranu */
+            deadCamT = DEADCAM_TIME;
+            deadCamCh = bots[from].ch;
+            deadCamSide = bots[from].side;
+            deadCamMock = (deadCamMock + 1 + rand() % (MOCKS - 1)) % MOCKS;
+            wcsncpy(deadCamName, nameOf(from), 47); deadCamName[47] = 0;
+            wcsncpy(deadCamWith, w == W_THROWN ? thrownName : w == W_KNIFE ? L"nóż" : w == W_HE ? L"granat" : WEAP[w].name, 47); deadCamWith[47] = 0;
+        }
         f->aSide = from >= 0 ? sideOf(from) : 0; f->bSide = sideOf(id);
         f->mine = from == PLAYER || id == PLAYER;
         f->t = 6.0f;
@@ -758,6 +804,7 @@ static void noise(V3 at, int side);
 
 #include "walka.h"
 #include "rzuty.h"
+#include "lupy.h"
 
 static void knifeAttack(int heavy)
 {
@@ -931,6 +978,8 @@ static void updateEffects(float dt)
     if (whiteT > 0) whiteT -= dt;
     if (popT > 0) popT -= dt;
     if (hitT > 0) hitT -= dt;
+    if (praiseT > 0) praiseT -= dt;
+    if (deadCamT > 0) deadCamT -= dt;
     for (i = 0; i < 5; i++) if (feed[i].t > 0) feed[i].t -= dt;
 }
 
@@ -953,7 +1002,7 @@ static void nextWeapon(void)
 {
     int list[8], n = 0, i;
     if (priW >= 0) list[n++] = priW;
-    list[n++] = secW;
+    if (secW >= 0) list[n++] = secW;
     list[n++] = W_KNIFE;
     for (i = 0; i < 3; i++) if (nade[i]) list[n++] = W_HE + i;
     if (owns(W_BOMB)) list[n++] = W_BOMB;
@@ -991,7 +1040,7 @@ static void updatePlayer(float dt)
     int wasAir;
     float fall;
     float fx, fz, mx = 0, mz = 0, l, speed, targetEye, height, look = sens * tanf(viewHalf() * PI / 180) / tanf(37.0f * PI / 180);
-    int down = stunned(PLAYER), grab = -1;          /* przewrocony: nie chodzi, nie strzela */
+    int down = stunned(PLAYER), grab = -1, grabGun = -1;      /* przewrocony: nie chodzi, nie strzela */
     int crouch = keys[VK_CONTROL] || keys['C'], walk = keys[VK_SHIFT], moving, frozen = freezeT > 0, planting = 0, defusing = 0;
     V3 p;
 
@@ -1016,7 +1065,7 @@ static void updatePlayer(float dt)
     pitch = clampf(pitch - mouseDY * look, -1.5f, 1.5f);
     recoilUpdate(weapon, dt);
     /* podkladanie bomby i rozbrajanie: trzymasz przycisk i stoisz w miejscu */
-    if (weapon == W_BOMB && !owns(W_BOMB)) { weapon = priW >= 0 ? priW : secW; deployT = 0.3f; }
+    if (weapon == W_BOMB && !owns(W_BOMB)) { weapon = bestGun(); deployT = 0.3f; }
     if (weapon == W_BOMB && !itemOut && !down && phase == PH_LIVE && (mouseDown || keys['E'])) {
         if (siteAt(ppos) < 0) { if (mousePressed || pressed['E']) say(L"Bombę podłożysz tylko na A albo B"); }
         else if (onGround) planting = 1;
@@ -1033,10 +1082,10 @@ static void updatePlayer(float dt)
         defusing = 1;
         if (defuseT >= (pkit ? DEFUSE_KIT : DEFUSE_TIME)) { defuseDone(PLAYER); defusing = 0; }
     } else if (defuser == PLAYER) { defuser = -1; defuseT = 0; }
-    /* E: podniesienie przedmiotu, o ile nie sluzy akurat do bomby */
-    if (pressed['E'] && !planting && !defusing) grab = itemNear();
-    /* bez przedmiotu w zasiegu (albo gdy lezysz) E to okrzyk */
-    if (pressed['E'] && !planting && !defusing && (grab < 0 || down)) playerShout();
+    /* E: podniesienie broni albo przedmiotu, o ile nie sluzy akurat do bomby */
+    if (pressed['E'] && !planting && !defusing) reachFor(&grabGun, &grab);
+    /* bez niczego w zasiegu (albo gdy lezysz) E to okrzyk */
+    if (pressed['E'] && !planting && !defusing && ((grab < 0 && grabGun < 0) || down)) playerShout();
     if (planting || defusing || down) frozen = 1;
     if (down) crouch = 0;
 
@@ -1115,9 +1164,10 @@ static void updatePlayer(float dt)
     if (down) { itemArm = nadeArm = 0; lookT = 0; updateNades(dt); return; }
     if (defusing) { lookT = 0; updateNades(dt); return; }
     if (grab >= 0) playerPickup(grab);
+    if (grabGun >= 0) playerGrabGun(grabGun);
     buyInput();                              /* przy otwartym menu zuzywa cyfry */
     if (pressed['1'] && priW >= 0) selectWeapon(priW);
-    if (pressed['2']) selectWeapon(secW);
+    if (pressed['2'] && secW >= 0) selectWeapon(secW);
     if (pressed['3']) selectWeapon(W_KNIFE);
     if (pressed['4']) cycleNade();
     if (pressed['5'] && owns(W_BOMB)) selectWeapon(W_BOMB);
@@ -1126,10 +1176,11 @@ static void updatePlayer(float dt)
     else if (pressed['G'] && weapon == W_BOMB && phase != PH_FREEZE) {
         dropBomb(spotAhead(ppos, yaw));
         dropDelay = 1.5f;
-        selectWeapon(priW >= 0 ? priW : secW);
+        selectWeapon(bestGun());
         lastWeapon = W_KNIFE;
     }
-    else if (pressed['G']) startLook();                /* bez bomby i przedmiotu G to ogladanie broni */
+    else if (pressed['G']) playerDropGun();
+    if (pressed['H']) startLook();                     /* ogladanie broni */
     if (pressed['Q'] && owns(lastWeapon)) selectWeapon(lastWeapon);
     if (wheel) nextWeapon();
     if (pressed['R'] && !itemOut) startReload();
@@ -1180,7 +1231,7 @@ static void updatePlayer(float dt)
             else if (mousePressedR) { nadeArm = 2; play(S_CLICK, 0.5f); }
         }
         if (nadeArm && !(nadeArm == 1 ? mouseDown : mouseDownR)) { throwNade(nadeArm == 2); nadeArm = 0; }
-        if (throwT <= 0 && !nade[weapon - W_HE]) { selectWeapon(priW >= 0 ? priW : secW); lastWeapon = W_KNIFE; }
+        if (throwT <= 0 && !nade[weapon - W_HE]) { selectWeapon(bestGun()); lastWeapon = W_KNIFE; }
     } else {
         if (mousePressedR && WEAP[weapon].zoom && reloadT <= 0) {
             zoom = (zoom + 1) % (WEAP[weapon].zoom + 1);
@@ -1284,7 +1335,7 @@ static void drawBots(void)
         }
         glTranslatef(0.15f, pistol ? 1.20f : 1.25f, pistol ? -0.55f : -0.33f);
         glScalef(1.05f, 1.05f, 1.05f);
-        if (!(b->alive && hands[i].wind > 0)) drawGun(w, 0, 0);     /* w zamachu bron schowana */
+        if (b->alive && !(hands[i].wind > 0)) drawGun(w, 0, 0);     /* w zamachu bron schowana, poleglemu wypadla */
         glPopMatrix();
         if (b->flash > 0 && b->alive) cube(0.15f, 1.25f, pistol ? -0.80f : -0.97f, 0.16f, 0.16f, 0.12f, 1.0f, 0.85f, 0.3f);
         glPopMatrix();
@@ -1600,6 +1651,60 @@ static void drawNades(float camYaw)
     glDisable(GL_TEXTURE_2D);
 }
 
+/* pulsujacy krag pod rzecza, ktora mozna wziac */
+static void drawRing(V3 p, float r, float a, float cr, float cg, float cb)
+{
+    float y = p.y + 0.025f, in = r * 0.72f;
+    int k;
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+    glDepthMask(GL_FALSE);
+    glColor4f(cr, cg, cb, a);
+    glBegin(GL_TRIANGLES);
+    for (k = 0; k < 20; k++) {
+        float a0 = k * PI / 10, a1 = (k + 1) * PI / 10;
+        glVertex3f(p.x + cosf(a0) * in, y, p.z + sinf(a0) * in);
+        glVertex3f(p.x + cosf(a0) * r, y, p.z + sinf(a0) * r);
+        glVertex3f(p.x + cosf(a1) * r, y, p.z + sinf(a1) * r);
+        glVertex3f(p.x + cosf(a0) * in, y, p.z + sinf(a0) * in);
+        glVertex3f(p.x + cosf(a1) * r, y, p.z + sinf(a1) * r);
+        glVertex3f(p.x + cosf(a1) * in, y, p.z + sinf(a1) * in);
+    }
+    glEnd();
+    glDepthMask(GL_TRUE);
+    glDisable(GL_BLEND);
+}
+
+/* bron i granaty na ziemi: lezace na boku, z niebieskawym kregiem w poblizu */
+static void drawDrops(void)
+{
+    int i, aim = -1, item = -1;
+    float t = (float)(GetTickCount() % 100000) / 1000.0f;
+    reachFor(&aim, &item);
+    for (i = 0; i < MAX_DROPS; i++) {
+        const Drop *d = &drops[i];
+        V3 p;
+        float dist;
+        int nade_;
+        if (!d->on) continue;
+        p = dropPos(d);
+        nade_ = isNade(d->w);
+        glPushMatrix();
+        glTranslatef(p.x, p.y + (nade_ ? 0.09f : 0.07f), p.z);
+        glRotatef(d->yaw + (d->t < DROP_FLY ? d->t * 900.0f : 0.0f), 0, 1, 0);
+        if (!nade_) glRotatef(90, 0, 0, 1);
+        glScalef(1.25f, 1.25f, 1.25f);
+        drawGun(d->w, 0, 0);
+        if (d->w == W_ELITE) { glTranslatef(0.16f, 0.03f, 0); drawGun(d->w, 0, 0); }
+        glPopMatrix();
+        dist = flatDist(d->p, ppos);
+        if (!pdead && d->t >= DROP_FLY && dist < 11.0f)
+            drawRing(d->p, i == aim ? 0.46f : 0.34f,
+                     (i == aim ? 0.80f : 0.28f * clampf((11.0f - dist) / 4.0f, 0, 1)) * (0.75f + 0.25f * sinf(t * 4 + i)), 0.35f, 0.75f, 1.0f);
+    }
+    glDisable(GL_TEXTURE_2D);
+}
+
 /* lezace i lecace przedmioty; blisko gracza pod nimi pulsuje krag, mocniej pod tym, ktory mozna wziac */
 static void drawItems(void)
 {
@@ -1619,28 +1724,9 @@ static void drawItems(void)
         itemModel(d);
         glPopMatrix();
         dist = flatDist(ground[i].p, ppos);
-        if (!pdead && dist < 11.0f) {
-            float a = (i == aim ? 0.80f : 0.30f * clampf((11.0f - dist) / 4.0f, 0, 1)) * (0.75f + 0.25f * sinf(t * 4 + i));
-            float r = i == aim ? 0.46f : 0.36f, y = ground[i].p.y + 0.025f;
-            int k;
-            glEnable(GL_BLEND);
-            glBlendFunc(GL_SRC_ALPHA, GL_ONE);
-            glDepthMask(GL_FALSE);
-            glColor4f(1.0f, 0.85f, 0.30f, a);
-            glBegin(GL_TRIANGLES);
-            for (k = 0; k < 20; k++) {
-                float a0 = k * PI / 10, a1 = (k + 1) * PI / 10, in = r * 0.72f;
-                glVertex3f(ground[i].p.x + cosf(a0) * in, y, ground[i].p.z + sinf(a0) * in);
-                glVertex3f(ground[i].p.x + cosf(a0) * r, y, ground[i].p.z + sinf(a0) * r);
-                glVertex3f(ground[i].p.x + cosf(a1) * r, y, ground[i].p.z + sinf(a1) * r);
-                glVertex3f(ground[i].p.x + cosf(a0) * in, y, ground[i].p.z + sinf(a0) * in);
-                glVertex3f(ground[i].p.x + cosf(a1) * r, y, ground[i].p.z + sinf(a1) * r);
-                glVertex3f(ground[i].p.x + cosf(a1) * in, y, ground[i].p.z + sinf(a1) * in);
-            }
-            glEnd();
-            glDepthMask(GL_TRUE);
-            glDisable(GL_BLEND);
-        }
+        if (!pdead && dist < 11.0f)
+            drawRing(ground[i].p, i == aim ? 0.46f : 0.36f,
+                     (i == aim ? 0.80f : 0.30f * clampf((11.0f - dist) / 4.0f, 0, 1)) * (0.75f + 0.25f * sinf(t * 4 + i)), 1.0f, 0.85f, 0.30f);
     }
     for (i = 0; i < MAX_ITEMS; i++) {
         if (!thrown[i].live) continue;
@@ -1892,6 +1978,7 @@ static void render(void)
         drawHoles();
         drawBots();
         drawItems();
+        drawDrops();
         drawBombWorld(camYaw);
         drawEffects();
         drawNades(camYaw);

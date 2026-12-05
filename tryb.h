@@ -107,7 +107,7 @@ static void plantBomb(int who)
         say(t);
     }
     play(S_BANG, 0.35f);
-    if (who == PLAYER) { selectWeapon(priW >= 0 ? priW : secW); lastWeapon = W_KNIFE; }
+    if (who == PLAYER) { selectWeapon(bestGun()); lastWeapon = W_KNIFE; }
 }
 
 static void defuseDone(int who)
@@ -215,6 +215,7 @@ static void startRound(void)
     for (i = 0; i < nbots; i++) {
         Bot *b = &bots[i];
         if (!b->alive) defaultGear(i);
+        if (b->sec < 0) b->sec = b->side == SIDE_DARK ? W_GLOCK : W_USP;
         b->pos = sp[b->side][used[b->side]++ % ns[b->side]];
         b->yaw = b->side == SIDE_DARK ? 0 : PI;
         b->hp = 100; b->alive = 1; b->dead = 0;
@@ -238,10 +239,16 @@ static void startRound(void)
     clearHoles();
     lookT = 0;
     itemsReset();
+    lootReset();
+    deadCamT = 0;
     memset(parts, 0, sizeof(parts));
     memset(feed, 0, sizeof(feed));
     memcpy(lastBought, bought, sizeof(bought)); nLastBought = nBought; nBought = 0;
-    weapon = priW >= 0 ? priW : secW;
+    if (secW < 0) {                            /* bez pistoletu na starcie dostaje sie domyslny */
+        secW = playerSide == SIDE_DARK ? W_GLOCK : W_USP;
+        giveGun(secW);
+    }
+    weapon = bestGun();
     lastWeapon = priW >= 0 ? secW : W_KNIFE;
     if (priW >= 0) giveGun(priW);              /* pelna amunicja co runde, jak w CS:GO */
     giveGun(secW);
@@ -349,6 +356,7 @@ static void updateRound(float dt)
     int i, alive[2] = { 0, 0 };
     updateTaunts(dt, phase == PH_LIVE);
     updateItems(dt);
+    updateDrops(dt);
     if (phase == PH_FREEZE) {
         phaseT -= dt;
         freezeT = phaseT;

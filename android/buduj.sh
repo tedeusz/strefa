@@ -37,7 +37,7 @@ javac -nowarn -source 1.8 -target 1.8 -classpath "$JAR" -d "$OUT/classes" androi
 "$BT/d8" --release --min-api 24 --lib "$JAR" --output "$OUT/apk" "$OUT"/classes/pl/tedeusz/strefa/*.class
 "$BT/aapt2" compile --dir android/res -o "$OUT/res.zip"
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$JAR" --manifest android/AndroidManifest.xml "$OUT/res.zip" \
-    --version-code "$NUMER" --replace-version --version-name 1.7
+    --version-code "$NUMER" --replace-version --version-name 1.8
 (cd "$OUT/apk" && zip -q -r -9 ../base.apk classes.dex lib)
 "$BT/zipalign" -f -p 4 "$OUT/base.apk" "$OUT/aligned.apk"
 

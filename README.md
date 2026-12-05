@@ -1,10 +1,20 @@
-# Strefa 1.7
+# Strefa 1.8
 
 Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
 
-Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (też 1.7).
+Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (gotowy plik APK to jeszcze 1.7).
 
 ![Podgląd gry](docs/podglad14.png)
+
+## Nowości w 1.8
+
+- **Wyrzucanie broni (G):** broń (albo jeden granat) trzymana w ręce leci lekko do przodu, z amunicją, jaką miała. Noża nie da się wyrzucić. Można ją od razu podnieść pod E.
+- **Podnoszenie broni:** gdy w danym miejscu nic nie masz (karabin albo pistolet), wystarczy na broń nadepnąć. Pod E bierzesz leżącą broń zawsze; jeśli miejsce jest zajęte, Twoja stara leci do przodu. Własna wyrzucona broń nie wraca sama, dopóki się od niej nie odsuniesz.
+- **Łup po poległym:** zostaje jedna najmocniejsza broń (karabin, a gdy go nie ma, pistolet), granaty z kieszeni i przedmiot do rzucania. Leżą osobno wokół ciała. Boty bez karabinu też go podnoszą. Leżąca broń znika z początkiem rundy.
+- **Oglądanie broni** przeniesione z G na **H**.
+- **Obrażenia od przedmiotów: 1–99.** Każdy ze 160 przedmiotów ma własną wartość, oszacowaną ręcznie według tego, jak jest niebezpieczny (poduszka 1, butla gazowa 99). Leżenie po trafieniu trwa dłużej po mocniejszym uderzeniu.
+- **Pochwała za trafienie:** gdy trafisz przeciwnika przedmiotem, słychać fanfarę z brawami (większą przy nokaucie albo od 60 obrażeń), a nad celownikiem na ok. 2 s pojawia się małe okienko z przedmiotem i liczbą obrażeń. Za trafienie kolegi nie ma pochwały.
+- **Kto Cię załatwił:** po śmierci z czyjejś ręki przez 3 s widzisz na środku ekranu tę postać, jak z Ciebie szydzi (cztery różne gesty), z nazwą i bronią.
 
 ## Nowości w 1.7
 
@@ -101,9 +111,10 @@ Wybuch zadaje obrażenia malejące z odległością; kamizelka zmniejsza je o po
 | 1 / 2 / 3 / 4 / 5 | broń główna / pistolet / nóż / granaty / bomba |
 | E (przytrzymaj) | podkładanie / rozbrajanie |
 | G (z bombą w ręce) | upuszczenie bomby |
-| E (przy przedmiocie) | podniesienie albo zamiana na leżący |
+| G (z bronią albo granatem w ręce) | wyrzucenie do przodu |
+| E (przy broni lub przedmiocie) | podniesienie albo zamiana na leżący |
 | E (gdy nie ma czego podnieść) | okrzyk Twojej postaci, potem 5 s przerwy |
-| G (bez bomby i przedmiotu w ręce) | oglądanie broni |
+| H | oglądanie broni |
 | Lewy / prawy (z przedmiotem w ręce) | rzut daleki / lekki (po puszczeniu) |
 | G (z przedmiotem w ręce) | odłożenie przedmiotu |
 | 6 | wyjęcie przedmiotu z kieszeni (1–5, Q i kółko go chowają) |
@@ -284,7 +295,7 @@ Wiodąca jest wersja na Windows; wersja na Androida powstaje z tego samego kodu 
 | LUNETA / MOCNO / LEKKO | prawy przycisk myszy |
 | przycisk Głośność+ / Głośność− telefonu | w grze: lewy / prawy przycisk myszy (ogień / luneta, mocne cięcie, lekki rzut); w menu i na pauzie zwykła regulacja dźwięku |
 | KRZYK / PODNIEŚ | klawisz E: okrzyk albo podniesienie przedmiotu |
-| OGLĄDAJ / ODŁÓŻ / UPUŚĆ | klawisz G: oglądanie broni, odłożenie przedmiotu, upuszczenie bomby |
+| OGLĄDAJ / ODŁÓŻ / UPUŚĆ | oglądanie broni, odłożenie przedmiotu, upuszczenie bomby (w kodzie 1.8 nie ma jeszcze przycisku wyrzucania broni) |
 | Przedmiot (pasek na dole) | klawisz 6: wyjęcie przedmiotu; OGIEŃ rzuca mocno, LEKKO lekko |
 | SKOK, KUCNIJ | kucnij działa jak przełącznik; dotknięte w locie daje wyższy skok |
 | pasek na dole | broń główna, pistolet, nóż, granaty, bomba |
@@ -319,6 +330,7 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `tryb.h` – mecz, rundy, bomba, ekonomia
 - `przedmioty.h` – przedmioty map: lista, obrażenia, kształty, upadki
 - `rzuty.h` – podnoszenie, rzuty, trafienia i przewracanie
+- `lupy.h` – broń i granaty na ziemi: wyrzucanie, podnoszenie, łup po poległym
 - `boty.h` – sztuczna inteligencja (ta sama dla obu drużyn, różnią się tylko zadania)
 - `bomba.h` – modele bomb, zestawów i okienka z kodem
 - `hud.h` – menu i informacje na ekranie
@@ -356,7 +368,8 @@ Modele głosów Piper `pl_PL` [darkman i gosia](https://github.com/OHF-Voice/voi
 - Za ścianą dźwięk jest cichszy, ale nie zmienia barwy (w CS jest też przytłumiony).
 - Statystyki należą do miejsca w drużynie: po zmianie stron przechodzą na nową postać na tym miejscu.
 - Dźwięk jest mono: słychać, jak daleko ktoś jest, ale nie z której strony.
-- Naraz można mieć jeden przedmiot; broni z ziemi nie da się podnosić ani wyrzucać.
+- Naraz można mieć jeden przedmiot do rzucania.
+- Boty nie kupują granatów, więc granaty wypadają tylko z Ciebie. Boty nie wyrzucają broni.
 - Drużyny są stałe w obrębie połowy; po zmianie stron wybierasz postać z drugiej drużyny.
 - Żeby podłożyć bombę, trzeba ją najpierw wziąć do ręki (5), stanąć na A lub B i trzymać lewy przycisk albo E.
 - Balans był mierzony meczami samych botów. Z ludźmi może wyglądać inaczej.

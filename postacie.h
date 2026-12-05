@@ -1050,6 +1050,53 @@ static void drawBust(int id)
 }
 
 /* cala postac, stopy w (0,0,0), twarza w strone -z; bron rysuje wywolujacy */
+/* szydercze pozy po smierci gracza: 0 pokazuje palcem i rechocze, 1 gra na nosie, 2 taniec zwyciezcy, 3 "pa, pa" */
+#define MOCKS 4
+static int mockPose = -1;
+static float mockT;
+
+/* lokcie i dlonie; s = +1 prawa reka postaci. Postac patrzy w strone -z, czyli na ogladajacego. */
+static void mockArm(int s, V3 *el, V3 *hd)
+{
+    float t = mockT;
+    switch (mockPose) {
+    case 0:
+        if (s > 0) { *el = v3(0.36f, 1.36f, -0.28f); *hd = v3(0.24f + 0.02f * sinf(t * 13), 1.47f + 0.04f * sinf(t * 13), -0.60f); }
+        else { *el = v3(-0.42f, 1.10f, -0.06f); *hd = v3(-0.08f + 0.03f * sinf(t * 15), 1.03f, -0.26f); }
+        break;
+    case 1:                                             /* kciuk przy nosie, druga dlon przed pierwsza */
+        if (s > 0) { *el = v3(0.34f, 1.36f, -0.18f); *hd = v3(0.035f, 1.63f, -0.25f); }
+        else { *el = v3(-0.30f, 1.34f, -0.28f); *hd = v3(-0.035f, 1.62f, -0.43f); }
+        break;
+    case 2: {
+        float up = sinf(t * 9.0f + (s > 0 ? 0.0f : PI));
+        *el = v3(s * 0.48f, 1.44f + 0.05f * up, -0.06f);
+        *hd = v3(s * (0.40f - 0.05f * up), 1.76f + 0.16f * up, -0.12f);
+        break;
+    }
+    default:
+        if (s > 0) { *el = v3(0.47f, 1.40f, -0.08f); *hd = v3(0.44f + 0.15f * sinf(t * 10), 1.76f, -0.14f); }
+        else { *el = v3(-0.52f, 1.12f, 0.02f); *hd = v3(-0.22f, 0.98f, -0.08f); }
+        break;
+    }
+}
+
+/* palce: wyciagniety wskazujacy albo rozczapierzona, machajaca dlon */
+static void mockFingers(int s, V3 hd, RGB8 skin)
+{
+    int k;
+    if (mockPose == 0 && s > 0) {
+        ellipsoid(hd.x, hd.y, hd.z, 0.065f, 0.065f, 0.065f, skin);
+        tube(hd, add(hd, v3(-0.09f, 0.05f, -0.14f)), 0.024f, 0.019f, skin, 6);
+    }
+    if (mockPose == 1 || (mockPose == 3 && s > 0))
+        for (k = 0; k < 4; k++) {
+            float wave = mockPose == 1 ? 0.025f * sinf(mockT * 16 + k * 1.3f) : 0.0f, side = (k - 1.5f) * 0.032f;
+            if (mockPose == 1) tube(hd, add(hd, v3(side * 0.4f, 0.035f + k * 0.022f, -0.06f + wave)), 0.013f, 0.010f, skin, 5);
+            else tube(hd, add(hd, v3(side, 0.11f, -0.01f)), 0.013f, 0.010f, skin, 5);
+        }
+}
+
 static void drawCharacter(int id, float walk, int armsForward)
 {
     const CharDef *c = &CHARS[id];
@@ -1079,7 +1126,15 @@ static void drawCharacter(int id, float walk, int armsForward)
     drawTorso(id);
     if (c->torso == T_SANTA) ellipsoid(0, 1.00f, -0.07f, 0.23f, 0.19f, 0.16f, c->top);     /* brzuszek */
     drawExtras(id);
-    drawHeadScaled(id);
+    if (mockPose >= 0) {                                    /* glowa odrzucona w smiechu albo kiwajaca sie */
+        glPushMatrix();
+        glTranslatef(0, 1.50f, 0);
+        if (mockPose == 0) glRotatef(11 + 7 * sinf(mockT * 15), 1, 0, 0);
+        else glRotatef(12 * sinf(mockT * (mockPose == 2 ? 4.5f : 6.0f)), 0, 0, 1);
+        glTranslatef(0, -1.50f, 0);
+        drawHeadScaled(id);
+        glPopMatrix();
+    } else drawHeadScaled(id);
     for (s = -1; s <= 1; s += 2) {
         V3 sh = v3(s * 0.285f, 1.36f, 0), el, hd;
         if (armsForward) {
@@ -1097,6 +1152,7 @@ static void drawCharacter(int id, float walk, int armsForward)
             el = add(mul(el, 1 - throwArm), mul(v3(0.40f, 1.55f, 0.08f), throwArm));
             hd = add(mul(hd, 1 - throwArm), mul(v3(0.36f, 1.82f, 0.16f), throwArm));
         }
+        if (mockPose >= 0) { mockArm(s, &el, &hd); mockFingers(s, hd, hand); }
         ellipsoid(sh.x, sh.y, sh.z, 0.082f, 0.082f, 0.095f, c->top);
         tube(sh, el, 0.075f, 0.062f, c->top, 8);
         tube(el, hd, 0.062f, 0.046f, c->torso == T_KEBAB || c->torso == T_TEE || c->torso == T_PAULDRON ? hand : c->top, 8);   /* krotki rekaw */

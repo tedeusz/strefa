@@ -1,7 +1,7 @@
 /* sterowanie dotykowe i przyciski glosnosci: ustawiaja te same zmienne co klawiatura i mysz.
    Wspolrzedne w "pikselach gry": ekran ma zawsze 720 wysokosci. */
 
-enum { TB_KEY, TB_FIRE, TB_AIM, TB_JUMP, TB_CROUCH, TB_RELOAD, TB_USE, TB_DROP, TB_SLOT, TB_TAB, TB_SENS, TB_ACT };
+enum { TB_KEY, TB_FIRE, TB_AIM, TB_JUMP, TB_CROUCH, TB_RELOAD, TB_USE, TB_DROP, TB_SLOT, TB_TAB, TB_SENS, TB_ACT, TB_LOOK };
 typedef struct { float x, y, w, h; int round, kind, arg; wchar_t label[24]; } TouchBtn;
 enum { TR_NONE, TR_BUTTON, TR_JOY, TR_LOOK };
 typedef struct { int down, id, role, kind, arg, state; float x0, y0, x, y; } Finger;
@@ -112,7 +112,7 @@ static int touchLayout(TouchBtn *b)
         else if (nearDefuse()) tbCircle(b, &n, W - 330, H - 300, 66, TB_USE, L"ROZBRÓJ");
         {                                           /* E: podnies albo okrzyk; G: odloz, upusc albo obejrzyj */
             wchar_t t[24];
-            if (itemNear() >= 0) tbCircle(b, &n, W - 175, H - 385, 46, TB_ACT, L"PODNIEŚ");
+            if (itemNear() >= 0 || gunNear() >= 0) tbCircle(b, &n, W - 175, H - 385, 46, TB_ACT, L"PODNIEŚ");
             else if (tauntsOn) {
                 if (ownT <= 0 && ownCd > 0) swprintf(t, 24, L"za %d s", (int)ceilf(ownCd));
                 else swprintf(t, 24, L"KRZYK");
@@ -120,12 +120,12 @@ static int touchLayout(TouchBtn *b)
             }
         }
         if (itemOut && hands[PLAYER].held >= 0) tbCircle(b, &n, W - 440, H - 210, 46, TB_DROP, L"ODŁÓŻ");
-        else if (weapon != W_BOMB) tbCircle(b, &n, W - 440, H - 210, 46, TB_DROP, L"OGLĄDAJ");
+        else if (weapon != W_BOMB) tbCircle(b, &n, W - 440, H - 210, 46, TB_LOOK, L"OGLĄDAJ");
         else if (phase != PH_FREEZE) tbCircle(b, &n, W - 440, H - 210, 46, TB_DROP, L"UPUŚĆ");
         {                                           /* pasek broni na dole */
             int have[6], k = 0;
             have[0] = priW >= 0;
-            have[1] = 1;
+            have[1] = secW >= 0;
             have[2] = 1;
             have[3] = nade[0] + nade[1] + nade[2] > 0;
             have[4] = owns(W_BOMB);
@@ -216,6 +216,7 @@ static void touchDown(int id, float x, float y)
             buyMenu = BM_CLOSED;
             break;
         case TB_DROP: pressed['G'] = 1; break;
+        case TB_LOOK: pressed['H'] = 1; break;
         case TB_ACT: pressed['E'] = 1; break;
         case TB_SLOT: buyMenu = BM_CLOSED; pressed['1' + b[i].arg] = 1; break;
         case TB_TAB: tabOn = !tabOn; break;

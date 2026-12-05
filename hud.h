@@ -172,8 +172,82 @@ static void drawPickNote(void)
     textFit(x + 118, y + 168, 220, 1, 1, 1, d->name);
     swprintf(t, 64, L"Trafienie: %d zdrowia", dmg);
     text(2, x + 118, y + 190, 1, 0.8f, 0.9f, 1.0f, t);
-    for (k = 0; k < 20; k++)
-        rect(x + 18 + k * 10, y + 198, 8, 8, k < dmg ? 1.0f : 0.25f, k < dmg ? 0.90f - k * 0.037f : 0.25f, k < dmg ? 0.15f : 0.28f, 1);
+    for (k = 0; k < 20; k++) {                                  /* pasek niebezpieczenstwa: 20 kratek po 5 */
+        int on = k * 5 < dmg;
+        rect(x + 18 + k * 10, y + 198, 8, 8, on ? 1.0f : 0.25f, on ? 0.90f - k * 0.037f : 0.25f, on ? 0.15f : 0.28f, 1);
+    }
+}
+
+/* pochwala po celnym rzucie: niski, polprzezroczysty pasek nad celownikiem */
+static void drawPraise(void)
+{
+    const ItemDef *d;
+    float age, in, a, x, y, w = 330, h = 74;
+    int dmg;
+    wchar_t t[64];
+    if (praiseT <= 0 || pdead) return;
+    d = itemDef(praiseKind);
+    dmg = itemDamage(d);
+    age = PRAISE_TIME - praiseT;
+    in = clampf(age / 0.15f, 0, 1);
+    a = clampf(praiseT / 0.35f, 0, 1);
+    x = winW / 2.0f - w / 2;
+    y = winH / 2.0f - 214 - (1 - in) * 26;
+    if (y < 78) y = 78;
+    rect(x, y, w, h, 0, 0, 0, 0.45f * a);
+    rect(x, y + h - 3, w * clampf(praiseT / PRAISE_TIME, 0, 1), 3, 1.0f, 0.80f, 0.25f, a);
+    if (praiseT < 0.12f) return;
+    rect(x + 6, y + 5, 66, 64, 0.42f, 0.54f, 0.70f, 0.85f * a);          /* jasne tlo, zeby ciemna rzecz bylo widac */
+    itemView((int)x + 6, (int)y + 5, 66, 64, d, age * 220.0f);
+    text(0, x + 80, y + 28, 0, 1.0f, 0.84f, 0.22f,
+         praiseKill ? L"NOKAUT! Pozamiatane!" : dmg >= 60 ? L"MISTRZOWSKI RZUT!" : dmg >= 25 ? L"ŚWIETNY RZUT!" : L"TRAFIONY!");
+    swprintf(t, 64, L"-%d", dmg);
+    text(1, x + w - 12, y + 58, 2, 1.0f, 0.38f, 0.30f, t);
+    {
+        wchar_t name[28];
+        wcsncpy(name, d->name, 22); name[22] = 0;
+        text(2, x + 80, y + 55, 0, 0.92f, 0.95f, 1.0f, name);
+    }
+}
+
+/* trzy sekundy po smierci: zabojca w pelnej okazalosci szydzi z gracza */
+static void drawDeadCam(void)
+{
+    static const wchar_t *JEER[MOCKS] = { L"HA HA HA HA!", L"NA, NA, NA, NA!", L"ALE ŁATWIZNA!", L"PA, PA!" };
+    float age, grow, h, w, x, y, cx = winW / 2.0f, hop;
+    int over = phase == PH_OVER;
+    wchar_t t[128];
+    if (deadCamT <= 0 || !pdead || state != ST_PLAY) return;
+    age = DEADCAM_TIME - deadCamT;
+    grow = 0.7f + 0.3f * clampf(age / 0.22f, 0, 1);
+    h = (over ? winH * 0.46f : winH * 0.55f) * grow;
+    w = h * 0.88f;
+    x = cx - w / 2;
+    y = over ? winH - h - 176.0f : winH / 2.0f - h * 0.55f;    /* po koncu rundy nizej, pod wynikiem */
+    rect(x - 8, y - 44, w + 16, h + 88, 0.05f, 0.02f, 0.03f, 0.62f);
+    rect(x - 8, y - 44, w + 16, 4, SIDE_COL[deadCamSide][0], SIDE_COL[deadCamSide][1], SIDE_COL[deadCamSide][2], 1);
+    swprintf(t, 128, L"Załatwia Cię: %ls  (%ls)", deadCamName, deadCamWith);
+    if (textWidth(fontSmall, 22, FW_SEMIBOLD, t) <= w + 8) text(0, cx, y - 14, 1, SIDE_COL[deadCamSide][0], SIDE_COL[deadCamSide][1], SIDE_COL[deadCamSide][2], t);
+    else textFit(cx, y - 14, w + 8, SIDE_COL[deadCamSide][0], SIDE_COL[deadCamSide][1], SIDE_COL[deadCamSide][2], t);
+    hop = deadCamMock == 0 ? fabsf(sinf(age * 15)) * 0.025f : deadCamMock == 2 ? fabsf(sinf(age * 9)) * 0.10f : 0.012f * sinf(age * 7);
+    if (w >= 4 && h >= 4) {
+        float half = 0.66f * 0.1f / 3.0f;
+        begin3d((int)x, (int)y, (int)w, (int)h);
+        glMatrixMode(GL_PROJECTION);
+        glLoadIdentity();
+        glFrustum(-half * w / h, half * w / h, -half, half, 0.1, 20);
+        glMatrixMode(GL_MODELVIEW);
+        glLoadIdentity();
+        glTranslatef(0, -1.43f, -3.0f);
+        glTranslatef(deadCamMock == 2 ? 0.09f * sinf(age * 4.5f) : 0, hop, 0);
+        glRotatef(180 + (deadCamMock == 2 ? 24 * sinf(age * 4.5f) : deadCamMock == 3 ? -12 : 8 * sinf(age * 3)), 0, 1, 0);
+        mockPose = deadCamMock;
+        mockT = age;
+        drawCharacter(deadCamCh, 0, 0);
+        mockPose = -1;
+        setOrtho();
+    }
+    text(0, cx + sinf(age * 22) * 5.0f, y + h + 30 - fabsf(sinf(age * 11)) * 8.0f, 1, 1.0f, 0.86f, 0.25f, JEER[deadCamMock]);
 }
 
 static int propIcon;     /* ikonka na miniaturze: wieksza i na ukos */
@@ -692,7 +766,7 @@ static void drawHud(void)
     if (state == ST_MAP) { drawMapSelect(); return; }
     if (state == ST_MENU) {
         rect(0, 0, (float)winW, (float)winH, 0.03f, 0.04f, 0.06f, 0.82f);
-        text(1, cx, cy - 215, 1, 1.0f, 0.65f, 0.15f, L"STREFA 1.7");
+        text(1, cx, cy - 215, 1, 1.0f, 0.65f, 0.15f, L"STREFA 1.8");
         text(0, cx, cy - 175, 1, 0.9f, 0.9f, 0.9f, L"5 na 5: Ciemni podkładają bombę na A lub B, Jaśni bronią i rozbrajają.");
         text(0, cx, cy - 145, 1, 0.9f, 0.9f, 0.9f, L"Mecz do 13 wygranych rund, zmiana stron po 12.");
 #ifdef STREFA_ANDROID
@@ -707,10 +781,10 @@ static void drawHud(void)
         text(0, cx, cy - 100, 1, 1, 1, 1, L"W A S D - ruch     Mysz - celowanie     Lewy - strzał     Prawy - luneta / pchnięcie nożem");
         text(0, cx, cy - 70, 1, 1, 1, 1, L"Spacja - skok     Ctrl - kucanie     Shift - cichy chód     R - przeładowanie");
         text(0, cx, cy - 40, 1, 1.0f, 0.85f, 0.4f, L"B - zakupy (cyfry jak w CS:GO)     F3 - autozakup     F4 - powtórka");
-        text(0, cx, cy - 10, 1, 1, 1, 1, L"1 główna   2 pistolet   3 nóż   4 granaty   5 bomba   Q - poprzednia   G - obejrzyj broń   E - okrzyk");
-        text(0, cx, cy + 20, 1, 0.7f, 0.9f, 1.0f, L"Bomba: 5, potem trzymaj lewy przycisk (lub E) na A/B     G - upuść     E - rozbrajaj     Tab - tabela");
+        text(0, cx, cy - 10, 1, 1, 1, 1, L"1 główna   2 pistolet   3 nóż   4 granaty   5 bomba   Q - poprzednia   H - obejrzyj broń   E - okrzyk");
+        text(0, cx, cy + 20, 1, 0.7f, 0.9f, 1.0f, L"Bomba: 5, potem trzymaj lewy przycisk (lub E) na A/B     G - wyrzuć broń / bombę     E - rozbrajaj     Tab - tabela");
         text(0, cx, cy + 50, 1, 1, 1, 1, L"Esc - pauza     F11 - pełny ekran     F5 - muzyka     F6 - okrzyki");
-        text(0, cx, cy + 80, 1, 1.0f, 0.9f, 0.5f, L"Przedmioty: E - podnieś     trzymaj i puść lewy - rzut (prawy: lekki)     G - odłóż     6 - wyjmij");
+        text(0, cx, cy + 80, 1, 1.0f, 0.9f, 0.5f, L"Przedmioty: E - podnieś     trzymaj i puść lewy - rzut (prawy: lekki)     G - odłóż     6 - wyjmij     (broń: E - podnieś lub zamień)");
         swprintf(t, 160, L"Poziom:  F1 dziecko   F2 łatwy   F3 normalny   F4 trudny      (teraz: %ls)", DIFF[difficulty]);
         text(0, cx, cy + 118, 1, 0.4f, 0.9f, 1.0f, t);
         text(1, cx, cy + 170, 1, 0.4f, 1.0f, 0.5f, L"ENTER - wybór postaci i mapy");
@@ -920,7 +994,17 @@ static void drawHud(void)
 
     /* przedmiot w zasiegu i okienko po podniesieniu */
     if (!pdead && !buyMenu && state == ST_PLAY) {
-        int g = itemNear();
+        int g = -1, gun = -1;
+        reachFor(&gun, &g);
+        if (gun >= 0 && defuser != PLAYER && plantT <= 0) {
+            int w = drops[gun].w, full = isNade(w) ? !wantsDrop(PLAYER, w) : (isPrimary(w) ? priW : secW) >= 0;
+#ifdef STREFA_ANDROID
+            swprintf(t, 160, full && !isNade(w) ? L"Zamień na: %ls" : L"Podnieś: %ls", WEAP[w].name);
+#else
+            swprintf(t, 160, isNade(w) ? (full ? L"%ls: nie uniesiesz więcej" : L"E - podnieś: %ls") : full ? L"E - zamień na: %ls" : L"E - podnieś: %ls", WEAP[w].name);
+#endif
+            text(0, cx, cy + 145, 1, 0.70f, 0.90f, 1.0f, t);
+        }
         if (g >= 0 && defuser != PLAYER && plantT <= 0) {
             const ItemDef *d = itemDef(ground[g].kind);
 #ifdef STREFA_ANDROID
@@ -977,6 +1061,8 @@ static void drawHud(void)
         if (playerStar) text(0, cx, cy - 54, 1, 1.0f, 0.82f, 0.25f, L"MVP rundy to Ty - jesteś najlepszy!");
     }
 
+    drawPraise();
+    drawDeadCam();
     if (keys[VK_TAB] && state == ST_PLAY) drawScoreboard();
 
     if (state == ST_PAUSE) {
