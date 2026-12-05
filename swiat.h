@@ -252,6 +252,7 @@ static void mb(GLuint tex, float x, float y, float z, float w, float h, float d,
     float cr = r / 255.0f, cg = g / 255.0f, cb = b / 255.0f;
 #define MV(u, v, X, Y, Z) glTexCoord2f((u) * k, (v) * k); glVertex3f(X, Y, Z)
 #define MS(s) glColor3f(cr * s, cg * s, cb * s)
+    capBox(x0, y, z0, x1, y1, z1);
     glEnable(GL_TEXTURE_2D);
     glBindTexture(GL_TEXTURE_2D, tex);
     glBegin(GL_QUADS);
@@ -426,6 +427,11 @@ static void drawProp(int type, float l, float s, int seed)
         break;
     case PR_TENT:
         t = l / 2 - 0.25f;
+        capPrim();
+        for (i = -1; i <= 1; i += 2) {
+            capTri(v3(i * t, 0, -(s / 2 - 0.2f)), v3(i * t, 0, s / 2 - 0.2f), v3(i * t, 2.35f, 0));
+            capQuad(v3(-t, 0, i * (s / 2 - 0.2f)), v3(t, 0, i * (s / 2 - 0.2f)), v3(t, 2.35f, 0), v3(-t, 2.35f, 0));
+        }
         glBegin(GL_TRIANGLES);
         for (i = -1; i <= 1; i += 2) {
             glColor3f(0.30f, 0.36f, 0.20f); glVertex3f(i * t, 0, -(s / 2 - 0.2f)); glVertex3f(i * t, 0, s / 2 - 0.2f); glVertex3f(i * t, 2.35f, 0);
@@ -549,8 +555,10 @@ static void drawProp(int type, float l, float s, int seed)
         break;
     case PR_WRECK:
         glPushMatrix(); glRotatef((seed % 2) ? 7.0f : -6.0f, 0, 1, 0); glRotatef(4, 1, 0, 0);
+        capSave(); capRotate((seed % 2) ? 7.0f : -6.0f, 1); capRotate(4, 0);
         carBody(l - 1.1f, s - 1.8f, (seed % 3) == 0 ? 130 : 60, 70, (seed % 3) == 1 ? 140 : 66);
         glPopMatrix();
+        capRestore();
         bx((l - 1.1f) / 2, 0.8f, 0.1f, 0.5f, 0.2f, 1.2f, 50, 46, 44);
         for (i = 0; i < 14; i++) bx((hashf(i, seed) - 0.5f) * l * 0.9f, 0, (hashf(i, seed + 1) - 0.5f) * s * 0.9f, 0.08f, 0.02f, 0.06f, 180, 210, 220);
         for (i = 0; i < 5; i++) ball((l - 1.1f) / 2, 1.2f + i * 0.28f, 0.1f * i, 0.16f + i * 0.06f, 0.16f + i * 0.05f, 0.16f + i * 0.06f, 80 + i * 18, 80 + i * 18, 84 + i * 18);
@@ -716,6 +724,8 @@ static void drawProp(int type, float l, float s, int seed)
         cy(0, 0, 0, t, t, 0.9f, 164, 150, 134); cy(0, 0.9f, 0, t * 1.08f, t * 1.08f, 0.1f, 190, 180, 164); cy(0, 1.0f, 0, t * 0.78f, t * 0.78f, 0.02f, 24, 44, 60);
         for (i = -1; i <= 1; i += 2) rod(i * t * 0.9f, 0.9f, 0, i * t * 0.9f, 2.4f, 0, 0.08f, 120, 84, 52);
         rod(-t, 2.0f, 0, t, 2.0f, 0, 0.06f, 100, 70, 44); rod(0, 2.0f, 0, 0, 1.35f, 0, 0.012f, 90, 70, 40); cy(0, 1.12f, 0, 0.13f, 0.17f, 0.24f, 120, 90, 56);
+        capPrim();
+        for (k = -1; k <= 1; k += 2) capQuad(v3(-t * 1.2f, 2.35f, k * t), v3(t * 1.2f, 2.35f, k * t), v3(t * 1.2f, 3.0f, 0), v3(-t * 1.2f, 3.0f, 0));
         for (k = -1; k <= 1; k += 2) { glBegin(GL_QUADS); glColor3f(0.55f + k * 0.05f, 0.2f, 0.14f); glVertex3f(-t * 1.2f, 2.35f, k * t); glVertex3f(t * 1.2f, 2.35f, k * t); glVertex3f(t * 1.2f, 3.0f, 0); glVertex3f(-t * 1.2f, 3.0f, 0); glEnd(); }
         break;
     case PR_MODULE:
@@ -735,9 +745,11 @@ static void drawProp(int type, float l, float s, int seed)
     case PR_SOLAR:
         for (i = -1; i <= 1; i += 2) rod(i * (l - 1.8f) / 2, 0, 0, i * (l - 1.8f) / 2, 1.0f, 0, 0.06f, 150, 154, 166);
         glPushMatrix(); glTranslatef(0, 1.1f, 0); glRotatef(28, 1, 0, 0);
+        capSave(); capTranslate(0, 1.1f, 0); capRotate(28, 0);
         bx(0, 0, 0, l - 0.5f, 0.07f, 1.4f, 190, 194, 204);
         for (i = 0; i < 6; i++) for (k = -1; k <= 1; k += 2) bx(-(l - 0.9f) / 2 + i * (l - 0.9f) / 5, 0.071f, k * 0.33f, (l - 1.2f) / 6, 0.005f, 0.6f, 30, 50, 130);
         glPopMatrix();
+        capRestore();
         break;
     case PR_PODIUM:
         t = (s < l ? s : l) / 2 - 0.3f;
@@ -768,6 +780,9 @@ static void drawProp(int type, float l, float s, int seed)
         break;
     case PR_SKYLIGHT:
         bx(0, 0, 0, l - 0.4f, 0.4f, s - 0.4f, 110, 100, 96);
+        capPrim();
+        for (k = -1; k <= 1; k += 2) capQuad(v3(-(l - 0.6f) / 2, 0.4f, k * (s - 0.6f) / 2), v3((l - 0.6f) / 2, 0.4f, k * (s - 0.6f) / 2),
+                                             v3((l - 0.6f) / 2, 0.82f, 0), v3(-(l - 0.6f) / 2, 0.82f, 0));
         glBegin(GL_QUADS);
         for (k = -1; k <= 1; k += 2) { glColor3f(0.55f + k * 0.08f, 0.72f + k * 0.08f, 0.85f); glVertex3f(-(l - 0.6f) / 2, 0.4f, k * (s - 0.6f) / 2); glVertex3f((l - 0.6f) / 2, 0.4f, k * (s - 0.6f) / 2); glVertex3f((l - 0.6f) / 2, 0.82f, 0); glVertex3f(-(l - 0.6f) / 2, 0.82f, 0); }
         glEnd();
@@ -1013,6 +1028,8 @@ static void drawStatic(void)
             drawBox(boxes[i].mn, top, 1, 1, 1, 1, full ? m->wallH : 2.0f);
         }
     glDisable(GL_TEXTURE_2D);
+    capClear();
+    capOn = 1;
     drawDecals(m);
     drawSites(m);
     for (z = 0; z < MH; z++)
@@ -1025,11 +1042,14 @@ static void drawStatic(void)
             slotSize(s, ch, &w, &d);
             glPushMatrix();
             glTranslatef(x * CELL + w / 2, 0, z * CELL + d / 2);
-            if (d > w) { float t = w; w = d; d = t; glRotatef(90, 0, 1, 0); }
-            else if ((x * 7 + z * 3) % 2 && w == d && w <= CELL) glRotatef(90, 0, 1, 0);
+            capIdentity();
+            capTranslate(x * CELL + w / 2, 0, z * CELL + d / 2);
+            if (d > w) { float t = w; w = d; d = t; glRotatef(90, 0, 1, 0); capRotate(90, 1); }
+            else if ((x * 7 + z * 3) % 2 && w == d && w <= CELL) { glRotatef(90, 0, 1, 0); capRotate(90, 1); }
             drawProp(s->type, w, d, x * 31 + z * 17 + 5);
             glPopMatrix();
         }
+    capOn = 0;
 }
 
 static void drawCeiling(void)

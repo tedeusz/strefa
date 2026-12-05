@@ -1,0 +1,55 @@
+/* wyniki.h - statystyki meczu jak w tabeli CS2 i kolejnosc w tabeli.
+ * Uczestnicy: 0..MAX_BOTS-1 to boty, PLAYER to gracz. Statystyki naleza do miejsca w druzynie. */
+
+#define ASSIST_DMG 41.0f          /* tyle obrazen zadanych ofierze daje asyste (jak w CS) */
+
+typedef struct {
+    float dmg, ud;                /* obrazenia zadane przeciwnikom; w tym granatami */
+    int assists, hsk, ef, mvp;    /* asysty, zabicia w glowe, oslepieni przeciwnicy, najlepszy w rundzie */
+    int roundKills;
+    float roundDmg;
+} Stat;
+
+static Stat stats[MAX_BOTS + 1];
+static float dealt[MAX_BOTS + 1][MAX_BOTS + 1];   /* [kto][komu] obrazenia w tej rundzie */
+static int flashedBy[MAX_BOTS + 1];
+static int planter = -1, mvpHero = -1;             /* kto podlozyl; bohater rozstrzygniecia */
+
+static void statsReset(void) { memset(stats, 0, sizeof(stats)); }
+
+static void statsRound(void)
+{
+    int i;
+    for (i = 0; i <= MAX_BOTS; i++) { stats[i].roundKills = 0; stats[i].roundDmg = 0; flashedBy[i] = -1; }
+    memset(dealt, 0, sizeof(dealt));
+}
+
+/* obrazenia przeciwnika (tylko tyle, ile mial zdrowia) */
+static void statsDamage(int from, int id, float d, int he)
+{
+    stats[from].dmg += d;
+    stats[from].roundDmg += d;
+    if (he) stats[from].ud += d;
+    dealt[from][id] += d;
+}
+
+/* przeciwnik zabity: asysta dla tego, kto go najmocniej poranil albo oslepil */
+static void statsKill(int from, int id, int head, int blind)
+{
+    int i, best = -1;
+    stats[from].roundKills++;
+    if (head) stats[from].hsk++;
+    for (i = 0; i <= MAX_BOTS; i++)
+        if (i != from && dealt[i][id] >= ASSIST_DMG && (best < 0 || dealt[i][id] > dealt[best][id])) best = i;
+    if (best < 0 && blind && flashedBy[id] >= 0 && flashedBy[id] != from) best = flashedBy[id];
+    if (best >= 0) stats[best].assists++;
+}
+
+/* czy a stoi w tabeli wyzej niz b: obrazenia, potem zabicia, potem mniej zgonow */
+static int statsBetter(int a, int b, int ka, int kb, int da, int db)
+{
+    int x = (int)stats[a].dmg, y = (int)stats[b].dmg;
+    if (x != y) return x > y;
+    if (ka != kb) return ka > kb;
+    return da < db;
+}

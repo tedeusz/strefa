@@ -1,4 +1,4 @@
-/* arsenal.h - bronie z CS 1.6: tabela parametrow (obrazenia wzorowane na CS:GO), menu zakupow i modele.
+/* arsenal.h - bronie z CS 1.6: tabela parametrow (obrazenia wzorowane na CS:GO), menu zakupow (uklad CS:GO) i modele.
  * Wymaga bron.h. Uklad modelu: -z do przodu, +y w gore. */
 
 enum { W_KNIFE, W_GLOCK, W_USP, W_P228, W_DEAGLE, W_FIVESEVEN, W_ELITE,
@@ -86,27 +86,31 @@ static float hitDamage(int w, int group, float dist, float armor, int helmet)
 
 /* ---------------------------------------------------------------- menu zakupow (uklad cyfr jak w CS 1.6) */
 enum { IT_KEVLAR = W_COUNT, IT_VESTHELM, IT_KIT, IT_NONE };
-enum { BM_CLOSED, BM_MAIN, BM_PISTOLS, BM_SHOTGUNS, BM_SMGS, BM_RIFLES, BM_MG, BM_EQUIP };
+enum { BM_CLOSED, BM_MAIN, BM_PISTOLS, BM_HEAVY, BM_SMGS, BM_RIFLES, BM_GEAR, BM_NADES };
+#define BUY_SLOTS 6
 
-static const wchar_t *BUY_MAIN[8] = { L"Pistolety", L"Strzelby", L"Pistolety maszynowe", L"Karabiny", L"Karabin maszynowy",
-                                      L"Amunicja do broni głównej", L"Amunicja do pistoletu", L"Wyposażenie" };
+static const wchar_t *BUY_MAIN[6] = { L"Pistolety", L"Ciężka broń", L"Pistolety maszynowe", L"Karabiny", L"Wyposażenie", L"Granaty" };
 static const wchar_t *SIDE_NAME[2] = { L"Ciemni", L"Jaśni" };
 
-/* pozycje podmenu; [0] sklep ciemnych, [1] jasnych; IT_NONE konczy liste */
-static const int BUY_LIST[2][6][8] = {
-    { { W_GLOCK, W_USP, W_P228, W_DEAGLE, W_ELITE, IT_NONE },
-      { W_M3, W_XM1014, IT_NONE },
-      { W_MAC10, W_MP5, W_UMP45, W_P90, IT_NONE },
-      { W_GALIL, W_AK, W_SCOUT, W_SG552, W_AWP, W_G3SG1, IT_NONE },
-      { W_M249, IT_NONE },
-      { IT_KEVLAR, IT_VESTHELM, W_FLASH, W_HE, W_SMOKE, IT_NONE } },
-    { { W_GLOCK, W_USP, W_P228, W_DEAGLE, W_FIVESEVEN, IT_NONE },
-      { W_M3, W_XM1014, IT_NONE },
-      { W_TMP, W_MP5, W_UMP45, W_P90, IT_NONE },
-      { W_FAMAS, W_SCOUT, W_M4A1, W_AUG, W_SG550, W_AWP, IT_NONE },
-      { W_M249, IT_NONE },
-      { IT_KEVLAR, IT_VESTHELM, W_FLASH, W_HE, W_SMOKE, IT_KIT, IT_NONE } },
+/* pozycje podmenu pod tymi samymi cyframi co w CS:GO; [0] sklep ciemnych, [1] jasnych;
+ * X = miejsce broni, ktorej w grze nie ma. Odpowiedniki: P228=P250, TMP=MP9, M3=Nova, MP5=MP7,
+ * Scout=SSG 08, SG552=SG 553, SG550=SCAR-20. */
+#define X IT_NONE
+static const int BUY_LIST[2][6][BUY_SLOTS] = {
+    { { W_GLOCK, W_ELITE, W_P228, X, W_DEAGLE, X },
+      { W_M3, W_XM1014, X, W_M249, X, X },
+      { W_MAC10, W_MP5, W_UMP45, W_P90, X, X },
+      { W_GALIL, W_AK, W_SCOUT, W_SG552, W_AWP, W_G3SG1 },
+      { IT_KEVLAR, IT_VESTHELM, X, X, X, X },
+      { X, X, W_FLASH, W_HE, W_SMOKE, X } },
+    { { W_USP, W_ELITE, W_P228, W_FIVESEVEN, W_DEAGLE, X },
+      { W_M3, W_XM1014, X, W_M249, X, X },
+      { W_TMP, W_MP5, W_UMP45, W_P90, X, X },
+      { W_FAMAS, W_M4A1, W_SCOUT, W_AUG, W_AWP, W_SG550 },
+      { IT_KEVLAR, IT_VESTHELM, X, IT_KIT, X, X },
+      { X, X, W_FLASH, W_HE, W_SMOKE, X } },
 };
+#undef X
 
 /* ---------------------------------------------------------------- modele */
 typedef struct { float muzzleY, muzzleZ, rearZ, foreY, foreZ; } GunPose;

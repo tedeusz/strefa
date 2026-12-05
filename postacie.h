@@ -654,6 +654,18 @@ static void colorLit(RGB8 c, float s) { glColor3f(clampf(c.r / 255.0f * s, 0, 1)
 static void ellipsoid(float cx, float cy, float cz, float rx, float ry, float rz, RGB8 c)
 {
     int i, j, k;
+    if (capOn) {                                     /* zapis dla sladow po kulach */
+        capPrim();
+        for (j = 0; j < 8; j++)
+            for (i = 0; i < 12; i++) {
+                V3 q[4];
+                for (k = 0; k < 4; k++) {
+                    float a = -PI / 2 + PI * (j + (k >> 1)) / 8.0f, b = 2 * PI * (i + (k == 1 || k == 2)) / 12.0f;
+                    q[k] = v3(cx + cosf(a) * sinf(b) * rx, cy + sinf(a) * ry, cz - cosf(a) * cosf(b) * rz);
+                }
+                capQuad(q[0], q[1], q[2], q[3]);
+            }
+    }
     for (j = 0; j < 8; j++) {
         glBegin(GL_QUAD_STRIP);
         for (i = 0; i <= 12; i++)
@@ -674,6 +686,16 @@ static void tube(V3 a, V3 b, float r0, float r1, RGB8 c, int seg)
     int i, e;
     u = norm(v3(up.y * axis.z - up.z * axis.y, up.z * axis.x - up.x * axis.z, up.x * axis.y - up.y * axis.x));
     w = v3(axis.y * u.z - axis.z * u.y, axis.z * u.x - axis.x * u.z, axis.x * u.y - axis.y * u.x);
+    if (capOn) {
+        capPrim();
+        for (i = 0; i < seg; i++) {
+            float t0 = 2 * PI * i / seg, t1 = 2 * PI * (i + 1) / seg;
+            V3 n0 = add(mul(u, cosf(t0)), mul(w, sinf(t0))), n1 = add(mul(u, cosf(t1)), mul(w, sinf(t1)));
+            capQuad(add(a, mul(n0, r0)), add(b, mul(n0, r1)), add(b, mul(n1, r1)), add(a, mul(n1, r0)));
+            capTri(a, add(a, mul(n0, r0)), add(a, mul(n1, r0)));
+            capTri(b, add(b, mul(n1, r1)), add(b, mul(n0, r1)));
+        }
+    }
     glBegin(GL_QUAD_STRIP);
     for (i = 0; i <= seg; i++) {
         float t = 2 * PI * i / seg;
@@ -702,6 +724,7 @@ static void tube(V3 a, V3 b, float r0, float r1, RGB8 c, int seg)
 static void sbox(float x, float y, float z, float w, float h, float d, RGB8 c)
 {
     float x0 = x - w / 2, x1 = x + w / 2, y0 = y - h / 2, y1 = y + h / 2, z0 = z - d / 2, z1 = z + d / 2;
+    capBox(x0, y0, z0, x1, y1, z1);
     glBegin(GL_QUADS);
     colorLit(c, lightAt(0, 1, 0));  glVertex3f(x0, y1, z0); glVertex3f(x0, y1, z1); glVertex3f(x1, y1, z1); glVertex3f(x1, y1, z0);
     colorLit(c, lightAt(0, -1, 0)); glVertex3f(x0, y0, z0); glVertex3f(x1, y0, z0); glVertex3f(x1, y0, z1); glVertex3f(x0, y0, z1);

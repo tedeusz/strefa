@@ -245,7 +245,17 @@ static void botShoot(int i, int target, float dt)
         int pellets = WEAP[w].pellets > 1 ? 1 + (int)(frand() * WEAP[w].pellets * clampf(1.0f - dist / 22.0f, 0.1f, 0.8f)) : 1;
         float raw = WEAP[w].dmg * powf(WEAP[w].range, dist / 9.525f) * HG_MULT[group] * pellets;
         hurtActor(target, raw, group, i, w);
-    } else aim = add(aim, v3(frand() - 0.5f, frand() * 0.6f - 0.2f, frand() - 0.5f));
+    } else {                                    /* pudlo: kula leci dalej i zostawia slad */
+        V3 eyes = add(b->pos, v3(0, 1.4f, 0)), d;
+        float far0;
+        aim = add(aim, v3(frand() - 0.5f, frand() * 0.6f - 0.2f, frand() - 0.5f));
+        d = norm(sub(aim, eyes));
+        far0 = rayWorld(eyes, d, 100);
+        if (far0 < 99) {
+            aim = add(eyes, mul(d, far0));
+            markShot(eyes, d, far0, holeSize(w));
+        }
+    }
     addTracer(muzzle, aim);
     noise(b->pos, b->side);
 }
@@ -449,7 +459,7 @@ static void botObjective(int i, float dt)
         if (bombT < 4.5f && !(mine && bombT > need)) { if (d < 28.0f) botWalk(b, spawnCenter(SIDE_LIGHT), 5.0f, dt); return; }
         if (mine) {
             if (d < 1.5f || botWalk(b, bombPos, 5.2f, dt)) {
-                if (flatDist(b->pos, bombPos) < 1.8f) { defuser = i; defuseT = 0; codeShown = 0; noise(b->pos, SIDE_LIGHT); }
+                if (flatDist(b->pos, bombPos) < 1.8f) { defuser = i; defuseT = 0; codeShown = 0; noise(b->pos, SIDE_LIGHT); soundAt(b->pos, S_DEFUSE, 1.0f, VOICE_RANGE); }
             }
             return;
         }

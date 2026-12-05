@@ -21,6 +21,18 @@ static void endRound(int winSide, const wchar_t *why, int objective)
     phase = PH_OVER;
     phaseT = OVER_TIME;
     score[win]++;
+    {   /* MVP rundy: kto podlozyl (po wybuchu) lub rozbroil, inaczej najwiecej zabic, potem obrazen */
+        int best = mvpHero;
+        if (best < 0 || sideOf(best) != winSide || !objective)
+            for (best = -1, i = 0; i <= nbots; i++) {
+                int id = i == nbots ? PLAYER : i;
+                if ((id == PLAYER && playerOut) || sideOf(id) != winSide) continue;
+                if (best < 0 || stats[id].roundKills > stats[best].roundKills ||
+                    (stats[id].roundKills == stats[best].roundKills && stats[id].roundDmg > stats[best].roundDmg)) best = id;
+            }
+        if (best >= 0) stats[best].mvp++;
+        mvpHero = -1;
+    }
     winnerSide = winSide;
     wcsncpy(winWhy, why, 95);
     bonus = 1400 + 500 * lossN[lose];
@@ -76,6 +88,7 @@ static void plantBomb(int who)
     bombSite = siteAt(p);
     if (bombSite < 0) { plantT = 0; return; }
     bombState = BOMB_PLANTED;
+    planter = who;
     bombPos = spotAhead(p, dir);
     bombYaw = dir;
     bombT = BOMB_TIME;
@@ -100,6 +113,7 @@ static void defuseDone(int who)
     defuser = -1; defuseT = 0;
     giveMoney(who, 300);
     say(L"Bomba rozbrojona!");
+    mvpHero = who;
     endRound(SIDE_LIGHT, L"Bomba rozbrojona", 1);
 }
 
@@ -116,6 +130,7 @@ static void explodeBomb(void)
 {
     int i, k;
     bombState = BOMB_EXPLODED;
+    mvpHero = planter;
     endRound(SIDE_DARK, L"Bomba wybuchła", 1);
     nukeT = 1.6f;
     play(S_NUKE, 1.0f);
@@ -189,6 +204,8 @@ static void startRound(void)
     int ns[2], used[2] = { 0, 0 }, i, carriers[12], nc = 0;
     wchar_t t[96];
     hushTaunts();
+    statsRound();
+    planter = mvpHero = -1;
     ns[0] = spawnCells(SIDE_DARK, sp[0], 8);
     ns[1] = spawnCells(SIDE_LIGHT, sp[1], 8);
 
@@ -209,16 +226,20 @@ static void startRound(void)
     yaw = playerSide == SIDE_DARK ? 0 : PI;
     pitch = 0; pvy = 0; php = 100; eye = EYE_STAND; onGround = 1;
     recoil = shootCool = reloadT = dmgFlash = hitMark = 0;
+    recoilReset();
     flashT = whiteT = popT = hitT = throwT = boomT = roundT = nukeT = 0;
     buyMenu = BM_CLOSED; zoom = rezoom = 0; nadeArm = 0;
     memset(flying, 0, sizeof(flying));
     memset(clouds, 0, sizeof(clouds));
     memset(tracers, 0, sizeof(tracers));
+    clearHoles();
     memset(parts, 0, sizeof(parts));
     memset(feed, 0, sizeof(feed));
     memcpy(lastBought, bought, sizeof(bought)); nLastBought = nBought; nBought = 0;
     weapon = priW >= 0 ? priW : secW;
     lastWeapon = priW >= 0 ? secW : W_KNIFE;
+    if (priW >= 0) giveGun(priW);              /* pelna amunicja co runde, jak w CS:GO */
+    giveGun(secW);
     deployT = 0.3f; swingT = 0;
     knifeReset(&knife);
 
@@ -284,6 +305,7 @@ static void newGame(void)
     int i;
     for (i = 0; i < MAX_BOTS; i++) bots[i].kills = bots[i].deaths = 0;
     pkills = pdeaths = 0; kills = headshots = 0;
+    statsReset();
     score[0] = score[1] = 0;
     roundNo = 1;
     startHalf();

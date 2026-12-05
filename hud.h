@@ -282,22 +282,24 @@ static void drawBuyMenu(void)
     int i;
     rect(x, y, w, h, 0.05f, 0.07f, 0.10f, 0.92f);
     rect(x, y, w, 4, SIDE_COL[buySide][0], SIDE_COL[buySide][1], SIDE_COL[buySide][2], 1);
-    swprintf(t, 160, L"Zakupy: %ls      sklep: %ls", buyMenu == BM_MAIN ? L"wybierz grupę" : buyMenu == BM_EQUIP ? L"Wyposażenie" : BUY_MAIN[buyMenu - BM_PISTOLS], SIDE_NAME[buySide]);
+    swprintf(t, 160, L"Zakupy: %ls      sklep: %ls", buyMenu == BM_MAIN ? L"wybierz grupę" : BUY_MAIN[buyMenu - BM_PISTOLS], SIDE_NAME[buySide]);
     text(0, x + 20, y + 34, 0, 1.0f, 0.75f, 0.3f, t);
     swprintf(t, 160, L"$ %d      zostało %d s", money, buyTimeLeft());
     text(0, x + w - 20, y + 34, 2, 0.45f, 1.0f, 0.5f, t);
     if (buyMenu == BM_MAIN) {
-        for (i = 0; i < 8; i++) {
+        for (i = 0; i < 6; i++) {
             swprintf(t, 160, L"%d   %ls", i + 1, BUY_MAIN[i]);
             text(0, x + 30, y + 80 + i * 38.0f, 0, 1, 1, 1, t);
         }
     } else {
         const int *list = BUY_LIST[buySide][buyMenu - BM_PISTOLS];
-        if (buyMenu != BM_EQUIP) text(2, x + w - 20, y + 60, 2, 0.7f, 0.75f, 0.85f, L"obrażenia z bliska: bez pancerza / z pancerzem");
-        for (i = 0; i < 8 && list[i] != IT_NONE; i++) {
-            int it = list[i], price = itemPrice(it);
-            int have = it < W_HE ? owns(it) : it == IT_KEVLAR ? armor >= 100 : it == IT_VESTHELM ? armor >= 100 && helmet : it == IT_KIT ? pkit : nade[it - W_HE] >= NADE_MAX[it - W_HE];
+        if (buyMenu < BM_GEAR) text(2, x + w - 20, y + 60, 2, 0.7f, 0.75f, 0.85f, L"obrażenia z bliska: bez pancerza / z pancerzem");
+        for (i = 0; i < BUY_SLOTS; i++) {
+            int it = list[i], price, have;
             float ry = y + 76 + i * 50.0f;
+            if (it == IT_NONE) continue;                      /* cyfry zostaja jak w CS:GO */
+            price = itemPrice(it);
+            have = it < W_HE ? owns(it) : it == IT_KEVLAR ? armor >= 100 : it == IT_VESTHELM ? armor >= 100 && helmet : it == IT_KIT ? pkit : nade[it - W_HE] >= NADE_MAX[it - W_HE];
             swprintf(t, 160, L"%d   %ls", i + 1, it == IT_KIT ? L"Rozbrajanie" : itemName(it));
             text(0, x + 20, ry + 22, 0, 1, 1, 1, t);
             if (have) text(0, x + 330, ry + 22, 2, 0.45f, 0.8f, 1.0f, L"masz");
@@ -326,7 +328,7 @@ static void drawBuyMenu(void)
             }
         }
     }
-    text(2, x + w / 2, y + h - 14, 1, 0.7f, 0.7f, 0.7f, L"cyfra - wybór    0 / B / Esc - zamknij    , . - amunicja    F1 - autozakup    F2 - powtórka");
+    text(2, x + w / 2, y + h - 14, 1, 0.7f, 0.7f, 0.7f, L"cyfra - wybór    0 / B / Esc - zamknij    F3 - autozakup    F4 - powtórka");
 }
 
 /* luneta: czern poza okregiem i krzyz */
@@ -504,40 +506,65 @@ static void drawFeed(void)
     }
 }
 
+/* tabela jak w CS2: w kazdej druzynie najlepszy (najwiecej obrazen) na gorze */
 static void drawScoreboard(void)
 {
-    float w = 760, x = winW / 2.0f - w / 2, y = winH / 2.0f - 230;
-    int s, i, row;
+    static const wchar_t *COL[10] = { L"pieniądze", L"K", L"D", L"A", L"HS%", L"DMG", L"ADR", L"UD", L"EF", L"MVP" };
+    static const float AT[10] = { 450, 520, 575, 630, 705, 780, 845, 905, 955, 1030 };   /* prawa krawedz kolumny */
+    float w = 1050, x = winW / 2.0f - w / 2, y = state == ST_END ? 155.0f : winH / 2.0f - 245;
+    int s, i, k, rounds = score[0] + score[1] + (phase == PH_LIVE && state != ST_END);
     wchar_t t[96];
-    rect(x, y, w, 460, 0.04f, 0.05f, 0.08f, 0.93f);
+    if (rounds < 1) rounds = 1;
+    rect(x, y, w, 490, 0.04f, 0.05f, 0.08f, 0.93f);
     swprintf(t, 96, L"%ls   -   runda %d,  gra do %d wygranych", MAPS[curMap].name, roundNo, WIN_ROUNDS);
     text(0, x + w / 2, y + 30, 1, 1, 1, 1, t);
     for (s = 0; s < 2; s++) {
         int side = s == 0 ? SIDE_LIGHT : SIDE_DARK, team = side == playerSide ? 0 : 1;
+        int order[MAX_BOTS + 1], n = 0;
         float ty = y + 62 + s * 200.0f;
         swprintf(t, 96, L"%ls:  %d", SIDE_NAME[side], score[team]);
         text(0, x + 20, ty, 0, SIDE_COL[side][0], SIDE_COL[side][1], SIDE_COL[side][2], t);
-        text(2, x + 470, ty, 2, 0.7f, 0.7f, 0.75f, L"pieniądze");
-        text(2, x + 590, ty, 2, 0.7f, 0.7f, 0.75f, L"eliminacje");
-        text(2, x + 700, ty, 2, 0.7f, 0.7f, 0.75f, L"zgony");
-        row = 0;
-        for (i = -1; i < nbots; i++) {
-            int id = i < 0 ? PLAYER : i, alive, cash, k, d;
-            float ry;
+        for (k = 0; k < 10; k++)
+            if (k > 0 || team == 0) text(2, x + AT[k], ty, 2, k == 5 ? 1.0f : 0.7f, k == 5 ? 0.85f : 0.7f, k == 5 ? 0.35f : 0.75f, COL[k]);
+        for (i = -1; i < nbots; i++) {                        /* sortowanie przez wstawianie */
+            int id = i < 0 ? PLAYER : i, at;
             if ((id == PLAYER && playerOut) || sideOf(id) != side) continue;
-            alive = aliveOf(id);
-            cash = id == PLAYER ? money : bots[id].money;
-            k = id == PLAYER ? pkills : bots[id].kills;
-            d = id == PLAYER ? pdeaths : bots[id].deaths;
-            ry = ty + 28 + row++ * 28.0f;
+            for (at = n; at > 0; at--) {
+                int o = order[at - 1];
+                if (!statsBetter(id, o, id == PLAYER ? pkills : bots[id].kills, o == PLAYER ? pkills : bots[o].kills,
+                                 id == PLAYER ? pdeaths : bots[id].deaths, o == PLAYER ? pdeaths : bots[o].deaths)) break;
+                order[at] = o;
+            }
+            order[at] = id;
+            n++;
+        }
+        for (i = 0; i < n; i++) {
+            int id = order[i], alive = aliveOf(id), kl = id == PLAYER ? pkills : bots[id].kills, v[10];
+            const Stat *st = &stats[id];
+            float ry = ty + 28 + i * 28.0f;
             if (id == PLAYER) rect(x + 10, ry - 19, w - 20, 26, 0.3f, 0.5f, 0.3f, 0.35f);
-            swprintf(t, 96, L"%ls%ls%ls", nameOf(id), alive ? L"" : L"  (nie żyje)", bombCarrier == id && playerSide == SIDE_DARK && bombState == BOMB_CARRIED ? L"  [bomba]" : L"");
+            swprintf(t, 96, L"%ls%ls", nameOf(id), bombCarrier == id && playerSide == SIDE_DARK && bombState == BOMB_CARRIED ? L"  [bomba]" : L"");
             text(0, x + 20, ry, 0, alive ? 1.0f : 0.5f, alive ? 1.0f : 0.5f, alive ? 1.0f : 0.5f, t);
-            if (team == 0) { swprintf(t, 96, L"$ %d", cash); text(0, x + 470, ry, 2, 0.5f, 1.0f, 0.55f, t); }
-            swprintf(t, 96, L"%d", k); text(0, x + 590, ry, 2, 1, 1, 1, t);
-            swprintf(t, 96, L"%d", d); text(0, x + 700, ry, 2, 1, 1, 1, t);
+            v[0] = id == PLAYER ? money : bots[id].money;
+            v[1] = kl;
+            v[2] = id == PLAYER ? pdeaths : bots[id].deaths;
+            v[3] = st->assists;
+            v[4] = kl > 0 ? (int)(100.0f * st->hsk / kl + 0.5f) : 0;
+            if (v[4] > 100) v[4] = 100;                       /* zabicie swojego odejmuje fraga */
+            v[5] = (int)(st->dmg + 0.5f);
+            v[6] = (int)(st->dmg / rounds + 0.5f);
+            v[7] = (int)(st->ud + 0.5f);
+            v[8] = st->ef;
+            v[9] = st->mvp;
+            for (k = 0; k < 10; k++) {
+                if (k == 0 && team != 0) continue;            /* pieniadze przeciwnika sa tajne */
+                swprintf(t, 96, k == 0 ? L"$ %d" : k == 4 ? L"%d%%" : L"%d", v[k]);
+                text(0, x + AT[k], ry, 2, k == 0 ? 0.5f : 1.0f, 1.0f, k == 0 ? 0.55f : k == 5 ? 0.6f : 1.0f, t);
+            }
         }
     }
+    text(2, x + w / 2, y + 478, 1, 0.65f, 0.68f, 0.75f,
+         L"K zabicia  D zgony  A asysty  HS% w głowę  DMG obrażenia  ADR na rundę  UD granatami  EF oślepieni  MVP najlepszy w rundzie");
 }
 
 static void drawHud(void)
@@ -556,7 +583,7 @@ static void drawHud(void)
         text(0, cx, cy - 145, 1, 0.9f, 0.9f, 0.9f, L"Mecz do 13 wygranych rund, zmiana stron po 12.");
         text(0, cx, cy - 100, 1, 1, 1, 1, L"W A S D - ruch     Mysz - celowanie     Lewy - strzał     Prawy - luneta / pchnięcie nożem");
         text(0, cx, cy - 70, 1, 1, 1, 1, L"Spacja - skok     Ctrl - kucanie     Shift - cichy chód     R - przeładowanie");
-        text(0, cx, cy - 40, 1, 1.0f, 0.85f, 0.4f, L"B - zakupy     O - wyposażenie     , . - amunicja     F1 - autozakup     F2 - powtórka");
+        text(0, cx, cy - 40, 1, 1.0f, 0.85f, 0.4f, L"B - zakupy (cyfry jak w CS:GO)     F3 - autozakup     F4 - powtórka");
         text(0, cx, cy - 10, 1, 1, 1, 1, L"1 główna   2 pistolet   3 nóż   4 granaty   5 bomba   Q - poprzednia   F - oglądanie noża");
         text(0, cx, cy + 20, 1, 0.7f, 0.9f, 1.0f, L"Bomba: 5, potem trzymaj lewy przycisk (lub E) na A/B     G - upuść     E - rozbrajaj     Tab - tabela");
         text(0, cx, cy + 50, 1, 1, 1, 1, L"Esc - pauza     F11 - pełny ekran     F5 - muzyka     F6 - okrzyki");

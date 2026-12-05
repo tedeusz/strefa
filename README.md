@@ -10,8 +10,13 @@ Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Nap
 - Głosy są **syntetyczne** (neuronowy syntezator [Piper](https://github.com/OHF-Voice/piper1-gpl), użyty tylko do przygotowania nagrań). Bazują na trzech polskich modelach: darkman, mc_speech i gosia; postacie różnią się wysokością, tempem i efektem. Nie naśladują żadnych znanych osób.
 - **Muzyka w tle**, inna na każdej mapie, z odgłosami otoczenia.
 - **Własny odgłos strzału** dla każdej z 24 broni palnych (wygenerowany w kodzie, nie z nagrań).
+- **Odrzut jak w CS:** każdy karabin i pistolet maszynowy ma stały wzór serii (np. AK-47: w górę, w lewo, mocno w prawo i znów w lewo). Kule lecą nad celownikiem, a widok podnosi się o połowę tej drogi; ściągaj mysz w przeciwną stronę. Po puszczeniu spustu celownik sam wraca. Pistolety, strzelby i snajperki podskakują po każdym strzale.
+- **Ślady po kulach** na ścianach, podłodze, suficie i przedmiotach, także po pudłach botów. Znikają na początku rundy.
+- **Tabela wyników (Tab)** ze statystykami jak w CS2, posortowana po obrażeniach.
+- **Zakupy pod cyframi jak w CS:GO**, bez kupowania amunicji.
+- **Odgłos rozpoczęcia rozbrajania** (słychać każde podejście, także udawane).
 - **Kroki** kolegów i przeciwników: inne podłoże i pogłos na każdej mapie. Cichy chód (Shift) i kucanie są niesłyszalne; **skok i lądowanie słychać zawsze**. Boty słyszą to na tych samych zasadach (do 12 m, za ścianą do 8 m).
-- Ta sama zasada (ciszej z odległością, za ścianą o 33% słabiej) dotyczy wszystkich dźwięków od postaci: kroków, okrzyków, strzałów i klikania kodu bomby. Strzał niesie do ok. 70 m, reszta do ok. 26 m. Napis okrzyku pojawia się tylko wtedy, gdy go słychać.
+- Ta sama zasada (ciszej z odległością, za ścianą o 33% słabiej) dotyczy wszystkich dźwięków od postaci: kroków, okrzyków, strzałów, rozbrajania i klikania kodu bomby. Zasięgi wzorowane na CS: kroki i pozostałe odgłosy do ok. 21 m (ok. 1100 jednostek CS), strzały słychać na całej mapie. Napis okrzyku pojawia się tylko wtedy, gdy go słychać.
 - Luneta pod prawym przyciskiem myszy ma nowy wygląd: podziałka, obręcz i opis powiększenia.
 - Podłożona bomba ma diodę na antence, która błyska razem z pikaniem: wolno na początku, coraz szybciej przed wybuchem, z czerwoną poświatą widoczną z okolicy. Po rozbrojeniu świeci na zielono.
 - F5 włącza i wyłącza muzykę, F6 okrzyki.
@@ -87,6 +92,10 @@ Wybuch zadaje obrażenia malejące z odległością; kamizelka zmniejsza je o po
 
 Po śmierci obserwujesz kolegów (klik: następny) i wracasz w kolejnej rundzie.
 
+## Tabela wyników (Tab)
+
+Kolumny jak w CS2: pieniądze (tylko własna drużyna), K (zabicia), D (zgony), A (asysty: 41+ obrażeń w ofiarę lub jej oślepienie), HS% (zabicia w głowę), DMG (obrażenia), ADR (obrażenia na rundę), UD (obrażenia granatami), EF (oślepieni przeciwnicy), MVP. W każdej drużynie na górze jest ten, kto zadał najwięcej obrażeń (potem decydują zabicia i zgony).
+
 ## Zakupy i pieniądze
 
 ![Menu zakupów](docs/zakupy.png)
@@ -94,26 +103,24 @@ Po śmierci obserwujesz kolegów (klik: następny) i wracasz w kolejnej rundzie.
 | Klawisz | Działanie |
 |---|---|
 | B | menu zakupów |
-| O | od razu wyposażenie |
-| , | magazynek do broni głównej |
-| . | magazynek do pistoletu |
-| F1 | autozakup |
-| F2 | to samo co w poprzedniej rundzie |
+| F3 | autozakup |
+| F4 | to samo co w poprzedniej rundzie |
 | 0, B, Esc | zamknięcie menu |
 
-Sklep zależy od strony.
+Cyfry są takie jak w CS:GO: `B`, numer grupy, numer pozycji. Sklep zależy od strony. Kreska to miejsce broni, której w grze nie ma.
 
 | B, potem | Ciemni: 1, 2, 3… | Jaśni: 1, 2, 3… |
 |---|---|---|
-| 1 Pistolety | Glock, USP, P228, Desert Eagle, Dual Berettas | Glock, USP, P228, Desert Eagle, Five-SeveN |
-| 2 Strzelby | M3, XM1014 | M3, XM1014 |
+| 1 Pistolety | Glock, Dual Berettas, P228, –, Desert Eagle | USP, Dual Berettas, P228, Five-SeveN, Desert Eagle |
+| 2 Ciężka broń | M3, XM1014, –, M249 | M3, XM1014, –, M249 |
 | 3 Pistolety maszynowe | MAC-10, MP5, UMP45, P90 | TMP, MP5, UMP45, P90 |
-| 4 Karabiny | Galil, AK-47, Scout, SG552, AWP, G3SG1 | Famas, Scout, M4A1, AUG, SG550, AWP |
-| 5 Karabin maszynowy | M249 | M249 |
-| 6 / 7 | pełna amunicja: główna / pistolet | pełna amunicja: główna / pistolet |
-| 8 Wyposażenie | Kamizelka, Kamizelka i hełm, błyskowy, HE, dymny | to samo oraz zestaw do rozbrajania ($400) |
+| 4 Karabiny | Galil, AK-47, Scout, SG552, AWP, G3SG1 | Famas, M4A1, Scout, AUG, AWP, SG550 |
+| 5 Wyposażenie | Kamizelka, Kamizelka i hełm | Kamizelka, Kamizelka i hełm, –, zestaw do rozbrajania ($400) |
+| 6 Granaty | –, –, błyskowy, HE, dymny | –, –, błyskowy, HE, dymny |
 
-Przykłady: `B 4 2` to AK-47 (ciemni), `B 4 3` to M4A1 (jaśni), `B 8 6` to zestaw (jaśni).
+Przykłady: `B 4 2` to AK-47 lub M4A1, `B 4 5` to AWP, `B 5 2` to kamizelka z hełmem, `B 5 4` to zestaw (jaśni).
+
+Amunicji się nie kupuje: nowa broń ma komplet, a na początku każdej rundy zapas się uzupełnia.
 
 Ekonomia jak w CS: start $800, wygrana runda $3250 (wybuch lub rozbrojenie $3500), przegrane w serii od $1400 do $3400, podłożenie i rozbrojenie +$300, najwięcej $16000. Broń i pancerz zostają, jeśli przeżyjesz.
 
@@ -254,6 +261,9 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `bron.h` – AK-47, Glock, nóż motylkowy
 - `arsenal.h` – parametry broni, obrażenia, układ sklepu, modele
 - `walka.h` – zakupy i granaty
+- `odrzut.h` – wzory odrzutu
+- `slady.h` – ślady po kulach
+- `wyniki.h` – statystyki meczu
 - `mapy.h` – układy 40 map
 - `swiat.h` – tekstury map, przedmioty, niebo i otoczenie
 - `Strefa.exe` – gotowy program (64-bit)
@@ -270,10 +280,13 @@ Modele głosów Piper `pl_PL` [darkman i gosia](https://github.com/OHF-Voice/voi
 
 - Brak gry sieciowej.
 - Boty nie rzucają granatów i nie skaczą.
+- Odrzut z wzorami ma tylko gracz; celność botów liczona jest po staremu. Wzory są przybliżeniem kształtów z CS, nie kopią danych gry.
+- Za ścianą dźwięk jest cichszy, ale nie zmienia barwy (w CS jest też przytłumiony).
+- Statystyki należą do miejsca w drużynie: po zmianie stron przechodzą na nową postać na tym miejscu.
 - Dźwięk jest mono: słychać, jak daleko ktoś jest, ale nie z której strony.
 - Klawisz G upuszcza tylko bombę.
 - Drużyny są stałe w obrębie połowy; po zmianie stron wybierasz postać z drugiej drużyny.
 - Żeby podłożyć bombę, trzeba ją najpierw wziąć do ręki (5), stanąć na A lub B i trzymać lewy przycisk albo E.
 - Balans był mierzony meczami samych botów. Z ludźmi może wyglądać inaczej.
-- Obrażenia, ceny i szybkostrzelność pochodzą z odpowiedników w CS:GO. Czasy przeładowania, rozrzut i ceny amunicji są przybliżone.
+- Obrażenia, ceny i szybkostrzelność pochodzą z odpowiedników w CS:GO. Czasy przeładowania i rozrzut są przybliżone.
 - Gra była testowana w wersji linuksowej tego samego kodu; plik `.exe` nie był automatycznie testowany na Windows.

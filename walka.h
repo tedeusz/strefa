@@ -1,4 +1,4 @@
-/* walka.h - zakupy (pieniadze, amunicja, F1/F2) i granaty.
+/* walka.h - zakupy (pieniadze, uklad klawiszy CS:GO, F3/F4) i granaty.
  * Wlaczany w strefa.c w czesci "rozgrywka", po damageBot(). */
 
 
@@ -66,6 +66,7 @@ static void selectWeapon(int w)
     reloadT = 0;
     swingT = 0;
     zoom = rezoom = 0;
+    recoilReset();
     shootCool = 0.35f;
     deployT = 0.3f;
     if (w == W_KNIFE) {
@@ -112,26 +113,6 @@ static int buy(int it)
     return 1;
 }
 
-/* jedna paczka amunicji; zwraca 1, gdy kupiono */
-static int buyAmmo(int w)
-{
-    if (!canShop()) return 0;
-    if (w < 0) { say(L"Nie masz broni głównej"); return 0; }
-    if (res[w] >= WEAP[w].reserve) { say(L"Masz komplet amunicji"); return 0; }
-    if (money < WEAP[w].packPrice) { say(L"Za mało pieniędzy"); return 0; }
-    addMoney(-WEAP[w].packPrice);
-    res[w] += WEAP[w].pack;
-    if (res[w] > WEAP[w].reserve) res[w] = WEAP[w].reserve;
-    play(S_BUY, 0.6f);
-    return 1;
-}
-
-static void fillAmmo(int w)
-{
-    int i;
-    for (i = 0; i < 20 && w >= 0 && res[w] < WEAP[w].reserve && money >= WEAP[w].packPrice; i++) buyAmmo(w);
-}
-
 static void autoBuy(void)
 {
     if (!canShop()) return;
@@ -145,8 +126,6 @@ static void autoBuy(void)
         if (money >= itemPrice(IT_VESTHELM)) buy(IT_VESTHELM);
         else if (armor < 100 && money >= itemPrice(IT_KEVLAR)) buy(IT_KEVLAR);
     }
-    if (priW >= 0 && res[priW] < WEAP[priW].reserve) fillAmmo(priW);
-    if (res[secW] < WEAP[secW].reserve) fillAmmo(secW);
     if (playerSide == SIDE_LIGHT && !pkit && money >= KIT_PRICE) buy(IT_KIT);
     if (!nade[0] && money >= WEAP[W_HE].price) buy(W_HE);
 }
@@ -164,8 +143,6 @@ static void reBuy(void)
         if (isNade(it) && nade[it - W_HE] >= NADE_MAX[it - W_HE]) continue;
         buy(it);
     }
-    if (priW >= 0 && res[priW] < WEAP[priW].reserve) fillAmmo(priW);
-    if (res[secW] < WEAP[secW].reserve) fillAmmo(secW);
 }
 
 static int digitPressed(void)
@@ -176,17 +153,14 @@ static int digitPressed(void)
     return -1;
 }
 
-/* klawisze zakupow jak w CS 1.6; zuzyte cyfry nie przelaczaja broni */
+/* klawisze zakupow jak w CS:GO (B, grupa, pozycja; F3 autozakup, F4 powtorka); zuzyte cyfry nie przelaczaja broni */
 static void buyInput(void)
 {
     int d = digitPressed();
     buySide = playerSide;
     if (pressed['B']) { if (buyMenu) buyMenu = BM_CLOSED; else if (canShop()) buyMenu = BM_MAIN; }
-    if (pressed['O'] && canShop()) buyMenu = BM_EQUIP;
-    if (pressed[VK_OEM_COMMA]) buyAmmo(priW);
-    if (pressed[VK_OEM_PERIOD]) buyAmmo(secW);
-    if (pressed[VK_F1]) autoBuy();
-    if (pressed[VK_F2]) reBuy();
+    if (pressed[VK_F3]) autoBuy();
+    if (pressed[VK_F4]) reBuy();
     if (!buyMenu) return;
     if (buyTimeLeft() < 0) { buyMenu = BM_CLOSED; say(L"Czas na zakupy minął"); return; }
     if (!inBuyZone()) { buyMenu = BM_CLOSED; return; }
@@ -197,17 +171,12 @@ static void buyInput(void)
     }
     if (d == 0) { buyMenu = BM_CLOSED; return; }
     if (buyMenu == BM_MAIN) {
-        if (d <= 5) buyMenu = BM_PISTOLS + d - 1;
-        else if (d == 6) { fillAmmo(priW); if (priW < 0) say(L"Nie masz broni głównej"); buyMenu = BM_CLOSED; }
-        else if (d == 7) { fillAmmo(secW); buyMenu = BM_CLOSED; }
-        else if (d == 8) buyMenu = BM_EQUIP;
+        if (d <= 6) buyMenu = BM_PISTOLS + d - 1;
         return;
     }
     {
         const int *list = BUY_LIST[buySide][buyMenu - BM_PISTOLS];
-        int i;
-        for (i = 0; i < 8 && list[i] != IT_NONE; i++)
-            if (i == d - 1) { buy(list[i]); buyMenu = BM_CLOSED; return; }
+        if (d <= BUY_SLOTS && list[d - 1] != IT_NONE) { buy(list[d - 1]); buyMenu = BM_CLOSED; }
     }
 }
 
@@ -319,6 +288,7 @@ static void popFlash(V3 at)
         if (!b->alive || d > 22 || !visible(o, head) || smoked(o, head)) continue;
         face = d > 0.01f ? (sinf(b->yaw) * to.x - cosf(b->yaw) * to.z) / d : 1;
         b->blind = (face > 0 ? 4.0f : 1.8f) * clampf(1.25f - d / 28.0f, 0.3f, 1.0f);
+        if (b->side != playerSide) { stats[PLAYER].ef++; flashedBy[i] = PLAYER; }
         b->react = 0;
     }
     {

@@ -116,10 +116,12 @@ static float len(V3 a) { return sqrtf(a.x * a.x + a.y * a.y + a.z * a.z); }
 static V3 norm(V3 a) { float l = len(a); return l > 1e-6f ? mul(a, 1.0f / l) : a; }
 static V3 dirFrom(float y, float p) { return v3(sinf(y) * cosf(p), sinf(p), -cosf(y) * cosf(p)); }
 
+#include "slady.h"
 #include "postacie.h"
 #include "bron.h"
 static Knife knife;
 #include "arsenal.h"
+#include "odrzut.h"
 #include "bomba.h"
 
 static int weapon = W_GLOCK, lastWeapon = W_KNIFE, mag[W_COUNT], res[W_COUNT];
@@ -156,7 +158,7 @@ static int musicOn = 1;
 #define BUFS 512
 #define NVOICE 32
 enum { S_HIT, S_HURT, S_RELOAD, S_FOOT, S_JUMP = S_FOOT + 4, S_LAND, S_KILL, S_EMPTY, S_SLASH, S_CLICK,
-       S_BOOM, S_BANG, S_SMOKE, S_BUY, S_BEEP, S_KEY, S_NUKE,
+       S_BOOM, S_BANG, S_SMOKE, S_BUY, S_BEEP, S_KEY, S_DEFUSE, S_NUKE,
        S_GUN, S_END = S_GUN + 23, S_COUNT };          /* S_GUN + (bron - W_GLOCK): wlasny odglos kazdej broni */
 static short *snd[S_COUNT];
 static int sndLen[S_COUNT];
@@ -260,6 +262,26 @@ static void makeSound(int id, float secs, float noise, float tone, float f0, flo
     }
 }
 
+/* poczatek rozbrajania: stukniecie zestawu o bombe, terkot i krotki sygnal */
+static void makeDefuse(void)
+{
+    static const float CLICK[6] = { 0.0f, 0.09f, 0.16f, 0.21f, 0.26f, 0.31f };
+    int n = (int)(0.62f * RATE), i, k;
+    float lp = 0;
+    snd[S_DEFUSE] = (short *)malloc(n * sizeof(short));
+    sndLen[S_DEFUSE] = n;
+    for (i = 0; i < n; i++) {
+        float t = (float)i / RATE, v = 0;
+        lp += ((frand() * 2 - 1) - lp) * 0.7f;
+        for (k = 0; k < 6; k++) {
+            float u = t - CLICK[k];
+            if (u >= 0 && u < 0.05f) v += (lp * 0.9f + sinf(2 * PI * (k == 0 ? 320.0f : 1700.0f + k * 140) * u) * 0.6f) * expf(-u * (k == 0 ? 70.0f : 150.0f)) * (k == 0 ? 1.2f : 0.8f);
+        }
+        if (t > 0.40f && t < 0.58f) v += sinf(2 * PI * 1480.0f * t) * 0.55f * clampf((t - 0.40f) * 80, 0, 1) * clampf((0.58f - t) * 40, 0, 1);
+        snd[S_DEFUSE][i] = (short)(clampf(v, -1, 1) * 24000);
+    }
+}
+
 static void initAudio(void)
 {
     WAVEFORMATEX wf = { WAVE_FORMAT_PCM, 1, RATE, RATE * 2, 2, 16, 0 };
@@ -277,6 +299,7 @@ static void initAudio(void)
     makeSound(S_BUY, 0.12f, 0.1f, 0.6f, 900, 1900, 4);
     makeSound(S_BEEP, 0.09f, 0.0f, 0.8f, 2100, 2100, 1.5f);
     makeSound(S_KEY, 0.11f, 0.0f, 0.7f, 1250, 1250, 1.2f);
+    makeDefuse();
     makeSound(S_NUKE, 2.2f, 1.7f, 0.9f, 60, 18, 2.6f);
     for (i = 0; i < 24; i++) snd[S_GUN + i] = makeGun(&GUNSND[i], &sndLen[S_GUN + i]);
     for (i = 0; i < NVOICE; i++) voice[i].id = -1;
@@ -488,8 +511,8 @@ static const wchar_t *nameOf(int id) { return CHARS[id == PLAYER ? playerChar : 
 /* skad slychac dzwieki: gracz albo obserwowany kolega */
 static V3 listener(void) { return pdead && spectate >= 0 && spectate < nbots && bots[spectate].alive ? bots[spectate].pos : ppos; }
 static float flatDist(V3 a, V3 b);
-#define VOICE_RANGE 26.0f                   /* kroki, skoki, okrzyki, klawisze */
-#define GUN_RANGE 70.0f                     /* strzal niesie duzo dalej */
+#define VOICE_RANGE 21.0f                   /* kroki, skoki, okrzyki, klawisze, rozbrajanie: jak kroki w CS (ok. 1100 jednostek) */
+#define GUN_RANGE 140.0f                    /* strzal slychac na calej mapie, jak w CS */
 static float jumpLoud;                      /* skok slychac zawsze, takze przy cichym chodzie */
 static int footCount;
 
@@ -566,6 +589,7 @@ static float throughArmor(Bot *b, int w, float raw, int group)
 
 static void dropBomb(V3 at);
 static void giveMoney(int id, int n);
+#include "wyniki.h"
 
 static void killActor(int id, int from, int w, int head)
 {
@@ -585,6 +609,7 @@ static void killActor(int id, int from, int w, int head)
         int enemy = sideOf(from) != sideOf(id);
         if (enemy && frand() < 0.55f) shout(from, 1);
         int frag = enemy ? 1 : -1;                                  /* zabicie swojego odejmuje fraga */
+        if (enemy) statsKill(from, id, head, id == PLAYER ? whiteT > 0 : bots[id].blind > 0);
         if (from == PLAYER) { pkills += frag; kills += frag; if (head && enemy) headshots++; } else bots[from].kills += frag;
         if (enemy) giveMoney(from, WEAP[w].award);
         if (from == PLAYER && !enemy) {
@@ -618,6 +643,7 @@ static void applyDamage(int id, float d, int from, int w, int head)
     float *hp;
     if (!aliveOf(id)) return;
     hp = id == PLAYER ? &php : &bots[id].hp;
+    if (from >= 0 && from != id && sideOf(from) != sideOf(id)) statsDamage(from, id, d < *hp ? d : *hp, w == W_HE);
     *hp -= d;
     if (id != PLAYER && from >= 0 && sideOf(from) != bots[id].side) { bots[id].hunt = 4.0f; bots[id].last = posOf(from); }
     if (*hp <= 0) killActor(id, from, w, head);
@@ -725,7 +751,7 @@ static int rayActors(V3 o, V3 d, float *best, int *group)
 /* kogo widac pod celownikiem (-1: nikogo; dym i oslepienie zaslaniaja) */
 static int aimedAt(void)
 {
-    V3 o = add(ppos, v3(0, eye, 0)), d = dirFrom(yaw, pitch);
+    V3 o = add(ppos, v3(0, eye, 0)), d = dirFrom(yaw + viewKickYaw(), pitch + viewKickPitch());   /* srodek ekranu */
     float best = rayWorld(o, d, 100);
     int group, hit;
     if (pdead || whiteT > 0.5f) return -1;
@@ -734,11 +760,13 @@ static int aimedAt(void)
     return hit;
 }
 
+static float holeSize(int w) { return w == W_AWP || w == W_DEAGLE || w == W_SCOUT ? 0.17f : WEAP[w].pellets > 1 ? 0.09f : 0.13f; }
+
 static void fire(int moving)
 {
     const WeaponDef *w = &WEAP[weapon];
     V3 o = add(ppos, v3(0, eye, 0)), right = v3(cosf(yaw), 0, sinf(yaw)), at[MAX_BOTS];
-    float spread, total[MAX_BOTS] = { 0 };
+    float spread, total[MAX_BOTS] = { 0 }, offX, offY;
     int i, k, where[MAX_BOTS], scoped = zoom && w->kind == K_SNIPER;
 
     if (reloadT > 0) {                       /* strzelbe mozna przerwac w trakcie ladowania */
@@ -754,14 +782,16 @@ static void fire(int moving)
     }
     mag[weapon]--;
     shootCool = (shootCool > -0.02f ? shootCool : 0) + 60.0f / w->rpm;
-    spread = (scoped ? 0.0008f : w->spread) + (w->kind == K_SHOTGUN ? 0 : recoil * 0.12f);
+    spread = (scoped ? 0.0008f : w->spread) + (w->kind == K_SHOTGUN ? 0 : sprayOf(weapon) ? recoil * 0.025f : recoil * 0.08f);
     if (moving) spread += w->moveSpread;
     if (!onGround) spread += 0.07f;
     if (eye < 1.3f) spread *= w->kind == K_SHOTGUN ? 0.85f : 0.6f;
     for (i = 0; i < MAX_BOTS; i++) where[i] = -1;
+    recoilShot(weapon, &offX, &offY);              /* stopnie: o tyle pocisk ucieka od celowania */
+    offX *= PI / 180; offY *= PI / 180;
 
     for (k = 0; k < w->pellets; k++) {
-        V3 d = norm(add(dirFrom(yaw, pitch), v3((frand() - 0.5f) * 2 * spread, (frand() - 0.5f) * 2 * spread, (frand() - 0.5f) * 2 * spread))), end;
+        V3 d = norm(add(dirFrom(yaw + offX, pitch + offY), v3((frand() - 0.5f) * 2 * spread, (frand() - 0.5f) * 2 * spread, (frand() - 0.5f) * 2 * spread))), end;
         float best = rayWorld(o, d, 100);
         int group = HG_CHEST, hit = rayActors(o, d, &best, &group);
         end = add(o, mul(d, best));
@@ -771,11 +801,11 @@ static void fire(int moving)
             total[hit] += throughArmor(&bots[hit], weapon, raw, group);
             if (where[hit] < 0 || group == HG_HEAD) { where[hit] = group; at[hit] = end; }
         } else if (best < 99) spawnParts(sub(end, mul(d, 0.05f)), 0.85f, 0.75f, 0.5f, w->pellets > 1 ? 2 : 5);
+        if (hit < 0) markShot(o, d, best, holeSize(weapon));
     }
     fireSound();
     flashT = 0.05f;
     recoil = clampf(recoil + w->kick, 0, 0.35f);
-    pitch = clampf(pitch + w->climb, -1.5f, 1.5f);
     noise(ppos, playerSide);
     if (zoom && (weapon == W_AWP || weapon == W_SCOUT)) { rezoom = zoom; zoom = 0; }     /* przeladowanie zamka */
 
@@ -877,6 +907,7 @@ static void updatePlayer(float dt)
 
     yaw += mouseDX * look;
     pitch = clampf(pitch - mouseDY * look, -1.5f, 1.5f);
+    recoilUpdate(weapon, dt);
     /* podkladanie bomby i rozbrajanie: trzymasz przycisk i stoisz w miejscu */
     if (weapon == W_BOMB && !owns(W_BOMB)) { weapon = priW >= 0 ? priW : secW; deployT = 0.3f; }
     if (weapon == W_BOMB && phase == PH_LIVE && (mouseDown || keys['E'])) {
@@ -890,7 +921,7 @@ static void updatePlayer(float dt)
     } else if (bombCarrier == PLAYER) plantT = 0;
     if (playerSide == SIDE_LIGHT && bombState == BOMB_PLANTED && phase == PH_LIVE && keys['E'] && onGround &&
         flatDist(ppos, bombPos) < 1.8f && (defuser < 0 || defuser == PLAYER)) {
-        if (defuser < 0) { nadeArm = 0; noise(ppos, SIDE_LIGHT); defuser = PLAYER; defuseT = 0; codeShown = 0; buyMenu = BM_CLOSED; zoom = rezoom = 0; reloadT = 0; }
+        if (defuser < 0) { nadeArm = 0; noise(ppos, SIDE_LIGHT); defuser = PLAYER; defuseT = 0; codeShown = 0; soundAt(ppos, S_DEFUSE, 1.0f, VOICE_RANGE); buyMenu = BM_CLOSED; zoom = rezoom = 0; reloadT = 0; }
         defuseT += dt;
         defusing = 1;
         if (defuseT >= (pkit ? DEFUSE_KIT : DEFUSE_TIME)) { defuseDone(PLAYER); defusing = 0; }
@@ -1052,6 +1083,7 @@ static void loadMap(int i)
 {
     curMap = i;
     buildMap();
+    clearHoles();
     loadMapGraphics();
 }
 
@@ -1485,6 +1517,9 @@ static void render(void)
         cam = v3(MW * CELL / 2 + sinf(a) * 27, 23, MH * CELL / 2 + cosf(a) * 27);
         camYaw = -a;
         camPitch = -0.7f;
+    } else if (!pdead) {   /* odrzut podnosi i odchyla widok */
+        camYaw += viewKickYaw();
+        camPitch += viewKickPitch();
     } else if (pdead) {    /* zza plecow kolegi albo z gory nad miejscem smierci / bomba */
         if (spectate >= 0 && spectate < nbots && bots[spectate].alive) {
             V3 head = add(bots[spectate].pos, v3(0, 1.9f, 0)), back = norm(v3(-sinf(bots[spectate].yaw), 0.22f, cosf(bots[spectate].yaw)));
@@ -1514,6 +1549,7 @@ static void render(void)
     glTranslatef(-cam.x, -cam.y, -cam.z);
     drawWorld(!menuCam && !(pdead && cam.y > MAPS[curMap].wallH));
     if (!menuCam) {
+        drawHoles();
         drawBots();
         drawBombWorld(camYaw);
         drawEffects();
@@ -1723,6 +1759,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prevInst, PWSTR cmd, int show)
     initCharacters();
     initPropTextures();
     initPuffTexture();
+    initHoleTexture();
     loadMap(0);
     initAudio();
 
