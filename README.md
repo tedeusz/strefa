@@ -16,6 +16,10 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (też 1.7).
 - **Boty** obu drużyn też zbierają przedmioty i rzucają nimi w przeciwników.
 - **Krzyk bólu:** trafiona przedmiotem postać (jeśli przeżyje) krzyczy coś ze swojego zawodu, z napisem na ekranie. Każda z 40 postaci ma 5 krzyków, losowanych bez powtórki pod rząd. Słychać je jak okrzyki: ciszej z odległością i za ścianą. F6 wyłącza także je. Głosy syntetyczne (Piper, te same trzy modele co okrzyki).
 - **Odgłosy śmierci:** gdy zdrowie spada do zera (z dowolnej przyczyny), postać żegna się albo żałuje czegoś ze swojego zawodu, jęczy lub wyje z bólu. Każda ma 4 zdania, jęk i wycie, losowane bez powtórki pod rząd. Jęk i wycie są wygenerowane w kodzie, w wysokości głosu postaci. Zasady słyszalności i F6 jak przy krzykach; własną śmierć słychać zawsze w pełni. Naraz brzmi najwyżej 6 takich głosów.
+- **Muzyka startu rundy:** gra przez całe 10 s odliczania, w tonacji i brzmieniu muzyki mapy, narasta, a w chwili startu daje mocny akcent (talerz, kocioł, akord).
+- **Melodie po rundzie:** po wygranej jedna z 10 wesołych (m.in. marsz weselny, „Sto lat”, „Oda do radości”, kankan), po przegranej jedna z 10 smutnych (m.in. marsz żałobny, „Taps”, „Greensleeves”, smutny puzon), losowane bez powtórki pod rząd. Gdy Twoja drużyna wygra, a Ty jesteś MVP rundy, gra własny „Hymn mistrza”. Nazwę melodii widać pod wynikiem rundy. Użyte cudze melodie są z domeny publicznej, aranżacje powstają w kodzie. F5 wyłącza je razem z muzyką.
+- **Znaczniki nad kolegami:** nad niosącym bombę (Ciemni) wisi bomba z danej mapy, nad Jasnym z zestawem do rozbrajania wisi ten zestaw, nad pozostałymi zielony trójkąt. Widać je przez mury, tylko dla własnej drużyny.
+- **Napisy:** to, co ktoś powiedział, zostaje na ekranie jeszcze 5 s po ucichnięciu głosu. Nowy napis zastępuje stary od razu.
 - **Cztery poziomy trudności:** dziecko (F1, bardzo łatwy), łatwy (F2), normalny (F3, domyślny; dawny łatwy) i trudny (F4; dawny normalny). Dawnego trudnego już nie ma. Poziom działa tak samo na boty obu drużyn.
 - **Okrzyk na żądanie (E):** gdy nie ma czego podnieść ani rozbrajać czy podkładać, E wywołuje okrzyk Twojej postaci (jeden z jej 10, z napisem). Naraz brzmi tylko jeden, a po jego zakończeniu jest 5 s przerwy (odliczanie widać na ekranie); przerwany okrzyk też ją uruchamia. Twoja postać nie odzywa się już sama, boty krzyczą losowo jak dotąd.
 - **Oglądanie broni (G), jak w CS:** ruch zależy od broni. Glock: oba boki i uchylenie zamka; USP, P228, Five-SeveN, MP5, TMP, UMP45, M4A1, Famas, G3SG1, SG550: sprawdzenie magazynka; Desert Eagle i MAC-10: młynki; Beretty: obroty obu; strzelby: spód i pompka; AK-47 i Galil: oba boki i suwadło; AWP i Scout: luneta i zamek; SG552 i AUG: rzut oka przez lunetę; P90 i M249: własne ruchy; granaty: podrzut; nóż: jak pod F. Strzał, przeładowanie, luneta lub zmiana broni przerywają oglądanie.
@@ -307,6 +311,7 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `dzwieki.h` – odgłosy strzałów
 - `kroki.h` – kroki, skok i lądowanie
 - `muzyka.h` – muzyka map
+- `fanfary.h` – muzyka startu rundy i melodie po rundzie
 - `glosy.h` – kto i kiedy krzyczy
 - `okrzyki.h`, `okrzyki.bin` – teksty i nagrania okrzyków (wbudowane w exe)
 - `bole.h`, `bole.bin` – teksty i nagrania krzyków bólu (wbudowane w exe)

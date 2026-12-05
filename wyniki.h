@@ -14,6 +14,7 @@ static Stat stats[MAX_BOTS + 1];
 static float dealt[MAX_BOTS + 1][MAX_BOTS + 1];   /* [kto][komu] obrazenia w tej rundzie */
 static int flashedBy[MAX_BOTS + 1];
 static int planter = -1, mvpHero = -1;             /* kto podlozyl; bohater rozstrzygniecia */
+static int playerStar;                              /* gracz byl MVP skonczonej rundy */
 
 static void statsReset(void) { memset(stats, 0, sizeof(stats)); }
 

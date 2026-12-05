@@ -193,6 +193,7 @@ static int audioOk = 0;
 #include "dzwieki.h"
 #include "muzyka.h"
 #include "kroki.h"
+#include "fanfary.h"
 
 /* glos z okrzyki.bin (IMA ADPCM), wbudowany w exe */
 #ifdef _WIN32
@@ -401,9 +402,17 @@ static float mixSample(void)
         }
         duck += ((speaking ? 0.28f : 1.0f) - duck) * 0.0004f;
     }
-    if (music && musicOn) {
-        s += music[musicPos] * 0.12f * duck;
-        if (++musicPos >= musicLen) musicPos = 0;
+    {
+        static float under = 1.0f;                  /* muzyka mapy cichnie, gdy gra start albo fanfara */
+        under += ((jin ? 0.0f : 1.0f) - under) * 0.0006f;
+        if (music && musicOn) {
+            s += music[musicPos] * 0.12f * duck * under;
+            if (++musicPos >= musicLen) musicPos = 0;
+        }
+    }
+    if (jin && state != ST_PAUSE) {                 /* pauza zatrzymuje, bo odliczanie tez stoi */
+        if (musicOn && jinPos >= 0) s += jin[jinPos] * (jinKind == JIN_START ? 0.34f : 0.28f) * (0.45f + 0.55f * duck);
+        if (++jinPos >= jinLen) stopJingle();
     }
     return s;
 }
@@ -1758,24 +1767,54 @@ static void drawBombWorld(float camYaw)
     }
 }
 
-/* trojkat nad glowa kolegi z druzyny, widoczny takze przez mury */
-static void drawMarkers(float camYaw)
+/* znacznik kolegi: 1 - niesie bombe (ciemni), 2 - ma zestaw (jasni), 0 - zwykly */
+static int tagKind(int i)
+{
+    if (bots[i].side == SIDE_DARK) return bombState == BOMB_CARRIED && bombCarrier == i;
+    return bots[i].kit ? 2 : 0;
+}
+
+static int tagged(int i) { return bots[i].alive && bots[i].side == playerSide && !(pdead && spectate == i); }
+
+/* nad glowa kolegi z druzyny, widoczne takze przez mury: bomba albo zestaw jako przedmiot z mapy, inaczej trojkat */
+static void drawMarkers(V3 cam, float camYaw)
 {
     int i;
     V3 rt = v3(cosf(camYaw) * 0.12f, 0, sinf(camYaw) * 0.12f);
+    float turn = (GetTickCount() % 5000) / 5000.0f * 360.0f;
     glDisable(GL_DEPTH_TEST);
     glBegin(GL_TRIANGLES);
     for (i = 0; i < nbots; i++) {
         V3 p;
-        if (!bots[i].alive || bots[i].side != playerSide || (pdead && spectate == i)) continue;
+        if (!tagged(i) || tagKind(i)) continue;
         p = add(bots[i].pos, v3(0, 2.18f - 1.30f * lieness(i), 0));
-        if (i == bombCarrier) glColor3f(1.0f, 0.55f, 0.1f); else glColor3f(0.25f, 0.95f, 0.45f);
+        glColor3f(0.25f, 0.95f, 0.45f);
         glVertex3f(p.x - rt.x, p.y + 0.18f, p.z - rt.z);
         glVertex3f(p.x + rt.x, p.y + 0.18f, p.z + rt.z);
         glVertex3f(p.x, p.y, p.z);
     }
     glEnd();
+    glClear(GL_DEPTH_BUFFER_BIT);           /* przedmioty rysowane na wierzchu, ale ze swoim wlasnym przeslanianiem */
     glEnable(GL_DEPTH_TEST);
+    for (i = 0; i < nbots; i++) {
+        V3 p;
+        float far0;
+        if (!tagged(i) || !tagKind(i)) continue;
+        p = add(bots[i].pos, v3(0, 2.18f - 1.30f * lieness(i), 0));
+        far0 = clampf(len(sub(p, cam)) / 9.0f, 1.0f, 2.2f);          /* z daleka wiekszy, zeby bylo widac, co to */
+        glPushMatrix();
+        glTranslatef(p.x, p.y, p.z);
+        glRotatef(turn, 0, 1, 0);
+        if (tagKind(i) == 1) {
+            glScalef(0.72f * far0, 0.72f * far0, 0.72f * far0);
+            drawBombProp(curMap, 0, 0);
+        } else {
+            glTranslatef(0, 0.26f * far0, 0);
+            glScalef(2.0f * far0, 2.0f * far0, 2.0f * far0);
+            drawKitProp(curMap);
+        }
+        glPopMatrix();
+    }
 }
 
 #include "hud.h"
@@ -1856,7 +1895,7 @@ static void render(void)
         drawBombWorld(camYaw);
         drawEffects();
         drawNades(camYaw);
-        drawMarkers(camYaw);
+        drawMarkers(cam, camYaw);
         glMatrixMode(GL_PROJECTION);          /* bron zawsze w zwyklym kacie widzenia */
         glLoadIdentity();
         glFrustum(-0.05f * tanf(37.0f * PI / 180) * aspect, 0.05f * tanf(37.0f * PI / 180) * aspect, -0.05f * tanf(37.0f * PI / 180), 0.05f * tanf(37.0f * PI / 180), 0.05, 200);
@@ -1971,7 +2010,8 @@ static void handleKeys(void)
         say(tauntsOn ? L"Okrzyki włączone (F6)" : L"Okrzyki wyłączone (F6)");
 #endif
     }
-    if (state != ST_PLAY && state != ST_PAUSE && (tauntT > 0 || ownT > 0 || crying(-1))) hushTaunts();
+    if (state != ST_PLAY && state != ST_PAUSE && (tauntT > 0 || ownT > 0 || holdT > 0 || crying(-1))) hushTaunts();
+    if (state != ST_PLAY && state != ST_PAUSE && state != ST_END) stopJingle();
     if (pressed[VK_OEM_4]) sens = clampf(sens - 0.0002f, 0.0004f, 0.008f);
     if (pressed[VK_OEM_6]) sens = clampf(sens + 0.0002f, 0.0004f, 0.008f);
     switch (state) {

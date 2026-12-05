@@ -21,6 +21,11 @@ static unsigned short tauntUsed[NCHAR];          /* zeby kazda postac najpierw p
 static float ownT, ownCd;                         /* trwa okrzyk gracza / ile jeszcze czekac */
 static const wchar_t *ownText;
 
+#define CAPTION_HOLD 5.0f                         /* tyle napis zostaje po tym, jak glos ucichnie */
+static float holdT;
+static int holdWho;
+static const wchar_t *holdText;
+
 /* przerwany okrzyk gracza (bol, smierc): przerwa liczy sie tak samo */
 static void hushOwn(void)
 {
@@ -61,6 +66,7 @@ static void hushTaunts(void)
     stopOwn();
     ownT = ownCd = 0;
     tauntT = tauntCd = 0;
+    holdT = 0;
     tauntWho = -1;
     tauntIdle = 3.0f + frand() * 4.0f;
 }
@@ -180,9 +186,28 @@ static const wchar_t *voiceCaption(int *who)
     return NULL;
 }
 
+/* napis na ekranie: trwajacy glos, a po nim ostatni jeszcze przez CAPTION_HOLD; nowy zastepuje go od razu */
+static const wchar_t *shownCaption(int *who)
+{
+    const wchar_t *now = voiceCaption(who);
+    if (now) return now;
+    if (holdT <= 0) return NULL;
+    *who = holdWho;
+    return holdText;
+}
+
+static void keepCaption(float dt)
+{
+    int who = 0;
+    const wchar_t *now = voiceCaption(&who);
+    if (now) { holdText = now; holdWho = who; holdT = CAPTION_HOLD; }
+    else if (holdT > 0) holdT -= dt;
+}
+
 static void updateTaunts(float dt, int live)
 {
     int c;
+    keepCaption(dt);
     if (ownT > 0) {
         ownT -= dt;
         if (ownT <= 0 || !aliveOf(PLAYER)) { ownT = 0.001f; hushOwn(); }

@@ -16,7 +16,7 @@ static int teamOfSide(int side) { return side == playerSide ? 0 : 1; }
 
 static void endRound(int winSide, const wchar_t *why, int objective)
 {
-    int win = teamOfSide(winSide), lose = 1 - win, i, bonus;
+    int win = teamOfSide(winSide), lose = 1 - win, i, bonus, star = -1;
     if (phase == PH_OVER) return;
     phase = PH_OVER;
     phaseT = OVER_TIME;
@@ -31,6 +31,7 @@ static void endRound(int winSide, const wchar_t *why, int objective)
                     (stats[id].roundKills == stats[best].roundKills && stats[id].roundDmg > stats[best].roundDmg)) best = id;
             }
         if (best >= 0) stats[best].mvp++;
+        star = best;
         mvpHero = -1;
     }
     winnerSide = winSide;
@@ -54,7 +55,9 @@ static void endRound(int winSide, const wchar_t *why, int objective)
     plantT = defuseT = 0;
     defuser = -1;
     buyMenu = BM_CLOSED;
-    play(win == 0 ? S_KILL : S_HURT, 0.8f);
+    playerStar = !playerOut && win == 0 && star == PLAYER;
+    playEnd(win == 0, playerStar);
+    if (!musicOn) play(win == 0 ? S_KILL : S_HURT, 0.8f);
 }
 
 /* ---------------------------------------------------------------- bomba */
@@ -256,6 +259,7 @@ static void startRound(void)
 
     phase = PH_FREEZE;
     phaseT = freezeT = FREEZE_TIME;
+    playStart(curMap);
     for (i = 0; i < nbots; i++) botBuy(&bots[i]);
     botPlanRound();
 #ifdef STREFA_ANDROID
@@ -348,6 +352,7 @@ static void updateRound(float dt)
     if (phase == PH_FREEZE) {
         phaseT -= dt;
         freezeT = phaseT;
+        syncStart(phaseT > 0 ? phaseT : 0);
         if (phaseT <= 0) { phase = PH_LIVE; phaseT = ROUND_TIME; freezeT = 0; roundT = 0; }
         return;
     }

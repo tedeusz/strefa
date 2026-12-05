@@ -942,7 +942,7 @@ static void drawHud(void)
     /* napis do okrzyku albo krzyku bolu */
     {
       int who = 0;
-      const wchar_t *said = voiceCaption(&who);
+      const wchar_t *said = shownCaption(&who);
       if (said && !buyMenu) {
         int side = sideOf(who);
         wchar_t line[200];
@@ -963,13 +963,18 @@ static void drawHud(void)
     if (buyMenu && state == ST_PLAY) drawBuyMenu();
 
     if (phase == PH_OVER) {
-        rect(cx - 320, cy - 230, 640, 130, 0, 0, 0, 0.72f);
+        rect(cx - 320, cy - 230, 640, playerStar ? 188 : 158, 0, 0, 0, 0.72f);
         swprintf(t, 160, L"%ls WYGRYWAJĄ RUNDĘ", winnerSide == SIDE_DARK ? L"CIEMNI" : L"JAŚNI");
         text(1, cx, cy - 180, 1, SIDE_COL[winnerSide][0], SIDE_COL[winnerSide][1], SIDE_COL[winnerSide][2], t);
         text(0, cx, cy - 145, 1, 1, 1, 1, winWhy);
         if (blastTaken > 0) swprintf(t, 160, L"Premia: %d $      wybuch zabrał ci %d zdrowia", roundIncome, blastTaken);
         else swprintf(t, 160, L"Premia: %d $", roundIncome);
         text(0, cx, cy - 115, 1, 0.55f, 1.0f, 0.6f, t);
+        if (jinTune >= 0 && musicOn) {
+            swprintf(t, 160, L"Gra: %ls", TUNES[jinTune].name);
+            text(2, cx, cy - 86, 1, 0.80f, 0.85f, 0.95f, t);
+        }
+        if (playerStar) text(0, cx, cy - 54, 1, 1.0f, 0.82f, 0.25f, L"MVP rundy to Ty - jesteś najlepszy!");
     }
 
     if (keys[VK_TAB] && state == ST_PLAY) drawScoreboard();
