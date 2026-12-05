@@ -1,8 +1,8 @@
 /* STREFA - prosta strzelanka FPS dla Windows (Win32 + OpenGL 1.1, bez zewnetrznych bibliotek).
- * Wersja 1.8.2. Pliki: przedmioty.h, rzuty.h, lupy.h, strefa.c, postacie.h, bron.h, arsenal.h, walka.h, boty.h, tryb.h, bomba.h, mapy.h, swiat.h,
+ * Wersja 1.8.3. Pliki: przedmioty.h, rzuty.h, lupy.h, strefa.c, postacie.h, bron.h, arsenal.h, walka.h, boty.h, tryb.h, bomba.h, mapy.h, swiat.h,
  *   dzwieki.h (strzaly), muzyka.h, glosy.h, okrzyki.h + okrzyki.bin (z tools/okrzyki.py)
  * Kompilacja (MinGW-w64):
- *   x86_64-w64-mingw32-gcc -O2 -municode -mwindows -static strefa.c -o Strefa-1.8.2.exe -lopengl32 -lgdi32 -lwinmm -luser32
+ *   x86_64-w64-mingw32-gcc -O2 -municode -mwindows -static strefa.c -o Strefa-1.8.3.exe -lopengl32 -lgdi32 -lwinmm -luser32
  * Android (budowany na zadanie): katalog android/, pliki tylko dla niego; w kodzie gry pod STREFA_ANDROID.
  */
 #ifdef STREFA_ANDROID
@@ -51,8 +51,9 @@
 #define START_MONEY 800
 #define MAX_MONEY 16000
 #define MAX_NADES 8
-#define MAX_CLOUDS 4
+#define MAX_CLOUDS 8
 #define SMOKE_TIME 15.0f
+#define THROW_FAR 1.5f                /* mocny rzut: tyle razy szybciej niz sredni, doleci ok. 2x dalej */
 
 #include "mapy.h"
 static int curMap;
@@ -78,11 +79,19 @@ typedef struct {
     V3 hidePos, angle;
     float hunt, seen, strafe, lookT;
     V3 last, hold, goal, off, look;
+    int smoke;                           /* ma granat dymny */
+    int cloud, cloudDo;                  /* o ktorej chmurze juz zdecydowal i co robi */
+    int aid;                             /* kolega sie strzela: 0 nic, 1 idzie pomoc, 2 sie chowa */
+    float aidT, rotT;                    /* ile trwa ta decyzja; od kiedy chce zmienic bombsite */
+    V3 aidPos;
+    V3 vel;                              /* predkosc: bot rozpedza sie i hamuje */
+    float aimYaw, turnV;                 /* dokad chce patrzec; predkosc obrotu (yaw to rzeczywisty kierunek) */
+    float lost, side1;                   /* ile jeszcze celuje tam, gdzie zniknal wrog; w ktora strone byl ostatni krok */
 } Bot;
 typedef struct { V3 a, b; float life; } Tracer;
 typedef struct { V3 p, v; float life; float r, g, bl; } Particle;
 typedef struct { V3 p, v; float fuse, spin; int type, live; } Nade;     /* granat w locie */
-typedef struct { V3 p; float t; } Cloud;                                 /* chmura dymu */
+typedef struct { V3 p; float t; int id; } Cloud;                         /* chmura dymu; id: kolejny numer */
 
 static Box boxes[MAX_BOX];
 static int nbox;
@@ -143,7 +152,7 @@ static Knife knife;
 
 static int weapon = W_GLOCK, lastWeapon = W_KNIFE, mag[W_COUNT], res[W_COUNT];
 static int money, helmet, priW = -1, secW = W_GLOCK, nade[3];
-static int nadeArm;                        /* odbezpieczony granat: 1 lewym (daleko), 2 prawym (blisko) */
+static int nadeArm;                        /* odbezpieczony granat: 1 lewy (mocno), 2 prawy (slabo), 3 oba (srednio) */
 static int buyMenu, buySide, bought[16], nBought, lastBought[16], nLastBought, zoom, rezoom;
 static float armor, roundT, freezeT, flashT, whiteT, popT, hitT, throwT, boomT;
 static wchar_t popText[64], hitText[64];
@@ -165,8 +174,10 @@ static int bombState, bombCarrier = -1, bombSite, bombPlanted, defuser = -1, cod
 static float bombT, plantT, defuseT, beepT, dropDelay, bombYaw;
 static float beepGap;                       /* odstep od ostatniego pikniecia: dioda blyska razem z nim */
 static V3 bombPos;
-static int darkSite, alertSite = -1;
-static float alertT;
+static int darkSite, cloudSerial;
+/* co wiedza Jasni o bombsite'ach: ile jeszcze "slychac" walke przy A i B oraz ktorych ciemnych widac na radarze */
+static float siteNoise[2], spotT[MAX_BOTS + 1], smokedEntry[2][2], playerFought;
+static int spotSite[MAX_BOTS + 1];
 typedef struct { wchar_t a[24], b[24], w[24]; float t; int aSide, bSide, mine; } Feed;
 static Feed feed[5];
 
@@ -521,9 +532,13 @@ static void buildMap(void)
         }
 }
 
+/* wysokosc sufitu na zamknietych mapach (na otwartych nic nie ogranicza) */
+static float ceilingY(void) { return MAPS[curMap].flags & MF_CEILING ? MAPS[curMap].wallH : 1e9f; }
+
 static int overlaps(V3 p, float h)
 {
     int i;
+    if (p.y + h > ceilingY()) return 1;
     for (i = 0; i < nbox; i++) {
         Box *b = &boxes[i];
         if (p.x + RADIUS > b->mn.x && p.x - RADIUS < b->mx.x &&
@@ -621,13 +636,13 @@ static int visible(V3 a, V3 b)
     return rayWorld(a, norm(d), l) >= l - 0.01f;
 }
 
-/* BFS po siatce: zwraca nastepne pole na drodze z (sx,sz) do (gx,gz) */
-static int pathNext(int sx, int sz, int gx, int gz, int *nx, int *nz)
+/* BFS po siatce: wpisuje do px/pz najwyzej max kolejnych pol drogi z (sx,sz) do (gx,gz); zwraca ile */
+static int pathAhead(int sx, int sz, int gx, int gz, int *px, int *pz, int max)
 {
     static int prev[MW * MH], q[MW * MH];
     static const int dx[4] = { 1, -1, 0, 0 }, dz[4] = { 0, 0, 1, -1 };
-    int head = 0, tail = 0, i, s = sz * MW + sx, g = gz * MW + gx, c;
-    if (s == g) { *nx = gx; *nz = gz; return 1; }
+    int head = 0, tail = 0, i, s = sz * MW + sx, g = gz * MW + gx, c, n = 0;
+    if (s == g) { px[0] = gx; pz[0] = gz; return 1; }
     for (i = 0; i < MW * MH; i++) prev[i] = -1;
     prev[s] = s;
     q[tail++] = s;
@@ -642,12 +657,14 @@ static int pathNext(int sx, int sz, int gx, int gz, int *nx, int *nz)
         }
     }
     if (prev[g] < 0) return 0;
-    c = g;
-    while (prev[c] != s) c = prev[c];
-    *nx = c % MW;
-    *nz = c / MW;
-    return 1;
+    for (c = g; c != s; c = prev[c]) n++;
+    for (c = g, i = n - 1; c != s; c = prev[c], i--)
+        if (i < max) { px[i] = c % MW; pz[i] = c / MW; }
+    return n < max ? n : max;
 }
+
+/* nastepne pole na drodze */
+static int pathNext(int sx, int sz, int gx, int gz, int *nx, int *nz) { return pathAhead(sx, sz, gx, gz, nx, nz, 1); }
 
 /* ---------------------------------------------------------------- rozgrywka */
 static void say(const wchar_t *s) { wcsncpy(msg, s, 127); msgT = 2.5f; }
@@ -951,6 +968,7 @@ static void fire(int moving)
         return;
     }
     mag[weapon]--;
+    playerFought = 1.5f;
     shootCool = (shootCool > -0.02f ? shootCool : 0) + 60.0f / w->rpm;
     spread = (scoped ? 0.0008f : w->spread) + (w->kind == K_SHOTGUN ? 0 : sprayOf(weapon) ? recoil * 0.025f : recoil * 0.08f);
     if (moving) spread += w->moveSpread;
@@ -1161,6 +1179,13 @@ static void updateLook(float dt)
     if (a.act < 0.008f && b.act >= 0.008f) play(S_CLICK, 0.55f);                                          /* zamek */
 }
 
+/* zamach jak w CS: pamieta, ktorych przyciskow uzyto (1 lewy, 2 prawy, 3 oba); rzut po puszczeniu obu */
+static void armThrow(int *arm)
+{
+    if (mousePressed || (*arm && mouseDown)) *arm |= 1;
+    if (mousePressedR || (*arm && mouseDownR)) *arm |= 2;
+}
+
 static void updatePlayer(float dt)
 {
     int wasAir;
@@ -1235,17 +1260,19 @@ static void updatePlayer(float dt)
     moving = l > 0.1f;
 
     if (onGround) {
-        if (!crouch && eye < EYE_STAND - 0.05f && overlaps(ppos, 1.8f)) crouch = 1;
+        if (!crouch && (eye < EYE_STAND - 0.05f || ppos.y + 1.8f > ceilingY()) && overlaps(ppos, 1.8f)) crouch = 1;
         duckT = crouch ? duckT + dt : 0;
         airSlow = airDuck = duckT > DUCK_TIME;
     } else {
         if (crouch && !airDuck) {               /* nogi w gore, oczy zostaja i plynnie opadaja */
-            ppos.y += CROUCH_TUCK; eye -= CROUCH_TUCK; airDuck = 1;
+            p = ppos; p.y += CROUCH_TUCK;
+            if (!overlaps(p, 1.2f)) { ppos = p; eye -= CROUCH_TUCK; airDuck = 1; }       /* o ile nad glowa jest miejsce */
         } else if (!crouch && airDuck) {        /* prostowanie nog, tylko gdy jest na to miejsce */
             p = ppos; p.y = p.y > CROUCH_TUCK ? p.y - CROUCH_TUCK : 0;
             if (overlaps(p, 1.8f)) crouch = 1;
             else { eye += ppos.y - p.y; ppos = p; airDuck = 0; }
         }
+        if (!crouch && overlaps(ppos, 1.8f)) crouch = 1;          /* pod niskim sufitem nie prostuje sie w locie */
         duckT = airDuck ? 1.0f : 0;             /* ladowanie w kucku = pelne kucniecie */
     }
     targetEye = crouch ? EYE_CROUCH : EYE_STAND;
@@ -1281,6 +1308,7 @@ static void updatePlayer(float dt)
         }
         pvy = 0;
     } else { ppos.y = p.y; onGround = 0; }
+    if (ppos.y + eye > ceilingY() - 0.08f) eye = ceilingY() - 0.08f - ppos.y;      /* oczy nigdy za sufitem */
     if (wasAir && onGround && fall - 14.0f * dt < -3.5f) { play(S_LAND, 0.55f); jumpLoud = 0.4f; }
     if (jumpLoud > 0) jumpLoud -= dt;
 
@@ -1336,11 +1364,8 @@ static void updatePlayer(float dt)
     }
     if (itemOut) {
         /* jak granat: wcisniecie to zamach, rzut dopiero po puszczeniu przycisku */
-        if (!itemArm && !frozen && pickT <= 0 && shootCool <= 0) {
-            if (mousePressed) itemArm = 1;
-            else if (mousePressedR) itemArm = 2;
-        }
-        if (itemArm && !(itemArm == 1 ? mouseDown : mouseDownR)) playerThrow(itemArm == 2);
+        if (itemArm || (!frozen && pickT <= 0 && shootCool <= 0)) armThrow(&itemArm);
+        if (itemArm && !mouseDown && !mouseDownR) playerThrow(itemArm);
     } else if (weapon == W_KNIFE) {
         if (knifeUpdate(&knife, dt, clampf(mouseDX * 0.9f, -60, 60) + (moving && onGround ? sinf(bobT * 0.8f) * speed * 0.9f * dt * 60 : 0)))
             play(S_CLICK, 0.5f);
@@ -1357,11 +1382,12 @@ static void updatePlayer(float dt)
         /* obsluzone wyzej */
     } else if (isNade(weapon)) {
         /* wcisniecie przygotowuje granat, rzut dopiero po puszczeniu przycisku */
-        if (!nadeArm && !frozen && shootCool <= 0 && nade[weapon - W_HE]) {
-            if (mousePressed) { nadeArm = 1; play(S_CLICK, 0.5f); }
-            else if (mousePressedR) { nadeArm = 2; play(S_CLICK, 0.5f); }
+        if (nadeArm || (!frozen && shootCool <= 0 && nade[weapon - W_HE])) {
+            int was = nadeArm;
+            armThrow(&nadeArm);
+            if (!was && nadeArm) play(S_CLICK, 0.5f);
         }
-        if (nadeArm && !(nadeArm == 1 ? mouseDown : mouseDownR)) { throwNade(nadeArm == 2); nadeArm = 0; }
+        if (nadeArm && !mouseDown && !mouseDownR) { throwNade(nadeArm); nadeArm = 0; }
         if (throwT <= 0 && !nade[weapon - W_HE]) { selectWeapon(bestGun()); lastWeapon = W_KNIFE; }
     } else {
         if (mousePressedR && WEAP[weapon].zoom && reloadT <= 0) {

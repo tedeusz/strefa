@@ -766,7 +766,7 @@ static void drawHud(void)
     if (state == ST_MAP) { drawMapSelect(); return; }
     if (state == ST_MENU) {
         rect(0, 0, (float)winW, (float)winH, 0.03f, 0.04f, 0.06f, 0.82f);
-        text(1, cx, cy - 215, 1, 1.0f, 0.65f, 0.15f, L"STREFA 1.8.2");
+        text(1, cx, cy - 215, 1, 1.0f, 0.65f, 0.15f, L"STREFA 1.8.3");
         text(0, cx, cy - 175, 1, 0.9f, 0.9f, 0.9f, L"5 na 5: Ciemni podkładają bombę na A lub B, Jaśni bronią i rozbrajają.");
         text(0, cx, cy - 145, 1, 0.9f, 0.9f, 0.9f, L"Mecz do 13 wygranych rund, zmiana stron po 12.");
 #ifdef STREFA_ANDROID
@@ -784,7 +784,7 @@ static void drawHud(void)
         text(0, cx, cy - 10, 1, 1, 1, 1, L"1 główna   2 pistolet   3 nóż   4 granaty   5 bomba   Q - poprzednia   H - obejrzyj broń   E - okrzyk");
         text(0, cx, cy + 20, 1, 0.7f, 0.9f, 1.0f, L"Bomba: 5, potem trzymaj lewy przycisk (lub E) na A/B     G - wyrzuć broń / bombę     E - rozbrajaj     Tab - tabela");
         text(0, cx, cy + 50, 1, 1, 1, 1, L"Esc - pauza     F11 - pełny ekran     F5 - muzyka     F6 - okrzyki");
-        text(0, cx, cy + 80, 1, 1.0f, 0.9f, 0.5f, L"Przedmioty: E - podnieś     trzymaj i puść lewy - rzut (prawy: lekki)     G - odłóż     6 - wyjmij     (broń: E - podnieś lub zamień)");
+        text(0, cx, cy + 80, 1, 1.0f, 0.9f, 0.5f, L"Przedmioty: E - podnieś     rzut po puszczeniu: lewy mocny, prawy słaby, oba średni     G - odłóż     6 - wyjmij     (broń: E - podnieś lub zamień)");
         swprintf(t, 160, L"Poziom:  F1 dziecko   F2 łatwy   F3 normalny   F4 trudny      (teraz: %ls)", DIFF[difficulty]);
         text(0, cx, cy + 118, 1, 0.4f, 0.9f, 1.0f, t);
         text(1, cx, cy + 170, 1, 0.4f, 1.0f, 0.5f, L"ENTER - wybór postaci i mapy");

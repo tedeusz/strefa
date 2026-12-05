@@ -205,10 +205,10 @@ static int smoked(V3 a, V3 b)
     return 0;
 }
 
-static void throwNade(int shortThrow)
+static void throwNade(int mode)          /* 1 mocno, 2 slabo, 3 srednio */
 {
     int type = weapon - W_HE, i;
-    V3 d = dirFrom(yaw, clampf(pitch + (shortThrow ? 0.05f : 0.12f), -1.5f, 1.5f));
+    V3 d = dirFrom(yaw, clampf(pitch + (mode == 2 ? 0.05f : 0.12f), -1.5f, 1.5f));
     if (type < 0 || type > 2 || nade[type] <= 0) return;
     for (i = 0; i < MAX_NADES; i++)
         if (!flying[i].live) break;
@@ -216,7 +216,7 @@ static void throwNade(int shortThrow)
     flying[i].live = 1;
     flying[i].type = type;
     flying[i].p = add(ppos, v3(0, eye - 0.1f, 0));
-    flying[i].v = mul(d, shortThrow ? 7.0f : 16.0f);
+    flying[i].v = mul(d, mode == 2 ? 7.0f : mode == 3 ? 16.0f : 16.0f * THROW_FAR);
     flying[i].fuse = type == 2 ? 2.0f : 1.6f;
     flying[i].spin = 0;
     nade[type]--;
@@ -228,6 +228,7 @@ static void throwNade(int shortThrow)
 static int solidAt(V3 p)
 {
     int i;
+    if (p.y > ceilingY() - 0.05f) return 1;                  /* granaty i przedmioty odbijaja sie od sufitu */
     for (i = 0; i < nbox; i++) {
         const Box *b = &boxes[i];
         if (p.x > b->mn.x - 0.05f && p.x < b->mx.x + 0.05f && p.y > b->mn.y - 0.05f && p.y < b->mx.y + 0.05f &&
@@ -336,6 +337,7 @@ static void updateNades(float dt)
                 if (clouds[k].t <= 0) break;
             clouds[k].p = v3(n->p.x, 0, n->p.z);
             clouds[k].t = SMOKE_TIME;
+            clouds[k].id = ++cloudSerial;
             play(S_SMOKE, 0.8f);
         }
     }

@@ -54,7 +54,7 @@ static void knockDown(int id, int dmg)
         knifeReset(&knife);
     } else {
         Bot *b = &bots[id];
-        b->react = 0; b->target = -1; b->hide = 0; b->strafe = 0; b->burst = 0; b->flash = 0; b->running = 0;
+        b->react = 0; b->target = -1; b->hide = 0; b->strafe = 0; b->burst = 0; b->flash = 0; b->running = 0; b->vel = v3(0, 0, 0); b->turnV = 0; b->aimYaw = b->yaw; b->lost = 0;
     }
 }
 
@@ -210,7 +210,7 @@ static void updateItems(float dt)
             p = it->p; p.y += it->v.y * h;
             if (p.y < 0.08f || solidAt(p)) {
                 if (it->v.y < -2.5f) soundAt(it->p, S_THUD, 0.35f, VOICE_RANGE);
-                if (fabsf(it->v.y) < 1.6f) resting = 1;
+                if (fabsf(it->v.y) < 1.6f && it->v.y <= 0) resting = 1;        /* od sufitu nie zostaje w powietrzu */
                 it->v.y *= -0.25f;
                 it->v.x *= 0.60f; it->v.z *= 0.60f;
                 it->hot = 0;
@@ -293,14 +293,14 @@ static void playerDropItem(void)
     play(S_CLICK, 0.5f);
 }
 
-static void playerThrow(int soft)
+static void playerThrow(int mode)        /* 1 mocno, 2 slabo, 3 srednio */
 {
-    V3 d = dirFrom(yaw, clampf(pitch + (soft ? 0.05f : 0.09f), -1.5f, 1.5f));
+    V3 d = dirFrom(yaw, clampf(pitch + (mode == 2 ? 0.05f : 0.09f), -1.5f, 1.5f));
     V3 eyes = add(ppos, v3(0, eye - 0.1f, 0)), start = add(eyes, mul(d, 0.35f));
     int kind = hands[PLAYER].held;
     if (kind < 0) return;
     if (solidAt(start)) start = eyes;
-    launch(kind, PLAYER, start, mul(d, soft ? 7.5f : throwSpeed(kind)));
+    launch(kind, PLAYER, start, mul(d, mode == 2 ? 7.5f : mode == 3 ? throwSpeed(kind) : throwSpeed(kind) * THROW_FAR));
     hands[PLAYER].held = -1;
     itemOut = itemArm = 0;
     tossT = TOSS_ANIM;

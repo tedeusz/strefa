@@ -1,10 +1,21 @@
-# Strefa 1.8.2
+# Strefa 1.8.3
 
 Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
 
 Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8).
 
 ![Podgląd gry](docs/podglad14.png)
+
+## Poprawki w 1.8.3
+
+- **Płynne ruchy botów:** rozpędzają się i hamują, obracają się łagodnie (w walce szybko, strzelają dopiero po obróceniu), idą prosto zamiast zygzakiem po siatce i dłużej trzymają jeden kąt.
+- **Nawyki z CS:** w walce stają i strzelają seriami, a między seriami robią krok w bok (z bliska z pistoletem, SMG i strzelbą ruszają się więcej). Na odgłos podchodzą po cichu. Gdy przeciwnik zniknie za rogiem, chwilę celują w to miejsce.
+- **Rotacja obrońców:** gdy na ich bombsite jest cicho, a na drugim słychać walkę i widać przeciwników na radarze, przechodzą tam.
+- **Dymy:** obrońcy kupują granat dymny i zasłaniają nim wejście. Przed dymem bot w ok. 33% przypadków ryzykuje przejście, a poza tym czeka albo (atakujący) szuka innej drogi.
+- **Pomoc koledze:** wolny bot blisko strzelaniny zwykle idzie pomóc (ok. 2 na 3 razy), a czasem się chowa. Pilnujący bomby zostają.
+- **Rzuty jak w CS** (przedmioty i granaty, po puszczeniu): lewy przycisk – mocny, ok. 2× dalej niż dotąd; prawy – słaby; oba naraz – średni. Boty rzucają przedmiotami z odległości do 20 m.
+- **Przedmiot do rzucania** zostaje na następną rundę, jeśli przeżyjesz (znika po zmianie stron i w nowym meczu).
+- **Sufit blokuje:** na zamkniętych mapach nie da się wyskoczyć ponad niego, a granaty i przedmioty się od niego odbijają.
 
 ## Poprawki w 1.8.2
 
@@ -125,7 +136,7 @@ Wybuch zadaje obrażenia malejące z odległością; kamizelka zmniejsza je o po
 | E (przy broni lub przedmiocie) | podniesienie albo zamiana na leżący |
 | E (gdy nie ma czego podnieść) | okrzyk Twojej postaci, potem 5 s przerwy |
 | H | oglądanie broni |
-| Lewy / prawy (z przedmiotem w ręce) | rzut daleki / lekki (po puszczeniu) |
+| Lewy / prawy / oba (z przedmiotem lub granatem) | rzut mocny / słaby / średni (po puszczeniu) |
 | G (z przedmiotem w ręce) | odłożenie przedmiotu |
 | 6 | wyjęcie przedmiotu z kieszeni (1–5, Q i kółko go chowają) |
 | Tab (przytrzymaj) | tabela wyników |
@@ -282,7 +293,7 @@ Z bliska: **bez pancerza / z pancerzem**. Z odległością obrażenia maleją. K
 
 ## Uruchomienie
 
-1. Pobierz [Strefa-1.8.2.exe](Strefa-1.8.2.exe) (przycisk „Download raw file”).
+1. Pobierz [Strefa-1.8.3.exe](Strefa-1.8.3.exe) (przycisk „Download raw file”).
 2. Uruchom. Instalacja nie jest potrzebna.
 
 Plik nie ma podpisu cyfrowego, więc Windows może pokazać ostrzeżenie „Windows ochronił ten komputer”.
@@ -356,7 +367,7 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `wyniki.h` – statystyki meczu
 - `mapy.h` – układy 40 map
 - `swiat.h` – tekstury map, przedmioty, niebo i otoczenie
-- `Strefa-1.8.2.exe` – gotowy program (64-bit)
+- `Strefa-1.8.3.exe` – gotowy program (64-bit)
 - `WERSJA` – numer wersji, trafia do nazw plików exe i APK
 - `build.sh` – kompilacja
 - `Strefa-1.8.apk` – gotowa aplikacja na Androida
@@ -375,13 +386,13 @@ Modele głosów Piper `pl_PL` [darkman i gosia](https://github.com/OHF-Voice/voi
 ## Ograniczenia
 
 - Brak gry sieciowej.
-- Boty nie rzucają granatów i nie skaczą.
+- Z granatów boty rzucają tylko dymne (obrońcy), i nie skaczą.
 - Odrzut z wzorami ma tylko gracz; celność botów liczona jest po staremu. Wzory są przybliżeniem kształtów z CS, nie kopią danych gry.
 - Za ścianą dźwięk jest cichszy, ale nie zmienia barwy (w CS jest też przytłumiony).
 - Statystyki należą do miejsca w drużynie: po zmianie stron przechodzą na nową postać na tym miejscu.
 - Dźwięk jest mono: słychać, jak daleko ktoś jest, ale nie z której strony.
 - Naraz można mieć jeden przedmiot do rzucania.
-- Boty nie kupują granatów, więc granaty wypadają tylko z Ciebie. Boty nie wyrzucają broni.
+- Boty kupują tylko granat dymny (obrońcy). Boty nie wyrzucają broni.
 - Drużyny są stałe w obrębie połowy; po zmianie stron wybierasz postać z drugiej drużyny.
 - Żeby podłożyć bombę, trzeba ją najpierw wziąć do ręki (5), stanąć na A lub B i trzymać lewy przycisk albo E.
 - Balans był mierzony meczami samych botów. Z ludźmi może wyglądać inaczej.

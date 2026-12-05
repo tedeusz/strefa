@@ -83,6 +83,8 @@ static void dropLoot(int id)
     } else {
         int w = bots[id].pri >= 0 ? bots[id].pri : bots[id].sec, left = WEAP[w].mag - bots[id].shots;
         addDrop(w, left < 1 ? 1 : left, WEAP[w].reserve, hand, lootSpot(c, body, start), -1);
+        if (bots[id].smoke) addDrop(W_SMOKE, 0, 0, hand, lootSpot(c, body, start + 1.9f), -1);
+        bots[id].smoke = 0;
     }
     if (hands[id].held >= 0) {
         itemToGround(hands[id].held, lootSpot(c, body, start + 3.6f));

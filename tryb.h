@@ -170,6 +170,7 @@ static void botBuy(Bot *b)
         else if (b->money >= 650 && b->armor < 100) { b->money -= 650; b->armor = 100; }
     }
     if (b->side == SIDE_LIGHT && !b->kit && b->money >= KIT_PRICE) { b->money -= KIT_PRICE; b->kit = 1; }
+    if (b->side == SIDE_LIGHT && !b->smoke && b->money >= WEAP[W_SMOKE].price) { b->money -= WEAP[W_SMOKE].price; b->smoke = 1; }
 }
 
 /* ---------------------------------------------------------------- runda */
@@ -184,7 +185,7 @@ static void defaultGear(int id)
         mag[secW] = WEAP[secW].mag; res[secW] = WEAP[secW].reserve;
     } else {
         Bot *b = &bots[id];
-        b->armor = 0; b->helmet = 0; b->kit = 0;
+        b->armor = 0; b->helmet = 0; b->kit = 0; b->smoke = 0;
         b->pri = -1; b->sec = b->side == SIDE_DARK ? W_GLOCK : W_USP;
     }
 }
@@ -204,8 +205,10 @@ static int spawnCells(int side, V3 *out, int max)
 static void startRound(void)
 {
     V3 sp[2][8];
-    int ns[2], used[2] = { 0, 0 }, i, carriers[12], nc = 0;
+    int ns[2], used[2] = { 0, 0 }, i, carriers[12], nc = 0, keep[MAX_BOTS + 1];
     wchar_t t[96];
+    for (i = 0; i <= MAX_BOTS; i++)            /* kto przezyl, zabiera przedmiot do rzucania na nastepna runde */
+        keep[i] = (i == PLAYER ? !pdead && !playerOut : i < nbots && bots[i].alive) ? hands[i].held : -1;
     hushTaunts();
     statsRound();
     planter = mvpHero = -1;
@@ -221,6 +224,7 @@ static void startRound(void)
         b->hp = 100; b->alive = 1; b->dead = 0;
         b->react = b->cool = b->think = b->flash = b->blind = b->hunt = b->seen = b->strafe = 0;
         b->shots = 0; b->target = -1;
+        b->aimYaw = b->yaw; b->turnV = 0; b->lost = 0; b->vel = v3(0, 0, 0);
     }
     if (!playerOut) {
         if (pdead) defaultGear(PLAYER);
@@ -239,6 +243,7 @@ static void startRound(void)
     clearHoles();
     lookT = 0;
     itemsReset();
+    for (i = 0; i <= MAX_BOTS; i++) hands[i].held = keep[i];
     lootReset();
     deadCamT = 0;
     memset(parts, 0, sizeof(parts));
@@ -314,6 +319,7 @@ static void startHalf(void)
     lossN[0] = lossN[1] = 1;
     dealTeams();
     halftime = 0;
+    { int i; for (i = 0; i <= MAX_BOTS; i++) hands[i].held = -1; }      /* nowa polowa: puste rece */
     startRound();
 }
 
