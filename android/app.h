@@ -215,6 +215,9 @@ void android_main(struct android_app *app)
             appFrame(active ? dt : 0);
         }
         eglSwapBuffers(eglDpy, eglSurf);
+#ifdef SG_DEBUG
+        glGetError();           /* w emulatorze samo pokazanie klatki zostawia blad 0x502 (obraz jest dobry) */
+#endif
         appBeginFrame();
         frames++;
         if (state != lastState) { LOG("ekran: %d", state); lastState = state; }
