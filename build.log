@@ -1,0 +1,36 @@
+== x86_64
+In file included from strefa.c:135:
+./postacie.h:347:83: warning: using floating point absolute value function 'fabsf' when argument is of integer type [-Wabsolute-value]
+  347 |             cvPix(x, y, d, clampf(0.22f * sinf(x * 0.21f + sinf(y * 0.05f) * 2) + fabsf(x - 64) / 260.0f - 0.04f, 0, 0.5f));
+      |                                                                                   ^
+./postacie.h:347:83: note: use function 'abs' instead
+  347 |             cvPix(x, y, d, clampf(0.22f * sinf(x * 0.21f + sinf(y * 0.05f) * 2) + fabsf(x - 64) / 260.0f - 0.04f, 0, 0.5f));
+      |                                                                                   ^~~~~
+      |                                                                                   abs
+1 warning generated.
+== java i zasoby
+== UWAGA: podpis kluczem jednorazowym
+-rw-r--r-- 1 runner runner 14303827 Dec  5 17:25 android/build/Strefa.apk
+== arm64-v8a
+In file included from strefa.c:135:
+./postacie.h:347:83: warning: using floating point absolute value function 'fabsf' when argument is of integer type [-Wabsolute-value]
+  347 |             cvPix(x, y, d, clampf(0.22f * sinf(x * 0.21f + sinf(y * 0.05f) * 2) + fabsf(x - 64) / 260.0f - 0.04f, 0, 0.5f));
+      |                                                                                   ^
+./postacie.h:347:83: note: use function 'abs' instead
+  347 |             cvPix(x, y, d, clampf(0.22f * sinf(x * 0.21f + sinf(y * 0.05f) * 2) + fabsf(x - 64) / 260.0f - 0.04f, 0, 0.5f));
+      |                                                                                   ^~~~~
+      |                                                                                   abs
+1 warning generated.
+== armeabi-v7a
+In file included from strefa.c:135:
+./postacie.h:347:83: warning: using floating point absolute value function 'fabsf' when argument is of integer type [-Wabsolute-value]
+  347 |             cvPix(x, y, d, clampf(0.22f * sinf(x * 0.21f + sinf(y * 0.05f) * 2) + fabsf(x - 64) / 260.0f - 0.04f, 0, 0.5f));
+      |                                                                                   ^
+./postacie.h:347:83: note: use function 'abs' instead
+  347 |             cvPix(x, y, d, clampf(0.22f * sinf(x * 0.21f + sinf(y * 0.05f) * 2) + fabsf(x - 64) / 260.0f - 0.04f, 0, 0.5f));
+      |                                                                                   ^~~~~
+      |                                                                                   abs
+1 warning generated.
+== java i zasoby
+== UWAGA: podpis kluczem jednorazowym
+-rw-r--r-- 1 runner runner 28541624 Dec  5 17:25 android/build/Strefa.apk
