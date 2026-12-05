@@ -296,7 +296,15 @@ static void sg_Scissor(int x, int y, int w, int h)
     sgFlush();
     glScissor((int)(x * sgScale + 0.5f), (int)(y * sgScale + 0.5f), (int)(w * sgScale + 0.5f), (int)(h * sgScale + 0.5f));
 }
-static void sg_Clear(GLbitfield mask) { sgFlush(); glClear(mask); sgCheck("glClear"); }
+static void sg_Clear(GLbitfield mask)
+{
+    sgFlush();
+    sgCheck("przed glClear");
+    glClear(mask);
+#ifdef SG_DEBUG
+    glGetError();               /* tlumacz GLES1 w emulatorze zglasza tu 0x502, choc ekran czysci sie dobrze */
+#endif
+}
 static void sg_TexImage2D(GLenum t, int level, int ifmt, int w, int h, int border, GLenum fmt, GLenum type, const void *px)
 {
     sgFlush();

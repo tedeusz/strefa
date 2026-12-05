@@ -33,17 +33,20 @@ if not start:
     sys.exit("gra sie nie uruchomila")
 sw, sh, gw, gh = map(int, start.groups())
 k = sh / gh
+# okno bywa wezsze od ekranu (wciecie na aparat): adb podaje dotyk we wspolrzednych calego ekranu
+size = [int(v) for v in re.findall(rb"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1]]
+off = max(size) - sw
 cx, cy = gw / 2, gh / 2
-print("ekran", sw, sh, "gra", gw, gh)
+print("ekran", sw, sh, "gra", gw, gh, "przesuniecie", off)
 
 
 def tap(x, y, wait=4):
-    adb("shell", "input", "tap", str(int(x * k)), str(int(y * k)))
+    adb("shell", "input", "tap", str(int(x * k) + off), str(int(y * k)))
     time.sleep(wait)
 
 
 def swipe(x0, y0, x1, y1, ms):
-    adb("shell", "input", "swipe", *(str(int(v)) for v in (x0 * k, y0 * k, x1 * k, y1 * k, ms)))
+    adb("shell", "input", "swipe", *(str(int(v)) for v in (x0 * k + off, y0 * k, x1 * k + off, y1 * k, ms)))
 
 
 time.sleep(8)
