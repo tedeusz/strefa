@@ -4,11 +4,14 @@
 static void plantBomb(int who);
 static void defuseDone(int who);
 
-static const float REACT_T[3] = { 0.42f, 0.23f, 0.14f };     /* latwy, sredni, trudny */
-static const float FIRE_T[3] = { 0.32f, 0.21f, 0.15f };      /* pojedyncze strzaly */
-static const float PAUSE_T[3] = { 0.42f, 0.26f, 0.17f };     /* przerwa miedzy seriami z broni automatycznej */
-static const float AIM_ACC[3] = { 0.55f, 0.76f, 0.90f };
-static const float AIM_HEAD[3] = { 0.12f, 0.22f, 0.34f };
+#define NDIFF 4                      /* dziecko, latwy, normalny, trudny */
+static const float REACT_T[NDIFF] = { 1.30f, 0.70f, 0.42f, 0.23f };
+static const float FIRE_T[NDIFF] = { 0.85f, 0.52f, 0.32f, 0.21f };      /* pojedyncze strzaly */
+static const float PAUSE_T[NDIFF] = { 1.20f, 0.70f, 0.42f, 0.26f };     /* przerwa miedzy seriami z broni automatycznej */
+static const float AIM_ACC[NDIFF] = { 0.16f, 0.36f, 0.55f, 0.76f };
+static const float AIM_HEAD[NDIFF] = { 0.02f, 0.06f, 0.12f, 0.22f };
+static const int BURST_MIN[NDIFF] = { 1, 2, 3, 3 };                     /* seria: od tylu strzalow... */
+static const int BURST_VAR[NDIFF] = { 2, 2, 3, 3 };                     /* ...i tyle mozliwych dlugosci */
 
 static int cellX(V3 p) { return (int)(p.x / CELL); }
 static int cellZ(V3 p) { return (int)(p.z / CELL); }
@@ -220,8 +223,8 @@ static void botShoot(int i, int target, float dt)
     b->react += dt;
     if (b->react <= REACT_T[difficulty] || b->cool > 0) return;
     if (friendInLine(i, target)) return;
-    if (WEAP[w].automatic && kind != K_SNIPER && kind != K_SHOTGUN) {      /* serie po 3-5 strzalow, jak gracz */
-        if (b->burst <= 0) b->burst = 3 + rand() % 3;
+    if (WEAP[w].automatic && kind != K_SNIPER && kind != K_SHOTGUN) {      /* serie po kilka strzalow, jak gracz */
+        if (b->burst <= 0) b->burst = BURST_MIN[difficulty] + rand() % BURST_VAR[difficulty];
         b->cool = --b->burst > 0 ? 60.0f / WEAP[w].rpm * 1.1f : PAUSE_T[difficulty] * (0.7f + frand() * 0.6f);
     } else {
         interval = FIRE_T[difficulty];

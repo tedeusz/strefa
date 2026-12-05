@@ -16,6 +16,7 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.6)
 - **Boty** obu drużyn też zbierają przedmioty i rzucają nimi w przeciwników.
 - **Krzyk bólu:** trafiona przedmiotem postać (jeśli przeżyje) krzyczy coś ze swojego zawodu, z napisem na ekranie. Każda z 40 postaci ma 5 krzyków, losowanych bez powtórki pod rząd. Słychać je jak okrzyki: ciszej z odległością i za ścianą. F6 wyłącza także je. Głosy syntetyczne (Piper, te same trzy modele co okrzyki).
 - **Odgłosy śmierci:** gdy zdrowie spada do zera (z dowolnej przyczyny), postać żegna się albo żałuje czegoś ze swojego zawodu, jęczy lub wyje z bólu. Każda ma 4 zdania, jęk i wycie, losowane bez powtórki pod rząd. Jęk i wycie są wygenerowane w kodzie, w wysokości głosu postaci. Zasady słyszalności i F6 jak przy krzykach; własną śmierć słychać zawsze w pełni. Naraz brzmi najwyżej 6 takich głosów.
+- **Cztery poziomy trudności:** dziecko (F1, bardzo łatwy), łatwy (F2), normalny (F3, domyślny; dawny łatwy) i trudny (F4; dawny normalny). Dawnego trudnego już nie ma. Poziom działa tak samo na boty obu drużyn.
 - **Okrzyk na żądanie (E):** gdy nie ma czego podnieść ani rozbrajać czy podkładać, E wywołuje okrzyk Twojej postaci (jeden z jej 10, z napisem). Naraz brzmi tylko jeden, a po jego zakończeniu jest 5 s przerwy (odliczanie widać na ekranie); przerwany okrzyk też ją uruchamia. Twoja postać nie odzywa się już sama, boty krzyczą losowo jak dotąd.
 - **Oglądanie broni (G), jak w CS:** ruch zależy od broni. Glock: oba boki i uchylenie zamka; USP, P228, Five-SeveN, MP5, TMP, UMP45, M4A1, Famas, G3SG1, SG550: sprawdzenie magazynka; Desert Eagle i MAC-10: młynki; Beretty: obroty obu; strzelby: spód i pompka; AK-47 i Galil: oba boki i suwadło; AWP i Scout: luneta i zamek; SG552 i AUG: rzut oka przez lunetę; P90 i M249: własne ruchy; granaty: podrzut; nóż: jak pod F. Strzał, przeładowanie, luneta lub zmiana broni przerywają oglądanie.
 
@@ -109,7 +110,7 @@ Wybuch zadaje obrażenia malejące z odległością; kamizelka zmniejsza je o po
 | Shift | cichy chód (bez odgłosu kroków) |
 | R | przeładowanie |
 | Q / kółko myszy | poprzednia / następna broń |
-| F1 / F2 / F3 (w menu głównym) | poziom trudności |
+| F1 / F2 / F3 / F4 (w menu głównym) | poziom trudności: dziecko / łatwy / normalny (domyślny) / trudny |
 | [ oraz ] | czułość myszy (od 4 do 80, domyślnie 4) |
 | Esc | pauza |
 | F11 | pełny ekran |

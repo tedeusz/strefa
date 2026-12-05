@@ -97,7 +97,7 @@ static float miniT, miniFlinch, miniHp;     /* animacja miniatury */
 static float duckT;         /* jak dlugo kucasz */
 static int airDuck;         /* nogi juz podkurczone (albo skok z pelnego kucniecia) */
 static int airSlow;         /* skok z pelnych kucek jest powolny */
-static int onGround, kills, headshots, roundNo, difficulty = 1;
+static int onGround, kills, headshots, roundNo, difficulty = 2;
 static float hitFromYaw;
 static wchar_t msg[128];
 
@@ -1979,6 +1979,7 @@ static void handleKeys(void)
         if (pressed[VK_F1]) difficulty = 0;
         if (pressed[VK_F2]) difficulty = 1;
         if (pressed[VK_F3]) difficulty = 2;
+        if (pressed[VK_F4]) difficulty = 3;
         if (pressed[VK_RETURN]) state = ST_SELECT;
         else if (pressed[VK_ESCAPE]) running = 0;
         break;

@@ -40,9 +40,10 @@ static int touchLayout(TouchBtn *b)
     float W = (float)winW, H = (float)winH, cx = W / 2, cy = H / 2;
     switch (state) {
     case ST_MENU:
-        tbKey(b, &n, cx - 330, cy + 105, 210, 56, VK_F1, DIFF[0]);
-        tbKey(b, &n, cx - 105, cy + 105, 210, 56, VK_F2, DIFF[1]);
-        tbKey(b, &n, cx + 120, cy + 105, 210, 56, VK_F3, DIFF[2]);
+        tbKey(b, &n, cx - 342, cy + 105, 159, 56, VK_F1, DIFF[0]);
+        tbKey(b, &n, cx - 167, cy + 105, 159, 56, VK_F2, DIFF[1]);
+        tbKey(b, &n, cx + 8, cy + 105, 159, 56, VK_F3, DIFF[2]);
+        tbKey(b, &n, cx + 183, cy + 105, 159, 56, VK_F4, DIFF[3]);
         tbKey(b, &n, cx - 160, cy + 195, 320, 72, VK_RETURN, L"GRAJ");
         break;
     case ST_SELECT:                 /* na gorze, zeby nie zaslaniac kafelkow */
@@ -301,7 +302,7 @@ static void drawTouch(void)
         if (t->kind == TB_SLOT)
             on = (t->arg == 0 && weapon == priW) || (t->arg == 1 && weapon == secW) || (t->arg == 2 && weapon == W_KNIFE) ||
                  (t->arg == 3 && isNade(weapon)) || (t->arg == 4 && weapon == W_BOMB);
-        if (t->kind == TB_KEY && state == ST_MENU && t->arg >= VK_F1 && t->arg <= VK_F3) on = difficulty == t->arg - VK_F1;
+        if (t->kind == TB_KEY && state == ST_MENU && t->arg >= VK_F1 && t->arg <= VK_F4) on = difficulty == t->arg - VK_F1;
         if (t->round) {
             disc(cx, cy, t->w / 2, on ? 1.0f : 0.05f, on ? 0.65f : 0.07f, on ? 0.15f : 0.10f, on ? 0.55f : 0.34f);
             ring(cx, cy, t->w / 2, 0.55f);

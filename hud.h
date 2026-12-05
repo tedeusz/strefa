@@ -1,7 +1,7 @@
 /* hud.h - menu, wybor postaci i mapy, zakupy, informacje na ekranie.
  * Wlaczany w strefa.c po funkcjach rect() i text(). */
 
-static const wchar_t *DIFF[3] = { L"łatwy", L"normalny", L"trudny" };
+static const wchar_t *DIFF[4] = { L"dziecko", L"łatwy", L"normalny", L"trudny" };
 static const float SIDE_COL[2][3] = { { 1.0f, 0.66f, 0.22f }, { 0.50f, 0.74f, 1.0f } };      /* ciemni, jasni */
 #define MAP_COLS 8
 
@@ -706,7 +706,7 @@ static void drawHud(void)
         text(0, cx, cy + 20, 1, 0.7f, 0.9f, 1.0f, L"Bomba: 5, potem trzymaj lewy przycisk (lub E) na A/B     G - upuść     E - rozbrajaj     Tab - tabela");
         text(0, cx, cy + 50, 1, 1, 1, 1, L"Esc - pauza     F11 - pełny ekran     F5 - muzyka     F6 - okrzyki");
         text(0, cx, cy + 80, 1, 1.0f, 0.9f, 0.5f, L"Przedmioty: E - podnieś     trzymaj i puść lewy - rzut (prawy: lekki)     G - odłóż     6 - wyjmij");
-        swprintf(t, 160, L"Poziom trudności (F1 / F2 / F3): %ls", DIFF[difficulty]);
+        swprintf(t, 160, L"Poziom:  F1 dziecko   F2 łatwy   F3 normalny   F4 trudny      (teraz: %ls)", DIFF[difficulty]);
         text(0, cx, cy + 118, 1, 0.4f, 0.9f, 1.0f, t);
         text(1, cx, cy + 170, 1, 0.4f, 1.0f, 0.5f, L"ENTER - wybór postaci i mapy");
         text(0, cx, cy + 215, 1, 0.65f, 0.65f, 0.65f, L"Esc - wyjście");
