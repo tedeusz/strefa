@@ -2,6 +2,8 @@
 
 Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
 
+Jest też [wersja na Androida](#android) ze sterowaniem dotykowym.
+
 ![Podgląd gry](docs/podglad14.png)
 
 ## Nowości w 1.6
@@ -242,6 +244,30 @@ Plik nie ma podpisu cyfrowego, więc Windows może pokazać ostrzeżenie „Wind
 
 Film demonstracyjny z wersji 1.0 (stary tryb): [docs/demo.mp4](docs/demo.mp4)
 
+## Android
+
+Wiodąca jest wersja na Windows; wersja na Androida powstaje z tego samego kodu i jest odświeżana tylko na żądanie, więc może być starsza.
+
+**Instalacja:** pobierz na telefonie [Strefa.apk](https://github.com/tedeusz/strefa/raw/feature/1.6/Strefa.apk), otwórz plik i zezwól na instalację z tego źródła. Android lub Play Protect może ostrzec, bo to aplikacja spoza sklepu, z kluczem testowym. Każde budowanie ma nowy klucz, więc **przed instalacją nowszej wersji odinstaluj starą**. Wymaga Androida 7.0 lub nowszego (procesor ARM), gra w poziomie.
+
+**Sterowanie:**
+
+| Na ekranie | Działanie |
+|---|---|
+| lewy kciuk (gałka pojawia się pod palcem) | ruch; lekkie wychylenie to cichy chód |
+| przeciąganie prawym kciukiem | celowanie (także po przycisku OGIEŃ) |
+| OGIEŃ (prawy duży i lewy mały) | strzał; granat leci po puszczeniu |
+| LUNETA / MOCNO / LEKKO | prawy przycisk myszy |
+| SKOK, KUCNIJ | kucnij działa jak przełącznik; dotknięte w locie daje wyższy skok |
+| pasek na dole | broń główna, pistolet, nóż, granaty, bomba |
+| PODŁÓŻ, ROZBRÓJ (przytrzymaj) | pojawiają się na miejscu |
+| SKLEP | zakupy: dotknij grupę, potem przedmiot |
+| TABELA, II, „wstecz” w telefonie | wyniki, pauza (tam też czułość celowania, muzyka, okrzyki) |
+
+Sprawdzona na emulatorze (procesor x86), jeszcze nie na prawdziwym telefonie.
+
+**Budowanie:** GitHub Actions ([android.yml](.github/workflows/android.yml)) rusza tylko po wypchnięciu gałęzi `android` (`git push origin HEAD:android`). Buduje APK, klika grę na emulatorze i zapisuje plik, zrzuty i logi na gałęzi `android-build`. Lokalnie: `sh android/buduj.sh` (Android SDK i NDK).
+
 ## Kompilacja
 
 Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x86-64`):
@@ -253,6 +279,7 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 ## Pliki
 
 - `strefa.c` – rozgrywka gracza, grafika, mikser dźwięku
+- `winfont.h` – napisy czcionką systemu Windows
 - `dzwieki.h` – odgłosy strzałów
 - `kroki.h` – kroki, skok i lądowanie
 - `muzyka.h` – muzyka map
@@ -274,6 +301,9 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `swiat.h` – tekstury map, przedmioty, niebo i otoczenie
 - `Strefa.exe` – gotowy program (64-bit)
 - `build.sh` – kompilacja
+- `Strefa.apk` – gotowa aplikacja na Androida
+- `android/` – wszystko tylko dla Androida: dotyk (`dotyk.h`), zamiennik OpenGL (`glshim.h`), dźwięk, czcionka (DejaVu, [licencja](android/CZCIONKA-LICENCJA.txt)), start programu, budowanie i test
+- `tools/czcionka.py` – atlas czcionki dla Androida
 - `tools/mapgen.py` – generator `mapy.h` (`python3 tools/mapgen.py mapy.h`)
 - `tools/okrzyki.py` – generator okrzyków (`python3 tools/okrzyki.py KATALOG_Z_MODELAMI`, wymaga piper-tts, ffmpeg i modeli głosów, których nie ma w repozytorium)
 - `docs/` – obrazki i film
