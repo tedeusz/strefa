@@ -233,6 +233,7 @@ static void startRound(void)
     memset(clouds, 0, sizeof(clouds));
     memset(tracers, 0, sizeof(tracers));
     clearHoles();
+    lookT = 0;
     itemsReset();
     memset(parts, 0, sizeof(parts));
     memset(feed, 0, sizeof(feed));

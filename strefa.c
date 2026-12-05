@@ -137,6 +137,7 @@ static float sprawl, throwArm;                /* poza modelu: rozrzucone rece pr
 static Knife knife;
 #include "arsenal.h"
 #include "odrzut.h"
+#include "ogladanie.h"
 #include "bomba.h"
 #include "przedmioty.h"
 
@@ -205,7 +206,7 @@ __asm__(".section .rodata\n"
 extern const unsigned char tauntData[], painData[], deathData[];
 
 typedef struct { const unsigned char *data; int on, at, left, pred, idx; float cur, next, frac, vol; } Talk;
-static Talk talk, cry[NCRY];                 /* talk: okrzyk bojowy, cry: krzyki bolu */
+static Talk talk, own, cry[NCRY];            /* talk: okrzyk bota, own: okrzyk gracza (E), cry: bol i smierc */
 static short *music;                                  /* petla muzyki biezacej mapy */
 static int musicLen, musicPos, musicMap = -1, musicSettle;
 
@@ -243,6 +244,8 @@ static void startTalk(Talk *t, const unsigned char *data, const Taunt *line, flo
 
 static void playTaunt(int ch, int line, float vol) { startTalk(&talk, tauntData, &TAUNT[ch][line], vol); }
 static void stopTaunt(void) { talk.on = 0; }
+static void playOwn(int ch, int line, float vol) { startTalk(&own, tauntData, &TAUNT[ch][line], vol); }
+static void stopOwn(void) { own.on = 0; }
 static void tauntVolume(float vol) { talk.vol = vol; }
 static void playCry(int slot, int ch, int line, float vol) { startTalk(&cry[slot], painData, &PAIN[ch][line], vol); }
 static void playDeath(int slot, int ch, int line, float vol) { startTalk(&cry[slot], deathData, &DEATH[ch][line], vol); }
@@ -390,8 +393,8 @@ static float mixSample(void)
     s *= 0.6f;
     {
         int speaking = 0;
-        for (v = -1; v < NCRY; v++) {
-            Talk *t = v < 0 ? &talk : &cry[v];
+        for (v = -2; v < NCRY; v++) {
+            Talk *t = v == -2 ? &talk : v == -1 ? &own : &cry[v];
             if (!t->on) continue;
             if (t->vol > 0.02f) speaking = 1;
             s += talkSample(t);
@@ -666,10 +669,11 @@ static void killActor(int id, int from, int w, int head)
     if (defuser == id) { defuser = -1; defuseT = 0; }
     if (tauntWho == id && tauntT > 0) { stopTaunt(); tauntT = 0; }     /* martwy milknie */
     hushPain(id);
+    if (id == PLAYER) hushOwn();
     deathCry(id);                                          /* pozegnanie, jek albo wycie */
     if (from >= 0 && from != id) {
         int enemy = sideOf(from) != sideOf(id);
-        if (enemy && frand() < 0.55f) shout(from, 1);
+        if (enemy && from != PLAYER && frand() < 0.55f) shout(from, 1);   /* gracz krzyczy sam, pod E */
         int frag = enemy ? 1 : -1;                                  /* zabicie swojego odejmuje fraga */
         if (enemy) statsKill(from, id, head, id == PLAYER ? whiteT > 0 : bots[id].blind > 0);
         if (from == PLAYER) { pkills += frag; kills += frag; if (head && enemy) headshots++; } else bots[from].kills += frag;
@@ -949,6 +953,30 @@ static void nextWeapon(void)
     selectWeapon(list[(i + 1) % n]);
 }
 
+/* G: ogladanie broni; noz ma swoje mlynki */
+static void startLook(void)
+{
+    if (reloadT > 0 || zoom || nadeArm || throwT > 0 || itemOut || weapon == W_BOMB) return;
+    if (weapon == W_KNIFE) { if (knife.anim == KN_IDLE) knifeStart(&knife, KN_INSPECT); return; }
+    if (isNade(weapon) && !nade[weapon - W_HE]) return;
+    lookKeys(weapon, &lookDur);
+    lookT = lookDur;
+    lookW = weapon;
+}
+
+/* strzal, przeladowanie, luneta albo zmiana broni przerywaja ogladanie */
+static void updateLook(float dt)
+{
+    LookKey a, b;
+    if (lookT <= 0) return;
+    if (weapon != lookW || reloadT > 0 || zoom || itemOut || nadeArm || mouseDown || mousePressed || mousePressedR) { lookT = 0; return; }
+    a = lookPose(weapon, 1 - lookT / lookDur);
+    lookT -= dt;
+    b = lookPose(weapon, 1 - lookT / lookDur);
+    if ((a.mag < 0.05f && b.mag >= 0.05f) || (a.mag >= 0.05f && b.mag < 0.05f && lookT > 0)) play(S_CLICK, 0.45f);     /* magazynek */
+    if (a.act < 0.008f && b.act >= 0.008f) play(S_CLICK, 0.55f);                                          /* zamek */
+}
+
 static void updatePlayer(float dt)
 {
     int wasAir;
@@ -998,6 +1026,8 @@ static void updatePlayer(float dt)
     } else if (defuser == PLAYER) { defuser = -1; defuseT = 0; }
     /* E: podniesienie przedmiotu, o ile nie sluzy akurat do bomby */
     if (pressed['E'] && !planting && !defusing) grab = itemNear();
+    /* bez przedmiotu w zasiegu (albo gdy lezysz) E to okrzyk */
+    if (pressed['E'] && !planting && !defusing && (grab < 0 || down)) playerShout();
     if (planting || defusing || down) frozen = 1;
     if (down) crouch = 0;
 
@@ -1073,8 +1103,8 @@ static void updatePlayer(float dt)
         }
     }
 
-    if (down) { itemArm = nadeArm = 0; updateNades(dt); return; }
-    if (defusing) { updateNades(dt); return; }
+    if (down) { itemArm = nadeArm = 0; lookT = 0; updateNades(dt); return; }
+    if (defusing) { lookT = 0; updateNades(dt); return; }
     if (grab >= 0) playerPickup(grab);
     buyInput();                              /* przy otwartym menu zuzywa cyfry */
     if (pressed['1'] && priW >= 0) selectWeapon(priW);
@@ -1090,9 +1120,11 @@ static void updatePlayer(float dt)
         selectWeapon(priW >= 0 ? priW : secW);
         lastWeapon = W_KNIFE;
     }
+    else if (pressed['G']) startLook();                /* bez bomby i przedmiotu G to ogladanie broni */
     if (pressed['Q'] && owns(lastWeapon)) selectWeapon(lastWeapon);
     if (wheel) nextWeapon();
     if (pressed['R'] && !itemOut) startReload();
+    updateLook(dt);
 
     if (shootCool > 0) shootCool -= dt;
     if (deployT > 0) deployT -= dt;
@@ -1392,31 +1424,61 @@ static void drawWeapon(void)
         V3 hand = v3(0.016f, -0.040f, 0.022f);
         float mx = -s * 0.05f, my = s * 0.07f, mz = -s * 0.12f;
         if (nadeArm) { mx = 0.05f; my = 0.06f; mz = 0.05f; }                 /* zamach */
+        if (lookT > 0) {                             /* ogladanie: podrzut z obrotem i zlapanie */
+            float u = 1 - lookT / lookDur;
+            mx = -sinf(u * PI) * 0.05f;
+            my = sinf(u * PI) * 0.03f - sinf(clampf(u / 0.2f, 0, 1) * PI) * 0.035f;
+        }
         glTranslatef(0.15f + mx, -0.13f + my, -0.42f + mz);
         glRotatef(14, 0, 0, 1);
         glRotatef(12, 1, 0, 0);
         /* lokiec zostaje przy brzegu ekranu, do przodu idzie tylko dlon */
         drawArm(v3(0.10f - mx * 0.8f, -0.20f - my, 0.20f - mz * 0.8f), hand);
-        if (throwT <= 0 && nade[weapon - W_HE]) { glScalef(1.15f, 1.15f, 1.15f); grenadeModel(weapon); }
+        if (throwT <= 0 && nade[weapon - W_HE]) {
+            if (lookT > 0) {
+                float t = clampf((1 - lookT / lookDur - 0.2f) / 0.6f, 0, 1);
+                glTranslatef(0, sinf(t * PI) * 0.15f, 0);
+                glRotatef(t * 720, 1, 0, 0.35f);
+            }
+            glScalef(1.15f, 1.15f, 1.15f); grenadeModel(weapon);
+        }
     } else if (w->kind == K_PISTOL) {
         float slide = fired ? 0.032f : (mag[weapon] == 0 && reloadT <= 0 ? 0.032f : (p > 0.86f && p < 0.94f ? 0.032f : 0));
-        int side, pair = weapon == W_ELITE;
+        float u = lookT > 0 ? 1 - lookT / lookDur : 0;
+        LookKey look = lookPose(weapon, u);
+        int side, pair = weapon == W_ELITE, spin = weapon == W_DEAGLE || pair;
         for (side = 1; side >= (pair ? -1 : 1); side -= 2) {
             int mine = !pair || (mag[weapon] % 2 == (side > 0 ? 1 : 0));    /* Berettas strzelaja na zmiane */
+            LookKey k = look;
+            V3 pivot = v3(0, -0.025f, 0.0f), hand = v3(side * 0.008f, -0.070f, 0.052f), left = v3(-0.022f, -0.085f, 0.030f);
             GunPose g;
+            k.x *= side; k.ry *= side; k.rz *= side;
             glPushMatrix();
             glTranslatef(side * (pair ? 0.17f : 0.14f), -0.15f, -0.44f);
             glRotatef(side * (pair ? 10.0f : 19.0f) + dip * 18, 0, 1, 0);
             glRotatef((mine ? recoil * 38 : 0) + dip * 18, 1, 0, 0);
             glRotatef(side * dip * 30, 0, 0, 1);
             glScalef(1.15f, 1.15f, 1.15f);
-            g = drawGun(weapon, magDrop, mine ? slide : 0);
-            drawArm(v3(side * 0.12f, -0.19f, 0.25f), v3(side * 0.008f, -0.070f, 0.052f));
+            glPushMatrix();
+            if (u > 0) lookApply(&k, pivot);
+            g = drawGun(weapon, magDrop > k.mag ? magDrop : k.mag, mine && slide > k.act ? slide : k.act);
+            if (fired && mine) muzzleFlash(g.muzzleY, g.muzzleZ - 0.03f);
+            glPopMatrix();
+            if (u > 0) {
+                if (spin) {                          /* mlynek: dlon zostaje przy spuscie, kreci sie bron */
+                    float t = clampf((u < 0.5f ? u : 1 - u) / 0.10f, 0, 1);
+                    hand = add(mul(hand, 1 - t), mul(add(pivot, v3(k.x, k.y - 0.030f, k.z + 0.030f)), t));
+                } else hand = lookPoint(&k, pivot, hand);
+                if (k.mag > 0.02f) left = lookPoint(&k, pivot, v3(-0.01f, -0.12f - k.mag * 0.12f, 0.06f));
+                else if (k.act > 0.004f) left = lookPoint(&k, pivot, v3(-0.044f, 0.052f, 0.070f + k.act));
+                else left = lookPoint(&k, pivot, left);
+                left = add(mul(left, 1 - k.away), mul(v3(-0.20f, -0.27f, 0.10f), k.away));
+            }
+            drawArm(v3(side * 0.12f, -0.19f, 0.25f), hand);
             if (!pair) {
                 if (reloadT > 0 && p > 0.15f && p < 0.85f) drawArm(v3(-0.18f, -0.24f, 0.16f), v3(-0.01f, -0.17f - magDrop * 0.12f, 0.06f));
-                else drawArm(v3(-0.16f, -0.21f, 0.20f), v3(-0.022f, -0.085f, 0.030f));
+                else drawArm(v3(-0.16f, -0.21f, 0.20f), left);
             }
-            if (fired && mine) muzzleFlash(g.muzzleY, g.muzzleZ - 0.03f);
             glPopMatrix();
         }
     } else {
@@ -1430,11 +1492,30 @@ static void drawWeapon(void)
         glRotatef(13 + dip * 10, 0, 1, 0);
         glRotatef(recoil * 16, 1, 0, 0);
         glRotatef(dip * 28, 0, 0, 1);
-        g = drawGun(weapon, magDrop, action);
-        drawArm(v3(0.11f, -0.20f, 0.30f), v3(0.004f, -0.085f, 0.075f));
-        if (reloadT > 0 && shotgun) drawArm(v3(-0.20f, -0.25f, 0.18f), v3(-0.012f, -0.070f, -0.090f + sinf(p * PI) * 0.050f));
-        else if (reloadT > 0 && p > 0.15f && p < 0.85f) drawArm(v3(-0.20f, -0.25f, 0.18f), v3(-0.01f, -0.11f - magDrop * 0.18f, -0.095f));
-        else drawArm(v3(-0.22f, -0.20f, 0.12f), v3(-0.012f, g.foreY, g.foreZ));
+        {
+            float u = lookT > 0 ? 1 - lookT / lookDur : 0;
+            LookKey k = lookPose(weapon, u);
+            V3 pivot = v3(0, -0.02f, -0.07f), hand = v3(0.004f, -0.085f, 0.075f), left;
+            glPushMatrix();
+            if (u > 0) lookApply(&k, pivot);
+            g = drawGun(weapon, magDrop > k.mag ? magDrop : k.mag, action > k.act ? action : k.act);
+            glPopMatrix();
+            left = v3(-0.012f, g.foreY, g.foreZ);
+            if (u > 0) {
+                if (weapon == W_MAC10) {             /* mlynek na palcu */
+                    float t = clampf((u < 0.5f ? u : 1 - u) / 0.10f, 0, 1);
+                    hand = add(mul(hand, 1 - t), mul(add(pivot, v3(k.x, k.y - 0.060f, k.z + 0.070f)), t));
+                } else hand = lookPoint(&k, pivot, hand);
+                if (k.mag > 0.02f) left = lookPoint(&k, pivot, v3(-0.01f, -0.11f - k.mag * 0.18f, -0.095f));
+                else if (k.act > 0.004f && weapon != W_M3) left = lookPoint(&k, pivot, v3(0.020f, 0.045f, -0.040f + k.act));
+                else left = lookPoint(&k, pivot, left);
+                left = add(mul(left, 1 - k.away), mul(v3(-0.24f, -0.30f, 0.08f), k.away));
+            }
+            drawArm(v3(0.11f, -0.20f, 0.30f), hand);
+            if (reloadT > 0 && shotgun) drawArm(v3(-0.20f, -0.25f, 0.18f), v3(-0.012f, -0.070f, -0.090f + sinf(p * PI) * 0.050f));
+            else if (reloadT > 0 && p > 0.15f && p < 0.85f) drawArm(v3(-0.20f, -0.25f, 0.18f), v3(-0.01f, -0.11f - magDrop * 0.18f, -0.095f));
+            else drawArm(v3(-0.22f, -0.20f, 0.12f), left);
+        }
         if (fired && weapon != W_TMP) muzzleFlash(g.muzzleY, g.muzzleZ - 0.025f);
     }
 }
@@ -1890,7 +1971,7 @@ static void handleKeys(void)
         say(tauntsOn ? L"Okrzyki włączone (F6)" : L"Okrzyki wyłączone (F6)");
 #endif
     }
-    if (state != ST_PLAY && state != ST_PAUSE && (tauntT > 0 || crying(-1))) hushTaunts();
+    if (state != ST_PLAY && state != ST_PAUSE && (tauntT > 0 || ownT > 0 || crying(-1))) hushTaunts();
     if (pressed[VK_OEM_4]) sens = clampf(sens - 0.0002f, 0.0004f, 0.008f);
     if (pressed[VK_OEM_6]) sens = clampf(sens + 0.0002f, 0.0004f, 0.008f);
     switch (state) {

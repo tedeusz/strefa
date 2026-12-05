@@ -4,6 +4,8 @@
 static void playTaunt(int ch, int line, float vol);
 static void stopTaunt(void);
 static void tauntVolume(float vol);
+static void playOwn(int ch, int line, float vol);
+static void stopOwn(void);
 static void playCry(int slot, int ch, int line, float vol);
 static void playDeath(int slot, int ch, int line, float vol);
 static void stopCry(int slot);
@@ -14,6 +16,25 @@ static float tauntT, tauntCd, tauntIdle = 6.0f;
 static const wchar_t *tauntText;
 static float tauntHeard;                          /* jak glosno slychac teraz mowiacego (0: za daleko) */
 static unsigned short tauntUsed[NCHAR];          /* zeby kazda postac najpierw powiedziala wszystkie 10 */
+
+#define OWN_PAUSE 5.0f                            /* przerwa po okrzyku gracza */
+static float ownT, ownCd;                         /* trwa okrzyk gracza / ile jeszcze czekac */
+static const wchar_t *ownText;
+
+/* przerwany okrzyk gracza (bol, smierc): przerwa liczy sie tak samo */
+static void hushOwn(void)
+{
+    if (ownT > 0) { stopOwn(); ownT = 0; ownCd = OWN_PAUSE; }
+}
+
+static int nextTaunt(int ch)
+{
+    int k;
+    if (tauntUsed[ch] == (1 << TAUNTS) - 1) tauntUsed[ch] = 0;
+    do k = rand() % TAUNTS; while (tauntUsed[ch] & (1 << k));
+    tauntUsed[ch] |= (unsigned short)(1 << k);
+    return k;
+}
 
 static struct { int who, dead; float t, heard; const wchar_t *text; } pain[NCRY];
 static signed char painLast[NCHAR], deathLast[NCHAR];     /* numer ostatniego nagrania + 1 */
@@ -37,6 +58,8 @@ static void hushTaunts(void)
 {
     hushPain(-1);
     stopTaunt();
+    stopOwn();
+    ownT = ownCd = 0;
     tauntT = tauntCd = 0;
     tauntWho = -1;
     tauntIdle = 3.0f + frand() * 4.0f;
@@ -57,15 +80,26 @@ static void shout(int id, int force)
     vol = voiceOf(id);
     if (vol <= 0) return;                                     /* poza zasiegiem sluchu */
     ch = id == PLAYER ? playerChar : bots[id].ch;
-    if (tauntUsed[ch] == (1 << TAUNTS) - 1) tauntUsed[ch] = 0;
-    do k = rand() % TAUNTS; while (tauntUsed[ch] & (1 << k));
-    tauntUsed[ch] |= (unsigned short)(1 << k);
+    k = nextTaunt(ch);
     tauntWho = id;
     tauntText = TAUNT[ch][k].text;
     tauntT = (float)TAUNT[ch][k].n / TAUNT_RATE + 0.3f;
     tauntCd = tauntT + 2.0f + frand() * 3.0f;
     tauntHeard = vol;
     playTaunt(ch, k, vol);
+}
+
+static int crying(int id);
+
+/* okrzyk gracza pod E: jeden naraz, potem przerwa */
+static void playerShout(void)
+{
+    int k;
+    if (!tauntsOn || !aliveOf(PLAYER) || ownT > 0 || ownCd > 0 || crying(PLAYER)) return;
+    k = nextTaunt(playerChar);
+    ownText = TAUNT[playerChar][k].text;
+    ownT = (float)TAUNT[playerChar][k].n / TAUNT_RATE;
+    playOwn(playerChar, k, voiceOf(PLAYER));
 }
 
 /* wolne miejsce na glos, a gdy wszystkie zajete - najslabiej slyszalny (wlasnej smierci nic nie zagluszy) */
@@ -118,6 +152,7 @@ static void cryOut(int id)
     float vol;
     if (!tauntsOn || !aliveOf(id)) return;
     if (tauntWho == id && tauntT > 0) { stopTaunt(); tauntT = 0; }     /* przerywa wlasny docinek */
+    if (id == PLAYER) hushOwn();
     hushPain(id);
     vol = loudness(posOf(id), VOICE_RANGE);
     if (vol <= 0) return;
@@ -137,6 +172,7 @@ static void cryOut(int id)
 static const wchar_t *voiceCaption(int *who)
 {
     int i, best = -1;
+    if (ownT > 0 && aliveOf(PLAYER)) { *who = PLAYER; return ownText; }
     for (i = 0; i < NCRY; i++)
         if (pain[i].t > 0.3f && pain[i].heard > 0 && (pain[i].dead || aliveOf(pain[i].who)) && (best < 0 || pain[i].t > pain[best].t)) best = i;
     if (best >= 0) { *who = pain[best].who; return pain[best].text; }
@@ -147,6 +183,10 @@ static const wchar_t *voiceCaption(int *who)
 static void updateTaunts(float dt, int live)
 {
     int c;
+    if (ownT > 0) {
+        ownT -= dt;
+        if (ownT <= 0 || !aliveOf(PLAYER)) { ownT = 0.001f; hushOwn(); }
+    } else if (ownCd > 0) ownCd -= dt;
     for (c = 0; c < NCRY; c++) {
         if (pain[c].t <= 0) continue;
         pain[c].t -= dt;
@@ -162,12 +202,10 @@ static void updateTaunts(float dt, int live)
     if (tauntCd > 0) tauntCd -= dt;
     if (!live) return;
     tauntIdle -= dt;
-    if (tauntIdle <= 0 && tauntCd <= 0) {                    /* ktos z zywych odzywa sie sam z siebie */
+    if (tauntIdle <= 0 && tauntCd <= 0) {                    /* ktorys z zywych botow odzywa sie sam z siebie */
         int alive[MAX_BOTS + 1], n = 0, i;
-        for (i = 0; i <= nbots; i++) {
-            int id = i == nbots ? PLAYER : i;
-            if (aliveOf(id) && voiceOf(id) > 0) alive[n++] = id;
-        }
+        for (i = 0; i < nbots; i++)
+            if (aliveOf(i) && voiceOf(i) > 0) alive[n++] = i;
         if (n) shout(alive[rand() % n], 0);
         tauntIdle = 4.0f + frand() * 7.0f;
     }

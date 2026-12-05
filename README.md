@@ -16,10 +16,12 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.6)
 - **Boty** obu drużyn też zbierają przedmioty i rzucają nimi w przeciwników.
 - **Krzyk bólu:** trafiona przedmiotem postać (jeśli przeżyje) krzyczy coś ze swojego zawodu, z napisem na ekranie. Każda z 40 postaci ma 5 krzyków, losowanych bez powtórki pod rząd. Słychać je jak okrzyki: ciszej z odległością i za ścianą. F6 wyłącza także je. Głosy syntetyczne (Piper, te same trzy modele co okrzyki).
 - **Odgłosy śmierci:** gdy zdrowie spada do zera (z dowolnej przyczyny), postać żegna się albo żałuje czegoś ze swojego zawodu, jęczy lub wyje z bólu. Każda ma 4 zdania, jęk i wycie, losowane bez powtórki pod rząd. Jęk i wycie są wygenerowane w kodzie, w wysokości głosu postaci. Zasady słyszalności i F6 jak przy krzykach; własną śmierć słychać zawsze w pełni. Naraz brzmi najwyżej 6 takich głosów.
+- **Okrzyk na żądanie (E):** gdy nie ma czego podnieść ani rozbrajać czy podkładać, E wywołuje okrzyk Twojej postaci (jeden z jej 10, z napisem). Naraz brzmi tylko jeden, a po jego zakończeniu jest 5 s przerwy (odliczanie widać na ekranie); przerwany okrzyk też ją uruchamia. Twoja postać nie odzywa się już sama, boty krzyczą losowo jak dotąd.
+- **Oglądanie broni (G), jak w CS:** ruch zależy od broni. Glock: oba boki i uchylenie zamka; USP, P228, Five-SeveN, MP5, TMP, UMP45, M4A1, Famas, G3SG1, SG550: sprawdzenie magazynka; Desert Eagle i MAC-10: młynki; Beretty: obroty obu; strzelby: spód i pompka; AK-47 i Galil: oba boki i suwadło; AWP i Scout: luneta i zamek; SG552 i AUG: rzut oka przez lunetę; P90 i M249: własne ruchy; granaty: podrzut; nóż: jak pod F. Strzał, przeładowanie, luneta lub zmiana broni przerywają oglądanie.
 
 ## Nowości w 1.6
 
-- **Okrzyki bojowe:** każda z 40 postaci ma 10 własnych docinków pasujących do zawodu, po polsku, z napisem na ekranie. Odzywa się tylko żywa postać (gdy zginie w pół zdania, milknie): czasem sama z siebie, czasem po eliminacji przeciwnika.
+- **Okrzyki bojowe:** każda z 40 postaci ma 10 własnych docinków pasujących do zawodu, po polsku, z napisem na ekranie. Odzywa się tylko żywa postać (gdy zginie w pół zdania, milknie): czasem sama z siebie, czasem po eliminacji przeciwnika (od 1.7 dotyczy to tylko botów, swoją postacią krzyczysz pod E).
 - Głosy są **syntetyczne** (neuronowy syntezator [Piper](https://github.com/OHF-Voice/piper1-gpl), użyty tylko do przygotowania nagrań). Bazują na trzech polskich modelach: darkman, mc_speech i gosia; postacie różnią się wysokością, tempem i efektem. Nie naśladują żadnych znanych osób.
 - **Muzyka w tle**, inna na każdej mapie, z odgłosami otoczenia.
 - **Własny odgłos strzału** dla każdej z 24 broni palnych (wygenerowany w kodzie, nie z nagrań).
@@ -95,6 +97,8 @@ Wybuch zadaje obrażenia malejące z odległością; kamizelka zmniejsza je o po
 | E (przytrzymaj) | podkładanie / rozbrajanie |
 | G (z bombą w ręce) | upuszczenie bomby |
 | E (przy przedmiocie) | podniesienie albo zamiana na leżący |
+| E (gdy nie ma czego podnieść) | okrzyk Twojej postaci, potem 5 s przerwy |
+| G (bez bomby i przedmiotu w ręce) | oglądanie broni |
 | Lewy / prawy (z przedmiotem w ręce) | rzut daleki / lekki (po puszczeniu) |
 | G (z przedmiotem w ręce) | odłożenie przedmiotu |
 | 6 | wyjęcie przedmiotu z kieszeni (1–5, Q i kółko go chowają) |
@@ -313,6 +317,7 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `arsenal.h` – parametry broni, obrażenia, układ sklepu, modele
 - `walka.h` – zakupy i granaty
 - `odrzut.h` – wzory odrzutu
+- `ogladanie.h` – ruchy oglądania broni
 - `slady.h` – ślady po kulach
 - `miniatura.h` – gesty i stany zranienia na miniaturze
 - `wyniki.h` – statystyki meczu

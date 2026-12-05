@@ -702,7 +702,7 @@ static void drawHud(void)
         text(0, cx, cy - 100, 1, 1, 1, 1, L"W A S D - ruch     Mysz - celowanie     Lewy - strzał     Prawy - luneta / pchnięcie nożem");
         text(0, cx, cy - 70, 1, 1, 1, 1, L"Spacja - skok     Ctrl - kucanie     Shift - cichy chód     R - przeładowanie");
         text(0, cx, cy - 40, 1, 1.0f, 0.85f, 0.4f, L"B - zakupy (cyfry jak w CS:GO)     F3 - autozakup     F4 - powtórka");
-        text(0, cx, cy - 10, 1, 1, 1, 1, L"1 główna   2 pistolet   3 nóż   4 granaty   5 bomba   Q - poprzednia   F - oglądanie noża");
+        text(0, cx, cy - 10, 1, 1, 1, 1, L"1 główna   2 pistolet   3 nóż   4 granaty   5 bomba   Q - poprzednia   G - obejrzyj broń   E - okrzyk");
         text(0, cx, cy + 20, 1, 0.7f, 0.9f, 1.0f, L"Bomba: 5, potem trzymaj lewy przycisk (lub E) na A/B     G - upuść     E - rozbrajaj     Tab - tabela");
         text(0, cx, cy + 50, 1, 1, 1, 1, L"Esc - pauza     F11 - pełny ekran     F5 - muzyka     F6 - okrzyki");
         text(0, cx, cy + 80, 1, 1.0f, 0.9f, 0.5f, L"Przedmioty: E - podnieś     trzymaj i puść lewy - rzut (prawy: lekki)     G - odłóż     6 - wyjmij");
@@ -922,6 +922,12 @@ static void drawHud(void)
             text(0, cx, cy + 145, 1, 1.0f, 0.9f, 0.5f, t);
         }
         drawPickNote();
+#ifndef STREFA_ANDROID
+        if (!pdead && tauntsOn && ownT <= 0 && ownCd > 0) {            /* przerwa miedzy okrzykami */
+            swprintf(t, 160, L"okrzyk za %d s", (int)ceilf(ownCd));
+            text(2, winW - 24.0f, POP_Y - 54.0f, 2, 0.70f, 0.75f, 0.85f, t);
+        }
+#endif
     }
 
     /* napis do okrzyku albo krzyku bolu */
