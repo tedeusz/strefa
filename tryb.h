@@ -224,7 +224,7 @@ static void startRound(void)
         pdead = 0;
     } else pdead = 1;
     yaw = playerSide == SIDE_DARK ? 0 : PI;
-    pitch = 0; pvy = 0; php = 100; eye = EYE_STAND; onGround = 1;
+    pitch = 0; pvy = 0; php = 100; eye = EYE_STAND; onGround = 1; airDuck = airSlow = 0; duckT = 0;
     recoil = shootCool = reloadT = dmgFlash = hitMark = 0;
     recoilReset();
     flashT = whiteT = popT = hitT = throwT = boomT = roundT = nukeT = 0;

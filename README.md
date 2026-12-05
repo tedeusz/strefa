@@ -11,6 +11,9 @@ Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Nap
 - **Muzyka w tle**, inna na każdej mapie, z odgłosami otoczenia.
 - **Własny odgłos strzału** dla każdej z 24 broni palnych (wygenerowany w kodzie, nie z nagrań).
 - **Odrzut jak w CS:** każdy karabin i pistolet maszynowy ma stały wzór serii (np. AK-47: w górę, w lewo, mocno w prawo i znów w lewo). Kule lecą nad celownikiem, a widok podnosi się o połowę tej drogi; ściągaj mysz w przeciwną stronę. Po puszczeniu spustu celownik sam wraca. Pistolety, strzelby i snajperki podskakują po każdym strzale.
+- **Crouch jump jak w CS:** skocz i w locie wciśnij Ctrl (albo C). Nogi się podkurczają i wskoczysz na przedmioty do ok. 1,45 m (sam skok: do 1,15 m). Skok z pełnych kucek nic nie daje. Wysokość skoku jest taka sama przy każdym odświeżaniu ekranu.
+- **Żywa miniatura:** każda z 40 postaci ma gest swojego zawodu (papież błogosławi, kowal kuje, programista pisze na laptopie).
+- **Poziomy zranienia na miniaturze:** 76–100 zdrowia bez zmian; 51–75 lekko ranny (zadrapania, wolniejszy gest, grymas); 26–50 ranny (krew, dłoń na barku, ciężki oddech); 1–25 ciężko ranny (dużo krwi, podbite oko, chwieje się, pulsująca ramka). Każde trafienie szarpie postacią.
 - **Ślady po kulach** na ścianach, podłodze, suficie i przedmiotach, także po pudłach botów. Znikają na początku rundy.
 - **Tabela wyników (Tab)** ze statystykami jak w CS2, posortowana po obrażeniach.
 - **Zakupy pod cyframi jak w CS:GO**, bez kupowania amunicji.
@@ -20,6 +23,8 @@ Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Nap
 - Luneta pod prawym przyciskiem myszy ma nowy wygląd: podziałka, obręcz i opis powiększenia.
 - Podłożona bomba ma diodę na antence, która błyska razem z pikaniem: wolno na początku, coraz szybciej przed wybuchem, z czerwoną poświatą widoczną z okolicy. Po rozbrojeniu świeci na zielono.
 - F5 włącza i wyłącza muzykę, F6 okrzyki.
+
+![Miniatura: zdrowy, lekko ranny, ranny, ciężko ranny](docs/miniatury.png)
 
 ## Nowości w 1.5
 
@@ -78,7 +83,7 @@ Wybuch zadaje obrażenia malejące z odległością; kamizelka zmniejsza je o po
 | G (z bombą w ręce) | upuszczenie bomby |
 | Tab (przytrzymaj) | tabela wyników |
 | F | oglądanie noża |
-| Spacja | skok |
+| Spacja | skok (Ctrl wciśnięty w locie: wyżej) |
 | Ctrl lub C | kucanie |
 | Shift | cichy chód (bez odgłosu kroków) |
 | R | przeładowanie |
@@ -263,6 +268,7 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `walka.h` – zakupy i granaty
 - `odrzut.h` – wzory odrzutu
 - `slady.h` – ślady po kulach
+- `miniatura.h` – gesty i stany zranienia na miniaturze
 - `wyniki.h` – statystyki meczu
 - `mapy.h` – układy 40 map
 - `swiat.h` – tekstury map, przedmioty, niebo i otoczenie

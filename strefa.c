@@ -26,6 +26,9 @@
 #define SIDE_LIGHT 1
 #define EYE_STAND 1.65f
 #define EYE_CROUCH 1.05f
+#define JUMP_SPEED 5.687f  /* szczyt 1,155 m, tak samo przy kazdym odswiezaniu ekranu */
+#define CROUCH_TUCK 0.30f   /* jak w CS: kucniecie w locie podciaga nogi o polowe roznicy wysokosci */
+#define DUCK_TIME 0.20f     /* po tym czasie na ziemi kucasz juz w pelni i skok nic nie zyskuje */
 #define RADIUS 0.35f
 #define FREEZE_TIME 10.0f   /* na starcie rundy nikt sie nie rusza i nie strzela */
 #define BUY_TIME 20.0f      /* tyle sekund po starcie mozna jeszcze kupowac */
@@ -85,6 +88,10 @@ static Particle parts[256];
 
 static V3 ppos;
 static float pvy, yaw, pitch, php, eye = EYE_STAND, recoil, shootCool, reloadT, dmgFlash, hitMark, bobT, stepT, msgT;
+static float miniT, miniFlinch, miniHp;     /* animacja miniatury */
+static float duckT;         /* jak dlugo kucasz */
+static int airDuck;         /* nogi juz podkurczone (albo skok z pelnego kucniecia) */
+static int airSlow;         /* skok z pelnych kucek jest powolny */
 static int onGround, kills, headshots, roundNo, difficulty = 1;
 static float hitFromYaw;
 static wchar_t msg[128];
@@ -836,6 +843,10 @@ static void moveBot(Bot *b, float dx, float dz)
 static void updateEffects(float dt)
 {
     int i;
+    miniT += dt * (php > 50 && php <= 75 ? 0.6f : 1.0f);        /* lekko ranny rusza sie wolniej */
+    if (php < miniHp - 0.5f && php > 0) miniFlinch = 1.0f;
+    miniHp = php;
+    miniFlinch = miniFlinch > dt * 2.2f ? miniFlinch - dt * 2.2f : 0;
     for (i = 0; i < 64; i++) if (tracers[i].life > 0) tracers[i].life -= dt;
     for (i = 0; i < 256; i++) {
         if (parts[i].life <= 0) continue;
@@ -938,12 +949,26 @@ static void updatePlayer(float dt)
     l = sqrtf(mx * mx + mz * mz);
     moving = l > 0.1f;
 
-    if (!crouch && eye < EYE_STAND - 0.05f && overlaps(ppos, 1.8f)) crouch = 1;
+    if (onGround) {
+        if (!crouch && eye < EYE_STAND - 0.05f && overlaps(ppos, 1.8f)) crouch = 1;
+        duckT = crouch ? duckT + dt : 0;
+        airSlow = airDuck = duckT > DUCK_TIME;
+    } else {
+        if (crouch && !airDuck) {               /* nogi w gore, oczy zostaja i plynnie opadaja */
+            ppos.y += CROUCH_TUCK; eye -= CROUCH_TUCK; airDuck = 1;
+        } else if (!crouch && airDuck) {        /* prostowanie nog, tylko gdy jest na to miejsce */
+            p = ppos; p.y = p.y > CROUCH_TUCK ? p.y - CROUCH_TUCK : 0;
+            if (overlaps(p, 1.8f)) crouch = 1;
+            else { eye += ppos.y - p.y; ppos = p; airDuck = 0; }
+        }
+        duckT = airDuck ? 1.0f : 0;             /* ladowanie w kucku = pelne kucniecie */
+    }
     targetEye = crouch ? EYE_CROUCH : EYE_STAND;
     eye += (targetEye - eye) * clampf(dt * 12, 0, 1);
     height = crouch ? 1.2f : 1.8f;
 
-    speed = crouch ? 2.2f : (walk ? 2.6f : 5.8f * WEAP[weapon].mobility / 250.0f);
+    /* w locie kucniecie nie hamuje, chyba ze skok zaczal sie z pelnych kucek */
+    speed = crouch && (onGround || airSlow) ? 2.2f : (walk ? 2.6f : 5.8f * WEAP[weapon].mobility / 250.0f);
     if (zoom && WEAP[weapon].kind == K_SNIPER && speed > 2.6f) speed = 2.6f;
     if (moving) {
         p = ppos; p.x += mx / l * speed * dt;
@@ -952,14 +977,15 @@ static void updatePlayer(float dt)
         if (!overlaps(p, height)) ppos.z = p.z;
     }
 
-    if (!frozen && keys[VK_SPACE] && onGround) { pvy = 5.8f; onGround = 0; play(S_JUMP, 0.45f); jumpLoud = 0.9f; }
+    if (!frozen && keys[VK_SPACE] && onGround) { pvy = JUMP_SPEED; onGround = 0; play(S_JUMP, 0.45f); jumpLoud = 0.9f; }
     wasAir = !onGround;
     fall = pvy;
+    p = ppos;
+    p.y += onGround ? -0.002f : (pvy - 7.0f * dt) * dt;
     pvy -= 14.0f * dt;
-    p = ppos; p.y += pvy * dt;
     if (p.y <= 0) { ppos.y = 0; pvy = 0; onGround = 1; }
     else if (overlaps(p, height)) {
-        if (pvy < 0) {                      /* ladowanie na skrzyni */
+        if (p.y < ppos.y) {                 /* ladowanie na skrzyni */
             int i;
             for (i = 0; i < nbox; i++) {
                 Box *b = &boxes[i];

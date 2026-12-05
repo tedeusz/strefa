@@ -50,12 +50,49 @@ static void begin3d(int x, int y, int w, int h)
 }
 
 static int wornKit;     /* miniatura w grze: postac niesie zestaw */
+static int miniLive;    /* miniatura w grze: zywa, animowana */
+
+#include "miniatura.h"
+
+/* bryzgi krwi i czerwona poswiata na okienku miniatury */
+static void miniOverlay(float x, float y, float w, float h, int level, float flinch, float t)
+{
+    /* x, y w ulamkach okienka, promien w pikselach; kolejne poziomy dodaja plamy */
+    static const float S[14][3] = { {0.07f,0.82f,5}, {0.12f,0.90f,3},
+        {0.92f,0.12f,9}, {0.86f,0.22f,4}, {0.05f,0.35f,6}, {0.95f,0.62f,5},
+        {0.10f,0.14f,12}, {0.19f,0.07f,5}, {0.90f,0.86f,13}, {0.80f,0.93f,6}, {0.97f,0.40f,7}, {0.03f,0.62f,8}, {0.30f,0.95f,5}, {0.68f,0.04f,6} };
+    int n = level <= 0 ? 0 : level == 1 ? 2 : level == 2 ? 6 : 14, i, k;
+    for (i = 0; i < n; i++) {
+        float cx = x + S[i][0] * w, cy = y + S[i][1] * h, r = S[i][2];
+        glColor4f(0.58f, 0.02f, 0.03f, 0.88f);
+        glBegin(GL_TRIANGLE_FAN);
+        glVertex2f(cx, cy);
+        for (k = 0; k <= 14; k++) {
+            float a = k * 2 * PI / 14, q = r * (0.7f + 0.6f * fabsf(sinf((k % 14) * 2.1f + i)));
+            glVertex2f(cx + cosf(a) * q, cy + sinf(a) * q);
+        }
+        glEnd();
+        if (r > 8) rect(cx - 1.5f, cy, 3, r * 2.2f, 0.52f, 0.02f, 0.03f, 0.85f);         /* zaciek */
+    }
+    if (level >= 3) {                                   /* pulsujaca ramka, jak bicie serca */
+        float a = 0.30f + 0.45f * powf(fabsf(sinf(t * 3.8f)), 4.0f);
+        for (k = 0; k < 4; k++) {
+            float e = k * 4.0f, al = a * (1 - k * 0.23f);
+            rect(x + e, y + e, w - 2 * e, 4, 0.9f, 0.0f, 0.0f, al);
+            rect(x + e, y + h - e - 4, w - 2 * e, 4, 0.9f, 0.0f, 0.0f, al);
+            rect(x + e, y + e + 4, 4, h - 2 * e - 8, 0.9f, 0.0f, 0.0f, al);
+            rect(x + w - e - 4, y + e + 4, 4, h - 2 * e - 8, 0.9f, 0.0f, 0.0f, al);
+        }
+    }
+    if (flinch > 0) rect(x, y, w, h, 0.85f, 0.0f, 0.0f, 0.35f * flinch);
+}
 
 /* full = cala sylwetka, inaczej popiersie */
 static void portrait(int x, int y, int w, int h, int id, int full, float turn)
 {
     float dist = full ? 4.0f : 1.6f, mid = full ? 1.10f : (h < 110 ? 1.76f : 1.70f), half = (full ? 0.31f : (h < 110 ? 0.225f : 0.272f)) * 0.1f;
     if (w < 4 || h < 4) return;
+    if (miniLive) { mid = 1.65f; half = 0.030f; }       /* szerszy kadr: widac rece */
     begin3d(x, y, w, h);
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
@@ -64,9 +101,10 @@ static void portrait(int x, int y, int w, int h, int id, int full, float turn)
     glLoadIdentity();
     glTranslatef(0, -mid, -dist);
     glRotatef(180 + turn, 0, 1, 0);
-    if (full) drawCharacter(id, 0, 0);
+    if (miniLive) drawMiniature(id, hurtLevel(php), miniT, miniFlinch);
+    else if (full) drawCharacter(id, 0, 0);
     else drawBust(id);
-    if (wornKit) drawBackKit(curMap, id);
+    if (wornKit && !miniLive) drawBackKit(curMap, id);
     setOrtho();
 }
 
@@ -659,7 +697,14 @@ static void drawHud(void)
         /* wybrana postac przy krawedzi ekranu */
         rect(16, winH - 264.0f, 200, 180, 0, 0, 0, 0.40f);
         wornKit = pkit && playerSide == SIDE_LIGHT;
+        miniLive = 1;
         portrait(16, winH - 264, 200, 154, playerChar, 0, -18);
+        miniLive = 0;
+        miniOverlay(16, winH - 264.0f, 200, 154, hurtLevel(php), miniFlinch, miniT);
+        if (hurtLevel(php)) {
+            int lv = hurtLevel(php);
+            text(2, 22, winH - 246.0f, 0, 1.0f, lv == 1 ? 0.85f : lv == 2 ? 0.55f : 0.25f, lv == 1 ? 0.35f : 0.2f, MINI_STATE[lv]);
+        }
         if (wornKit) {                                   /* przedmiot z plecow, powiekszony w rogu miniatury */
             rect(146, winH - 262.0f, 68, 68, 0.16f, 0.34f, 0.55f, 0.90f);
             propIcon = 1;
