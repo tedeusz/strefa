@@ -924,11 +924,14 @@ static void drawHud(void)
         drawPickNote();
     }
 
-    /* napis do okrzyku */
-    if (tauntT > 0.3f && tauntHeard > 0 && tauntText && aliveOf(tauntWho) && !buyMenu) {
-        int side = sideOf(tauntWho);
+    /* napis do okrzyku albo krzyku bolu */
+    {
+      int who = 0;
+      const wchar_t *said = voiceCaption(&who);
+      if (said && !buyMenu) {
+        int side = sideOf(who);
         wchar_t line[200];
-        swprintf(line, 200, L"%ls: %ls", nameOf(tauntWho), tauntText);
+        swprintf(line, 200, L"%ls: %ls", nameOf(who), said);
         {
             float w = (float)textWidth(fontSmall, 22, FW_SEMIBOLD, line), maxw = winW - 470.0f;
             if (w <= maxw) {
@@ -939,6 +942,7 @@ static void drawHud(void)
                 textFit(cx, winH - 108.0f, maxw, SIDE_COL[side][0], SIDE_COL[side][1], SIDE_COL[side][2], line);
             }
         }
+    }
     }
 
     if (buyMenu && state == ST_PLAY) drawBuyMenu();

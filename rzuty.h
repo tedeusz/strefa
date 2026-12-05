@@ -143,6 +143,7 @@ static void itemHit(int victim, ThrownItem *it, V3 at)
     thrownName = d->name;
     knockDown(victim, dmg);
     applyDamage(victim, (float)dmg, from, W_THROWN, 0);
+    cryOut(victim);                                   /* krzyk (tylko gdy przezyl) */
 }
 
 /* kogo przedmiot trafia na odcinku p -> p + dir * len (nie rzucajacego) */

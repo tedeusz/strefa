@@ -166,6 +166,8 @@ typedef struct { wchar_t a[24], b[24], w[24]; float t; int aSide, bSide, mine; }
 static Feed feed[5];
 
 #include "okrzyki.h"                          /* teksty i polozenie okrzykow w okrzyki.bin */
+#include "bole.h"                             /* krzyki po trafieniu przedmiotem, w bole.bin */
+#define NCRY 4                                 /* tyle osob moze naraz krzyczec z bolu */
 static int musicOn = 1;
 
 /* ---------------------------------------------------------------- dzwiek (wlasny mikser) */
@@ -196,14 +198,16 @@ __asm__(".section .rdata,\"dr\"\n"
 #else
 __asm__(".section .rodata\n"
 #endif
-        ".balign 4\n.globl tauntData\ntauntData:\n.incbin \"okrzyki.bin\"\n.text\n");
-extern const unsigned char tauntData[];
+        ".balign 4\n.globl tauntData\ntauntData:\n.incbin \"okrzyki.bin\"\n"
+        ".balign 4\n.globl painData\npainData:\n.incbin \"bole.bin\"\n.text\n");
+extern const unsigned char tauntData[], painData[];
 
-static struct { int on, at, left, pred, idx; float cur, next, frac, vol; } talk;
+typedef struct { const unsigned char *data; int on, at, left, pred, idx; float cur, next, frac, vol; } Talk;
+static Talk talk, cry[NCRY];                 /* talk: okrzyk bojowy, cry: krzyki bolu */
 static short *music;                                  /* petla muzyki biezacej mapy */
 static int musicLen, musicPos, musicMap = -1, musicSettle;
 
-static int talkDecode(void)
+static int talkDecode(Talk *t)
 {
     static const int STEP_T[89] = { 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66,
         73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658,
@@ -212,30 +216,46 @@ static int talkDecode(void)
         22385, 24623, 27086, 29794, 32767 };
     static const int MOVE[8] = { -1, -1, -1, -1, 2, 4, 6, 8 };
     int code, step, delta;
-    if (talk.left <= 0) return 0;
-    code = (tauntData[talk.at >> 1] >> ((talk.at & 1) * 4)) & 15;
-    talk.at++;
-    talk.left--;
-    step = STEP_T[talk.idx];
+    if (t->left <= 0) return 0;
+    code = (t->data[t->at >> 1] >> ((t->at & 1) * 4)) & 15;
+    t->at++;
+    t->left--;
+    step = STEP_T[t->idx];
     delta = (step >> 3) + (code & 4 ? step : 0) + (code & 2 ? step >> 1 : 0) + (code & 1 ? step >> 2 : 0);
-    talk.pred += code & 8 ? -delta : delta;
-    talk.pred = talk.pred > 32767 ? 32767 : talk.pred < -32768 ? -32768 : talk.pred;
-    talk.idx += MOVE[code & 7];
-    talk.idx = talk.idx < 0 ? 0 : talk.idx > 88 ? 88 : talk.idx;
-    return talk.pred;
+    t->pred += code & 8 ? -delta : delta;
+    t->pred = t->pred > 32767 ? 32767 : t->pred < -32768 ? -32768 : t->pred;
+    t->idx += MOVE[code & 7];
+    t->idx = t->idx < 0 ? 0 : t->idx > 88 ? 88 : t->idx;
+    return t->pred;
 }
 
-static void playTaunt(int ch, int line, float vol)
+static void startTalk(Talk *t, const unsigned char *data, const Taunt *line, float vol)
 {
-    memset(&talk, 0, sizeof(talk));
-    talk.at = TAUNT[ch][line].at * 2;                 /* w polowkach bajtu */
-    talk.left = TAUNT[ch][line].n;
-    talk.vol = vol;
-    talk.on = 1;
+    memset(t, 0, sizeof(*t));
+    t->data = data;
+    t->at = line->at * 2;                             /* w polowkach bajtu */
+    t->left = line->n;
+    t->vol = vol;
+    t->on = 1;
 }
 
+static void playTaunt(int ch, int line, float vol) { startTalk(&talk, tauntData, &TAUNT[ch][line], vol); }
 static void stopTaunt(void) { talk.on = 0; }
 static void tauntVolume(float vol) { talk.vol = vol; }
+static void playCry(int slot, int ch, int line, float vol) { startTalk(&cry[slot], painData, &PAIN[ch][line], vol); }
+static void stopCry(int slot) { cry[slot].on = 0; }
+static void cryVolume(int slot, float vol) { cry[slot].vol = vol; }
+
+/* nastepna probka glosu: mocno podbita, szczyty miekko przyciete */
+static float talkSample(Talk *t)
+{
+    float v;
+    t->frac += (float)TAUNT_RATE / RATE;
+    while (t->frac >= 1.0f) { t->frac -= 1.0f; t->cur = t->next; t->next = (float)talkDecode(t); }
+    v = (t->cur + (t->next - t->cur) * t->frac) * 1.5f;
+    if (t->left <= 0) t->on = 0;
+    return 30000.0f * tanhf(v / 30000.0f) * t->vol;
+}
 
 /* muzyka powstaje dla mapy, ktora jest wybrana przez chwile (przewijanie w menu nie zacina) */
 static void updateMusic(void)
@@ -365,16 +385,16 @@ static float mixSample(void)
         if (voice[v].pos >= sndLen[voice[v].id]) voice[v].id = -1;
     }
     s *= 0.6f;
-    if (talk.on) {
-        talk.frac += (float)TAUNT_RATE / RATE;
-        while (talk.frac >= 1.0f) { talk.frac -= 1.0f; talk.cur = talk.next; talk.next = (float)talkDecode(); }
-        {                                             /* glos mocno podbity, szczyty miekko przyciete */
-            float v = (talk.cur + (talk.next - talk.cur) * talk.frac) * 1.5f;
-            s += 30000.0f * tanhf(v / 30000.0f) * talk.vol;
+    {
+        int speaking = 0;
+        for (v = -1; v < NCRY; v++) {
+            Talk *t = v < 0 ? &talk : &cry[v];
+            if (!t->on) continue;
+            if (t->vol > 0.02f) speaking = 1;
+            s += talkSample(t);
         }
-        if (talk.left <= 0) talk.on = 0;
+        duck += ((speaking ? 0.28f : 1.0f) - duck) * 0.0004f;
     }
-    duck += ((talk.on && talk.vol > 0.02f ? 0.28f : 1.0f) - duck) * 0.0004f;
     if (music && musicOn) {
         s += music[musicPos] * 0.12f * duck;
         if (++musicPos >= musicLen) musicPos = 0;
@@ -642,6 +662,7 @@ static void killActor(int id, int from, int w, int head)
     if (bombState == BOMB_CARRIED && bombCarrier == id) dropBomb(posOf(id));
     if (defuser == id) { defuser = -1; defuseT = 0; }
     if (tauntWho == id && tauntT > 0) { stopTaunt(); tauntT = 0; }     /* martwy milknie */
+    hushPain(id);
     if (from >= 0 && from != id) {
         int enemy = sideOf(from) != sideOf(id);
         if (enemy && frand() < 0.55f) shout(from, 1);
@@ -1865,7 +1886,7 @@ static void handleKeys(void)
         say(tauntsOn ? L"Okrzyki włączone (F6)" : L"Okrzyki wyłączone (F6)");
 #endif
     }
-    if (state != ST_PLAY && state != ST_PAUSE && tauntT > 0) hushTaunts();
+    if (state != ST_PLAY && state != ST_PAUSE && (tauntT > 0 || crying(-1))) hushTaunts();
     if (pressed[VK_OEM_4]) sens = clampf(sens - 0.0002f, 0.0004f, 0.008f);
     if (pressed[VK_OEM_6]) sens = clampf(sens + 0.0002f, 0.0004f, 0.008f);
     switch (state) {
