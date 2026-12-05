@@ -3,7 +3,7 @@
 
 
 /* ---------------------------------------------------------------- zakupy */
-static const wchar_t *weaponName(int w) { return w == W_BOMB ? BOMBS[curMap].bomb : WEAP[w].name; }
+static const wchar_t *weaponName(int w) { return w == W_BOMB ? BOMBS[curMap].bomb : w == W_KNIFE ? handDef(PLAYER)->name : WEAP[w].name; }
 
 static const wchar_t *itemName(int it)
 {

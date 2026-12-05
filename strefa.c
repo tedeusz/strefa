@@ -153,6 +153,7 @@ static Knife knife;
 #include "ogladanie.h"
 #include "bomba.h"
 #include "przedmioty.h"
+#include "reka.h"
 
 static int weapon = W_GLOCK, lastWeapon = W_KNIFE, mag[W_COUNT], res[W_COUNT];
 static int money, helmet, priW = -1, secW = W_GLOCK, nade[3];
@@ -812,6 +813,16 @@ static V3 unpose(int id, V3 p, int dir)
 
 static int charOf(int id) { return id == PLAYER ? playerChar : bots[id].ch; }
 
+/* bron reczna zawodu: co kto ma w tej rundzie i ile tym zadaje (knife = obrazenia dawnego noza) */
+static const ItemDef *handDef(int id) { return &HAND[charOf(id)][handKind[id]]; }
+static float handDmg(int id, float knife) { return floorf(knife * handFactor(charOf(id), handKind[id]) + 0.5f); }
+static int handWound(int id) { return handDef(id)->sharp >= 2 ? WK_CUT : WK_BLUNT; }
+static void handRoll(void)
+{
+    int id;
+    for (id = 0; id <= MAX_BOTS; id++) handKind[id] = rand() % HAND_KINDS;
+}
+
 /* rana tam, gdzie promien (from, d w swiecie) wchodzi w cialo */
 static void woundHit(int id, V3 from, V3 d, int group, float dmg, int kind)
 {
@@ -898,7 +909,7 @@ static void killActor(int id, int from, int w, int head)
         memmove(&feed[1], &feed[0], sizeof(Feed) * 4);
         wcsncpy(f->a, from >= 0 && from != id ? nameOf(from) : L"", 23); f->a[23] = 0;
         wcsncpy(f->b, nameOf(id), 23); f->b[23] = 0;
-        wcsncpy(f->w, w == W_THROWN ? thrownName : w == W_BOMB ? L"wybuch" : head ? L"głowa" : w == W_HE ? L"granat" : w == W_KNIFE ? L"nóż" : WEAP[w].name, 23); f->w[23] = 0;
+        wcsncpy(f->w, w == W_THROWN ? thrownName : w == W_BOMB ? L"wybuch" : head ? L"głowa" : w == W_HE ? L"granat" : w == W_KNIFE ? (from >= 0 ? handDef(from)->name : L"broń ręczna") : WEAP[w].name, 23); f->w[23] = 0;
         if (id == PLAYER && from >= 0 && from != PLAYER) {          /* 3 sekundy szydercy na srodku ekranu */
             deadCamT = DEADCAM_TIME;
             deadCamCh = bots[from].ch;
@@ -907,7 +918,7 @@ static void killActor(int id, int from, int w, int head)
             deadCamSide = bots[from].side;
             deadCamMock = (deadCamMock + 1 + rand() % (MOCKS - 1)) % MOCKS;
             wcsncpy(deadCamName, nameOf(from), 47); deadCamName[47] = 0;
-            wcsncpy(deadCamWith, w == W_THROWN ? thrownName : w == W_KNIFE ? L"nóż" : w == W_HE ? L"granat" : WEAP[w].name, 47); deadCamWith[47] = 0;
+            wcsncpy(deadCamWith, w == W_THROWN ? thrownName : w == W_KNIFE ? handDef(from)->name : w == W_HE ? L"granat" : WEAP[w].name, 47); deadCamWith[47] = 0;
         }
         f->aSide = from >= 0 ? sideOf(from) : 0; f->bSide = sideOf(id);
         f->mine = from == PLAYER || id == PLAYER;
@@ -939,7 +950,7 @@ static void hurtActor(int id, float raw, int group, int from, int w)
     if (d < 1) return;
     if (aliveOf(id)) {
         int k, n = WEAP[w].pellets > 1 && d >= 24 ? 3 : 1;
-        for (k = 0; k < n; k++) woundAimed(id, add(posOf(from), v3(0, 1.4f, 0)), group, d / n, w == W_KNIFE ? WK_CUT : WK_BULLET);
+        for (k = 0; k < n; k++) woundAimed(id, add(posOf(from), v3(0, 1.4f, 0)), group, d / n, w == W_KNIFE ? handWound(from) : WK_BULLET);
     }
     if (id == PLAYER) {
         dmgFlash = 0.4f;
@@ -998,11 +1009,12 @@ static void knifeStrike(void)
         Bot *b = &bots[hit];
         float dx = b->pos.x - ppos.x, dz = b->pos.z - ppos.z, d = sqrtf(dx * dx + dz * dz), back, raw;
         back = d > 0.01f ? (sinf(b->yaw) * dx - cosf(b->yaw) * dz) / d : 0;     /* >0: bot stoi tylem */
-        raw = swingHeavy ? (back > 0.4f ? 180.0f : 65.0f) : (back > 0.4f ? 90.0f : WEAP[W_KNIFE].dmg);
+        raw = handDmg(PLAYER, swingHeavy ? (back > 0.4f ? 180.0f : 65.0f) : (back > 0.4f ? 90.0f : WEAP[W_KNIFE].dmg));
         {
             float got = throughArmor(b, W_KNIFE, raw, HG_CHEST);
             V3 to = add(b->pos, v3(0, lieness(hit) > 0.5f ? 0.25f : 1.12f + frand() * 0.25f, 0));
-            woundHit(hit, o, norm(sub(to, o)), -1, got, WK_CUT);
+            woundHit(hit, o, norm(sub(to, o)), -1, got, handWound(PLAYER));
+            if (handWound(PLAYER) == WK_BLUNT) play(S_THUD, 0.9f);
             damageBot(hit, got, HG_CHEST, add(b->pos, v3(0, 1.25f, 0)), W_KNIFE);
         }
         return;
@@ -1248,11 +1260,18 @@ static float viewHalf(void)
     return 24.0f;
 }
 
+/* 4: po kolei granaty, a na koncu przedmiot do rzucania (z rzuty.h) */
+static void takeOutItem(void);
+
 static void cycleNade(void)
 {
-    int from = weapon >= W_HE ? weapon - W_HE + 1 : 0, k;
-    for (k = 0; k < 3; k++)
-        if (nade[(from + k) % 3]) { selectWeapon(W_HE + (from + k) % 3); return; }
+    int has = hands[PLAYER].held >= 0;
+    int from = itemOut ? 0 : isNade(weapon) ? weapon - W_HE + 1 : 0, k;
+    for (k = 0; k < 4; k++) {
+        int slot = (from + k) % 4;
+        if (slot < 3 && nade[slot]) { selectWeapon(W_HE + slot); return; }
+        if (slot == 3 && has) { takeOutItem(); return; }
+    }
 }
 
 static void nextWeapon(void)
@@ -1522,8 +1541,7 @@ static void updatePlayer(float dt)
         if (itemArm || (!frozen && pickT <= 0 && shootCool <= 0)) armThrow(&itemArm);
         if (itemArm && !mouseDown && !mouseDownR) playerThrow(itemArm);
     } else if (weapon == W_KNIFE) {
-        if (knifeUpdate(&knife, dt, clampf(mouseDX * 0.9f, -60, 60) + (moving && onGround ? sinf(bobT * 0.8f) * speed * 0.9f * dt * 60 : 0)))
-            play(S_CLICK, 0.5f);
+        knifeUpdate(&knife, dt, clampf(mouseDX * 0.9f, -60, 60) + (moving && onGround ? sinf(bobT * 0.8f) * speed * 0.9f * dt * 60 : 0));
         if (pressed['F'] && knife.anim == KN_IDLE) knifeStart(&knife, KN_INSPECT);
         if (!frozen) {
             if (mousePressedR) knifeAttack(1);
@@ -1602,12 +1620,29 @@ static void drawWorld(int ceiling)
 
 static int hurtLevel(float hp);                    /* w miniatura.h */
 
+/* w ktorym miejscu (wzdluz dlugiej osi modelu) trzyma sie dana rzecz */
+static float handGrip(int shape)
+{
+    switch (shape) {
+    case O_CROSS: case O_STICK: case O_HOOK: case O_BROOM: case O_FORK: case O_PADDLE: return -0.19f;
+    case O_AXE: case O_PICKAXE: case O_SHOVEL: case O_SPOON: case O_UMBRELLA: return -0.17f;
+    case O_HAMMER: case O_CLUB: case O_RACKET: case O_KEY: case O_SAW: return -0.15f;
+    case O_SWORD: case O_PAN: case O_SHEARS: return -0.12f;
+    case O_WRENCH: case O_KNIFE: case O_SYRINGE: case O_DRILL: case O_PEN: return -0.08f;
+    case O_NUNCHAKU: return -0.17f;
+    case O_STETHO: case O_ROSARY: return -0.12f;
+    case O_BOTTLE: case O_CUP: case O_CAN: case O_BUCKET: case O_LANTERN: case O_CHAIN: return -0.07f;
+    default: return -0.10f;                                /* ksiazki, pudla, kule: podtrzymane od spodu */
+    }
+}
+
 static void drawBots(void)
 {
     int i;
     for (i = 0; i < nbots; i++) {
         Bot *b = &bots[i];
         int w = botGun(b), pistol = isPistol(w);
+        float swing;
         if (hiddenByCam(i)) continue;
         glPushMatrix();
         glTranslatef(b->pos.x, 0, b->pos.z);
@@ -1623,7 +1658,11 @@ static void drawBots(void)
             glTranslatef(0, -0.30f * u, 0);
             glTranslatef(0, 0.80f, 0); glRotatef(-40 * u, 1, 0, 0); glTranslatef(0, -0.80f, 0);
         }
-        if (b->alive && !stunned(i) && melee[i].act) {
+        swing = 0;
+        if (b->alive && !stunned(i) && melee[i].act == ML_ITEM) {          /* reka z przedmiotem idzie w gore i spada */
+            float u = clampf(melee[i].t / ITEM_T, 0, 1);
+            swing = u < 0.42f ? u / 0.42f : clampf(1.0f - (u - 0.42f) / 0.2f, 0, 1);
+        } else if (b->alive && !stunned(i) && melee[i].act) {
             float u = melee[i].act == ML_SHOVE ? melee[i].t / SHOVE_T : melee[i].act == ML_KICK ? melee[i].t / KICK_T : melee[i].t / LUNGE_T;
             u = clampf(u, 0, 1);
             if (melee[i].act == ML_SHOVE) pushArm = sinf(u * PI);
@@ -1632,13 +1671,28 @@ static void drawBots(void)
                 glTranslatef(0, 0.80f, 0); glRotatef(-25, 0, 1, 0); glRotatef(-42 * clampf(u * 2.5f, 0, 1), 1, 0, 0); glTranslatef(0, -0.80f, 0);
             }
         }
-        throwArm = b->alive && hands[i].wind > 0 ? 1.0f : 0.0f;
+        throwArm = b->alive && hands[i].wind > 0 ? 1.0f : swing;
         bloodLook = b->alive ? hurtLevel(b->hp) : 3;
         woundOf = i;
         drawCharacter(b->ch, b->walk, 1);
         woundOf = -1;
         bloodLook = 0;
         sprawl = throwArm = pushArm = kickLeg = 0;
+        if (b->alive && !stunned(i)) {              /* bron reczna zawodu: w uderzeniu w dloni, a tak przy prawym biodrze */
+            const ItemDef *d = handDef(i);
+            glPushMatrix();
+            if (melee[i].act == ML_ITEM) {
+                glTranslatef(0.16f + 0.20f * swing, 1.17f + 0.65f * swing, -0.30f + 0.46f * swing);
+                glRotatef(-70 + 100 * swing, 1, 0, 0);
+                glTranslatef(0, -handGrip(d->shape), 0);
+            } else {
+                glTranslatef(0.27f, 0.82f, 0.06f);
+                glRotatef(180, 0, 0, 1);
+                glScalef(0.65f, 0.65f, 0.65f);
+            }
+            itemModel(d);
+            glPopMatrix();
+        }
         if (b->alive && hands[i].held >= 0) {                    /* w zamachu nad barkiem, a tak przy pasku */
             glPushMatrix();
             if (hands[i].wind > 0) glTranslatef(0.36f, 1.88f, 0.18f);
@@ -1662,7 +1716,7 @@ static void drawBots(void)
         }
         glTranslatef(0.15f, pistol ? 1.20f : 1.25f, pistol ? -0.55f : -0.33f);
         glScalef(1.05f, 1.05f, 1.05f);
-        if (b->alive && !(hands[i].wind > 0)) drawGun(w, 0, 0);     /* w zamachu bron schowana, poleglemu wypadla */
+        if (b->alive && !(hands[i].wind > 0) && melee[i].act != ML_ITEM) drawGun(w, 0, 0);     /* w zamachu bron schowana, poleglemu wypadla */
         glPopMatrix();
         if (b->flash > 0 && b->alive) cube(0.15f, 1.25f, pistol ? -0.80f : -0.97f, 0.16f, 0.16f, 0.12f, 1.0f, 0.85f, 0.3f);
         glPopMatrix();
@@ -1707,33 +1761,46 @@ static void muzzleFlash(float y, float z)
     cube(0, y, z, 0.022f, 0.13f, 0.02f, 1.0f, 0.65f, 0.2f);
 }
 
+/* przedmiot zawodu w dloni: rozmiar taki, zeby dlugie rzeczy nie zaslanialy celownika */
+static void handItem(int id)
+{
+    const ItemDef *d = handDef(id);
+    glScalef(0.72f, 0.72f, 0.72f);
+    glTranslatef(0, -handGrip(d->shape), 0);
+    itemModel(d);
+}
+
 static void drawKnifeView(void)
 {
     float u = knife.dur > 0 ? clampf(knife.t / knife.dur, 0, 1) : 0;
-    float mx = 0, my = 0, mz = 0, rz = 0, rx = 0;
-    V3 hand = v3(-0.008f, -0.112f, -0.004f);
-    if (knife.anim == KN_SLASH) {
+    float mx = 0, my = 0, mz = 0, rz = 0, rx = 0, ry = 0;
+    V3 hand = v3(0.0f, -0.100f, 0.0f);
+    int sharp = handDef(PLAYER)->sharp >= 2;
+    if (knife.anim == KN_SLASH) {                          /* zamach w poprzek */
         float s = sinf(u * PI);
         mx = -s * 0.17f; my = s * 0.035f; mz = -s * 0.07f; rz = s * 80; rx = -s * 45;
-    } else if (knife.anim == KN_STAB) {
+    } else if (knife.anim == KN_STAB) {                    /* mocno: ostre pchniecie, tepe z gory */
         float s = u < 0.3f ? -u / 0.3f * 0.5f : (u < 0.5f ? -0.5f + (u - 0.3f) / 0.2f * 1.5f : (1 - u) * 2);
-        mx = -s * 0.09f; my = s * 0.015f; mz = -s * 0.15f; rx = -clampf(s, 0, 1) * 65;
-    } else if (knife.anim == KN_INSPECT) {
-        float s = sinf(u * PI);
-        mx = -s * 0.09f; my = s * 0.045f; mz = -s * 0.02f;
+        if (sharp) { mx = -s * 0.09f; my = s * 0.015f; mz = -s * 0.15f; rx = -clampf(s, 0, 1) * 65; }
+        else { my = -s * 0.07f; mz = -clampf(s, 0, 1) * 0.12f; mx = -clampf(s, 0, 1) * 0.07f; rx = -s * 85; }
+    } else if (knife.anim == KN_DRAW) {                    /* wyjmowanie z obrotem */
+        float k = 1 - u;
+        my = -k * k * 0.22f; rz = -k * k * 90; ry = k * k * 160;
+    } else if (knife.anim == KN_INSPECT) {                 /* obejrzenie z kazdej strony */
+        float s = sinf(u * PI), turn = clampf((u - 0.12f) / 0.76f, 0, 1);
+        mx = -s * 0.11f; my = s * 0.055f; mz = -s * 0.02f; ry = turn * turn * (3 - 2 * turn) * 360; rz = s * 25;
     }
-    glTranslatef(0.15f + mx, -0.095f + my, -0.40f + mz);
-    glRotatef(22, 0, 0, 1);
+    glTranslatef(0.16f + mx, -0.095f + my, -0.42f + mz);
+    glRotatef(14, 0, 0, 1);
     glRotatef(-14, 1, 0, 0);
     glRotatef(-20, 0, 1, 0);
-    /* lokiec zostaje przy brzegu ekranu, obraca sie tylko dlon z nozem */
+    /* lokiec zostaje przy brzegu ekranu, obraca sie tylko dlon z przedmiotem */
     drawArm(v3(0.13f - mx * 0.6f, -0.29f - my, 0.14f - mz * 0.6f), hand);
     glTranslatef(hand.x, hand.y, hand.z);
-    glRotatef(rz, 0, 0, 1);
-    glRotatef(rx, 1, 0, 0);
-    glTranslatef(-hand.x, -hand.y, -hand.z);
-    glScalef(1.12f, 1.12f, 1.12f);
-    drawButterfly(&knife);
+    glRotatef(rz + knife.sway * 0.15f, 0, 0, 1);
+    glRotatef(rx - 18, 1, 0, 0);
+    glRotatef(ry + 25, 0, 1, 0);
+    handItem(PLAYER);
 }
 
 /* przedmiot w dloni: przy podnoszeniu reka siega w dol i unosi go przed oczy */

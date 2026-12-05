@@ -149,7 +149,7 @@ static void mateRow(int id, float x, float y, float h)
         for (i = 0; i < n[k]; i++) { nx -= 10; nadeIcon(nx, line - 9, k); }
     w = (int)(nx - (x + 45) - 4);
     if (pri >= 0 && sec >= 0) swprintf(t, 96, L"%ls · %ls", WEAP[pri].name, WEAP[sec].name);
-    else swprintf(t, 96, L"%ls", pri >= 0 ? WEAP[pri].name : sec >= 0 ? WEAP[sec].name : L"nóż");
+    else swprintf(t, 96, L"%ls", pri >= 0 ? WEAP[pri].name : sec >= 0 ? WEAP[sec].name : handDef(id)->name);
     if (textWidth(fontTiny, 17, FW_SEMIBOLD, t) > w && pri >= 0) swprintf(t, 96, L"%ls", WEAP[pri].name);
     shortName(name, 40, t, w);
     text(2, x + 45, line + 2, 0, 0.78f, 0.82f, 0.90f, name);
@@ -183,5 +183,6 @@ static void drawTeamLists(void)
         else foes[nf++] = i;
     }
     for (i = 0; i < nm && i < 5; i++) mateRow(mine[i], HX(12), LIST_TOP + i * h, h);
+    if (noteT > 0 && hands[PLAYER].held >= 0 && !pdead) return;      /* w tym miejscu sa wlasnie statystyki przedmiotu */
     for (i = 0; i < nf && i < 5; i++) foeRow(foes[i], winW - 12.0f - LIST_FOE_W, LIST_TOP + i * h, h);
 }

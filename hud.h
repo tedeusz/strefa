@@ -169,7 +169,7 @@ static void drawPickNote(void)
     rect(x, y, 232, 214, 0, 0, 0, 0.62f);
     rect(x + 12, y + 30, 208, 118, 0.30f, 0.42f, 0.58f, 0.90f);              /* jasniejsze tlo pod obrazkiem */
     rect(x, y, 4, 214, 1.0f, 0.80f, 0.25f, 1);
-    text(2, x + 118, y + 22, 1, 1.0f, 0.85f, 0.35f, L"PODNIESIONO");
+    text(2, x + 118, y + 22, 1, 1.0f, 0.85f, 0.35f, noteTook ? L"PODNIESIONO" : L"W DŁONI");
     itemView((int)x + 12, (int)y + 30, 208, 118, d, (2.2f - noteT) * 150.0f);
     textFit(x + 118, y + 168, 220, 1, 1, 1, d->name);
     swprintf(t, 64, L"Trafienie: %d zdrowia", dmg);
@@ -774,7 +774,7 @@ static void drawHud(void)
     if (state == ST_MAP) { drawMapSelect(); return; }
     if (state == ST_MENU) {
         rect(0, 0, (float)winW, (float)winH, 0.03f, 0.04f, 0.06f, 0.82f);
-        text(1, cx, cy - 215, 1, 1.0f, 0.65f, 0.15f, L"STREFA 1.9");
+        text(1, cx, cy - 215, 1, 1.0f, 0.65f, 0.15f, L"STREFA 1.10");
         text(0, cx, cy - 175, 1, 0.9f, 0.9f, 0.9f, L"5 na 5: Ciemni podkładają bombę na A lub B, Jaśni bronią i rozbrajają.");
         text(0, cx, cy - 145, 1, 0.9f, 0.9f, 0.9f, L"Mecz do 13 wygranych rund, zmiana stron po 12.");
 #ifdef STREFA_ANDROID
@@ -789,7 +789,7 @@ static void drawHud(void)
         text(0, cx, cy - 100, 1, 1, 1, 1, L"W A S D - ruch     Mysz - celowanie     Lewy - strzał     Prawy - luneta / pchnięcie nożem");
         text(0, cx, cy - 70, 1, 1, 1, 1, L"Spacja - skok     Ctrl - kucanie     Shift - cichy chód     R - przeładowanie");
         text(0, cx, cy - 40, 1, 1.0f, 0.85f, 0.4f, L"B - zakupy (cyfry jak w CS:GO)     F3 - autozakup     F4 - powtórka");
-        text(0, cx, cy - 10, 1, 1, 1, 1, L"1 główna   2 pistolet   3 nóż   4 granaty   5 bomba   Q - poprzednia   H - obejrzyj broń   E - okrzyk");
+        text(0, cx, cy - 10, 1, 1, 1, 1, L"1 główna   2 pistolet   3 broń ręczna   4 granaty i przedmiot   5 bomba   Q - poprzednia   H - obejrzyj broń   E - okrzyk");
         text(0, cx, cy + 20, 1, 0.7f, 0.9f, 1.0f, L"Bomba: 5, potem trzymaj lewy przycisk (lub E) na A/B     G - wyrzuć broń / bombę     E - rozbrajaj     Tab - tabela");
         text(0, cx, cy + 50, 1, 1, 1, 1, L"Esc - pauza     F11 - pełny ekran     F5 - muzyka     F6 - okrzyki");
         text(0, cx, cy + 80, 1, 1.0f, 0.9f, 0.5f, L"Przedmioty: E - podnieś     rzut po puszczeniu: lewy mocny, prawy słaby, oba średni     G - odłóż     6 - wyjmij     (broń: E - podnieś lub zamień)");
@@ -919,18 +919,20 @@ static void drawHud(void)
             else swprintf(t, 160, L"trzymaj i puść: rzut     G - odłóż");
 #endif
 #ifdef STREFA_ANDROID
-            text(2, winW - 24.0f, NADE_Y - (nade[0] + nade[1] + nade[2] ? 26.0f : 0.0f) - (MONEY_Y > AMMO_Y ? 0.0f : 52.0f), 2, 1.0f, 0.88f, 0.45f, t);
+            text(2, winW - 24.0f, NADE_Y - 26.0f - (MONEY_Y > AMMO_Y ? 0.0f : 52.0f), 2, 1.0f, 0.88f, 0.45f, t);
 #else
             text(2, winW - 24.0f, POP_Y - 28.0f, 2, 1.0f, 0.88f, 0.45f, t);     /* nad kwota i dopiskiem o nagrodzie */
 #endif
         }
         if (itemOut && hands[PLAYER].held >= 0) swprintf(t, 160, L"%ls   -%d zdrowia", itemDef(hands[PLAYER].held)->name, itemDamage(itemDef(hands[PLAYER].held)));
-        else if (weapon == W_KNIFE || weapon == W_BOMB) swprintf(t, 160, L"%ls", weaponName(weapon));
+        else if (weapon == W_KNIFE) swprintf(t, 160, L"%ls   obrażenia %+d%%", weaponName(weapon), handPercent(playerChar, handKind[PLAYER]));
+        else if (weapon == W_BOMB) swprintf(t, 160, L"%ls", weaponName(weapon));
         else if (isNade(weapon)) swprintf(t, 160, L"%ls   × %d", WEAP[weapon].name, nade[weapon - W_HE]);
         else swprintf(t, 160, L"%ls   %d / %d", WEAP[weapon].name, mag[weapon], res[weapon]);
         text(0, winW - 24.0f, AMMO_Y, 2, 1, 0.9f, 0.6f, t);
         swprintf(t, 160, L"4: HE %d   błysk %d   dym %d", nade[0], nade[1], nade[2]);
-        if (nade[0] + nade[1] + nade[2]) text(2, winW - 24.0f, NADE_Y, 2, 0.85f, 0.9f, 0.8f, t);
+        if (hands[PLAYER].held >= 0) swprintf(t + wcslen(t), 160 - wcslen(t), L"   %ls", itemDef(hands[PLAYER].held)->name);     /* na koncu listy */
+        if (nade[0] + nade[1] + nade[2] || hands[PLAYER].held >= 0) text(2, winW - 24.0f, NADE_Y, 2, 0.85f, 0.9f, 0.8f, t);
         if (stunned(PLAYER)) {                               /* przewrocony: ciemne brzegi i pasek dochodzenia do siebie */
             float k = lieness(PLAYER), u = stun[PLAYER].t / stun[PLAYER].dur;
             int e;

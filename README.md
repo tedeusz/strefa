@@ -1,10 +1,20 @@
-# Strefa 1.9
+# Strefa 1.10
 
 Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
 
 Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8).
 
 ![Podgląd gry](docs/podglad14.png)
+
+## Nowości w 1.10
+
+- **Broń zawodowa zamiast noża motylkowego:** każda postać ma 5 przedmiotów typowych dla swojego zawodu (np. Król: miecz koronacyjny, Kucharz: tasak, Sędzia: młotek). Na początku każdej rundy każdy losuje jeden; nazwa pojawia się w komunikacie o rundzie.
+- **Obrażenia:** takie jak dawnego noża (cięcie 40, mocny cios 65, w plecy 90 i 180) razy −20%, −10%, 0, +10% albo +20%, zależnie od ostrości i wagi przedmiotu. W każdym zawodzie jest po jednym przedmiocie z każdym mnożnikiem, więc żaden zawód nie ma przewagi.
+- **Atak barkiem:** atakujący ląduje tuż przy trafionym, leży o jedną trzecią krócej niż on i od razu może go kopać (wcześniej wstawał za daleko).
+- **Wyjęcie przedmiotu (6)** pokazuje jego statystyki, tak jak przy podniesieniu.
+- Przedmiot widać w dłoni i u botów przy biodrze. Bot, który przeładowuje i ma wroga tuż przed sobą, uderza swoim przedmiotem. W tabeli zabójstw jest jego nazwa.
+- **Klawisz 4:** po granatach, jako ostatni, wybiera przedmiot do rzucania (klawisz 6 działa jak dotąd).
+- **Przedmioty do rzucania na mapie:** najwyżej 14 na rundę (przeniesione w rękach z poprzedniej rundy też się liczą), w losowych miejscach, innych niż przed chwilą, i nie odnawiają się w trakcie rundy. Leżą parami: tyle samo drogi od startu Jasnych i Ciemnych.
 
 ## Nowości w 1.9
 
@@ -135,9 +145,9 @@ Wybuch zadaje obrażenia malejące z odległością; kamizelka zmniejsza je o po
 |---|---|
 | W A S D | ruch |
 | Mysz | celowanie |
-| Lewy przycisk myszy | strzał / cięcie nożem / daleki rzut granatem (po puszczeniu) / podkładanie bomby |
-| Prawy przycisk myszy | luneta (Scout, AWP, G3SG1, SG550: dwa powiększenia; SG552, AUG: jedno) / pchnięcie nożem / krótki rzut granatem (po puszczeniu) |
-| 1 / 2 / 3 / 4 / 5 | broń główna / pistolet / nóż / granaty / bomba |
+| Lewy przycisk myszy | strzał / szybki cios bronią zawodową / daleki rzut granatem (po puszczeniu) / podkładanie bomby |
+| Prawy przycisk myszy | luneta (Scout, AWP, G3SG1, SG550: dwa powiększenia; SG552, AUG: jedno) / mocny cios bronią zawodową / krótki rzut granatem (po puszczeniu) |
+| 1 / 2 / 3 / 4 / 5 | broń główna / pistolet / broń zawodowa / granaty, a na końcu przedmiot do rzucania / bomba |
 | E (przytrzymaj) | podkładanie / rozbrajanie |
 | G (z bombą w ręce) | upuszczenie bomby |
 | G (z bronią albo granatem w ręce) | wyrzucenie do przodu |
@@ -149,7 +159,7 @@ Wybuch zadaje obrażenia malejące z odległością; kamizelka zmniejsza je o po
 | G (z przedmiotem w ręce) | odłożenie przedmiotu |
 | 6 | wyjęcie przedmiotu z kieszeni (1–5, Q i kółko go chowają) |
 | Tab (przytrzymaj) | tabela wyników |
-| F | oglądanie noża |
+| F | oglądanie broni zawodowej |
 | Spacja | skok (Ctrl wciśnięty w locie: wyżej) |
 | Ctrl lub C | kucanie |
 | Shift | cichy chód (bez odgłosu kroków) |
@@ -271,7 +281,7 @@ Postacie to uproszczone, rysunkowe figurki malowane w kodzie, nie ze zdjęć. Wz
 
 ## Obrażenia
 
-Z bliska: **bez pancerza / z pancerzem**. Z odległością obrażenia maleją. Kamizelka chroni tułów i brzuch, hełm głowę, nogi nie są chronione. Każdy ma 100 zdrowia. Ogień do swoich jest włączony: broń, nóż i granaty ranią kolegów tak samo jak przeciwników, a za zabicie swojego odejmowany jest frag (i nie ma za to pieniędzy). Gdy celujesz w przeciwnika, celownik robi się czerwony; gdy w swojego, zamiast celownika pojawia się znak zakazu. Boty nie strzelają, gdy kolega stoi im na linii strzału.
+Z bliska: **bez pancerza / z pancerzem**. Z odległością obrażenia maleją. Kamizelka chroni tułów i brzuch, hełm głowę, nogi nie są chronione. Każdy ma 100 zdrowia. Ogień do swoich jest włączony: broń, przedmioty i granaty ranią kolegów tak samo jak przeciwników, a za zabicie swojego odejmowany jest frag (i nie ma za to pieniędzy). Gdy celujesz w przeciwnika, celownik robi się czerwony; gdy w swojego, zamiast celownika pojawia się znak zakazu. Boty nie strzelają, gdy kolega stoi im na linii strzału.
 
 | Broń | Cena | Głowa | Tułów | Brzuch | Nogi |
 |---|---|---|---|---|---|
@@ -302,7 +312,7 @@ Z bliska: **bez pancerza / z pancerzem**. Z odległością obrażenia maleją. K
 
 ## Uruchomienie
 
-1. Pobierz [Strefa-1.9.exe](Strefa-1.9.exe) (przycisk „Download raw file”).
+1. Pobierz [Strefa-1.10.exe](Strefa-1.10.exe) (przycisk „Download raw file”).
 2. Uruchom. Instalacja nie jest potrzebna.
 
 Plik nie ma podpisu cyfrowego, więc Windows może pokazać ostrzeżenie „Windows ochronił ten komputer”.
@@ -366,7 +376,8 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `bomba.h` – modele bomb, zestawów i okienka z kodem
 - `hud.h` – menu i informacje na ekranie
 - `postacie.h` – 40 postaci: tekstury i modele
-- `bron.h` – AK-47, Glock, nóż motylkowy
+- `bron.h` – AK-47, Glock, ruchy broni zawodowej
+- `reka.h` – broń zawodowa: 5 przedmiotów na postać i mnożniki obrażeń
 - `arsenal.h` – parametry broni, obrażenia, układ sklepu, modele
 - `walka.h` – zakupy i granaty
 - `odrzut.h` – wzory odrzutu
@@ -379,7 +390,7 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `wyniki.h` – statystyki meczu
 - `mapy.h` – układy 40 map
 - `swiat.h` – tekstury map, przedmioty, niebo i otoczenie
-- `Strefa-1.9.exe` – gotowy program (64-bit)
+- `Strefa-1.10.exe` – gotowy program (64-bit)
 - `WERSJA` – numer wersji, trafia do nazw plików exe i APK
 - `build.sh` – kompilacja
 - `Strefa-1.8.apk` – gotowa aplikacja na Androida

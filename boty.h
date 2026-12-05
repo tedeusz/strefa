@@ -888,6 +888,13 @@ static int botMelee(int i, int target, float dt)
     if (phase == PH_FREEZE || m->cool > 0 || hands[i].wind > 0 || hands[i].pick > 0 || defuser == i || (bombCarrier == i && plantT > 0)) return 0;
     if ((m->pause -= dt) > 0) return 0;
     m->pause = 0.3f;
+    /* przeladowuje, a wrog stoi tuz przed nim: siega po bron reczna swojego zawodu */
+    if (target >= 0 && b->shots == 0 && b->cool > 0.6f && flatDist(b->pos, posOf(target)) < ITEM_REACH &&
+        facingDot(b->yaw, flatDir(b->pos, posOf(target))) > 0.7f && reachable(b->pos, posOf(target))) {
+        meleeStart(i, ML_ITEM, target);
+        soundAt(b->pos, S_SLASH, 0.7f, VOICE_RANGE);
+        return 1;
+    }
     if (target >= 0) {
         float d = flatDist(b->pos, posOf(target));
         if (d > 1.6f && d < TACKLE_REACH) { toward = flatDir(b->pos, posOf(target)); charge = 1; }

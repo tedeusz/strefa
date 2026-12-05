@@ -3,7 +3,9 @@
 
 enum { O_BOOK, O_BOTTLE, O_CUP, O_HAMMER, O_WRENCH, O_KNIFE, O_AXE, O_BALL, O_BRICK, O_CAN, O_BUCKET, O_PAN, O_STICK, O_CLUB,
        O_SHOE, O_BOX, O_WHEEL, O_PLATE, O_CONE, O_FISH, O_BREAD, O_FRUIT, O_SAW, O_SHEARS, O_SLAB, O_POT, O_PLUSH, O_DUMBBELL,
-       O_HELMET, O_CHAIN, O_LANTERN, O_STAR, O_SYRINGE, O_PILLOW, O_FORK, O_RACKET, O_TOPHAT, O_COUNT };
+       O_HELMET, O_CHAIN, O_LANTERN, O_STAR, O_SYRINGE, O_PILLOW, O_FORK, O_RACKET, O_TOPHAT,
+       O_CROSS, O_KEY, O_SWORD, O_BROOM, O_UMBRELLA, O_SPOON, O_SHOVEL, O_PICKAXE, O_PEN, O_DRILL, O_HOOK, O_PADDLE,
+       O_MUG, O_CROWN, O_MITRE, O_STETHO, O_NUNCHAKU, O_ROSARY, O_HEADPHONES, O_GAMEPAD, O_COUNT };   /* od O_CROSS: tylko bron reczna */
 
 /* sharp: 0 tepe, 1 twarde krawedzie, 2 ostre, 3 bardzo ostre; dmg: obrazenia 1..99 wedlug tego, jak niebezpieczna to rzecz */
 typedef struct { const wchar_t *name; int shape; RGB8 a, b; float kg; int sharp, dmg; } ItemDef;
@@ -79,7 +81,7 @@ static void itemModel(const ItemDef *d)
         obox(0.004f, 0, 0.032f, 0.23f, 0.30f, 0.014f, a); obox(0.004f, 0, -0.032f, 0.23f, 0.30f, 0.014f, a);
         obox(-0.108f, 0, 0, 0.022f, 0.30f, 0.078f, a);
         obox(0.02f, 0.05f, 0.041f, 0.10f, 0.030f, 0.004f, b);
-        if (d < &ITEMS[2][0] || d == &ITEMS[20][1]) obox(0.02f, 0.025f, 0.041f, 0.028f, 0.13f, 0.004f, b);   /* ksiegi koscielne: krzyz */
+        if ((d >= &ITEMS[0][0] && d < &ITEMS[2][0]) || d == &ITEMS[20][1]) obox(0.02f, 0.025f, 0.041f, 0.028f, 0.13f, 0.004f, b);   /* ksiegi koscielne: krzyz */
         break;
     case O_BOTTLE:
         orod(0, -0.17f, 0, 0, 0.05f, 0, 0.065f, 0.065f, a);
@@ -293,6 +295,145 @@ static void itemModel(const ItemDef *d)
         }
         orod(0, -0.20f, 0, 0, -0.01f, 0, 0.020f, 0.016f, tint(a, 0.55f));
         break;
+    case O_CROSS:                                  /* krzyz na drzewcu */
+        orod(0, -0.27f, 0, 0, 0.16f, 0, 0.018f, 0.018f, a);
+        obox(0, 0.20f, 0, 0.032f, 0.18f, 0.028f, a); obox(0, 0.22f, 0, 0.14f, 0.032f, 0.028f, a);
+        oball(0, 0.22f, 0.016f, 0.020f, 0.020f, 0.010f, b);
+        oball(0, 0.30f, 0, 0.018f, 0.018f, 0.018f, b); oball(-0.075f, 0.22f, 0, 0.016f, 0.016f, 0.016f, b); oball(0.075f, 0.22f, 0, 0.016f, 0.016f, 0.016f, b);
+        break;
+    case O_KEY:
+        orod(0, -0.07f, 0, 0, 0.20f, 0, 0.018f, 0.018f, a);
+        oring(-0.14f, 0, 0.065f, 0.016f, 14, a);
+        obox(0.045f, 0.18f, 0, 0.09f, 0.030f, 0.020f, a); obox(0.035f, 0.12f, 0, 0.07f, 0.028f, 0.020f, a);
+        oball(0, -0.07f, 0, 0.030f, 0.018f, 0.030f, b);
+        break;
+    case O_SWORD:                                  /* dluga klinga z jelcem */
+        orod(0, -0.17f, 0, 0, -0.06f, 0, 0.018f, 0.018f, b);
+        oball(0, -0.175f, 0, 0.026f, 0.022f, 0.026f, tint(b, 1.2f));
+        obox(0, -0.055f, 0, 0.11f, 0.018f, 0.034f, b);
+        obox(0, 0.095f, 0, 0.038f, 0.29f, 0.008f, a);
+        orod(0, 0.23f, 0, 0, 0.30f, 0, 0.019f, 0.001f, a);
+        obox(0, 0.09f, 0.0046f, 0.008f, 0.26f, 0.001f, tint(a, 0.65f)); obox(0, 0.09f, -0.0046f, 0.008f, 0.26f, 0.001f, tint(a, 0.65f));
+        break;
+    case O_BROOM:                                  /* drzewce i wlosie (albo zeby) */
+        orod(0, -0.27f, 0, 0, 0.14f, 0, 0.016f, 0.016f, b);
+        obox(0, 0.15f, 0, 0.16f, 0.040f, 0.050f, tint(b, 0.7f));
+        for (i = -4; i <= 4; i++) {
+            orod(i * 0.018f, 0.17f, 0.012f, i * 0.024f, 0.27f, 0.016f, 0.008f, 0.003f, a);
+            orod(i * 0.018f, 0.17f, -0.012f, i * 0.024f, 0.265f, -0.016f, 0.008f, 0.003f, tint(a, 0.8f));
+        }
+        break;
+    case O_UMBRELLA:                               /* zlozony parasol z hakiem */
+        orod(0, -0.22f, 0, 0, 0.28f, 0, 0.008f, 0.006f, rgb(150, 155, 165));
+        orod(0, -0.09f, 0, 0, 0.02f, 0, 0.020f, 0.052f, a);
+        orod(0, 0.02f, 0, 0, 0.23f, 0, 0.052f, 0.008f, a);
+        orod(0, 0.00f, 0, 0, 0.03f, 0, 0.053f, 0.053f, b);
+        orod(0, -0.22f, 0, 0.035f, -0.25f, 0, 0.016f, 0.016f, b); orod(0.035f, -0.25f, 0, 0.06f, -0.20f, 0, 0.016f, 0.014f, b);
+        break;
+    case O_SPOON:                                  /* chochla, trzepaczka, walek na drazku */
+        orod(0, -0.24f, 0, 0, 0.12f, 0, 0.013f, 0.013f, b);
+        oball(0, 0.17f, 0, 0.065f, 0.065f, 0.045f, a);
+        oball(0, 0.17f, 0.030f, 0.048f, 0.048f, 0.020f, tint(a, 0.55f));
+        orod(0, -0.24f, 0, 0, -0.12f, 0, 0.019f, 0.019f, b);
+        break;
+    case O_SHOVEL:
+        orod(0, -0.23f, 0, 0, 0.09f, 0, 0.018f, 0.018f, b);
+        orod(-0.05f, -0.26f, 0, 0.05f, -0.26f, 0, 0.016f, 0.016f, b);
+        orod(0, -0.26f, 0, 0, -0.22f, 0, 0.018f, 0.018f, b);
+        obox(0, 0.155f, 0, 0.12f, 0.14f, 0.014f, a);
+        orod(0, 0.22f, 0, 0, 0.28f, 0, 0.055f, 0.006f, a);
+        orod(0, 0.07f, 0, 0, 0.12f, 0, 0.022f, 0.030f, tint(a, 0.75f));
+        break;
+    case O_PICKAXE:
+        orod(0, -0.24f, 0, 0, 0.19f, 0, 0.022f, 0.020f, b);
+        obox(0, 0.17f, 0, 0.07f, 0.050f, 0.040f, a);
+        orod(0.03f, 0.175f, 0, 0.17f, 0.12f, 0, 0.022f, 0.002f, a);
+        orod(-0.03f, 0.175f, 0, -0.17f, 0.12f, 0, 0.022f, 0.002f, tint(a, 1.2f));
+        break;
+    case O_PEN:
+        orod(0, -0.11f, 0, 0, 0.07f, 0, 0.020f, 0.020f, a);
+        orod(0, 0.07f, 0, 0, 0.13f, 0, 0.018f, 0.002f, b);
+        orod(0, -0.12f, 0, 0, -0.04f, 0, 0.022f, 0.022f, b);
+        obox(0.022f, -0.07f, 0, 0.006f, 0.08f, 0.008f, tint(a, 1.4f));
+        break;
+    case O_DRILL:                                  /* chwyt w pionie, korpus skosnie do przodu */
+        obox(0, -0.07f, 0, 0.045f, 0.14f, 0.045f, b);
+        obox(0, -0.15f, 0, 0.080f, 0.045f, 0.075f, tint(b, 0.7f));           /* akumulator */
+        orod(0.07f, 0.045f, 0.055f, -0.07f, 0.045f, -0.055f, 0.050f, 0.046f, a);
+        orod(-0.07f, 0.045f, -0.055f, -0.105f, 0.045f, -0.083f, 0.028f, 0.020f, rgb(120, 124, 134));
+        orod(-0.105f, 0.045f, -0.083f, -0.200f, 0.045f, -0.158f, 0.009f, 0.003f, rgb(200, 204, 212));
+        break;
+    case O_HOOK:                                   /* pret z zagietym koncem: pastoral, lom, bosak, sierp */
+        orod(0, -0.27f, 0, 0, 0.17f, 0, 0.018f, 0.018f, a);
+        orod(0, 0.17f, 0, 0.025f, 0.235f, 0, 0.018f, 0.018f, a); orod(0.025f, 0.235f, 0, 0.085f, 0.250f, 0, 0.018f, 0.016f, a);
+        orod(0.085f, 0.250f, 0, 0.125f, 0.200f, 0, 0.016f, 0.012f, a); orod(0.125f, 0.200f, 0, 0.110f, 0.140f, 0, 0.012f, 0.003f, a);
+        orod(0, -0.27f, 0, 0, -0.15f, 0, 0.022f, 0.022f, b);
+        break;
+    case O_PADDLE:                                 /* plaska tarcza na rekojesci: lizak, wioslo, lopata piekarska */
+        orod(0, -0.24f, 0, 0, 0.05f, 0, 0.016f, 0.016f, tint(b, 0.8f));
+        orod(0, 0.14f, -0.012f, 0, 0.14f, 0.012f, 0.100f, 0.100f, a);
+        orod(0, 0.14f, 0.012f, 0, 0.14f, 0.016f, 0.062f, 0.062f, b);
+        orod(0, 0.14f, -0.016f, 0, 0.14f, -0.012f, 0.062f, 0.062f, b);
+        break;
+    case O_MUG:                                    /* kubek z uchem */
+        orod(0, -0.095f, 0, 0, 0.085f, 0, 0.070f, 0.072f, a);
+        orod(0, 0.085f, 0, 0, 0.088f, 0, 0.058f, 0.058f, rgb(90, 55, 30));
+        orod(0.068f, 0.045f, 0, 0.115f, 0.028f, 0, 0.013f, 0.013f, a); orod(0.115f, 0.028f, 0, 0.115f, -0.030f, 0, 0.013f, 0.013f, a);
+        orod(0.115f, -0.030f, 0, 0.068f, -0.052f, 0, 0.013f, 0.013f, a);
+        orod(0, -0.035f, 0, 0, 0.025f, 0, 0.073f, 0.073f, b);
+        break;
+    case O_CROWN:
+        orod(0, -0.07f, 0, 0, 0.01f, 0, 0.100f, 0.108f, a);
+        orod(0, 0.010f, 0, 0, 0.012f, 0, 0.088f, 0.088f, b);                  /* aksamit w srodku */
+        for (i = 0; i < 8; i++) {
+            float c = cosf(i * 0.7854f), s = sinf(i * 0.7854f);
+            orod(c * 0.098f, 0.0f, s * 0.098f, c * 0.116f, 0.105f, s * 0.116f, 0.024f, 0.004f, a);
+            oball(c * 0.116f, 0.11f, s * 0.116f, 0.014f, 0.014f, 0.014f, tint(a, 1.3f));
+            oball(c * 0.106f, -0.030f, s * 0.106f, 0.014f, 0.018f, 0.014f, i & 1 ? b : rgb(40, 110, 200));
+        }
+        break;
+    case O_MITRE:
+        orod(0, -0.13f, 0, 0, 0.02f, 0, 0.085f, 0.100f, a);
+        orod(0, 0.02f, 0, 0, 0.20f, 0, 0.100f, 0.004f, a);
+        orod(0, -0.13f, 0, 0, -0.095f, 0, 0.088f, 0.093f, b);
+        obox(0, -0.01f, 0.098f, 0.020f, 0.17f, 0.004f, b); obox(0, 0.015f, 0.100f, 0.075f, 0.020f, 0.004f, b);
+        break;
+    case O_STETHO:
+        orod(-0.07f, 0.19f, 0, -0.075f, 0.08f, 0, 0.009f, 0.009f, b); orod(0.07f, 0.19f, 0, 0.075f, 0.08f, 0, 0.009f, 0.009f, b);
+        oball(-0.062f, 0.20f, 0, 0.016f, 0.016f, 0.016f, a); oball(0.062f, 0.20f, 0, 0.016f, 0.016f, 0.016f, a);
+        orod(-0.075f, 0.08f, 0, 0, 0.01f, 0, 0.013f, 0.013f, a); orod(0.075f, 0.08f, 0, 0, 0.01f, 0, 0.013f, 0.013f, a);
+        orod(0, 0.01f, 0, 0, -0.13f, 0, 0.015f, 0.015f, a);
+        orod(0, -0.17f, -0.012f, 0, -0.17f, 0.012f, 0.050f, 0.050f, b);
+        orod(0, -0.17f, 0.012f, 0, -0.17f, 0.016f, 0.034f, 0.034f, rgb(235, 238, 244));
+        break;
+    case O_NUNCHAKU:
+        orod(-0.05f, -0.22f, 0, -0.025f, 0.10f, 0, 0.022f, 0.019f, a);
+        orod(0.13f, -0.14f, 0, 0.060f, 0.14f, 0, 0.022f, 0.019f, a);
+        orod(-0.025f, 0.10f, 0, -0.005f, 0.17f, 0, 0.007f, 0.007f, b); orod(-0.005f, 0.17f, 0, 0.040f, 0.185f, 0, 0.007f, 0.007f, b);
+        orod(0.040f, 0.185f, 0, 0.060f, 0.14f, 0, 0.007f, 0.007f, b);
+        break;
+    case O_ROSARY:
+        for (i = 0; i < 20; i++) oball(cosf(i * 0.31416f) * 0.080f, 0.075f + sinf(i * 0.31416f) * 0.105f, 0, 0.014f, 0.014f, 0.014f, a);
+        for (i = 1; i <= 3; i++) oball(0, -0.030f - i * 0.025f, 0, 0.012f, 0.012f, 0.012f, a);
+        obox(0, -0.15f, 0, 0.016f, 0.085f, 0.012f, b); obox(0, -0.133f, 0, 0.055f, 0.016f, 0.012f, b);
+        break;
+    case O_HEADPHONES:
+        for (i = 0; i < 8; i++) {
+            float t0 = i * PI / 8, t1 = (i + 1) * PI / 8;
+            orod(cosf(t0) * 0.11f, sinf(t0) * 0.14f, 0, cosf(t1) * 0.11f, sinf(t1) * 0.14f, 0, 0.016f, 0.016f, a);
+        }
+        for (i = -1; i <= 1; i += 2) {
+            orod(i * 0.085f, -0.015f, 0, i * 0.140f, -0.015f, 0, 0.058f, 0.058f, a);
+            orod(i * 0.140f, -0.015f, 0, i * 0.146f, -0.015f, 0, 0.034f, 0.034f, b);
+        }
+        break;
+    case O_GAMEPAD:
+        obox(0, 0.02f, 0, 0.21f, 0.10f, 0.045f, a);
+        oball(-0.10f, -0.025f, 0, 0.045f, 0.080f, 0.032f, a); oball(0.10f, -0.025f, 0, 0.045f, 0.080f, 0.032f, a);
+        obox(-0.065f, 0.025f, 0.026f, 0.050f, 0.016f, 0.008f, tint(a, 2.6f)); obox(-0.065f, 0.025f, 0.026f, 0.016f, 0.050f, 0.008f, tint(a, 2.6f));
+        oball(0.065f, 0.048f, 0.026f, 0.011f, 0.011f, 0.007f, b); oball(0.065f, 0.002f, 0.026f, 0.011f, 0.011f, 0.007f, rgb(60, 200, 90));
+        oball(0.042f, 0.025f, 0.026f, 0.011f, 0.011f, 0.007f, rgb(70, 140, 240)); oball(0.088f, 0.025f, 0.026f, 0.011f, 0.011f, 0.007f, rgb(245, 200, 60));
+        break;
     }
 }
 
@@ -302,7 +443,8 @@ static void itemRest(const ItemDef *d, float *tilt, float *height)
     *tilt = 0;
     switch (d->shape) {
     case O_HAMMER: case O_WRENCH: case O_KNIFE: case O_AXE: case O_STICK: case O_CLUB: case O_SHEARS: case O_SYRINGE:
-    case O_FORK: case O_SAW: case O_RACKET: case O_PAN: case O_FISH: case O_BREAD: *tilt = 90; *height = 0.05f; break;
+    case O_FORK: case O_SAW: case O_RACKET: case O_PAN: case O_FISH: case O_BREAD: case O_CROSS: case O_KEY: case O_SWORD:
+    case O_BROOM: case O_UMBRELLA: case O_SPOON: case O_SHOVEL: case O_PICKAXE: case O_PEN: case O_DRILL: case O_HOOK: case O_PADDLE: case O_NUNCHAKU: *tilt = 90; *height = 0.05f; break;
     case O_BOOK: case O_SLAB: case O_PLATE: case O_STAR: case O_WHEEL: case O_CHAIN: case O_PILLOW: *tilt = -90; *height = 0.05f; break;
     case O_BRICK: *tilt = 90; *height = 0.06f; break;
     case O_BALL: case O_DUMBBELL: case O_HELMET: case O_SHOE: case O_PLUSH: *height = 0.10f; break;
@@ -325,10 +467,10 @@ typedef struct { int live, kind, from, hot; V3 p, v; float spin, age; } ThrownIt
 enum { FALL_BACK, FALL_FACE, FALL_LEFT, FALL_RIGHT, FALL_SPIN, FALL_KNEES, FALL_FLIP, FALL_COUNT };
 #define FALL_T 0.55f                /* tyle trwa upadek */
 #define RISE_T 0.85f                /* i tyle wstawanie */
-typedef struct { float t, dur, yaw; int kind, corpse; V3 slide; } Stun;  /* dur > 0: lezy lub wstaje, nie moze walczyc */
+typedef struct { float t, dur, yaw; int kind, corpse; V3 slide; float rise; } Stun;  /* dur > 0: lezy lub wstaje, nie moze walczyc */
 
 /* walka wrecz (obsluga w wrecz.h) */
-enum { ML_NONE, ML_SHOVE, ML_LUNGE, ML_KICK };
+enum { ML_NONE, ML_SHOVE, ML_LUNGE, ML_KICK, ML_ITEM };      /* ML_ITEM: bot bije bronia reczna */
 typedef struct {
     int act, victim, done;          /* co robi; komu; czy cios juz padl */
     float t, cool, pause;           /* czas akcji; przerwa przed nastepna; bot: odstep miedzy decyzjami */
@@ -355,7 +497,8 @@ static Stun stun[MAX_BOTS + 1];
 static Melee melee[MAX_BOTS + 1];
 static Hands hands[MAX_BOTS + 1];
 static int itemOut, itemArm, fallLast = -1;      /* gracz: ma przedmiot w dloniach; zamach (1 mocny, 2 lekki) */
-static float pickT, tossT, noteT;                /* animacje podniesienia i rzutu; okienko "podniesiono" */
+static float pickT, tossT, noteT;                /* animacje podniesienia i rzutu; okienko ze statystykami przedmiotu */
+static int noteTook;                             /* okienko po podniesieniu (1) czy po wyjeciu z kieszeni (0) */
 static const wchar_t *thrownName = L"";
 
 #define PRAISE_TIME 2.2f
@@ -370,6 +513,9 @@ static const ItemDef *itemDef(int kind) { return &ITEMS[curMap][kind]; }
 static int stunned(int id) { return stun[id].dur > 0; }
 
 /* ile lezy: 0 stoi, 1 plasko na ziemi */
+/* ile trwa wstawanie (atakujacy barkiem zrywa sie szybciej) */
+static float riseT(const Stun *s) { return s->rise > 0 ? s->rise : RISE_T; }
+
 static float lieness(int id)
 {
     const Stun *s = &stun[id];
@@ -377,10 +523,10 @@ static float lieness(int id)
     if (s->corpse) return 1;
     if (s->dur <= 0) return 0;
     if (s->t < FALL_T) { u = s->t / FALL_T; return u * u; }
-    if (s->t > s->dur - RISE_T) { u = clampf((s->dur - s->t) / RISE_T, 0, 1); return u * u * (3 - 2 * u); }
+    if (s->t > s->dur - riseT(s)) { u = clampf((s->dur - s->t) / riseT(s), 0, 1); return u * u * (3 - 2 * u); }
     return 1;
 }
-static int rising(int id) { return stunned(id) && stun[id].t > stun[id].dur - RISE_T; }
+static int rising(int id) { return stunned(id) && stun[id].t > stun[id].dur - riseT(&stun[id]); }
 
 /* w ktora strone od stop lezy cialo */
 static V3 fallDir(int kind, float facing)

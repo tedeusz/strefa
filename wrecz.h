@@ -12,9 +12,14 @@
 #define KICK_T 0.46f
 #define KICK_AT 0.20f
 #define KICK_EVERY 1.0f             /* nie czesciej niz jeden kopniak na sekunde */
+#define ITEM_REACH 1.80f            /* z tak bliska bot z pustym magazynkiem bije przedmiotem zawodu */
+#define ITEM_T 0.55f
+#define ITEM_AT 0.26f
 #define SHOVE_PUSH 1.20f            /* o tyle odlatuje popchniety... */
 #define TACKLE_PUSH 1.90f           /* ...i potraktowany barkiem */
-#define TACKLE_DOWN (FALL_T + 0.10f + RISE_T)       /* atakujacy: pada na bok i wstaje */
+#define TACKLE_DOWN (FALL_T + 0.10f + RISE_T)       /* atakujacy po nieudanym barku: pada na bok i wstaje */
+#define TACKLE_UP (2.0f / 3.0f)     /* po trafieniu lezy o jedna trzecia krocej niz ofiara... */
+#define TACKLE_RISE 0.50f           /* ...i zrywa sie szybciej, zeby zdazyc kopnac */
 
 static int meleeRoll(void) { return 10 + rand() % 11; }                 /* 10-20 */
 static int meleeBusy(int id) { return melee[id].act != ML_NONE; }
@@ -220,6 +225,14 @@ static void updateMelee(float dt)
                 if (aliveOf(v) && !stunned(v) && flatLen(posOf(id), posOf(v)) < SHOVE_REACH + 0.35f) meleeStrike(id, v, SHOVE_PUSH, L"popchnięcie");
             }
             if (m->t >= SHOVE_T) m->act = ML_NONE;
+        } else if (m->act == ML_ITEM) {
+            if (before < ITEM_AT && m->t >= ITEM_AT && aliveOf(v) && flatLen(posOf(id), posOf(v)) < ITEM_REACH + 0.3f && reachable(posOf(id), posOf(v))) {
+                float theirs = v == PLAYER ? yaw : bots[v].yaw;
+                int behind = facingDot(theirs, flatDir(posOf(id), posOf(v))) > 0.4f;       /* jak nozem: w plecy mocniej */
+                hurtActor(v, handDmg(id, behind ? 90.0f : WEAP[W_KNIFE].dmg), HG_CHEST, id, W_KNIFE);
+                soundAt(add(posOf(v), v3(0, 1.1f, 0)), handWound(id) == WK_CUT ? S_HIT : S_THUD, 0.9f, VOICE_RANGE);
+            }
+            if (m->t >= ITEM_T) m->act = ML_NONE;
         } else if (m->act == ML_KICK) {
             if (before < KICK_AT && m->t >= KICK_AT && aliveOf(v) && lieness(v) > 0.3f && bodyDist(v, posOf(id), NULL) < KICK_REACH + 0.3f)
                 meleeHurt(id, v, meleeRoll(), L"kopniak", 0);
@@ -233,9 +246,17 @@ static void updateMelee(float dt)
             }
             d = aliveOf(v) ? flatLen(posOf(id), posOf(v)) : 99.0f;
             if (m->t >= LUNGE_T || d <= LUNGE_STOP + 0.05f) {
-                if (d < 1.35f && !stunned(v)) meleeStrike(id, v, TACKLE_PUSH, L"atak barkiem");
+                int felled = 0;
+                if (d < 1.35f && !stunned(v)) {
+                    meleeStrike(id, v, TACKLE_PUSH, L"atak barkiem");
+                    felled = aliveOf(v) && stunned(v);
+                }
                 m->act = ML_NONE;
-                knockDownAside(id, TACKLE_DOWN);                     /* sam tez laduje na ziemi i musi wstac */
+                knockDownAside(id, felled ? stun[v].dur * TACKLE_UP : TACKLE_DOWN);   /* sam tez laduje na ziemi i musi wstac */
+                if (felled && stunned(id)) {
+                    stun[id].rise = TACKLE_RISE;
+                    stun[id].slide = stun[v].slide;                  /* leci za ofiara: laduje i wstaje tuz przy niej */
+                }
             }
         }
     }

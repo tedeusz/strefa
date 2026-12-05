@@ -46,7 +46,7 @@ static void knockDownFrom(int id, int dmg, V3 off, const V3 *toward)
     }
     kind = n ? kinds[rand() % n] : FALL_KNEES;
     fallLast = kind;
-    s->kind = kind; s->yaw = facing; s->t = 0; s->corpse = 0; s->slide = v3(0, 0, 0);
+    s->kind = kind; s->yaw = facing; s->t = 0; s->corpse = 0; s->slide = v3(0, 0, 0); s->rise = RISE_T;
     melee[id].act = ML_NONE;
     s->dur = 1.7f + dmg * 0.018f;                      /* mocniejsze trafienie: dluzsze dochodzenie do siebie */
     hands[id].pick = hands[id].wind = hands[id].seen = 0;
@@ -102,10 +102,100 @@ static void updateStuns(float dt)
     }
 }
 
-/* nowa runda: przedmioty w losowych miejscach, wszyscy stoja i maja puste rece */
-static void itemsReset(void)
+/* ------------------------------------------------------------ rozmieszczenie na runde */
+static short itemSteps[2][MW * MH];         /* ile pol drogi do kazdego pola od startu: 0 Ciemni, 1 Jasni */
+static unsigned char itemUsed[MW * MH];     /* okolica miejsc z poprzedniej rundy */
+
+static void spawnSteps(char from, short *d)
 {
-    int i, tries, n = 0;
+    static int q[MW * MH];
+    static const int dx[4] = { 1, -1, 0, 0 }, dz[4] = { 0, 0, 1, -1 };
+    int head = 0, tail = 0, i;
+    for (i = 0; i < MW * MH; i++) {
+        d[i] = -1;
+        if (cellAt(i % MW, i / MW) == from) { d[i] = 0; q[tail++] = i; }
+    }
+    while (head < tail) {
+        int c = q[head++];
+        for (i = 0; i < 4; i++) {
+            int x = c % MW + dx[i], z = c / MW + dz[i];
+            if (x < 0 || z < 0 || x >= MW || z >= MH || d[z * MW + x] >= 0 || !walkable(x, z)) continue;
+            d[z * MW + x] = (short)(d[c] + 1);
+            q[tail++] = z * MW + x;
+        }
+    }
+}
+
+/* losowy punkt w polu c: wolny i co najmniej sqrt(gap) m od innych przedmiotow i punktu 'other' */
+static int itemSpot(int c, float gap, const V3 *other, V3 *out)
+{
+    V3 p = v3((c % MW + 0.5f) * CELL + (frand() - 0.5f) * 0.8f, 0, (c / MW + 0.5f) * CELL + (frand() - 0.5f) * 0.8f);
+    int k;
+    if (overlaps(p, 0.4f)) return 0;
+    if (other && (other->x - p.x) * (other->x - p.x) + (other->z - p.z) * (other->z - p.z) < gap) return 0;
+    for (k = 0; k < MAX_ITEMS; k++)
+        if (ground[k].on && (ground[k].p.x - p.x) * (ground[k].p.x - p.x) + (ground[k].p.z - p.z) * (ground[k].p.z - p.z) < gap) return 0;
+    *out = p;
+    return 1;
+}
+
+static void itemPlace(int kind, int c, V3 p)
+{
+    int x, z;
+    itemToGround(kind, p);
+    for (z = c / MW - 1; z <= c / MW + 1; z++)
+        for (x = c % MW - 1; x <= c % MW + 1; x++)
+            if (x >= 0 && z >= 0 && x < MW && z < MH) itemUsed[z * MW + x] = 1;
+}
+
+/* Rozklada 'want' przedmiotow w losowych miejscach, nie tam gdzie przed chwila. Ida parami: drugi lezy
+   tak daleko od Jasnych jak pierwszy od Ciemnych (i odwrotnie), wiec zadna druzyna nie ma blizej. */
+static void itemsScatter(int want)
+{
+    static const struct { int tol; float gap; int fresh_; } PASS[5] = { { 1, 30, 1 }, { 2, 30, 1 }, { 3, 30, 0 }, { 6, 16, 0 }, { MW * MH, 1, 0 } };
+    static int cand[MW * MH];
+    unsigned char prev[MW * MH];
+    int n = 0, i, j, pass, pairs = want / 2, odd = want & 1, kind = rand() % ITEM_KINDS;
+    const short *a = itemSteps[0], *b = itemSteps[1];
+    memcpy(prev, itemUsed, sizeof(prev));
+    memset(itemUsed, 0, sizeof(itemUsed));
+    spawnSteps('T', itemSteps[0]);
+    spawnSteps('J', itemSteps[1]);
+    for (i = 0; i < MW * MH; i++) {
+        char c = cellAt(i % MW, i / MW);
+        if ((c == '.' || c == ',') && a[i] >= 0 && b[i] >= 0) cand[n++] = i;
+    }
+    for (i = n - 1; i > 0; i--) { int k = rand() % (i + 1), t = cand[i]; cand[i] = cand[k]; cand[k] = t; }
+    for (pass = 0; pass < 5; pass++) {
+        for (i = 0; i < n && pairs > 0; i++) {
+            int p = cand[i];
+            V3 at, to;
+            if ((PASS[pass].fresh_ && prev[p]) || !itemSpot(p, PASS[pass].gap, NULL, &at)) continue;
+            for (j = 0; j < n; j++) {
+                int q = cand[j];
+                if (q == p || (PASS[pass].fresh_ && prev[q]) || abs(a[q] - b[p]) > PASS[pass].tol || abs(b[q] - a[p]) > PASS[pass].tol) continue;
+                if (!itemSpot(q, PASS[pass].gap, &at, &to)) continue;
+                itemPlace(kind % ITEM_KINDS, p, at);
+                itemPlace(kind % ITEM_KINDS, q, to);        /* w parze ten sam rodzaj */
+                kind++; pairs--;
+                break;
+            }
+        }
+        for (i = 0; i < n && odd; i++) {                    /* nieparzysty lezy posrodku */
+            int p = cand[i];
+            V3 at;
+            if ((PASS[pass].fresh_ && prev[p]) || abs(a[p] - b[p]) > PASS[pass].tol || !itemSpot(p, PASS[pass].gap, NULL, &at)) continue;
+            itemPlace(kind % ITEM_KINDS, p, at);
+            odd = 0;
+        }
+    }
+}
+
+/* nowa runda: wszyscy stoja i maja puste rece. Na mapie nigdy nie ma wiecej niz ITEMS_PER_ROUND przedmiotow:
+   te przeniesione w rekach z poprzedniej rundy (carried) tez sie licza. W trakcie rundy zaden nie przybywa. */
+static void itemsReset(int carried)
+{
+    int i;
     memset(ground, 0, sizeof(ground));
     memset(thrown, 0, sizeof(thrown));
     memset(stun, 0, sizeof(stun));
@@ -115,19 +205,7 @@ static void itemsReset(void)
     for (i = 0; i <= MAX_BOTS; i++) { hands[i].held = hands[i].want = -1; hands[i].keen = frand() < 0.6f; }
     itemOut = itemArm = 0;
     pickT = tossT = noteT = praiseT = 0;
-    for (tries = 0; tries < 4000 && n < ITEMS_PER_ROUND; tries++) {
-        int x = 1 + rand() % (MW - 2), z = 1 + rand() % (MH - 2), k, taken = 0;
-        char c = cellAt(x, z);
-        V3 p;
-        if (c != '.' && c != ',') continue;
-        p = v3((x + 0.5f) * CELL + (frand() - 0.5f) * 0.8f, 0, (z + 0.5f) * CELL + (frand() - 0.5f) * 0.8f);
-        if (overlaps(p, 0.4f)) continue;
-        for (k = 0; k < MAX_ITEMS; k++)
-            if (ground[k].on && (ground[k].p.x - p.x) * (ground[k].p.x - p.x) + (ground[k].p.z - p.z) * (ground[k].p.z - p.z) < 30.0f) taken = 1;
-        if (taken) continue;
-        itemToGround(n % ITEM_KINDS, p);
-        n++;
-    }
+    itemsScatter(carried < ITEMS_PER_ROUND ? ITEMS_PER_ROUND - carried : 0);
 }
 
 /* ------------------------------------------------------------ rzut i lot */
@@ -288,6 +366,7 @@ static void takeOutItem(void)
     zoom = rezoom = 0;
     recoilReset();
     deployT = 0.3f;
+    noteT = 2.2f; noteTook = 0;             /* wyjety z kieszeni: te same statystyki co po podniesieniu */
 }
 
 static void putAwayItem(void)
@@ -308,7 +387,7 @@ static void playerPickup(int g)
     itemOut = 0;
     takeOutItem();
     pickT = PICK_ANIM;
-    noteT = 2.2f;
+    noteT = 2.2f; noteTook = 1;
     play(S_CLICK, 0.8f);
     play(S_BUY, 0.35f);
 }

@@ -207,7 +207,7 @@ static void startRound(void)
 {
     V3 sp[2][8];
     int ns[2], used[2] = { 0, 0 }, i, carriers[12], nc = 0, keep[MAX_BOTS + 1];
-    wchar_t t[96];
+    wchar_t t[128];
     for (i = 0; i <= MAX_BOTS; i++)            /* kto przezyl, zabiera przedmiot do rzucania na nastepna runde */
         keep[i] = (i == PLAYER ? !pdead && !playerOut : i < nbots && bots[i].alive) ? hands[i].held : -1;
     hushTaunts();
@@ -243,7 +243,8 @@ static void startRound(void)
     memset(tracers, 0, sizeof(tracers));
     clearHoles();
     lookT = 0;
-    itemsReset();
+    { int n = 0; for (i = 0; i <= MAX_BOTS; i++) n += keep[i] >= 0; itemsReset(n); }
+    handRoll();                                 /* kazdy dostaje na te runde jeden z pieciu przedmiotow zawodu */
     memset(nRoundKills, 0, sizeof(nRoundKills));
     for (i = 0; i <= MAX_BOTS; i++) hands[i].held = keep[i];
     lootReset();
@@ -277,10 +278,14 @@ static void startRound(void)
     for (i = 0; i < nbots; i++) botBuy(&bots[i]);
     botPlanRound();
 #ifdef STREFA_ANDROID
-    swprintf(t, 96, bombCarrier == PLAYER ? L"Runda %d  -  masz bombę" : L"Runda %d", roundNo);
+    swprintf(t, 128, bombCarrier == PLAYER ? L"Runda %d  -  masz bombę" : L"Runda %d", roundNo);
 #else
-    swprintf(t, 96, bombCarrier == PLAYER ? L"Runda %d  -  masz bombę (klawisz 5)" : L"Runda %d", roundNo);
+    swprintf(t, 128, bombCarrier == PLAYER ? L"Runda %d  -  masz bombę (klawisz 5)" : L"Runda %d", roundNo);
 #endif
+    {                                            /* i przypomnienie, co wypadlo pod klawiszem 3 */
+        size_t l = wcslen(t);
+        swprintf(t + l, 128 - l, L"   ·   %ls (%+d%%)", handDef(PLAYER)->name, handPercent(playerChar, handKind[PLAYER]));
+    }
     say(t);
     state = ST_PLAY;
 }

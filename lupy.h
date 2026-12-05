@@ -125,7 +125,7 @@ static void playerDropGun(void)
         tossAhead(w, 0, 0);
         if (--nade[w - W_HE] > 0) { play(S_SLASH, 0.35f); return; }
     } else {
-        if (w == W_KNIFE) say(L"Noża nie wyrzucisz");
+        if (w == W_KNIFE) say(L"Broni zawodowej nie wyrzucisz");
         return;
     }
     lookT = 0;
