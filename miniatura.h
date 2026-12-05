@@ -32,7 +32,7 @@ static void arm(int id, int side, V3 hand)
 {
     const CharDef *c = &CHARS[id];
     RGB8 skin = c->extra == 2 ? rgb(244, 242, 238) : c->torso == T_SPACE ? rgb(150, 155, 165) : c->torso == T_QUEEN ? rgb(244, 242, 238) : c->skin;
-    int shortSleeve = c->torso == T_KEBAB || c->torso == T_TEE || c->torso == T_PAULDRON || c->torso == T_SHIRT;
+    int shortSleeve = c->torso == T_KEBAB || c->torso == T_TEE || c->torso == T_PAULDRON || c->torso == T_SHIRT || c->torso == T_SNIPER;
     V3 sh = v3(side * 0.275f, 1.37f, 0), el;
     el = v3((sh.x + hand.x) * 0.5f + side * 0.09f, (hand.y < sh.y ? hand.y : sh.y) - 0.11f, (sh.z + hand.z) * 0.5f + 0.03f);
     tube(sh, el, 0.068f, 0.054f, c->top, 8);

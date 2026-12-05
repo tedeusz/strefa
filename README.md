@@ -1,10 +1,15 @@
-# Strefa 1.8.1
+# Strefa 1.8.2
 
 Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
 
 Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8).
 
 ![Podgląd gry](docs/podglad14.png)
+
+## Poprawki w 1.8.2
+
+- **Strzały przy przeszkodach:** kula zatrzymuje się tylko na tym, co naprawdę narysowane. Można strzelać pod blatem, między kratami, nad maską auta, obok kolumny. Boty też tak celują i strzelają. Chodzenie i rzucanie przedmiotami liczy przeszkody po staremu.
+- **Nowe wyglądy:** Thomas Blacksmither (czarna broda, ciemny garnitur, krwisty krawat) i Pezet (krótkie ciemne włosy, krótka broda i wąsy, czarna koszulka z karabinem snajperskim w celowniku).
 
 ## Poprawki w 1.8.1
 
@@ -277,7 +282,7 @@ Z bliska: **bez pancerza / z pancerzem**. Z odległością obrażenia maleją. K
 
 ## Uruchomienie
 
-1. Pobierz [Strefa-1.8.1.exe](Strefa-1.8.1.exe) (przycisk „Download raw file”).
+1. Pobierz [Strefa-1.8.2.exe](Strefa-1.8.2.exe) (przycisk „Download raw file”).
 2. Uruchom. Instalacja nie jest potrzebna.
 
 Plik nie ma podpisu cyfrowego, więc Windows może pokazać ostrzeżenie „Windows ochronił ten komputer”.
@@ -351,7 +356,7 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `wyniki.h` – statystyki meczu
 - `mapy.h` – układy 40 map
 - `swiat.h` – tekstury map, przedmioty, niebo i otoczenie
-- `Strefa-1.8.1.exe` – gotowy program (64-bit)
+- `Strefa-1.8.2.exe` – gotowy program (64-bit)
 - `WERSJA` – numer wersji, trafia do nazw plików exe i APK
 - `build.sh` – kompilacja
 - `Strefa-1.8.apk` – gotowa aplikacja na Androida

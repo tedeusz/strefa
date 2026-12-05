@@ -115,12 +115,81 @@ static float slab(V3 o, V3 d, V3 mn, V3 mx, int *axis)
     return t0;
 }
 
+/* trafienie w trojkaty jednej bryly blizsze niz best (n: normalna, moze byc NULL) */
+static float raySolid(V3 o, V3 d, const Solid *s, float best, V3 *n)
+{
+    int k, axis;
+    float t = slab(o, d, s->mn, s->mx, &axis);
+    if (t < 0 || t >= best) return best;
+    for (k = s->first; k < s->first + s->n; k++) {     /* Moller-Trumbore, obie strony */
+        V3 e1 = sub(capTris[k][1], capTris[k][0]), e2 = sub(capTris[k][2], capTris[k][0]), p, q, tv, nn;
+        float det, inv, u, v, hit;
+        p.x = d.y * e2.z - d.z * e2.y; p.y = d.z * e2.x - d.x * e2.z; p.z = d.x * e2.y - d.y * e2.x;
+        det = e1.x * p.x + e1.y * p.y + e1.z * p.z;
+        if (fabsf(det) < 1e-9f) continue;
+        inv = 1.0f / det;
+        tv = sub(o, capTris[k][0]);
+        u = (tv.x * p.x + tv.y * p.y + tv.z * p.z) * inv;
+        if (u < -1e-4f || u > 1.0001f) continue;
+        q.x = tv.y * e1.z - tv.z * e1.y; q.y = tv.z * e1.x - tv.x * e1.z; q.z = tv.x * e1.y - tv.y * e1.x;
+        v = (d.x * q.x + d.y * q.y + d.z * q.z) * inv;
+        if (v < -1e-4f || u + v > 1.0001f) continue;
+        hit = (e2.x * q.x + e2.y * q.y + e2.z * q.z) * inv;
+        if (hit < 0 || hit >= best) continue;
+        best = hit;
+        if (!n) continue;
+        nn.x = e1.y * e2.z - e1.z * e2.y; nn.y = e1.z * e2.x - e1.x * e2.z; nn.z = e1.x * e2.y - e1.y * e2.x;
+        if (nn.x * d.x + nn.y * d.y + nn.z * d.z > 0) nn = mul(nn, -1);
+        *n = norm(nn);
+    }
+    return best;
+}
+
+/* ---------------------------------------------------------------- siatka po polach mapy
+ * Dla kazdego pola lista bryl, ktore na nie zachodza: pocisk sprawdza tylko bryly po drodze. */
+#define MAX_CELLREF 200000
+static int cellStart[MW * MH + 1], cellRef[MAX_CELLREF], capMap = -1;   /* capMap: dla ktorej mapy jest siatka */
+static unsigned solidSeen[MAX_SOLID], seenNow;
+
+static int cellClamp(float v, int n)
+{
+    int c = (int)floorf(v / CELL);
+    return c < 0 ? 0 : c >= n ? n - 1 : c;
+}
+
+static void capIndex(int map)
+{
+    static int fill[MW * MH];
+    int pass, i, x, z, total = 0;
+    capMap = -1;
+    if (capDropped) return;                          /* geometria niepelna: zostaja pudelka kolizji */
+    memset(cellStart, 0, sizeof(cellStart));
+    for (pass = 0; pass < 2; pass++) {
+        for (i = 0; i < nSolid; i++) {
+            const Solid *s = &solids[i];
+            if (!s->n) continue;
+            for (z = cellClamp(s->mn.z, MH); z <= cellClamp(s->mx.z, MH); z++)
+                for (x = cellClamp(s->mn.x, MW); x <= cellClamp(s->mx.x, MW); x++) {
+                    int c = z * MW + x;
+                    if (!pass) { cellStart[c + 1]++; total++; }
+                    else cellRef[cellStart[c] + fill[c]++] = i;
+                }
+        }
+        if (!pass) {
+            if (total > MAX_CELLREF) return;
+            for (i = 0; i < MW * MH; i++) cellStart[i + 1] += cellStart[i];
+            memset(fill, 0, sizeof(fill));
+        }
+    }
+    capMap = map;
+}
+
 /* najblizsza widoczna powierzchnia na promieniu; zwraca odleglosc (maxd: nic) i normalna */
 static float rayVisual(V3 o, V3 d, float maxd, V3 *n)
 {
     const MapDef *m = &MAPS[curMap];
     float best = maxd, t;
-    int i, k, axis;
+    int i, axis;
     for (i = 0; i < nbox; i++) {                       /* mury: tylko do widocznej wysokosci */
         V3 top;
         if (boxes[i].tex != 0) continue;
@@ -138,31 +207,7 @@ static float rayVisual(V3 o, V3 d, float maxd, V3 *n)
         t = (m->wallH + 0.01f - o.y) / d.y;
         if (t >= 0 && t < best) { best = t; n->x = n->z = 0; n->y = -1; }
     }
-    for (i = 0; i < nSolid; i++) {
-        const Solid *s = &solids[i];
-        t = slab(o, d, s->mn, s->mx, &axis);
-        if (t < 0 || t >= best) continue;
-        for (k = s->first; k < s->first + s->n; k++) {     /* Moller-Trumbore, obie strony */
-            V3 e1 = sub(capTris[k][1], capTris[k][0]), e2 = sub(capTris[k][2], capTris[k][0]), p, q, tv, nn;
-            float det, inv, u, v, hit;
-            p.x = d.y * e2.z - d.z * e2.y; p.y = d.z * e2.x - d.x * e2.z; p.z = d.x * e2.y - d.y * e2.x;
-            det = e1.x * p.x + e1.y * p.y + e1.z * p.z;
-            if (fabsf(det) < 1e-9f) continue;
-            inv = 1.0f / det;
-            tv = sub(o, capTris[k][0]);
-            u = (tv.x * p.x + tv.y * p.y + tv.z * p.z) * inv;
-            if (u < -1e-4f || u > 1.0001f) continue;
-            q.x = tv.y * e1.z - tv.z * e1.y; q.y = tv.z * e1.x - tv.x * e1.z; q.z = tv.x * e1.y - tv.y * e1.x;
-            v = (d.x * q.x + d.y * q.y + d.z * q.z) * inv;
-            if (v < -1e-4f || u + v > 1.0001f) continue;
-            hit = (e2.x * q.x + e2.y * q.y + e2.z * q.z) * inv;
-            if (hit < 0 || hit >= best) continue;
-            nn.x = e1.y * e2.z - e1.z * e2.y; nn.y = e1.z * e2.x - e1.x * e2.z; nn.z = e1.x * e2.y - e1.y * e2.x;
-            if (nn.x * d.x + nn.y * d.y + nn.z * d.z > 0) nn = mul(nn, -1);
-            best = hit;
-            *n = norm(nn);
-        }
-    }
+    for (i = 0; i < nSolid; i++) best = raySolid(o, d, &solids[i], best, n);
     return best;
 }
 

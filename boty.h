@@ -189,7 +189,7 @@ static int botLook(int i)
         while (diff > PI) diff -= 2 * PI;
         while (diff < -PI) diff += 2 * PI;
         if (!(b->hunt > 0 || b->target == id || fabsf(diff) < 1.25f || d < 5)) continue;
-        if (!visible(from, to) || smoked(from, to)) continue;
+        if (!canShoot(from, to) || smoked(from, to)) continue;
         best = d; found = id;
     }
     return found;
@@ -254,7 +254,7 @@ static void botShoot(int i, int target, float dt)
         float far0;
         aim = add(aim, v3(frand() - 0.5f, frand() * 0.6f - 0.2f, frand() - 0.5f));
         d = norm(sub(aim, eyes));
-        far0 = rayWorld(eyes, d, 100);
+        far0 = rayShot(eyes, d, 100);
         if (far0 < 99) {
             aim = add(eyes, mul(d, far0));
             markShot(eyes, d, far0, holeSize(w));
@@ -596,7 +596,7 @@ static void updateBots(float dt)
         }
         listenSteps(i);
         target = botLook(i);
-        if (heard && aliveOf(defuser) && visible(add(b->pos, v3(0, 1.6f, 0)), add(posOf(defuser), v3(0, 1.2f, 0))) &&
+        if (heard && aliveOf(defuser) && canShoot(add(b->pos, v3(0, 1.6f, 0)), add(posOf(defuser), v3(0, 1.2f, 0))) &&
             !smoked(add(b->pos, v3(0, 1.6f, 0)), add(posOf(defuser), v3(0, 1.2f, 0)))) target = defuser;
         if (target != b->target) {
             b->react = target >= 0 && b->target >= 0 ? REACT_T[difficulty] * 0.5f : 0;

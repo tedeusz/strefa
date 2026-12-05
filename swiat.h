@@ -1050,6 +1050,7 @@ static void drawStatic(void)
             glPopMatrix();
         }
     capOn = 0;
+    capIndex(curMap);
 }
 
 static void drawCeiling(void)

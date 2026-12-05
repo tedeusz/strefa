@@ -13,9 +13,9 @@ enum { H_NONE, H_ZUCCHETTO, H_MITRE, H_CROWN, H_TIARA, H_POLICE, H_FIRE, H_ARMY,
 enum { T_CASSOCK, T_BISHOP, T_KING, T_QUEEN, T_POLICE, T_FIRE, T_CAMO, T_GUARD, T_SAILOR, T_PILOT, T_COAT, T_SCRUBS,
        T_MEDIC, T_CHEF, T_MINER, T_HIVIS, T_ELECTRIC, T_PLAID, T_POSTMAN, T_TOGA, T_NUN, T_SPACE, T_CLOWN, T_SWEEP, T_FOREST,
        T_HOODIE, T_LEATHER, T_PARTY, T_SANTA, T_BAKER, T_BEE, T_PAINTER, T_GI, T_TENNIS,
-       T_SHIRT, T_KEBAB, T_TEE, T_PAULDRON, T_OVERALL };
+       T_SHIRT, T_KEBAB, T_TEE, T_PAULDRON, T_OVERALL, T_SUIT, T_SNIPER };
 enum { HS_BALD, HS_SHORT, HS_LONG, HS_SIDES, HS_CROWN };      /* HS_CROWN: lysina na czubku */
-enum { BE_NONE, BE_STUBBLE, BE_MOUSTACHE, BE_FULL, BE_LONG };
+enum { BE_NONE, BE_STUBBLE, BE_MOUSTACHE, BE_FULL, BE_LONG, BE_SHORT };   /* BE_SHORT: krotka przystrzyzona broda z wasami */
 
 typedef struct {
     const wchar_t *name;
@@ -58,7 +58,7 @@ static const CharDef CHARS[NCHAR] = {
  { L"Kominiarz",    SK2, {35,28,22},    {80,60,40},   {26,26,28},    {22,22,24},    {225,185,60},  HS_SHORT, BE_MOUSTACHE,0,0,1, H_TOPHAT,    T_SWEEP,   0,1 },
  { L"Leśnik",       SK1, {120,75,40},   {70,110,70},  {60,95,55},    {75,70,45},    {200,170,90},  HS_SHORT, BE_LONG,     0,0,1, H_FOREST,    T_FOREST,  0,0 },
  { L"Programista",  SK3, {110,76,44},   {80,110,130}, {38,40,48},    {55,68,100},   {80,220,130},  HS_SHORT, BE_STUBBLE,  1,0,0, H_HEADPHONES,T_HOODIE,  0,0 },
- { L"Thomas Blacksmither", SK2, {78,52,34}, {80,100,115}, {34,28,26}, {40,42,50},   {170,175,185}, HS_BALD,  BE_FULL,     0,0,1, H_NONE,      T_LEATHER, 0,0 },
+ { L"Thomas Blacksmither", SK2, {18,15,14}, {80,100,115}, {26,26,31},  {24,24,28},   {150,18,30},   HS_BALD,  BE_FULL,     0,0,1, H_NONE,      T_SUIT,    0,0 },
  { L"Prostytutka",  SK1, {235,200,115}, {80,130,160}, {240,150,190}, {230,225,235}, {250,250,250}, HS_LONG,  BE_NONE,     0,1,0, H_NONE,      T_PARTY,   0,3 },
  { L"Święty Mikołaj", SK3, {238,236,232}, {70,120,170}, {196,28,36}, {170,22,30},   {245,244,240}, HS_LONG,  BE_LONG,     1,0,2, H_SANTA,     T_SANTA,   0,0 },
  { L"Piekarz",      SK1, {170,110,60},  {90,80,60},   {232,214,180}, {205,200,190}, {248,246,238}, HS_SHORT, BE_MOUSTACHE,0,0,1, H_BAKER,     T_BAKER,   0,0 },
@@ -69,7 +69,7 @@ static const CharDef CHARS[NCHAR] = {
  { L"Michael Goat", SK3, {60,42,28},    {80,110,130}, {32,52,46},    {34,36,44},    {120,230,160}, HS_SHORT, BE_STUBBLE,  1,0,0, H_NONE,      T_HOODIE,  0,0, 1 },
  { L"Tede",         SK1, {70,50,34},    {96,130,160}, {140,195,235}, {26,26,30},    {30,100,225},  HS_SHORT, BE_STUBBLE,  0,0,1, H_HEADSET,   T_SHIRT,   0,4, 2 },
  { L"Prince",       SK2, {34,26,20},    {80,55,35},   {244,244,240}, {92,124,172},  {200,120,40},  HS_SHORT, BE_NONE,     0,0,0, H_NONE,      T_KEBAB,   0,0, 0 },
- { L"Pezet",        SK1, {80,58,40},    {90,80,60},   {46,46,54},    {40,50,76},    {150,150,160}, HS_CROWN, BE_STUBBLE,  0,0,1, H_NONE,      T_TEE,     0,0, 1 },
+ { L"Pezet",        SK1, {44,31,22},    {90,80,60},   {28,28,34},    {40,50,76},    {226,176,60},  HS_SHORT, BE_SHORT,    0,0,1, H_NONE,      T_SNIPER,  0,0, 1 },
  { L"Stefan",       SK2, {130,110,90},  {80,100,120}, {234,230,218}, {200,196,184}, {212,175,55},  HS_SHORT, BE_MOUSTACHE,0,0,2, H_MITRE,     T_PAULDRON,0,0, 0 },
  { L"Mechanik",     SK2, {40,30,22},    {80,60,40},   {44,56,84},    {40,50,74},    {235,135,30},  HS_SHORT, BE_MOUSTACHE,0,0,1, H_POSTMAN,   T_OVERALL, 0,1, 0 },
 };
@@ -261,6 +261,14 @@ static void paintFace(const CharDef *c)
                     cvPix(x, y, tint(c->hair, 0.65f + 0.7f * hashf(x, y / 7)), 0.95f);
             }
     }
+    if (c->beard == BE_SHORT)
+        for (y = 164; y < 240; y++)
+            for (x = 48; x < 208; x++) {
+                float nx = (x - 128) / 76.0f, top = 194 - nx * nx * 40 + hashf(x / 2, y / 5) * 5;
+                int mouth = (x - 128) * (x - 128) / 625.0f + (y - 189) * (y - 189) / 90.0f < 1;
+                if (y > top && fabsf(nx) < 1 && !mouth && y < 238 - nx * nx * 28)
+                    cvPix(x, y, tint(c->hair, 0.7f + 0.6f * hashf(x, y / 3)), 0.82f);
+            }
     if (c->beard >= BE_MOUSTACHE)
         for (side = -1; side <= 1; side += 2) {
             cvCurve(128, 174, 128 + side * 17.0f, 170, 128 + side * 34.0f, 188, 4.6f, c->hair, 0.95f);
@@ -558,6 +566,30 @@ static void paintTorso(const CharDef *c)
         cvRect(66, 70, 90, 76, a, 1);
         cvCurve(24, 126, 34, 90, 64, 90, 1.4f, black, 1); cvCurve(104, 126, 94, 90, 64, 90, 1.4f, black, 1);
         break;
+    case T_SUIT:                                                /* ciemny garnitur, biala koszula, krwisty krawat */
+        for (i = 0; i < 74; i++) cvRect(64 - 23 + i * 22 / 74, i, 64 + 23 - i * 22 / 74, i + 1, white, 1);
+        cvCurve(41, 0, 44, 30, 62, 74, 6, tint(c->top, 1.9f), 1); cvCurve(87, 0, 84, 30, 66, 74, 6, tint(c->top, 1.9f), 1);   /* klapy */
+        cvCurve(50, 0, 56, 12, 63, 14, 4, rgb(214, 214, 210), 1); cvCurve(78, 0, 72, 12, 65, 14, 4, rgb(214, 214, 210), 1); /* kolnierzyk */
+        cvRect(59, 10, 69, 20, tint(a, 0.8f), 1);                                                       /* wezel */
+        for (i = 20; i < 82; i++) { int w = i < 72 ? 4 + (i - 20) * 4 / 52 : 8 - (i - 72) * 8 / 10; cvRect(64 - w, i, 64 + w, i + 1, a, 1); }
+        for (i = 26; i < 70; i += 12) cvCurve(58, (float)i + 6, 64, (float)i + 3, 70, (float)i, 1.2f, tint(a, 1.5f), 1);
+        cvRect(23, 40, 40, 43, white, 1);                                                               /* poszetka */
+        cvButtons(64, 90, 112, 16, rgb(70, 70, 78));
+        cvRect(20, 94, 44, 96, d, 1); cvRect(84, 94, 108, 96, d, 1);
+        break;
+    case T_SNIPER: {                                            /* czarna koszulka: wlasny wzor - karabin snajperski i celownik */
+        RGB8 red = rgb(214, 40, 40);
+        cvCurve(46, 0, 64, 20, 82, 0, 4, l, 1);
+        for (i = 0; i < 64; i++) {                                                                       /* kolko celownika */
+            float u = i * PI / 32;
+            cvEll(64 + cosf(u) * 30, 42 + sinf(u) * 30, 1.8f, 1.8f, red, 1, 0.2f);
+        }
+        cvRect(63, 4, 65, 26, red, 1); cvRect(63, 60, 65, 80, red, 1); cvRect(26, 41, 40, 43, red, 1); cvRect(90, 41, 102, 43, red, 1);
+        cvRect(16, 42, 40, 52, a, 1); cvRect(16, 52, 24, 60, a, 1);                                      /* kolba */
+        cvRect(40, 40, 76, 49, a, 1); cvRect(52, 49, 58, 62, a, 1); cvRect(66, 49, 71, 57, a, 1);        /* komora, chwyt, magazynek */
+        cvRect(76, 42, 112, 45, a, 1); cvRect(106, 41, 114, 46, a, 1);                                   /* lufa */
+        cvRect(44, 30, 74, 36, a, 1); cvRect(40, 28, 46, 38, a, 1); cvRect(72, 29, 78, 37, a, 1); cvRect(52, 36, 55, 40, a, 1); cvRect(64, 36, 67, 40, a, 1);  /* luneta */
+        break; }
     case T_LEATHER:                                             /* skorzana kurtka */
         for (i = 0; i < 70; i++) cvRect(64 - 20 + i * 20 / 70, i, 64 + 20 - i * 20 / 70, i + 1, rgb(110, 112, 120), 1);
         cvCurve(40, 0, 36, 30, 52, 38, 5, tint(c->top, 1.7f), 1); cvCurve(88, 0, 92, 30, 76, 38, 5, tint(c->top, 1.7f), 1);
@@ -1155,7 +1187,7 @@ static void drawCharacter(int id, float walk, int armsForward)
         if (mockPose >= 0) { mockArm(s, &el, &hd); mockFingers(s, hd, hand); }
         ellipsoid(sh.x, sh.y, sh.z, 0.082f, 0.082f, 0.095f, c->top);
         tube(sh, el, 0.075f, 0.062f, c->top, 8);
-        tube(el, hd, 0.062f, 0.046f, c->torso == T_KEBAB || c->torso == T_TEE || c->torso == T_PAULDRON ? hand : c->top, 8);   /* krotki rekaw */
+        tube(el, hd, 0.062f, 0.046f, c->torso == T_KEBAB || c->torso == T_TEE || c->torso == T_PAULDRON || c->torso == T_SNIPER ? hand : c->top, 8);   /* krotki rekaw */
         ellipsoid(hd.x, hd.y, hd.z, 0.048f, 0.048f, 0.055f, c->torso == T_SPACE ? rgb(150, 155, 165) : hand);
     }
     glPopMatrix();

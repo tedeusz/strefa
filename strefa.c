@@ -1,8 +1,8 @@
 /* STREFA - prosta strzelanka FPS dla Windows (Win32 + OpenGL 1.1, bez zewnetrznych bibliotek).
- * Wersja 1.8.1. Pliki: przedmioty.h, rzuty.h, lupy.h, strefa.c, postacie.h, bron.h, arsenal.h, walka.h, boty.h, tryb.h, bomba.h, mapy.h, swiat.h,
+ * Wersja 1.8.2. Pliki: przedmioty.h, rzuty.h, lupy.h, strefa.c, postacie.h, bron.h, arsenal.h, walka.h, boty.h, tryb.h, bomba.h, mapy.h, swiat.h,
  *   dzwieki.h (strzaly), muzyka.h, glosy.h, okrzyki.h + okrzyki.bin (z tools/okrzyki.py)
  * Kompilacja (MinGW-w64):
- *   x86_64-w64-mingw32-gcc -O2 -municode -mwindows -static strefa.c -o Strefa-1.8.1.exe -lopengl32 -lgdi32 -lwinmm -luser32
+ *   x86_64-w64-mingw32-gcc -O2 -municode -mwindows -static strefa.c -o Strefa-1.8.2.exe -lopengl32 -lgdi32 -lwinmm -luser32
  * Android (budowany na zadanie): katalog android/, pliki tylko dla niego; w kodzie gry pod STREFA_ANDROID.
  */
 #ifdef STREFA_ANDROID
@@ -568,6 +568,52 @@ static float rayWorld(V3 o, V3 d, float maxd)
     return best;
 }
 
+/* Tor pocisku i wzrok strzelajacego: mury jak w kolizji, ale przedmioty tylko tam, gdzie naprawde cos
+ * narysowano (pod stolem, miedzy kratami, nad maska auta pocisk przelatuje). Chodzenie, rzuty i dzwiek
+ * dalej licza pelne pudelka (rayWorld). */
+static float rayShot(V3 o, V3 d, float maxd)
+{
+    float best = maxd, enter = 0, tx, tz, dtx, dtz;
+    int i, x, z, sx = d.x > 0 ? 1 : -1, sz = d.z > 0 ? 1 : -1;
+    x = (int)floorf(o.x / CELL);
+    z = (int)floorf(o.z / CELL);
+    if (capMap != curMap || x < 0 || x >= MW || z < 0 || z >= MH) return rayWorld(o, d, maxd);
+    for (i = 0; i < nbox; i++) {
+        float t;
+        if (boxes[i].tex != 0) continue;
+        t = rayBox(o, d, boxes[i].mn, boxes[i].mx);
+        if (t >= 0 && t < best) best = t;
+    }
+    if (d.y < -1e-6f) {
+        float t = -o.y / d.y;
+        if (t >= 0 && t < best) best = t;
+    }
+    dtx = fabsf(d.x) < 1e-8f ? 1e30f : CELL / fabsf(d.x);
+    dtz = fabsf(d.z) < 1e-8f ? 1e30f : CELL / fabsf(d.z);
+    tx = fabsf(d.x) < 1e-8f ? 1e30f : ((x + (d.x > 0)) * CELL - o.x) / d.x;
+    tz = fabsf(d.z) < 1e-8f ? 1e30f : ((z + (d.z > 0)) * CELL - o.z) / d.z;
+    seenNow++;
+    while (x >= 0 && x < MW && z >= 0 && z < MH && enter < best) {
+        int c = z * MW + x;
+        for (i = cellStart[c]; i < cellStart[c + 1]; i++) {
+            int k = cellRef[i];
+            if (solidSeen[k] == seenNow) continue;
+            solidSeen[k] = seenNow;
+            best = raySolid(o, d, &solids[k], best, NULL);
+        }
+        if (tx < tz) { enter = tx; tx += dtx; x += sx; }
+        else { enter = tz; tz += dtz; z += sz; }
+    }
+    return best;
+}
+
+static int canShoot(V3 a, V3 b)
+{
+    V3 d = sub(b, a);
+    float l = len(d);
+    return rayShot(a, norm(d), l) >= l - 0.01f;
+}
+
 static int visible(V3 a, V3 b)
 {
     V3 d = sub(b, a);
@@ -876,7 +922,7 @@ static int rayActors(V3 o, V3 d, float *best, int *group)
 static int aimedAt(void)
 {
     V3 o = add(ppos, v3(0, eye, 0)), d = dirFrom(yaw + viewKickYaw(), pitch + viewKickPitch());   /* srodek ekranu */
-    float best = rayWorld(o, d, 100);
+    float best = rayShot(o, d, 100);
     int group, hit;
     if (pdead || whiteT > 0.5f) return -1;
     hit = rayActors(o, d, &best, &group);
@@ -916,7 +962,7 @@ static void fire(int moving)
 
     for (k = 0; k < w->pellets; k++) {
         V3 d = norm(add(dirFrom(yaw + offX, pitch + offY), v3((frand() - 0.5f) * 2 * spread, (frand() - 0.5f) * 2 * spread, (frand() - 0.5f) * 2 * spread))), end;
-        float best = rayWorld(o, d, 100);
+        float best = rayShot(o, d, 100);
         int group = HG_CHEST, hit = rayActors(o, d, &best, &group);
         end = add(o, mul(d, best));
         if (k < 4) addTracer(add(add(o, mul(d, 0.8f)), add(mul(right, 0.15f), v3(0, -0.12f, 0))), end);
@@ -1448,7 +1494,7 @@ static void drawArm(V3 elbow, V3 hand)
     const CharDef *c = &CHARS[playerChar];
     RGB8 skin = c->extra == 2 ? rgb(244, 242, 238) : c->torso == T_SPACE ? rgb(150, 155, 165) : c->skin;
     V3 wrist = add(hand, mul(norm(sub(elbow, hand)), 0.055f));
-    if (c->torso == T_KEBAB || c->torso == T_TEE || c->torso == T_PAULDRON)          /* krotki rekaw */
+    if (c->torso == T_KEBAB || c->torso == T_TEE || c->torso == T_PAULDRON || c->torso == T_SNIPER)   /* krotki rekaw */
         tube(elbow, wrist, 0.052f, 0.032f, skin, 10);
     else {
         tube(elbow, wrist, 0.060f, 0.034f, c->top, 10);
