@@ -612,7 +612,7 @@ static int sideOf(int id) { return id == PLAYER ? playerSide : bots[id].side; }
 static V3 posOf(int id) { return id == PLAYER ? ppos : bots[id].pos; }
 static const wchar_t *nameOf(int id) { return CHARS[id == PLAYER ? playerChar : bots[id].ch].name; }
 /* skad slychac dzwieki: gracz albo obserwowany kolega */
-static V3 listener(void) { return pdead && spectate >= 0 && spectate < nbots && bots[spectate].alive ? bots[spectate].pos : ppos; }
+static V3 listener(void) { return pdead && spectate >= 0 && spectate < nbots ? bots[spectate].pos : ppos; }   /* tez przez chwile po jego smierci */
 static float flatDist(V3 a, V3 b);
 #define VOICE_RANGE 21.0f                   /* kroki, skoki, okrzyki, klawisze, rozbrajanie: jak kroki w CS (ok. 1100 jednostek) */
 #define GUN_RANGE 140.0f                    /* strzal slychac na calej mapie, jak w CS */
@@ -957,6 +957,83 @@ static void moveBot(Bot *b, float dx, float dz)
 #include "boty.h"
 #include "tryb.h"
 
+/* ---------------------------------------------------------------- kamera po smierci: plynnie za plecami kolegi */
+#define CAM_GAP   0.25f      /* tyle kamera trzyma sie od scian i przedmiotow */
+#define CAM_FAR   1.9f
+#define CAM_RISE  0.08f      /* kamera nisko, zeby nie wchodzila w tablice nad przejsciami */
+#define CAM_TURN  0.30f      /* czas wygladzania obrotu (s) */
+#define CAM_SPIN  3.5f       /* najszybszy obrot kamery (rad/s) */
+#define CAM_AHEAD 0.20f      /* im mniej, tym wczesniej kamera przysuwa sie przed rogiem */
+#define SPEC_HOLD 1.0f       /* tyle widok zostaje przy koledze, ktory padl */
+static int specId = -1;      /* za kim idzie wygladzona kamera */
+static float specYaw, specVel, specDist, specHold;
+static V3 specCam;
+
+static V3 specBack(float a) { return norm(v3(-sinf(a), CAM_RISE, cosf(a))); }
+
+/* ile wolnego jest za glowa: sciany i przedmioty powiekszone o CAM_GAP, zeby rog nie wchodzil w obraz */
+static float camRoom(V3 head, V3 d)
+{
+    int i;
+    float best = CAM_FAR;
+    for (i = 0; i < nbox; i++) {
+        V3 g = v3(CAM_GAP, CAM_GAP, CAM_GAP);
+        float t = rayBox(head, d, sub(boxes[i].mn, g), add(boxes[i].mx, g));
+        if (t >= 0 && t < best) best = t;
+    }
+    return best;
+}
+
+static void specUpdate(float dt)
+{
+    const Bot *b;
+    V3 head;
+    float diff, aim, w, x, e, tmp, now, want, t;
+    int k;
+    if (!pdead || spectate < 0 || spectate >= nbots) { specId = -1; return; }
+    b = &bots[spectate];
+    if (!b->alive) return;                       /* padl: obraz chwile stoi */
+    head = add(b->pos, v3(0, 1.85f, 0));
+    if (specId != spectate) {                    /* nowa osoba: od razu na miejsce */
+        specId = spectate;
+        specYaw = b->yaw;
+        specVel = 0;
+        specDist = camRoom(head, specBack(specYaw));
+    }
+    /* boty obracaja sie skokami, kamera dochodzi do nich jak na tlumionej sprezynie */
+    diff = specYaw - b->yaw;
+    while (diff > PI) diff -= 2 * PI;
+    while (diff < -PI) diff += 2 * PI;
+    aim = specYaw - clampf(diff, -CAM_SPIN * CAM_TURN, CAM_SPIN * CAM_TURN);      /* obrot nie szybszy niz CAM_SPIN */
+    diff = specYaw - aim;
+    while (diff > PI) diff -= 2 * PI;
+    while (diff < -PI) diff += 2 * PI;
+    w = 2.0f / CAM_TURN;
+    x = w * dt;
+    e = 1.0f / (1.0f + x + 0.48f * x * x + 0.235f * x * x * x);
+    tmp = (specVel + w * diff) * dt;
+    specVel = (specVel - w * tmp) * e;
+    specYaw = aim + (diff + tmp) * e;
+    /* odleglosc: promienie po bokach zapowiadaja rog wczesniej, wiec kamera przysuwa sie zawczasu */
+    now = want = camRoom(head, specBack(specYaw));
+    for (k = -3; k <= 3; k++) {
+        if (!k) continue;
+        t = camRoom(head, specBack(specYaw + k * 0.2f)) + (k < 0 ? -k : k) * CAM_AHEAD;
+        if (t < want) want = t;
+    }
+    specDist += (want - specDist) * (1.0f - expf(-(want < specDist ? 10.0f : 2.5f) * dt));
+    if (specDist > now) specDist = now;          /* nigdy za sciana */
+    specCam = add(head, mul(specBack(specYaw), specDist));
+}
+
+/* postac, w ktorej siedzialaby kamera, nie jest rysowana */
+static int hiddenByCam(int i)
+{
+    if (!pdead || state != ST_PLAY || specId < 0 || specId != spectate) return 0;
+    if (i == specId && specDist < 0.9f) return 1;
+    return flatDist(bots[i].pos, specCam) < 0.6f && fabsf(bots[i].pos.y + 1.0f - specCam.y) < 1.4f;
+}
+
 static void updateEffects(float dt)
 {
     int i;
@@ -981,6 +1058,7 @@ static void updateEffects(float dt)
     if (praiseT > 0) praiseT -= dt;
     if (deadCamT > 0) deadCamT -= dt;
     for (i = 0; i < 5; i++) if (feed[i].t > 0) feed[i].t -= dt;
+    specUpdate(dt);
 }
 
 /* polowa pionowego kata widzenia w stopniach */
@@ -1045,8 +1123,13 @@ static void updatePlayer(float dt)
     V3 p;
 
     if (pdead) {                       /* obserwowanie kolegow */
-        int k, next = mousePressed || spectate < 0 || !bots[spectate].alive;
+        int k, next = mousePressed || spectate < 0;
+        if (spectate >= 0 && !bots[spectate].alive) {
+            specHold += dt;
+            if (specHold >= SPEC_HOLD) next = 1;
+        } else specHold = 0;
         if (next) {
+            specHold = 0;
             int from = spectate < 0 ? nbots - 1 : spectate;
             spectate = -1;
             for (k = 1; k <= nbots; k++) {
@@ -1294,7 +1377,7 @@ static void drawBots(void)
     for (i = 0; i < nbots; i++) {
         Bot *b = &bots[i];
         int w = botGun(b), pistol = isPistol(w);
-        if (pdead && spectate == i && state == ST_PLAY && b->alive && 0) continue;
+        if (hiddenByCam(i)) continue;
         glPushMatrix();
         glTranslatef(b->pos.x, 0, b->pos.z);
         glRotatef(-b->yaw * 180 / PI, 0, 1, 0);
@@ -1860,7 +1943,7 @@ static int tagKind(int i)
     return bots[i].kit ? 2 : 0;
 }
 
-static int tagged(int i) { return bots[i].alive && bots[i].side == playerSide && !(pdead && spectate == i); }
+static int tagged(int i) { return bots[i].alive && bots[i].side == playerSide && !(pdead && spectate == i) && !hiddenByCam(i); }
 
 /* nad glowa kolegi z druzyny, widoczne takze przez mury: bomba albo zestaw jako przedmiot z mapy, inaczej trojkat */
 static void drawMarkers(V3 cam, float camYaw)
@@ -1946,12 +2029,10 @@ static void render(void)
         camPitch += viewKickPitch();
         if (stunned(PLAYER)) downCamera(&cam, &camYaw, &camPitch, &camRoll);
     } else if (pdead) {    /* zza plecow kolegi albo z gory nad miejscem smierci / bomba */
-        if (spectate >= 0 && spectate < nbots && bots[spectate].alive) {
-            V3 head = add(bots[spectate].pos, v3(0, 1.9f, 0)), back = norm(v3(-sinf(bots[spectate].yaw), 0.22f, cosf(bots[spectate].yaw)));
-            float d = rayWorld(head, back, 2.4f) - 0.25f;
-            cam = add(head, mul(back, d > 0.1f ? d : 0.1f));
-            camYaw = bots[spectate].yaw;
-            camPitch = -0.14f;
+        if (specId >= 0 && specId == spectate) {
+            cam = specCam;
+            camYaw = specYaw;
+            camPitch = -0.02f;            /* kolega nisko w kadrze, widac to, co przed nim */
         } else {
             V3 c = bombState == BOMB_PLANTED || bombState == BOMB_EXPLODED || bombState == BOMB_DEFUSED ? bombPos : ppos;
             cam = v3(c.x, 14.0f, c.z + 9.0f);

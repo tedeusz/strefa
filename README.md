@@ -14,6 +14,7 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (też 1.8).
 - **Oglądanie broni** przeniesione z G na **H**.
 - **Obrażenia od przedmiotów: 1–99.** Każdy ze 160 przedmiotów ma własną wartość, oszacowaną ręcznie według tego, jak jest niebezpieczny (poduszka 1, butla gazowa 99). Leżenie po trafieniu trwa dłużej po mocniejszym uderzeniu.
 - **Pochwała za trafienie:** gdy trafisz przeciwnika przedmiotem, słychać fanfarę z brawami (większą przy nokaucie albo od 60 obrażeń), a nad celownikiem na ok. 2 s pojawia się małe okienko z przedmiotem i liczbą obrażeń. Za trafienie kolegi nie ma pochwały.
+- **Płynna kamera po śmierci:** obraz za plecami kolegi obraca się łagodnie (bez skoków razem z botem), trzyma się z dala od ścian i nie wchodzi w postacie. Gdy oglądany padnie, widok zostaje przy nim 1 s i dopiero przechodzi dalej (klik: od razu).
 - **Kto Cię załatwił:** po śmierci z czyjejś ręki przez 3 s widzisz na środku ekranu tę postać, jak z Ciebie szydzi (cztery różne gesty), z nazwą i bronią.
 
 ## Nowości w 1.7
