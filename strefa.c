@@ -101,7 +101,7 @@ static HWND hwnd;
 static HDC hdc;
 static int winW = 1280, winH = 720, running = 1, focused = 1, fullscreen = 0;
 static int keys[256], pressed[256], mouseDown, mousePressed, mouseDX, mouseDY, wheel;
-static float sens = 0.0022f;
+static float sens = 0.0004f;
 
 static GLuint fontSmall, fontBig, fontTiny;
 

@@ -84,7 +84,7 @@ Wybuch zadaje obrażenia malejące z odległością; kamizelka zmniejsza je o po
 | R | przeładowanie |
 | Q / kółko myszy | poprzednia / następna broń |
 | F1 / F2 / F3 (w menu głównym) | poziom trudności |
-| [ oraz ] | czułość myszy |
+| [ oraz ] | czułość myszy (od 4 do 80, domyślnie 4) |
 | Esc | pauza |
 | F11 | pełny ekran |
 | F5 | muzyka włączona / wyłączona |
