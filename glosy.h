@@ -1,10 +1,11 @@
-/* glosy.h - okrzyki bojowe i krzyki bolu: kto i kiedy krzyczy. Odtwarzanie jest w czesci dzwiekowej strefa.c.
- * Krzyczec moze tylko zywa postac; gdy zginie w pol zdania, glos milknie. */
+/* glosy.h - okrzyki bojowe, krzyki bolu i odglosy smierci: kto i kiedy krzyczy. Odtwarzanie jest w czesci dzwiekowej strefa.c.
+ * Okrzyki i krzyki bolu to tylko zywi; gdy ktos zginie w pol zdania, glos milknie i slychac odglos smierci. */
 
 static void playTaunt(int ch, int line, float vol);
 static void stopTaunt(void);
 static void tauntVolume(float vol);
 static void playCry(int slot, int ch, int line, float vol);
+static void playDeath(int slot, int ch, int line, float vol);
 static void stopCry(int slot);
 static void cryVolume(int slot, float vol);
 
@@ -14,8 +15,8 @@ static const wchar_t *tauntText;
 static float tauntHeard;                          /* jak glosno slychac teraz mowiacego (0: za daleko) */
 static unsigned short tauntUsed[NCHAR];          /* zeby kazda postac najpierw powiedziala wszystkie 10 */
 
-static struct { int who; float t, heard; const wchar_t *text; } pain[NCRY];
-static signed char painLast[NCHAR];                  /* numer ostatniego krzyku + 1 */
+static struct { int who, dead; float t, heard; const wchar_t *text; } pain[NCRY];
+static signed char painLast[NCHAR], deathLast[NCHAR];     /* numer ostatniego nagrania + 1 */
 
 /* czy ta osoba (albo ktokolwiek, gdy id < 0) wlasnie krzyczy z bolu */
 static int crying(int id)
@@ -67,22 +68,65 @@ static void shout(int id, int force)
     playTaunt(ch, k, vol);
 }
 
+/* wolne miejsce na glos, a gdy wszystkie zajete - najslabiej slyszalny (wlasnej smierci nic nie zagluszy) */
+static int cryslot(void)
+{
+    int i, best = -1;
+    for (i = 0; i < NCRY; i++) if (pain[i].t <= 0) return i;
+    for (i = 0; i < NCRY; i++)
+        if (!(pain[i].dead && pain[i].who == PLAYER) && (best < 0 || pain[i].heard < pain[best].heard)) best = i;
+    return best < 0 ? 0 : best;
+}
+
+/* losowy numer nagrania, nigdy ten sam dwa razy z rzedu */
+static int fresh_line(signed char *last, int n)
+{
+    int k;
+    if (*last) { k = rand() % (n - 1); if (k >= *last - 1) k++; }
+    else k = rand() % n;
+    *last = (signed char)(k + 1);
+    return k;
+}
+
+/* lezacy martwy: wlasny glos zawsze pelny, cudzy jak kazdy dzwiek od osoby */
+static float deathVolume(int id) { return id == PLAYER ? 1.0f : loudness(posOf(id), VOICE_RANGE); }
+
+static void deathCry(int id)
+{
+    int ch, k, slot;
+    float vol;
+    if (!tauntsOn) return;
+    vol = deathVolume(id);
+    if (vol <= 0) return;
+    slot = cryslot();
+    if (pain[slot].t > 0 && pain[slot].heard > vol) return;      /* wszystko zajete glosniejszymi */
+    ch = id == PLAYER ? playerChar : bots[id].ch;
+    k = fresh_line(&deathLast[ch], DEATHS);
+    stopCry(slot);
+    pain[slot].who = id;
+    pain[slot].dead = 1;
+    pain[slot].text = DEATH[ch][k].text;
+    pain[slot].t = (float)DEATH[ch][k].n / TAUNT_RATE + 0.3f;
+    pain[slot].heard = vol;
+    playDeath(slot, ch, k, vol);
+}
+
 /* krzyk po trafieniu przedmiotem; slychac tak samo jak okrzyki. Tylko zywy. */
 static void cryOut(int id)
 {
-    int i, ch, k, slot = 0;
+    int ch, k, slot;
     float vol;
     if (!tauntsOn || !aliveOf(id)) return;
     if (tauntWho == id && tauntT > 0) { stopTaunt(); tauntT = 0; }     /* przerywa wlasny docinek */
     hushPain(id);
     vol = loudness(posOf(id), VOICE_RANGE);
     if (vol <= 0) return;
-    for (i = 1; i < NCRY; i++) if (pain[i].t < pain[slot].t) slot = i;
+    slot = cryslot();
     ch = id == PLAYER ? playerChar : bots[id].ch;
-    if (painLast[ch]) { k = rand() % (PAINS - 1); if (k >= painLast[ch] - 1) k++; }
-    else k = rand() % PAINS;                          /* nigdy dwa razy z rzedu ten sam */
-    painLast[ch] = (signed char)(k + 1);
+    k = fresh_line(&painLast[ch], PAINS);
+    stopCry(slot);
     pain[slot].who = id;
+    pain[slot].dead = 0;
     pain[slot].text = PAIN[ch][k].text;
     pain[slot].t = (float)PAIN[ch][k].n / TAUNT_RATE + 0.3f;
     pain[slot].heard = vol;
@@ -94,7 +138,7 @@ static const wchar_t *voiceCaption(int *who)
 {
     int i, best = -1;
     for (i = 0; i < NCRY; i++)
-        if (pain[i].t > 0.3f && pain[i].heard > 0 && aliveOf(pain[i].who) && (best < 0 || pain[i].t > pain[best].t)) best = i;
+        if (pain[i].t > 0.3f && pain[i].heard > 0 && (pain[i].dead || aliveOf(pain[i].who)) && (best < 0 || pain[i].t > pain[best].t)) best = i;
     if (best >= 0) { *who = pain[best].who; return pain[best].text; }
     if (tauntT > 0.3f && tauntHeard > 0 && tauntText && aliveOf(tauntWho)) { *who = tauntWho; return tauntText; }
     return NULL;
@@ -106,7 +150,8 @@ static void updateTaunts(float dt, int live)
     for (c = 0; c < NCRY; c++) {
         if (pain[c].t <= 0) continue;
         pain[c].t -= dt;
-        if (!aliveOf(pain[c].who)) { stopCry(c); pain[c].t = 0; }
+        if (pain[c].dead) cryVolume(c, pain[c].heard = deathVolume(pain[c].who));
+        else if (!aliveOf(pain[c].who)) { stopCry(c); pain[c].t = 0; }
         else cryVolume(c, pain[c].heard = loudness(posOf(pain[c].who), VOICE_RANGE));
     }
     if (tauntT > 0) {

@@ -15,6 +15,7 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.6)
 - **Upadek:** każde trafienie przewraca. Siedem rodzajów (na plecy, na twarz, na lewy i prawy bok, piruet, na kolana, salto), losowanych. Potem postać wstaje; razem trwa to ok. 1,8–3,5 s. W tym czasie nie może się ruszać, strzelać, podkładać ani rozbrajać, ale można ją ranić.
 - **Boty** obu drużyn też zbierają przedmioty i rzucają nimi w przeciwników.
 - **Krzyk bólu:** trafiona przedmiotem postać (jeśli przeżyje) krzyczy coś ze swojego zawodu, z napisem na ekranie. Każda z 40 postaci ma 5 krzyków, losowanych bez powtórki pod rząd. Słychać je jak okrzyki: ciszej z odległością i za ścianą. F6 wyłącza także je. Głosy syntetyczne (Piper, te same trzy modele co okrzyki).
+- **Odgłosy śmierci:** gdy zdrowie spada do zera (z dowolnej przyczyny), postać żegna się albo żałuje czegoś ze swojego zawodu, jęczy lub wyje z bólu. Każda ma 4 zdania, jęk i wycie, losowane bez powtórki pod rząd. Jęk i wycie są wygenerowane w kodzie, w wysokości głosu postaci. Zasady słyszalności i F6 jak przy krzykach; własną śmierć słychać zawsze w pełni. Naraz brzmi najwyżej 6 takich głosów.
 
 ## Nowości w 1.6
 
@@ -109,7 +110,7 @@ Wybuch zadaje obrażenia malejące z odległością; kamizelka zmniejsza je o po
 | Esc | pauza |
 | F11 | pełny ekran |
 | F5 | muzyka włączona / wyłączona |
-| F6 | okrzyki i krzyki bólu włączone / wyłączone |
+| F6 | okrzyki, krzyki bólu i odgłosy śmierci włączone / wyłączone |
 
 Po śmierci obserwujesz kolegów (klik: następny) i wracasz w kolejnej rundzie.
 
@@ -300,6 +301,7 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `glosy.h` – kto i kiedy krzyczy
 - `okrzyki.h`, `okrzyki.bin` – teksty i nagrania okrzyków (wbudowane w exe)
 - `bole.h`, `bole.bin` – teksty i nagrania krzyków bólu (wbudowane w exe)
+- `zgony.h`, `zgony.bin` – napisy i nagrania odgłosów śmierci (wbudowane w exe)
 - `tryb.h` – mecz, rundy, bomba, ekonomia
 - `przedmioty.h` – przedmioty map: lista, obrażenia, kształty, upadki
 - `rzuty.h` – podnoszenie, rzuty, trafienia i przewracanie
@@ -324,6 +326,7 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `tools/mapgen.py` – generator `mapy.h` (`python3 tools/mapgen.py mapy.h`)
 - `tools/okrzyki.py` – generator okrzyków (`python3 tools/okrzyki.py KATALOG_Z_MODELAMI`, wymaga piper-tts, ffmpeg i modeli głosów, których nie ma w repozytorium)
 - `tools/bole.py` – generator krzyków bólu (te same wymagania co `okrzyki.py`)
+- `tools/zgony.py` – generator odgłosów śmierci (te same wymagania co `okrzyki.py`)
 - `docs/` – obrazki i film
 
 ## Głosy: źródła

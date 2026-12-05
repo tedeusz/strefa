@@ -167,7 +167,8 @@ static Feed feed[5];
 
 #include "okrzyki.h"                          /* teksty i polozenie okrzykow w okrzyki.bin */
 #include "bole.h"                             /* krzyki po trafieniu przedmiotem, w bole.bin */
-#define NCRY 4                                 /* tyle osob moze naraz krzyczec z bolu */
+#include "zgony.h"                            /* odglosy smierci, w zgony.bin */
+#define NCRY 6                                 /* tyle osob moze naraz krzyczec z bolu albo umierac */
 static int musicOn = 1;
 
 /* ---------------------------------------------------------------- dzwiek (wlasny mikser) */
@@ -199,8 +200,9 @@ __asm__(".section .rdata,\"dr\"\n"
 __asm__(".section .rodata\n"
 #endif
         ".balign 4\n.globl tauntData\ntauntData:\n.incbin \"okrzyki.bin\"\n"
-        ".balign 4\n.globl painData\npainData:\n.incbin \"bole.bin\"\n.text\n");
-extern const unsigned char tauntData[], painData[];
+        ".balign 4\n.globl painData\npainData:\n.incbin \"bole.bin\"\n"
+        ".balign 4\n.globl deathData\ndeathData:\n.incbin \"zgony.bin\"\n.text\n");
+extern const unsigned char tauntData[], painData[], deathData[];
 
 typedef struct { const unsigned char *data; int on, at, left, pred, idx; float cur, next, frac, vol; } Talk;
 static Talk talk, cry[NCRY];                 /* talk: okrzyk bojowy, cry: krzyki bolu */
@@ -243,6 +245,7 @@ static void playTaunt(int ch, int line, float vol) { startTalk(&talk, tauntData,
 static void stopTaunt(void) { talk.on = 0; }
 static void tauntVolume(float vol) { talk.vol = vol; }
 static void playCry(int slot, int ch, int line, float vol) { startTalk(&cry[slot], painData, &PAIN[ch][line], vol); }
+static void playDeath(int slot, int ch, int line, float vol) { startTalk(&cry[slot], deathData, &DEATH[ch][line], vol); }
 static void stopCry(int slot) { cry[slot].on = 0; }
 static void cryVolume(int slot, float vol) { cry[slot].vol = vol; }
 
@@ -663,6 +666,7 @@ static void killActor(int id, int from, int w, int head)
     if (defuser == id) { defuser = -1; defuseT = 0; }
     if (tauntWho == id && tauntT > 0) { stopTaunt(); tauntT = 0; }     /* martwy milknie */
     hushPain(id);
+    deathCry(id);                                          /* pozegnanie, jek albo wycie */
     if (from >= 0 && from != id) {
         int enemy = sideOf(from) != sideOf(id);
         if (enemy && frand() < 0.55f) shout(from, 1);
