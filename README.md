@@ -272,7 +272,7 @@ Z bliska: **bez pancerza / z pancerzem**. Z odległością obrażenia maleją. K
 
 ## Uruchomienie
 
-1. Pobierz [Strefa.exe](Strefa.exe) (przycisk „Download raw file”).
+1. Pobierz [Strefa-1.8.exe](Strefa-1.8.exe) (przycisk „Download raw file”).
 2. Uruchom. Instalacja nie jest potrzebna.
 
 Plik nie ma podpisu cyfrowego, więc Windows może pokazać ostrzeżenie „Windows ochronił ten komputer”.
@@ -283,7 +283,7 @@ Film demonstracyjny z wersji 1.0 (stary tryb): [docs/demo.mp4](docs/demo.mp4)
 
 Wiodąca jest wersja na Windows; wersja na Androida powstaje z tego samego kodu i jest odświeżana tylko na żądanie, więc może być starsza.
 
-**Instalacja:** pobierz na telefonie [Strefa.apk](https://github.com/tedeusz/strefa/raw/feature/1.8/Strefa.apk), otwórz plik i zezwól na instalację z tego źródła. Android lub Play Protect może ostrzec, bo to aplikacja spoza sklepu. Od 1.8 plik jest podpisany stałym kluczem, więc kolejne wersje z tym samym podpisem instalują się na poprzedniej. **Jeśli masz 1.7 lub starszą, raz ją odinstaluj** (miała klucz jednorazowy). Wymaga Androida 7.0 lub nowszego (procesor ARM), gra w poziomie.
+**Instalacja:** pobierz na telefonie [Strefa-1.8.apk](https://github.com/tedeusz/strefa/raw/feature/1.8/Strefa-1.8.apk), otwórz plik i zezwól na instalację z tego źródła. Android lub Play Protect może ostrzec, bo to aplikacja spoza sklepu. Od 1.8 plik jest podpisany stałym kluczem, więc kolejne wersje z tym samym podpisem instalują się na poprzedniej. **Jeśli masz 1.7 lub starszą, raz ją odinstaluj** (miała klucz jednorazowy). Wymaga Androida 7.0 lub nowszego (procesor ARM), gra w poziomie.
 
 **Sterowanie:**
 
@@ -346,9 +346,10 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `wyniki.h` – statystyki meczu
 - `mapy.h` – układy 40 map
 - `swiat.h` – tekstury map, przedmioty, niebo i otoczenie
-- `Strefa.exe` – gotowy program (64-bit)
+- `Strefa-1.8.exe` – gotowy program (64-bit)
+- `WERSJA` – numer wersji, trafia do nazw plików exe i APK
 - `build.sh` – kompilacja
-- `Strefa.apk` – gotowa aplikacja na Androida
+- `Strefa-1.8.apk` – gotowa aplikacja na Androida
 - `android/` – wszystko tylko dla Androida: dotyk (`dotyk.h`), zamiennik OpenGL (`glshim.h`), dźwięk, czcionka (DejaVu, [licencja](android/CZCIONKA-LICENCJA.txt)), start programu, budowanie i test
 - `tools/czcionka.py` – atlas czcionki dla Androida
 - `tools/mapgen.py` – generator `mapy.h` (`python3 tools/mapgen.py mapy.h`)

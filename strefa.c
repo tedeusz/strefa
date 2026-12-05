@@ -2,7 +2,7 @@
  * Wersja 1.8. Pliki: przedmioty.h, rzuty.h, lupy.h, strefa.c, postacie.h, bron.h, arsenal.h, walka.h, boty.h, tryb.h, bomba.h, mapy.h, swiat.h,
  *   dzwieki.h (strzaly), muzyka.h, glosy.h, okrzyki.h + okrzyki.bin (z tools/okrzyki.py)
  * Kompilacja (MinGW-w64):
- *   x86_64-w64-mingw32-gcc -O2 -municode -mwindows -static strefa.c -o Strefa.exe -lopengl32 -lgdi32 -lwinmm -luser32
+ *   x86_64-w64-mingw32-gcc -O2 -municode -mwindows -static strefa.c -o Strefa-1.8.exe -lopengl32 -lgdi32 -lwinmm -luser32
  * Android (budowany na zadanie): katalog android/, pliki tylko dla niego; w kodzie gry pod STREFA_ANDROID.
  */
 #ifdef STREFA_ANDROID

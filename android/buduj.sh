@@ -1,8 +1,9 @@
 #!/bin/sh
-# Buduje android/build/Strefa.apk. Potrzebne: Android SDK (ANDROID_HOME: build-tools, platforms/android-34),
+# Buduje android/build/Strefa-<wersja>.apk (wersja z pliku WERSJA). Potrzebne: Android SDK (ANDROID_HOME: build-tools, platforms/android-34),
 # NDK (ANDROID_NDK_LATEST_HOME albo ANDROID_NDK_HOME), javac, zip. Na GitHubie: .github/workflows/android.yml.
 set -eu
 cd "$(dirname "$0")/.."
+WERSJA=$(cat WERSJA)
 SDK=${ANDROID_HOME:?ustaw ANDROID_HOME}
 NDK=${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:?ustaw ANDROID_NDK_HOME}}
 BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)
@@ -37,7 +38,7 @@ javac -nowarn -source 1.8 -target 1.8 -classpath "$JAR" -d "$OUT/classes" androi
 "$BT/d8" --release --min-api 24 --lib "$JAR" --output "$OUT/apk" "$OUT"/classes/pl/tedeusz/strefa/*.class
 "$BT/aapt2" compile --dir android/res -o "$OUT/res.zip"
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$JAR" --manifest android/AndroidManifest.xml "$OUT/res.zip" \
-    --version-code "$NUMER" --replace-version --version-name 1.8
+    --version-code "$NUMER" --replace-version --version-name "$WERSJA"
 (cd "$OUT/apk" && zip -q -r -9 ../base.apk classes.dex lib)
 "$BT/zipalign" -f -p 4 "$OUT/base.apk" "$OUT/aligned.apk"
 
@@ -55,7 +56,7 @@ else
     echo "== UWAGA: podpis kluczem jednorazowym"
 fi
 "$BT/apksigner" sign --ks "$OUT/klucz.p12" --ks-key-alias "$ALIAS" --ks-pass "pass:$HASLO" --key-pass "pass:$HASLO" \
-    --out "$OUT/Strefa.apk" "$OUT/aligned.apk"
+    --out "$OUT/Strefa-$WERSJA.apk" "$OUT/aligned.apk"
 rm -f "$OUT/klucz.p12"
-"$BT/apksigner" verify "$OUT/Strefa.apk"
-ls -l "$OUT/Strefa.apk"
+"$BT/apksigner" verify "$OUT/Strefa-$WERSJA.apk"
+ls -l "$OUT/Strefa-$WERSJA.apk"
