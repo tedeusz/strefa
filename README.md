@@ -2,7 +2,7 @@
 
 Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
 
-Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.6).
+Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (też 1.7).
 
 ![Podgląd gry](docs/podglad14.png)
 
@@ -268,7 +268,7 @@ Film demonstracyjny z wersji 1.0 (stary tryb): [docs/demo.mp4](docs/demo.mp4)
 
 Wiodąca jest wersja na Windows; wersja na Androida powstaje z tego samego kodu i jest odświeżana tylko na żądanie, więc może być starsza.
 
-**Instalacja:** pobierz na telefonie [Strefa.apk](https://github.com/tedeusz/strefa/raw/feature/1.6/Strefa.apk), otwórz plik i zezwól na instalację z tego źródła. Android lub Play Protect może ostrzec, bo to aplikacja spoza sklepu, z kluczem testowym. Każde budowanie ma nowy klucz, więc **przed instalacją nowszej wersji odinstaluj starą**. Wymaga Androida 7.0 lub nowszego (procesor ARM), gra w poziomie.
+**Instalacja:** pobierz na telefonie [Strefa.apk](https://github.com/tedeusz/strefa/raw/feature/1.7/Strefa.apk), otwórz plik i zezwól na instalację z tego źródła. Android lub Play Protect może ostrzec, bo to aplikacja spoza sklepu, z kluczem testowym. Każde budowanie ma nowy klucz, więc **przed instalacją nowszej wersji odinstaluj starą**. Wymaga Androida 7.0 lub nowszego (procesor ARM), gra w poziomie.
 
 **Sterowanie:**
 
@@ -278,13 +278,17 @@ Wiodąca jest wersja na Windows; wersja na Androida powstaje z tego samego kodu 
 | przeciąganie prawym kciukiem | celowanie (także po przycisku OGIEŃ) |
 | OGIEŃ (prawy duży i lewy mały) | strzał; granat leci po puszczeniu |
 | LUNETA / MOCNO / LEKKO | prawy przycisk myszy |
+| przycisk Głośność+ / Głośność− telefonu | w grze: lewy / prawy przycisk myszy (ogień / luneta, mocne cięcie, lekki rzut); w menu i na pauzie zwykła regulacja dźwięku |
+| KRZYK / PODNIEŚ | klawisz E: okrzyk albo podniesienie przedmiotu |
+| OGLĄDAJ / ODŁÓŻ / UPUŚĆ | klawisz G: oglądanie broni, odłożenie przedmiotu, upuszczenie bomby |
+| Przedmiot (pasek na dole) | klawisz 6: wyjęcie przedmiotu; OGIEŃ rzuca mocno, LEKKO lekko |
 | SKOK, KUCNIJ | kucnij działa jak przełącznik; dotknięte w locie daje wyższy skok |
 | pasek na dole | broń główna, pistolet, nóż, granaty, bomba |
 | PODŁÓŻ, ROZBRÓJ (przytrzymaj) | pojawiają się na miejscu |
 | SKLEP | zakupy: dotknij grupę, potem przedmiot |
 | TABELA, II, „wstecz” w telefonie | wyniki, pauza (tam też czułość celowania, muzyka, okrzyki) |
 
-Sprawdzona na emulatorze (procesor x86), jeszcze nie na prawdziwym telefonie.
+Sprawdzona na emulatorze (procesor x86), także przyciski głośności; przeze mnie jeszcze nie na prawdziwym telefonie.
 
 **Budowanie:** GitHub Actions ([android.yml](.github/workflows/android.yml)) rusza tylko po wypchnięciu gałęzi `android` (`git push origin HEAD:android`). Buduje APK, klika grę na emulatorze i zapisuje plik, zrzuty i logi na gałęzi `android-build`. Lokalnie: `sh android/buduj.sh` (Android SDK i NDK).
 
