@@ -159,7 +159,11 @@ static void drawPickNote(void)
     d = itemDef(hands[PLAYER].held);
     dmg = itemDamage(d);
     slide = clampf((2.2f - noteT) / 0.18f, 0, 1) * clampf(noteT / 0.25f, 0, 1);
+#ifdef STREFA_ANDROID
+    x = winW - 540.0f; y = 92.0f - 320.0f * (1.0f - slide);              /* z gory, zeby nie zaslaniac przyciskow */
+#else
     x = winW - 244.0f * slide;
+#endif
     rect(x, y, 232, 214, 0, 0, 0, 0.62f);
     rect(x + 12, y + 30, 208, 118, 0.30f, 0.42f, 0.58f, 0.90f);              /* jasniejsze tlo pod obrazkiem */
     rect(x, y, 4, 214, 1.0f, 0.80f, 0.25f, 1);
@@ -696,8 +700,9 @@ static void drawHud(void)
         text(0, cx, cy - 55, 1, 1, 1, 1, L"OGIEŃ można trzymać i jednocześnie przeciągać, żeby poprawić cel");
         text(0, cx, cy - 20, 1, 1.0f, 0.85f, 0.4f, L"SKLEP na starcie rundy     bronie wybierasz na pasku na dole");
         text(0, cx, cy + 15, 1, 0.7f, 0.9f, 1.0f, L"PODŁÓŻ i ROZBRÓJ: przytrzymaj przycisk, który pojawi się na miejscu");
+        text(0, cx, cy + 45, 1, 1.0f, 0.9f, 0.5f, L"W grze: głośniej = OGIEŃ (lewy przycisk), ciszej = luneta / lekko (prawy)");
         swprintf(t, 160, L"Poziom trudności: %ls", DIFF[difficulty]);
-        text(0, cx, cy + 72, 1, 0.4f, 0.9f, 1.0f, t);
+        text(0, cx, cy + 80, 1, 0.4f, 0.9f, 1.0f, t);
 #else
         text(0, cx, cy - 100, 1, 1, 1, 1, L"W A S D - ruch     Mysz - celowanie     Lewy - strzał     Prawy - luneta / pchnięcie nożem");
         text(0, cx, cy - 70, 1, 1, 1, 1, L"Spacja - skok     Ctrl - kucanie     Shift - cichy chód     R - przeładowanie");
@@ -823,7 +828,11 @@ static void drawHud(void)
 #else
             if (!itemOut) swprintf(t, 160, L"6 - %ls", d->name);
 #endif
+#ifdef STREFA_ANDROID
+            else swprintf(t, 160, L"trzymaj i puść OGIEŃ: rzut");
+#else
             else swprintf(t, 160, L"trzymaj i puść: rzut     G - odłóż");
+#endif
 #ifdef STREFA_ANDROID
             text(2, winW - 24.0f, NADE_Y - (nade[0] + nade[1] + nade[2] ? 26.0f : 0.0f) - (MONEY_Y > AMMO_Y ? 0.0f : 52.0f), 2, 1.0f, 0.88f, 0.45f, t);
 #else

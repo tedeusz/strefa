@@ -95,6 +95,17 @@ if fired[4] >= turned[4]:
     print("UWAGA: przycisk ognia nie strzela")
     failed = True
 shot("7_po_strzalach")
+adb("shell", "input", "keyevent", "KEYCODE_VOLUME_UP")        # glosniej = lewy przycisk myszy
+louder = state()
+print("po przycisku glosnosci", louder)
+if louder[4] >= fired[4]:
+    print("UWAGA: przycisk glosniej nie strzela")
+    failed = True
+adb("shell", "input", "keyevent", "KEYCODE_VOLUME_DOWN")
+time.sleep(3)
+if "glosnosc 0: 1" not in log() or "glosnosc 1: 1" not in log():
+    print("UWAGA: gra nie przejela przyciskow glosnosci")
+    failed = True
 shot("8_pozniej")
 tap(gw - 44, 36)                       # pauza
 shot("9_pauza")

@@ -154,7 +154,14 @@ static int32_t onInput(struct android_app *app, AInputEvent *ev)
 {
     (void)app;
     if (AInputEvent_getType(ev) == AINPUT_EVENT_TYPE_KEY) {
-        if (AKeyEvent_getKeyCode(ev) != AKEYCODE_BACK) return 0;
+        int code = AKeyEvent_getKeyCode(ev);
+        if ((code == AKEYCODE_VOLUME_UP || code == AKEYCODE_VOLUME_DOWN) && appReady) {
+            int down = AKeyEvent_getAction(ev) == AKEY_EVENT_ACTION_DOWN, repeat = AKeyEvent_getRepeatCount(ev);
+            int used = volumeKey(code == AKEYCODE_VOLUME_DOWN, down, repeat);
+            if (down && !repeat) LOG("glosnosc %d: %d", code == AKEYCODE_VOLUME_DOWN, used);
+            return used;                          /* 0: system sam zmienia glosnosc */
+        }
+        if (code != AKEYCODE_BACK) return 0;
         if (AKeyEvent_getAction(ev) == AKEY_EVENT_ACTION_UP) pressed[VK_ESCAPE] = 1;   /* "wstecz" = Esc */
         return 1;
     }

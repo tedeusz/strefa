@@ -1,7 +1,7 @@
-/* sterowanie dotykowe: ustawia te same zmienne co klawiatura i mysz.
+/* sterowanie dotykowe i przyciski glosnosci: ustawiaja te same zmienne co klawiatura i mysz.
    Wspolrzedne w "pikselach gry": ekran ma zawsze 720 wysokosci. */
 
-enum { TB_KEY, TB_FIRE, TB_AIM, TB_JUMP, TB_CROUCH, TB_RELOAD, TB_USE, TB_DROP, TB_SLOT, TB_TAB, TB_SENS };
+enum { TB_KEY, TB_FIRE, TB_AIM, TB_JUMP, TB_CROUCH, TB_RELOAD, TB_USE, TB_DROP, TB_SLOT, TB_TAB, TB_SENS, TB_ACT };
 typedef struct { float x, y, w, h; int round, kind, arg; wchar_t label[24]; } TouchBtn;
 enum { TR_NONE, TR_BUTTON, TR_JOY, TR_LOOK };
 typedef struct { int down, id, role, kind, arg, state; float x0, y0, x, y; } Finger;
@@ -15,6 +15,25 @@ static Finger fingers[MAX_FINGERS];
 static int touchSens = 3;           /* 1..10 */
 static int crouchOn, crouchAir, tabOn, fireFresh, aimFresh, jumpFresh, useFresh;
 static float lookRest[2];
+/* przyciski glosnosci: [0] glosniej = lewy przycisk myszy, [1] ciszej = prawy */
+static int volOwned[2], volHeld[2], volFresh[2];
+
+/* W grze przejmujemy je, w menu i na pauzie dalej reguluja glosnosc telefonu. Zwraca 1, gdy zdarzenie zuzyte. */
+static int volumeKey(int right, int down, int repeat)
+{
+    if (!down) {
+        int used = volOwned[right];
+        volOwned[right] = volHeld[right] = 0;
+        return used;
+    }
+    if (repeat) return volOwned[right];
+    volOwned[right] = state == ST_PLAY;
+    volHeld[right] = volOwned[right];
+    if (!volOwned[right]) return 0;
+    volFresh[right] = 1;
+    if (right) mousePressedR = 1; else mousePressed = 1;
+    return 1;
+}
 
 static void tbAdd(TouchBtn *b, int *n, float x, float y, float w, float h, int round, int kind, int arg, const wchar_t *label)
 {
@@ -82,33 +101,47 @@ static int touchLayout(TouchBtn *b)
         } else if (buyTimeLeft() >= 0 && inBuyZone()) tbKey(b, &n, 16, 244, 150, 60, 'B', L"SKLEP");
         tbCircle(b, &n, W - 175, H - 235, 78, TB_FIRE, L"OGIEŃ");
         tbCircle(b, &n, 90, 365, 52, TB_FIRE, L"OGIEŃ");
-        if (weapon == W_KNIFE) tbCircle(b, &n, W - 70, H - 350, 50, TB_AIM, L"MOCNO");
+        if (itemOut && hands[PLAYER].held >= 0) tbCircle(b, &n, W - 70, H - 350, 50, TB_AIM, L"LEKKO");
+        else if (weapon == W_KNIFE) tbCircle(b, &n, W - 70, H - 350, 50, TB_AIM, L"MOCNO");
         else if (isNade(weapon)) tbCircle(b, &n, W - 70, H - 350, 50, TB_AIM, L"LEKKO");
         else if (weapon != W_BOMB && WEAP[weapon].zoom) tbCircle(b, &n, W - 70, H - 350, 50, TB_AIM, L"LUNETA");
         tbCircle(b, &n, W - 68, H - 150, 54, TB_JUMP, L"SKOK");
         tbCircle(b, &n, W - 205, H - 78, 50, TB_CROUCH, L"KUCNIJ");
-        if (isGun(weapon)) tbCircle(b, &n, W - 330, H - 150, 46, TB_RELOAD, L"PRZEŁ.");
+        if (isGun(weapon) && !itemOut) tbCircle(b, &n, W - 330, H - 150, 46, TB_RELOAD, L"PRZEŁ.");
         if (canPlant()) tbCircle(b, &n, W - 330, H - 300, 66, TB_USE, L"PODŁÓŻ");
         else if (nearDefuse()) tbCircle(b, &n, W - 330, H - 300, 66, TB_USE, L"ROZBRÓJ");
-        if (weapon == W_BOMB && phase != PH_FREEZE) tbCircle(b, &n, W - 440, H - 210, 40, TB_DROP, L"UPUŚĆ");
+        {                                           /* E: podnies albo okrzyk; G: odloz, upusc albo obejrzyj */
+            wchar_t t[24];
+            if (itemNear() >= 0) tbCircle(b, &n, W - 175, H - 385, 46, TB_ACT, L"PODNIEŚ");
+            else if (tauntsOn) {
+                if (ownT <= 0 && ownCd > 0) swprintf(t, 24, L"za %d s", (int)ceilf(ownCd));
+                else swprintf(t, 24, L"KRZYK");
+                tbCircle(b, &n, W - 175, H - 385, 46, TB_ACT, t);
+            }
+        }
+        if (itemOut && hands[PLAYER].held >= 0) tbCircle(b, &n, W - 440, H - 210, 46, TB_DROP, L"ODŁÓŻ");
+        else if (weapon != W_BOMB) tbCircle(b, &n, W - 440, H - 210, 46, TB_DROP, L"OGLĄDAJ");
+        else if (phase != PH_FREEZE) tbCircle(b, &n, W - 440, H - 210, 46, TB_DROP, L"UPUŚĆ");
         {                                           /* pasek broni na dole */
-            int have[5], k = 0;
+            int have[6], k = 0;
             have[0] = priW >= 0;
             have[1] = 1;
             have[2] = 1;
             have[3] = nade[0] + nade[1] + nade[2] > 0;
             have[4] = owns(W_BOMB);
-            for (i = 0; i < 5; i++) k += have[i];
+            have[5] = hands[PLAYER].held >= 0;          /* przedmiot z kieszeni, jak klawisz 6 */
+            for (i = 0; i < 6; i++) k += have[i];
             {
                 float bw = 132, x = cx - k * (bw + 6) / 2 - 40;
-                for (i = 0; i < 5; i++) {
+                for (i = 0; i < 6; i++) {
                     wchar_t t[48];
                     if (!have[i]) continue;
                     if (i == 0) swprintf(t, 48, L"%ls", WEAP[priW].name);
                     else if (i == 1) swprintf(t, 48, L"%ls", WEAP[secW].name);
                     else if (i == 2) swprintf(t, 48, L"Nóż");
                     else if (i == 3) swprintf(t, 48, L"Granaty %d", nade[0] + nade[1] + nade[2]);
-                    else swprintf(t, 48, L"Bomba");
+                    else if (i == 4) swprintf(t, 48, L"Bomba");
+                    else swprintf(t, 48, L"Przedmiot");
                     tbAdd(b, &n, x, H - 66, bw, 56, 0, TB_SLOT, i, t);
                     x += bw + 6;
                 }
@@ -133,6 +166,7 @@ static void touchReset(void)
     memset(fingers, 0, sizeof(fingers));
     joyF = joyR = 0;
     crouchOn = crouchAir = tabOn = fireFresh = aimFresh = jumpFresh = useFresh = 0;
+    volHeld[0] = volHeld[1] = volFresh[0] = volFresh[1] = 0;     /* volOwned zostaje: puszczenie tez trzeba zjesc */
 }
 
 static Finger *fingerById(int id)
@@ -182,6 +216,7 @@ static void touchDown(int id, float x, float y)
             buyMenu = BM_CLOSED;
             break;
         case TB_DROP: pressed['G'] = 1; break;
+        case TB_ACT: pressed['E'] = 1; break;
         case TB_SLOT: buyMenu = BM_CLOSED; pressed['1' + b[i].arg] = 1; break;
         case TB_TAB: tabOn = !tabOn; break;
         case TB_SENS: touchSens += b[i].arg; touchSens = touchSens < 1 ? 1 : touchSens > 10 ? 10 : touchSens; break;
@@ -250,7 +285,9 @@ static void touchFrame(void)
             }
         }
     }
-    if (state != ST_PLAY) fire = aim = jump = use = 0;
+    if (state != ST_PLAY) { fire = aim = jump = use = 0; volHeld[0] = volHeld[1] = 0; }
+    else { fire |= volHeld[0] | volFresh[0]; aim |= volHeld[1] | volFresh[1]; }
+    volFresh[0] = volFresh[1] = 0;
     mouseDown = fire;
     mouseDownR = aim;
     keys[VK_SPACE] = jump;
@@ -300,8 +337,9 @@ static void drawTouch(void)
         if (t->kind == TB_CROUCH) on = crouchOn;
         if (t->kind == TB_TAB) on = tabOn;
         if (t->kind == TB_SLOT)
-            on = (t->arg == 0 && weapon == priW) || (t->arg == 1 && weapon == secW) || (t->arg == 2 && weapon == W_KNIFE) ||
-                 (t->arg == 3 && isNade(weapon)) || (t->arg == 4 && weapon == W_BOMB);
+            on = t->arg == 5 ? itemOut : !itemOut &&
+                 ((t->arg == 0 && weapon == priW) || (t->arg == 1 && weapon == secW) || (t->arg == 2 && weapon == W_KNIFE) ||
+                  (t->arg == 3 && isNade(weapon)) || (t->arg == 4 && weapon == W_BOMB));
         if (t->kind == TB_KEY && state == ST_MENU && t->arg >= VK_F1 && t->arg <= VK_F4) on = difficulty == t->arg - VK_F1;
         if (t->round) {
             disc(cx, cy, t->w / 2, on ? 1.0f : 0.05f, on ? 0.65f : 0.07f, on ? 0.15f : 0.10f, on ? 0.55f : 0.34f);
@@ -310,7 +348,7 @@ static void drawTouch(void)
             rect(t->x, t->y, t->w, t->h, on ? 0.85f : 0.08f, on ? 0.50f : 0.12f, on ? 0.08f : 0.18f, state == ST_PLAY ? (on ? 0.75f : 0.50f) : 0.92f);
             rect(t->x, t->y, t->w, 2, 1, 1, 1, 0.35f);
         }
-        if (t->kind == TB_SLOT && weapon != W_KNIFE && ((t->arg == 0 && weapon == priW) || (t->arg == 1 && weapon == secW))) {
+        if (t->kind == TB_SLOT && !itemOut && weapon != W_KNIFE && ((t->arg == 0 && weapon == priW) || (t->arg == 1 && weapon == secW))) {
             wchar_t a[24];
             swprintf(a, 24, L"%d / %d", mag[weapon], res[weapon]);
             text(2, cx, cy - 6, 1, 1, 1, 1, t->label);
