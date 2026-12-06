@@ -90,6 +90,8 @@ typedef struct {
     V3 vel;                              /* predkosc: bot rozpedza sie i hamuje */
     float aimYaw, turnV;                 /* dokad chce patrzec; predkosc obrotu (yaw to rzeczywisty kierunek) */
     float lost, side1;                   /* ile jeszcze celuje tam, gdzie zniknal wrog; w ktora strone byl ostatni krok */
+    int rotTo;                           /* bombsite+1, na ktory ma przejsc po okrzyku "widze bombe" (0: nic); czeka na koniec walki */
+    float rotWait, seeBomb;              /* ile juz czeka z ta zmiana; ile nieprzerwanie widzi bombe */
 } Bot;
 #ifdef STREFA_ANDROID                  /* siec tylko w Windows (siec.h) */
 #define netOn 0
@@ -236,6 +238,7 @@ static Feed feed[5];
 #include "bole.h"                             /* krzyki po trafieniu przedmiotem, w bole.bin */
 #include "zgony.h"                            /* odglosy smierci, w zgony.bin */
 #include "komunikaty.h"                       /* podziekowania i komunikaty o bombie, w komunikaty.bin */
+#include "widze.h"                             /* okrzyk "widze bombe", 1 na postac, w widze.bin */
 #define NCRY 6                                 /* tyle osob moze naraz krzyczec z bolu albo umierac */
 static int musicOn = 1;
 
@@ -274,12 +277,13 @@ __asm__(".section .rodata\n"
         ".balign 4\n.globl tauntData\ntauntData:\n.incbin \"okrzyki.bin\"\n"
         ".balign 4\n.globl painData\npainData:\n.incbin \"bole.bin\"\n"
         ".balign 4\n.globl deathData\ndeathData:\n.incbin \"zgony.bin\"\n"
-        ".balign 4\n.globl komData\nkomData:\n.incbin \"komunikaty.bin\"\n.text\n");
-extern const unsigned char tauntData[], painData[], deathData[], komData[];
+        ".balign 4\n.globl komData\nkomData:\n.incbin \"komunikaty.bin\"\n"
+        ".balign 4\n.globl widzeData\nwidzeData:\n.incbin \"widze.bin\"\n.text\n");
+extern const unsigned char tauntData[], painData[], deathData[], komData[], widzeData[];
 
 typedef struct { const unsigned char *data; int on, at, left, pred, idx; float cur, next, frac, vol; int world; Spat sp; } Talk;
 static Talk talk, own, cry[NCRY];            /* talk: okrzyk bota, own: okrzyk gracza (E), cry: bol i smierc */
-static Talk thanks, sky;                      /* podziekowanie; glos "z nieba" o bombie */
+static Talk thanks, sky, warn;                /* podziekowanie; glos "z nieba" o bombie; okrzyk "widze bombe" */
 static short *music;                                  /* petla muzyki biezacej mapy */
 static int musicLen, musicPos, musicMap = -1, musicSettle;
 
@@ -325,6 +329,9 @@ static void playDeath(int slot, int ch, int line, float vol) { startTalk(&cry[sl
 static void stopCry(int slot) { cry[slot].on = 0; }
 static void playThanks(int ch, int line, float vol) { startTalk(&thanks, komData, &THANK[ch][line], vol); }
 static void stopThanks(void) { thanks.on = 0; }
+static void playWarn(int ch, int kind, float vol) { startTalk(&warn, widzeData, &SEEBOMB[ch][kind], vol); }
+static void stopWarn(void) { warn.on = 0; }
+static void warnVolume(float vol) { warn.vol = vol; }
 static void playSky(int k) { startTalk(&sky, komData, &SKY_LINE[k], 0.95f); }     /* slysza wszyscy, takze przy wylaczonych okrzykach */
 static void cryVolume(int slot, float vol) { cry[slot].vol = vol; }
 
@@ -547,8 +554,8 @@ static void mixSample(float *left, float *right)
     r *= 0.6f;
     {
         int speaking = 0;
-        for (v = -4; v < NCRY; v++) {
-            Talk *t = v == -4 ? &sky : v == -3 ? &thanks : v == -2 ? &talk : v == -1 ? &own : &cry[v];
+        for (v = -5; v < NCRY; v++) {
+            Talk *t = v == -5 ? &warn : v == -4 ? &sky : v == -3 ? &thanks : v == -2 ? &talk : v == -1 ? &own : &cry[v];
             if (!t->on) continue;
             if (t->vol > 0.02f) speaking = 1;
             if (t->world) spatRun(&t->sp, talkSample(t), &l, &r); else s += talkSample(t);
@@ -905,6 +912,7 @@ static void killActor(int id, int from, int w, int head)
     dropLoot(id);
     if (defuser == id) { defuser = -1; defuseT = 0; }
     if (tauntWho == id && tauntT > 0) { stopTaunt(); tauntT = 0; }     /* martwy milknie */
+    if (warnWho == id && warnT > 0) { stopWarn(); warnT = 0; }
     hushPain(id);
     if (id == PLAYER) hushOwn();
     deathCry(id);                                          /* pozegnanie, jek albo wycie */
@@ -1217,6 +1225,7 @@ static void botsSettle(float dt)
 #define CAM_SPIN  3.5f       /* najszybszy obrot kamery (rad/s) */
 #define CAM_AHEAD 0.20f      /* im mniej, tym wczesniej kamera przysuwa sie przed rogiem */
 #define SPEC_HOLD 1.0f       /* tyle widok zostaje przy koledze, ktory padl */
+#define SPEC_HOLD_MAX 9.0f   /* ... a przy jego glosie smierci najdluzej tyle */
 static int specId = -1;      /* za kim idzie wygladzona kamera */
 static float specYaw, specVel, specDist, specHold;
 static V3 specCam;
@@ -1453,7 +1462,7 @@ static void updatePlayer(float dt)
         int k, next = mousePressed || spectate < 0;
         if (spectate >= 0 && !bots[spectate].alive) {
             specHold += dt;
-            if (specHold >= SPEC_HOLD) next = 1;
+            if ((specHold >= SPEC_HOLD && deathVoiceLeft(spectate) <= 0) || specHold >= SPEC_HOLD_MAX) next = 1;     /* czeka, az dokonczy ostatnie slowa */
         } else specHold = 0;
         if (next) {
             specHold = 0;
@@ -2653,7 +2662,7 @@ static void handleKeys(void)
 #endif
     }
     if (state != ST_PLAY && state != ST_PAUSE && (tauntT > 0 || ownT > 0 || chatN > 0 || thxT > 0 || crying(-1))) { hushTaunts(); chatClear(); }
-    if (state != ST_PLAY && state != ST_PAUSE && state != ST_END) { stopJingle(); dramaStop(); sky.on = 0; }
+    if (state != ST_PLAY && state != ST_PAUSE && state != ST_END) { stopJingle(); dramaStop(); sky.on = 0; warn.on = 0; }
     if (pressed[VK_OEM_4]) sens = clampf(sens - 0.0002f, 0.0004f, 0.008f);
     if (pressed[VK_OEM_6]) sens = clampf(sens + 0.0002f, 0.0004f, 0.008f);
     switch (state) {

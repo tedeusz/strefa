@@ -640,6 +640,96 @@ static void botRotate(int i, float dt)
     botNewHold(b);
 }
 
+/* ---------------------------------------------------------------- "widze bombe" */
+/* czy Jasny bot i widzi teraz nosiciela bomby albo lezaca bombe */
+static int botSeesBomb(int i)
+{
+    Bot *b = &bots[i];
+    V3 from = add(b->pos, v3(0, 1.6f, 0)), to;
+    float d, diff;
+    if (bombState == BOMB_CARRIED) {
+        if (bombCarrier < 0 || !aliveOf(bombCarrier)) return 0;
+        to = bodyAim(bombCarrier, bombCarrier == PLAYER ? eye - 0.1f : 1.45f);
+    } else if (bombState == BOMB_DROPPED) to = add(bombPos, v3(0, 0.4f, 0));
+    else return 0;
+    d = len(sub(to, from));
+    if (d > 45.0f) return 0;
+    diff = wrapAngle(atan2f(to.x - from.x, -(to.z - from.z)) - b->yaw);
+    if (!(fabsf(diff) < 1.25f || d < 5.0f)) return 0;
+    return canShoot(from, to) && !smoked(from, to);
+}
+
+/* na ktorym bombsite jest bomba: -1, gdy nie na zadnym. Tak, gdy lezy tuz przy nim albo jest na prostej drodze do niego
+ * i ma do niego mniej niz polowe drogi, jaka ma od spawnu Ciemnych. */
+static int bombSiteAt(V3 p)
+{
+    int s, best = -1;
+    float bd = 1e9f;
+    V3 sp = spawnCenter(SIDE_DARK);
+    for (s = 0; s < 2; s++) {
+        V3 c = siteCenter(s);
+        float d = flatDist(p, c), full = flatDist(sp, c);
+        int near_ = siteAt(p) == s || d < 8.0f, onWay = d < 0.5f * full && straightWay(p, c);
+        if ((near_ || onWay) && d < bd) { bd = d; best = s; }
+    }
+    return best;
+}
+
+/* Jasny (bot albo gracz) widzi bombe dluzej niz chwile: woła (limit czasu jest wspolny dla druzyny) i podaje bombsite, jesli
+ * wiadomo, ktory. Koledzy ida na ten bombsite (gdy nie wiadomo ktory: na najblizszy bombie, bez pilnujacych drugiego).
+ * Kto walczy albo pomaga koledze, zmieni miejsce dopiero po walce (zob. botObjective), zeby nie dac sie zabic w plecy. */
+static void bombSighted(int who)
+{
+    int k, s, named;
+    V3 at = bombState == BOMB_CARRIED ? posOf(bombCarrier) : bombPos;
+    s = bombSiteAt(at);
+    named = s >= 0;
+    if (!bombCall(who, !named ? SEE_ANY : s == 0 ? SEE_A : SEE_B)) return;
+    if (!named) s = flatDist(at, siteCenter(0)) <= flatDist(at, siteCenter(1)) ? 0 : 1;
+    for (k = 0; k < nbots; k++) {
+        Bot *o = &bots[k];
+        if (!o->alive || o->side != SIDE_LIGHT || (o->anchor && !named) || o->post == s) continue;
+        o->rotTo = s + 1; o->rotWait = 0;
+    }
+}
+
+static int bombWatchOpen(void)
+{
+    return phase == PH_LIVE && (bombState == BOMB_CARRIED || bombState == BOMB_DROPPED) && bombCallCd <= 0 &&
+           !(bombState == BOMB_DROPPED && bombCalledDrop);
+}
+
+static void botBombWatch(int i, float dt)
+{
+    Bot *b = &bots[i];
+    if (b->side != SIDE_LIGHT || !bombWatchOpen() || !botSeesBomb(i)) { b->seeBomb = 0; return; }
+    b->seeBomb += dt;
+    if (b->seeBomb < 0.35f) return;                          /* chwila na rozpoznanie */
+    b->seeBomb = 0;
+    bombSighted(i);
+}
+
+/* to samo dla grajacego Jasnego: kiedy bomba jest w jego polu widzenia, okrzyk idzie sam, jego glosem */
+static void playerBombWatch(float dt)
+{
+    static float seen;
+    V3 from, to;
+    float d, diff;
+    if (playerSide != SIDE_LIGHT || pdead || playerOut || whiteT > 0 || !bombWatchOpen()) { seen = 0; return; }
+    if (bombState == BOMB_CARRIED) {
+        if (bombCarrier < 0 || !aliveOf(bombCarrier)) { seen = 0; return; }
+        to = bodyAim(bombCarrier, bombCarrier == PLAYER ? eye - 0.1f : 1.45f);
+    } else to = add(bombPos, v3(0, 0.4f, 0));
+    from = add(ppos, v3(0, eye, 0));
+    d = len(sub(to, from));
+    diff = wrapAngle(atan2f(to.x - from.x, -(to.z - from.z)) - yaw);
+    if (d > 45.0f || fabsf(diff) > 0.75f || !canShoot(from, to) || smoked(from, to)) { seen = 0; return; }
+    seen += dt;
+    if (seen < 0.35f) return;
+    seen = 0;
+    bombSighted(PLAYER);
+}
+
 /* ---------------------------------------------------------------- pomoc koledze */
 /* Bezczynny bot blisko strzelajacego kolegi czasem idzie mu pomoc, czasem chowa sie za oslone.
  * Nie dotyczy pilnujacych bomby ani niosacego ja. Zwraca 1, gdy bot jest tym zajety. */
@@ -743,6 +833,11 @@ static void botObjective(int i, float dt)
         if (b->stage != 3) { b->stage = 3; b->post = bombSite; b->hold = botCover(i, bombPos, NULL, 8.0f); b->lookT = 0; }
         if (botGo(i, b->hold, 5.2f, dt, 0, 0)) botGuard(b, dt);         /* reszta biegnie z nim i oslania */
         return;
+    }
+    if (b->rotTo) {                                     /* kolega zawolal "widze bombe": idzie w tamta strone (tu jest wolny, nie walczy) */
+        int s = b->rotTo - 1;
+        b->rotTo = 0;
+        if (b->post != s) { b->post = s; b->rotT = -6.0f; b->hunt = 0; botNewHold(b); }
     }
     botRotate(i, dt);
     if (botGo(i, b->hold, speed, dt, 0, 0)) {
@@ -948,6 +1043,7 @@ static void updateBots(float dt)
             while (diff < -PI) diff += 2 * PI;
             if (fabsf(diff) < 0.75f && canShoot(me, to) && !smoked(me, to)) { siteSpot(i); bots[i].seen = 1.0f; }
         }
+    playerBombWatch(dt);
     playerRunning = dt > 0 && !pdead && flatDist(earPrev, ppos) / dt > 3.5f && flatDist(earPrev, ppos) < 1.0f;
     earPrev = ppos;
     if (jumpLoud > 0 && !pdead) playerRunning = 1;
@@ -986,6 +1082,8 @@ static void updateBots(float dt)
                 if (fabsf(diff) < 0.4f) b->react = REACT_T[difficulty] * 0.55f;
             }
         }
+        botBombWatch(i, dt);
+        if (b->rotTo && (b->rotWait += dt) > 25.0f) b->rotTo = 0;     /* nieaktualne */
         if (target >= 0 && b->target < 0) callOut(i, posOf(target));       /* mowi swoim, gdzie widzi wroga */
         b->target = target;
         if (b->lost > 0) b->lost -= dt;

@@ -12,6 +12,10 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 **Serwer** (`serwer/`, czysty C) jest osobnym programem: słucha tylko na `127.0.0.1` za Apache (wss, twój certyfikat TLS), liczy trafienia, obrażenia i odrodzenia, sprawdza ruch graczy tym samym kodem kolizji co gra (`kolizje.h`) i ma limity połączeń, blokadę po złych kodach i testy (`serwer/testy`). Instrukcja uruchomienia, konfiguracja Apache, kontener/systemd i izolacja od reszty domu: [docs/serwer.md](docs/serwer.md). W repozytorium nie ma żadnej domeny ani kodów.
 
+**Wołanie o bombie (boty Jasni).** Gdy Jasny bot zobaczy nosiciela bomby albo leżącą bombę, woła „widzę bombę” swoim głosem (po jednym nagraniu na każdą z 40 postaci, w jej stylu). Limit 30 sekund liczy się dla całej drużyny naraz, więc nikt tego nie powtarza w kółko. Leżącą bombę ogłasza się tylko raz, do czasu aż ktoś ją podniesie i upuści; niesioną przy każdym zobaczeniu, ale nie częściej niż co 30 s. Po okrzyku wolni Jasni boty (poza pilnującymi bombsite'u) rotują na bombsite najbliższy bombie; kto akurat walczy lub pomaga koledze, zmienia miejsce dopiero po walce, żeby nie dać się zabić w plecy. Głos słychać z tłumieniem odległości i za ścianą, jak inne okrzyki.
+
+**Obserwowanie po śmierci:** widok nie przeskakuje już do następnego gracza w trakcie jego ostatnich słów, tylko czeka, aż skończy się jego głos śmierci (nie dłużej niż 9 s).
+
 **Ograniczenia:** w sieci nie ma jeszcze bomby i rund ani botów wypełniających puste miejsca; Android bez trybu sieciowego; połączenie wss przez WinHTTP nie było jeszcze sprawdzone na prawdziwym Windowsie.
 
 **Podpis programu.** `tools/podpisz.sh` podpisuje exe lokalnie, certyfikatem *podpisywania kodu* (Authenticode, plik .pfx). Zwykły certyfikat TLS (np. z No-IP do domeny) do tego się nie nadaje i ostrzeżenia Windows 11 nie usunie. Klucz prywatny zostaje u właściciela.

@@ -241,7 +241,9 @@ static void startRound(void)
         b->react = b->cool = b->think = b->flash = b->blind = b->hunt = b->seen = b->strafe = 0;
         b->shots = 0; b->target = -1;
         b->aimYaw = b->yaw; b->turnV = 0; b->lost = 0; b->vel = v3(0, 0, 0);
+        b->rotTo = 0; b->rotWait = b->seeBomb = 0;
     }
+    bombCallReset();
     if (!playerOut) {
         if (pdead) defaultGear(PLAYER);
         ppos = sp[playerSide][used[playerSide]++ % ns[playerSide]];

@@ -13,6 +13,9 @@ static void stopCry(int slot);
 static void cryVolume(int slot, float vol);
 static void playThanks(int ch, int line, float vol);
 static void stopThanks(void);
+static void playWarn(int ch, int kind, float vol);
+static void stopWarn(void);
+static void warnVolume(float vol);
 
 static int tauntsOn = 1, tauntWho = -1;
 static float tauntT, tauntCd, tauntIdle = 6.0f;
@@ -132,6 +135,58 @@ static float voiceOf(int id)
     return 0.95f * loudness(posOf(id), VOICE_RANGE);          /* wlasny glos: odleglosc zero */
 }
 
+/* okrzyk "widze bombe": Jasny bot zobaczyl nosiciela albo lezaca bombe. Jeden limit czasu na cala druzyne:
+ * nastepny okrzyk najwczesniej po BOMB_CALL_GAP s. Lezaca bombe oglasza sie tylko raz (do podniesienia). */
+#define BOMB_CALL_GAP 30.0f
+static int warnWho = -1, warnPend = -1, warnKind, bombCalledDrop;
+static float warnT, warnWait, bombCallCd;
+
+static void bombCallReset(void) { warnWho = warnPend = -1; warnT = warnWait = bombCallCd = 0; bombCalledDrop = 0; stopWarn(); }
+
+static int warnBusy(void)
+{
+    return tauntT > 0 || ownT > 0 || thxWho >= 0 || thxT > 0 || sky.on || warnT > 0;
+}
+
+static void warnPlay(int id, int kind)
+{
+    int ch = id == PLAYER ? playerChar : bots[id].ch;
+    float vol;
+    if (!tauntsOn || !aliveOf(id) || crying(id)) return;
+    vol = voiceOf(id);
+    if (vol <= 0) return;                                      /* poza zasiegiem sluchu */
+    warnWho = id;
+    warnT = (float)SEEBOMB[ch][kind].n / TAUNT_RATE + 0.3f;
+    playWarn(ch, kind, vol);
+    chatAdd(id, SEEBOMB[ch][kind].text, -1);
+}
+
+/* wola Jasny (bot albo gracz); kind: SEE_ANY, SEE_A, SEE_B. Zwraca 0, gdy limit czasu jeszcze nie minal (nic sie nie dzieje) */
+static int bombCall(int id, int kind)
+{
+    if (bombCallCd > 0 || (bombState == BOMB_DROPPED && bombCalledDrop)) return 0;
+    bombCallCd = BOMB_CALL_GAP;
+    if (bombState == BOMB_DROPPED) bombCalledDrop = 1;
+    if (warnBusy()) { warnPend = id; warnKind = kind; warnWait = 0; } else warnPlay(id, kind);
+    return 1;
+}
+
+static void updateWarn(float dt)
+{
+    if (bombCallCd > 0) bombCallCd -= dt;
+    if (bombState != BOMB_DROPPED) bombCalledDrop = 0;      /* podniesiona: nastepny upadek znow sie liczy */
+    if (warnT > 0) {
+        warnT -= dt;
+        if (warnWho < 0 || !aliveOf(warnWho)) { stopWarn(); warnT = 0; }
+        else warnVolume(voiceOf(warnWho));
+    }
+    if (warnPend >= 0) {                                     /* poczekal, az ktos skonczy mowic */
+        warnWait += dt;
+        if (!aliveOf(warnPend) || warnWait > 3.0f) warnPend = -1;
+        else if (!warnBusy()) { warnPlay(warnPend, warnKind); warnPend = -1; }
+    }
+}
+
 /* force: po zabiciu przeciwnika nie trzeba czekac na przerwe, byle nikt wlasnie nie mowil */
 static void shout(int id, int force)
 {
@@ -187,6 +242,13 @@ static int fresh_line(signed char *last, int n)
 }
 
 /* lezacy martwy: wlasny glos zawsze pelny, cudzy jak kazdy dzwiek od osoby */
+/* ile jeszcze potrwa glos smierci tej osoby (0: nie gra) */
+static float deathVoiceLeft(int id)
+{
+    int c;
+    for (c = 0; c < NCRY; c++) if (pain[c].t > 0 && pain[c].dead && pain[c].who == id) return pain[c].t;
+    return 0;
+}
 static float deathVolume(int id) { return id == PLAYER ? 1.0f : loudness(posOf(id), VOICE_RANGE); }
 
 static void deathCry(int id)
@@ -276,6 +338,7 @@ static void updateTaunts(float dt, int live)
     int c;
     chatTick(dt);
     updateThanks(dt);
+    updateWarn(dt);
     if (ownT > 0) {
         ownT -= dt;
         if (ownT <= 0 || !aliveOf(PLAYER)) { ownT = 0.001f; hushOwn(); }
