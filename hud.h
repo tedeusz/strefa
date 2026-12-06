@@ -854,6 +854,12 @@ static void drawScoreboard(void)
 
 /* kat zrodla ciosu wzgledem patrzenia: 0 przed Toba, +pi/2 z prawej. Liczony na biezaco, wiec przy
  * obrocie luk wedruje i trafia na gore wtedy, gdy patrzysz w strone strzelca. */
+#ifndef STREFA_ANDROID
+static void drawNetForm(void);
+static void drawLobby(void);
+static void drawNetTop(void);
+static void drawNetScoreboard(void);
+#endif
 static float hurtAngle(V3 from) { return atan2f(from.x - ppos.x, -(from.z - ppos.z)) - yaw; }
 
 static void drawHurt(float cx, float cy)
@@ -894,6 +900,10 @@ static void drawHud(void)
     wchar_t t[160];
 
     setOrtho();
+#ifndef STREFA_ANDROID
+    if (state == ST_NET) { drawNetForm(); return; }
+    if (state == ST_LOBBY) { drawLobby(); return; }
+#endif
 
     if (state == ST_SELECT) { drawSelect(); return; }
     if (state == ST_MAP) { drawMapSelect(); return; }
@@ -921,7 +931,7 @@ static void drawHud(void)
         swprintf(t, 160, L"Poziom:  F1 dziecko   F2 łatwy   F3 normalny   F4 trudny      (teraz: %ls)", DIFF[difficulty]);
         text(0, cx, cy + 118, 1, 0.4f, 0.9f, 1.0f, t);
         drawModes();
-        text(1, cx, cy + 232, 1, 0.4f, 1.0f, 0.5f, L"ENTER - wybór postaci i mapy");
+        text(1, cx, cy + 232, 1, 0.4f, 1.0f, 0.5f, L"ENTER - wybór postaci i mapy      N - gra sieciowa");
         text(0, cx, cy + 264, 1, 0.65f, 0.65f, 0.65f, L"Esc - wyjście");
 #endif
         return;
@@ -985,6 +995,9 @@ static void drawHud(void)
     }
     if (hitT > 0 && !pdead) text(0, cx + 40, cy + 36, 0, 1.0f, 0.55f, 0.4f, hitText);
     drawRadar();
+#ifndef STREFA_ANDROID
+    if (netOn) drawNetTop(); else
+#endif
     drawTopBar();
     drawFeed();
 #ifndef STREFA_ANDROID                          /* na telefonie listy zaslanialyby dotyk: osobny uklad przy nastepnym APK */
@@ -1199,6 +1212,9 @@ static void drawHud(void)
 
     drawPraise();
     drawDeadCam();
+#ifndef STREFA_ANDROID
+    if (keys[VK_TAB] && (state == ST_PLAY || state == ST_PAUSE) && netOn) drawNetScoreboard(); else
+#endif
     if (keys[VK_TAB] && state == ST_PLAY) drawScoreboard();
 
     if (state == ST_PAUSE) {

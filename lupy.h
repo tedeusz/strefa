@@ -67,6 +67,7 @@ static V3 dropPos(const Drop *d)
 /* poleglemu wypada: najmocniejsza bron, granaty z kieszeni i rzecz do rzucania - wokol ciala, osobno */
 static void dropLoot(int id)
 {
+    if (netOn) return;                 /* w sieci nic nie wypada */
     V3 c = posOf(id), hand = v3(c.x, c.y + 1.0f, c.z);
     float facing = actorYaw(id), start = frand() * 2 * PI;
     V3 body = stun[id].corpse ? fallDir(stun[id].kind, stun[id].yaw) : v3(-sinf(facing), 0, cosf(facing));

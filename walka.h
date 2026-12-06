@@ -25,6 +25,7 @@ static const int NADE_MAX[3] = { 1, 2, 1 };       /* HE, blyskowe, dymny */
 /* strefa zakupow: okolica wlasnego spawnu */
 static int inBuyZone(void)
 {
+    if (netOn) return 1;
     int x, z;
     char want = playerSide == SIDE_DARK ? 'T' : 'J';
     for (z = 0; z < MH; z++)
@@ -38,6 +39,7 @@ static int inBuyZone(void)
 
 static int buyTimeLeft(void)
 {
+    if (netOn) return netBuyOpen() ? 1 : -1;
     if (phase == PH_FREEZE) return (int)ceilf(phaseT + BUY_TIME);
     if (phase == PH_LIVE && roundT <= BUY_TIME) return (int)ceilf(BUY_TIME - roundT);
     return -1;
@@ -45,6 +47,7 @@ static int buyTimeLeft(void)
 
 static int canShop(void)
 {
+    if (netOn) { if (!netBuyOpen()) { say(L"Czas na zmianę broni minął (kilka sekund po odrodzeniu)"); return 0; } return 1; }
     if (pdead) return 0;
     if (buyTimeLeft() < 0) { say(L"Czas na zakupy minął"); return 0; }
     if (!inBuyZone()) { say(L"Jesteś poza strefą zakupów"); return 0; }
@@ -70,6 +73,7 @@ static void selectWeapon(int w)
     recoilReset();
     shootCool = 0.35f;
     deployT = 0.3f;
+    if (netOn) netSendWeapon(w);
     if (w == W_KNIFE) {
         knifeReset(&knife);
         knifeStart(&knife, KN_DRAW);
@@ -89,8 +93,9 @@ static int owns(int w)
 /* zwraca 1, gdy kupiono */
 static int buy(int it)
 {
-    int price = itemPrice(it);
+    int price = netOn ? 0 : itemPrice(it);
     if (!canShop()) return 0;
+    if (netOn && it >= W_HE) { say(L"W grze sieciowej tylko bronie palne"); return 0; }
     if (it == IT_KEVLAR && armor >= 100) { say(L"Masz już kamizelkę"); return 0; }
     if (it == IT_VESTHELM && armor >= 100 && helmet) { say(L"Masz już kamizelkę i hełm"); return 0; }
     if (it == IT_KIT && pkit) { say(L"Masz już zestaw do rozbrajania"); return 0; }
@@ -109,6 +114,7 @@ static int buy(int it)
         if (weapon == old) weapon = it;         /* stara bron przepada */
         if (lastWeapon == old) lastWeapon = it;
         selectWeapon(it);
+        if (netOn) netSendPick(it);
     }
     if (nBought < 16) bought[nBought++] = it;
     play(S_BUY, 0.7f);

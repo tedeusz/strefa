@@ -69,6 +69,7 @@ static float lvlTop;
 #define FRAG_LIMIT 50
 #define RESPAWN_MS 3000
 #define PROTECT_MS 2000
+#define BUY_MS 8000                /* tyle po odrodzeniu mozna zmienic bron (klient pokazuje 7 s) */
 #define MAX_IP_CONN 4
 #define NIP 128
 
@@ -282,6 +283,7 @@ static void ammoSend(Conn *c)
 {
     sendf(c, "AM %d %d %d %d", c->weapon, c->mag[c->weapon], c->res[c->weapon], c->reloading);
 }
+static void loadoutSend(Conn *c) { sendf(c, "LD %d %d %d", c->primary, c->secondary, c->weapon); }
 
 static void spawn(Room *r, Conn *c, long long now)
 {
@@ -311,6 +313,7 @@ static void spawn(Room *r, Conn *c, long long now)
     c->hn = 0;
     giveLoadout(c);
     sendf(c, "SP %d %d %d %d %d", c->epoch, (int)lroundf(c->pos.x * 100), (int)lroundf(c->pos.y * 100), (int)lroundf(c->pos.z * 100), (int)lroundf(c->yaw * 1000));
+    loadoutSend(c);
     ammoSend(c);
 }
 
@@ -721,7 +724,7 @@ static void handleMsg(Conn *c, char *msg, long long now)
         } else if (!strcmp(cmd, "L") && argc == 1) {
             int w = c->weapon;
             if (c->alive && isGun(w) && !c->reloading && c->mag[w] < SW[w].mag && c->res[w] > 0) {
-                float t = SW[w].kind == K_SHOTGUN ? SW[w].reload * (SW[w].mag - c->mag[w]) : 2.2f;
+                float t = SW[w].kind == K_SHOTGUN ? SW[w].reload * (SW[w].mag - c->mag[w]) : SW[w].reload;
                 c->reloading = 1; c->reloadEnd = now + (long long)(t * 1000);
                 ammoSend(c);
             }
@@ -729,7 +732,7 @@ static void handleMsg(Conn *c, char *msg, long long now)
             int w;
             if (toInt(argv[1], 0, W_COUNT - 1, &w) && isGun(w)) {
                 if (isPistol(w)) c->pickS = w; else if (isPrimary(w)) c->pickP = w;
-                if (c->alive && now - c->spawnAt < 8000) { giveLoadout(c); ammoSend(c); }
+                if (c->alive && now - c->spawnAt < BUY_MS) { giveLoadout(c); loadoutSend(c); ammoSend(c); }
             }
         } else if (!strcmp(cmd, "MAP") && argc == 3 && r->host == c->slot && r->state == RS_LOBBY) {
             int m, cl;

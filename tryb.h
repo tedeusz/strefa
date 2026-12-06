@@ -283,7 +283,7 @@ static void startRound(void)
     for (i = 0; i < nbots; i++) if (bots[i].side == SIDE_DARK) carriers[nc++] = i;
     if (playerSide == SIDE_DARK && !playerOut) carriers[nc++] = PLAYER;
     bombState = BOMB_CARRIED;
-    bombCarrier = carriers[rand() % nc];
+    bombCarrier = nc ? carriers[rand() % nc] : -1;
     bombSite = -1; bombPlanted = 0; timeOut = 0;
     plantT = defuseT = 0; defuser = -1; codeShown = 0;
     blastTaken = 0; roundIncome = 0; spectate = 0;

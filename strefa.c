@@ -27,7 +27,7 @@
 #define CELL 2.0f
 #define WALL_H 3.6f
 #define MAX_BOX (MWMAX*MHMAX)
-#define MAX_BOTS 10                /* normalnie 9 botow + gracz */
+#define MAX_BOTS 20                /* normalnie 9 botow + gracz; w grze sieciowej do 19 innych graczy */
 #define PLAYER MAX_BOTS            /* numer gracza wsrod uczestnikow */
 #define SIDE_DARK 0
 #define SIDE_LIGHT 1
@@ -91,6 +91,23 @@ typedef struct {
     float aimYaw, turnV;                 /* dokad chce patrzec; predkosc obrotu (yaw to rzeczywisty kierunek) */
     float lost, side1;                   /* ile jeszcze celuje tam, gdzie zniknal wrog; w ktora strone byl ostatni krok */
 } Bot;
+#ifdef STREFA_ANDROID                  /* siec tylko w Windows (siec.h) */
+#define netOn 0
+#define netSendFire(o, d, n) ((void)0)
+#define netSendKnife(h) ((void)0)
+#define netSendWeapon(w) ((void)0)
+#define netSendReload() ((void)0)
+#define netSendPick(w) ((void)0)
+#define netBuyOpen() 0
+#else
+static int netOn;                      /* trwa mecz sieciowy: ruch i trafienia rozstrzyga serwer */
+static void netSendFire(V3 o, const V3 *d, int n);
+static void netSendKnife(int heavy);
+static void netSendWeapon(int w);
+static void netSendReload(void);
+static void netSendPick(int w);
+static int netBuyOpen(void);
+#endif
 typedef struct { V3 a, b; float life; } Tracer;
 typedef struct { V3 p, v; float life; float r, g, bl; } Particle;
 typedef struct { V3 p, v; float fuse, spin; int type, live; } Nade;     /* granat w locie */
@@ -133,7 +150,7 @@ static void hurtFrom(V3 from, float dmg, int who)
 }
 static wchar_t msg[128];
 
-enum { ST_MENU, ST_PLAY, ST_PAUSE, ST_END, ST_SELECT, ST_MAP };
+enum { ST_MENU, ST_PLAY, ST_PAUSE, ST_END, ST_SELECT, ST_MAP, ST_NET, ST_LOBBY };
 enum { PH_FREEZE, PH_LIVE, PH_OVER };
 enum { BOMB_CARRIED, BOMB_DROPPED, BOMB_PLANTED, BOMB_DEFUSED, BOMB_EXPLODED };
 static int playerChar = 4, mouseX, mouseY, mouseDownR, mousePressedR;
@@ -147,6 +164,8 @@ static HDC hdc;
 #endif
 static int winW = 1280, winH = 720, running = 1, focused = 1, fullscreen = 0;
 static int keys[256], pressed[256], mouseDown, mousePressed, mouseDX, mouseDY, wheel;
+static wchar_t typed[32];                 /* wpisane znaki (WM_CHAR) w oknach gry sieciowej */
+static int ntyped;
 static float sens = 0.0004f;
 
 static GLuint fontSmall, fontBig, fontTiny;
@@ -747,6 +766,7 @@ static void startReload(void)
     reloadT = WEAP[weapon].reload;
     zoom = rezoom = 0;
     play(S_RELOAD, 0.7f);
+    if (netOn) netSendReload();
 }
 
 static void addMoney(int n)
@@ -1006,6 +1026,7 @@ static void knifeStrike(void)
 {
     float range = swingHeavy ? 1.9f : 2.2f;
     V3 o = add(ppos, v3(0, eye, 0));
+    if (netOn) { netSendKnife(swingHeavy); return; }
     int i, hit = -1;
     float nearest = range;
     for (i = 0; i < nbots; i++) {                  /* najblizszy w zasiegu, tak samo swoj jak przeciwnik */
@@ -1084,6 +1105,7 @@ static void fire(int moving)
     float spread, total[MAX_BOTS] = { 0 }, offX, offY, cone;
     V3 up = v3(-sinf(pitch) * sinf(yaw), cosf(pitch), sinf(pitch) * cosf(yaw));
     int i, k, where[MAX_BOTS], scoped = zoom && w->kind == K_SNIPER;
+    V3 shotDir[16];
 
     if (reloadT > 0) {                       /* strzelbe mozna przerwac w trakcie ladowania */
         if (w->kind == K_SHOTGUN && mag[weapon] > 0) reloadT = 0;
@@ -1113,6 +1135,7 @@ static void fire(int moving)
         float turn = frand() * 2 * PI, off = frand() * cone, best;
         V3 d = add(dirFrom(yaw + offX, pitch + offY), v3((frand() - 0.5f) * 2 * spread, (frand() - 0.5f) * 2 * spread, (frand() - 0.5f) * 2 * spread)), end;
         d = norm(add(d, add(mul(right, cosf(turn) * off), mul(up, sinf(turn) * off))));
+        if (k < 16) shotDir[k] = d;
         best = rayShot(o, d, 100);
         int group = HG_CHEST, hit = rayActors(o, d, &best, &group);
         end = add(o, mul(d, best));
@@ -1128,13 +1151,14 @@ static void fire(int moving)
         } else if (best < 99) spawnParts(sub(end, mul(d, 0.05f)), 0.85f, 0.75f, 0.5f, w->pellets > 1 ? 2 : 5);
         if (hit < 0) markShot(o, d, best, holeSize(weapon));
     }
+    if (netOn) netSendFire(o, shotDir, w->pellets < 16 ? w->pellets : 16);     /* obrazenia policzy serwer */
     fireSound();
     flashT = 0.05f;
     recoil = clampf(recoil + w->kick, 0, 0.35f);
     noise(ppos, playerSide);
     if (zoom && (weapon == W_AWP || weapon == W_SCOUT)) { rezoom = zoom; zoom = 0; }     /* przeladowanie zamka */
 
-    for (i = 0; i < nbots; i++)
+    for (i = 0; i < nbots && !netOn; i++)
         if (where[i] >= 0 && total[i] >= 1 && bots[i].alive) damageBot(i, total[i], where[i], at[i], weapon);
 }
 
@@ -1421,6 +1445,7 @@ static void updatePlayer(float dt)
     float fall;
     float fx, fz, mx = 0, mz = 0, l, speed, targetEye, height, look = sens * tanf(viewHalf() * PI / 180) / tanf(37.0f * PI / 180);
     int down = stunned(PLAYER), grab = -1, grabGun = -1;      /* przewrocony: nie chodzi, nie strzela */
+    if (netOn) { pressed['E'] = pressed['G'] = pressed['4'] = pressed['5'] = pressed['6'] = 0; keys['E'] = 0; }   /* w sieci: bez bomby, przedmiotow i lupu */
     int crouch = keys[VK_CONTROL] || keys['C'], walk = keys[VK_SHIFT], moving, frozen = freezeT > 0, planting = 0, defusing = 0;
     V3 p, before;
 
@@ -2431,6 +2456,7 @@ static void drawMarkers(V3 cam, float camYaw)
 }
 
 #include "hud.h"
+#include "siec.h"
 #ifdef STREFA_ANDROID
 #include "android/dotyk.h"
 #endif
@@ -2457,7 +2483,7 @@ static void downCamera(V3 *cam, float *camYaw, float *camPitch, float *roll)
 static void render(void)
 {
     float aspect = (float)winW / (float)(winH > 0 ? winH : 1);
-    int menuCam = state == ST_MENU || state == ST_SELECT || state == ST_MAP;
+    int menuCam = state == ST_MENU || state == ST_SELECT || state == ST_MAP || state == ST_NET || state == ST_LOBBY;
     float half = menuCam || pdead ? 37.0f : viewHalf();
     float top = 0.05f * tanf(half * PI / 180.0f), right = top * aspect;
     V3 cam = add(ppos, v3(0, eye, 0));
@@ -2580,6 +2606,9 @@ static LRESULT CALLBACK wndProc(HWND h, UINT m, WPARAM w, LPARAM l)
         return 0;
     case WM_KEYUP:
     case WM_SYSKEYUP: if (w < 256) keys[w] = 0; return 0;
+    case WM_CHAR:
+        if (ntyped < 31) typed[ntyped++] = (wchar_t)w;
+        return 0;
     case WM_LBUTTONDOWN:
         mouseDown = 1; mousePressed = 1;
         mouseX = (short)LOWORD(l); mouseY = (short)HIWORD(l);
@@ -2645,9 +2674,16 @@ static void handleKeys(void)
             }
         }
 #endif
+#ifndef STREFA_ANDROID
+        if (pressed['N']) { net.err[0] = 0; state = ST_NET; break; }
+#endif
         if (pressed[VK_RETURN]) state = ST_SELECT;
         else if (pressed[VK_ESCAPE]) running = 0;
         break;
+#ifndef STREFA_ANDROID
+    case ST_NET: netMenuKeys(); break;
+    case ST_LOBBY: netLobbyKeys(); break;
+#endif
     case ST_SELECT: {
         int i, x, y, w, h;
         if (pressed[VK_LEFT]) playerChar = charStep(playerChar, -1, 0);
@@ -2690,7 +2726,12 @@ static void handleKeys(void)
         break;
     case ST_PAUSE:
         if (pressed[VK_ESCAPE] || pressed[VK_RETURN]) state = ST_PLAY;
-        if (pressed['M']) state = ST_MENU;
+        if (pressed['M']) {
+#ifndef STREFA_ANDROID
+            if (netOn) { netSendf("LEAVE"); netDisconnect(); }
+#endif
+            state = ST_MENU;
+        }
         break;
     case ST_END:
         if (pressed[VK_RETURN] || pressed[VK_ESCAPE]) state = ST_MENU;
@@ -2755,21 +2796,25 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prevInst, PWSTR cmd, int show)
         float dt;
         int wasPlaying = state == ST_PLAY;
         memset(pressed, 0, sizeof(pressed));
-        mousePressed = mousePressedR = 0; mouseDX = mouseDY = 0; wheel = 0;
+        mousePressed = mousePressedR = 0; mouseDX = mouseDY = 0; wheel = 0; ntyped = 0;
         while (PeekMessageW(&m, NULL, 0, 0, PM_REMOVE)) { TranslateMessage(&m); DispatchMessageW(&m); }
         QueryPerformanceCounter(&now);
         dt = (float)(now.QuadPart - last.QuadPart) / (float)freq.QuadPart;
         last = now;
         if (dt > 0.05f) dt = 0.05f;
 
+        netTick(dt);
         handleKeys();
         if (!wasPlaying) { mousePressed = mousePressedR = 0; mouseDX = mouseDY = 0; mouseDown = mouseDownR = 0; nadeArm = 0; }
         grabMouse(focused && state == ST_PLAY);
         if (state == ST_PLAY) {
             updatePlayer(dt);
-            if (state == ST_PLAY) updateBots(dt);
-            if (state == ST_PLAY) updateRound(dt);
-        }
+            if (netOn) netFrame(dt);
+            else {
+                if (state == ST_PLAY) updateBots(dt);
+                if (state == ST_PLAY) updateRound(dt);
+            }
+        } else if (netOn && state == ST_PAUSE) netFrame(dt);
         if (state != ST_PAUSE) updateEffects(dt);
         pumpAudio();
         render();

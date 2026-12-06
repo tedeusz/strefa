@@ -6,6 +6,16 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 1.14
+
+**Gra sieciowa (etap 1).** W menu klawisz **N**. Można utworzyć grę (kod hosta, F2) albo dołączyć do cudzej (adres serwera + kod zaproszenia). Poczekalnia z podziałem na drużyny Ciemni i Jaśni (do 10 na stronę), wybór mapy i trybu przez gospodarza, potem deathmatch drużynowy do 50 fragmentów albo 10 minut. Ogień przyjazny działa jak w grze offline (zabicie swojego to −1 fragment). Tabela wyników pod Tab z pingiem.
+
+**Serwer** (`serwer/`, czysty C) jest osobnym programem: słucha tylko na `127.0.0.1` za Apache (wss, twój certyfikat TLS), liczy trafienia, obrażenia i odrodzenia, sprawdza ruch graczy tym samym kodem kolizji co gra (`kolizje.h`) i ma limity połączeń, blokadę po złych kodach i testy (`serwer/testy`). Instrukcja uruchomienia, konfiguracja Apache, kontener/systemd i izolacja od reszty domu: [docs/serwer.md](docs/serwer.md). W repozytorium nie ma żadnej domeny ani kodów.
+
+**Ograniczenia:** w sieci nie ma jeszcze bomby i rund ani botów wypełniających puste miejsca; Android bez trybu sieciowego; połączenie wss przez WinHTTP nie było jeszcze sprawdzone na prawdziwym Windowsie.
+
+**Podpis programu.** `tools/podpisz.sh` podpisuje exe lokalnie, certyfikatem *podpisywania kodu* (Authenticode, plik .pfx). Zwykły certyfikat TLS (np. z No-IP do domeny) do tego się nie nadaje i ostrzeżenia Windows 11 nie usunie. Klucz prywatny zostaje u właściciela.
+
 ## Nowości w 1.13.1
 
 **Tryb klasyczny ma duże mapy o układach z prawdziwych map CS.** Siatka map nie jest już stała: tryb szybki zostaje 32 × 38 pól, a mapy klasyczne mają od 56 × 64 do 60 × 70 pól po 2 m, czyli 112–120 m na 128–140 m. Radar, miniatury w menu, kamera menu, niebo i otoczenie skalują się do rozmiaru mapy.
