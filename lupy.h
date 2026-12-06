@@ -20,7 +20,7 @@ static int spotFree(V3 from, V3 q)
 {
     V3 a = v3(from.x, from.y + 0.9f, from.z), d = v3(q.x - from.x, 0, q.z - from.z);
     float l = sqrtf(d.x * d.x + d.z * d.z);
-    if (!walkable((int)(q.x / CELL), (int)(q.z / CELL)) || overlaps(q, 0.4f)) return 0;
+    if (!walkable((int)(q.x / CELL), (int)(q.z / CELL)) || overlaps(q, 0.4f) || (lvlNow() && fabsf(q.y - from.y) > 1.0f)) return 0;
     return l < 0.05f || rayWorld(a, mul(d, 1.0f / l), l + 0.2f) >= l + 0.15f;
 }
 
@@ -34,12 +34,13 @@ static V3 lootSpot(V3 c, V3 body, float start)
             for (k = 0; k < 14; k++) {
                 float a = start + k * 2 * PI / 14 + r * 0.23f, t, dx, dz;
                 V3 q = v3(c.x + sinf(a) * RING[r], 0, c.z - cosf(a) * RING[r]);
+                q.y = terrainSupport(q, 0.1f, c.y + 0.4f);
                 t = clampf((q.x - c.x) * body.x + (q.z - c.z) * body.z, 0, 1.7f);
                 dx = q.x - (c.x + body.x * t); dz = q.z - (c.z + body.z * t);
                 if (dx * dx + dz * dz < 0.42f * 0.42f) continue;
                 if (spotFree(c, q) && !spotTaken(q, GAP[g])) return q;
             }
-    return v3(c.x, 0, c.z);
+    return v3(c.x, terrainSupport(c, 0.1f, c.y + 0.4f), c.z);
 }
 
 static void addDrop(int w, int mag_, int res_, V3 start, V3 target, int dropper)
@@ -83,10 +84,17 @@ static void dropLoot(int id)
     } else {
         int w = bots[id].pri >= 0 ? bots[id].pri : bots[id].sec, left = WEAP[w].mag - bots[id].shots;
         addDrop(w, left < 1 ? 1 : left, WEAP[w].reserve, hand, lootSpot(c, body, start), -1);
+        if (bots[id].smoke) addDrop(W_SMOKE, 0, 0, hand, lootSpot(c, body, start + 1.9f), -1);
+        bots[id].smoke = 0;
     }
     if (hands[id].held >= 0) {
-        itemToGround(hands[id].held, lootSpot(c, body, start + 3.6f));
+        itemLay(hands[id].held, lootSpot(c, body, start + 3.6f));
         hands[id].held = -1;
+    }
+    if (id == PLAYER ? pkit : bots[id].kit) {
+        addDrop(DROP_KIT, 0, 0, hand, lootSpot(c, body, start + 5.0f), -1);
+        if (id == PLAYER) pkit = 0;
+        else bots[id].kit = 0;
     }
 }
 
@@ -101,6 +109,7 @@ static void tossAhead(int w, int mag_, int res_)
             for (k = 0; k < 3; k++) {
                 float a = yaw + SIDE[k];
                 q = v3(ppos.x + sinf(a) * DIST[i], 0, ppos.z - cosf(a) * DIST[i]);
+                q.y = terrainSupport(q, 0.1f, ppos.y + 0.4f);
                 if (spotFree(ppos, q) && !spotTaken(q, g ? 0.1f : 0.45f)) { addDrop(w, mag_, res_, hand, q, PLAYER); return; }
             }
     addDrop(w, mag_, res_, hand, lootSpot(ppos, v3(0, 0, 0), yaw), PLAYER);
@@ -118,7 +127,7 @@ static void playerDropGun(void)
         tossAhead(w, 0, 0);
         if (--nade[w - W_HE] > 0) { play(S_SLASH, 0.35f); return; }
     } else {
-        if (w == W_KNIFE) say(L"Noża nie wyrzucisz");
+        if (w == W_KNIFE) say(L"Broni zawodowej nie wyrzucisz");
         return;
     }
     lookT = 0;
@@ -129,6 +138,8 @@ static void playerDropGun(void)
 
 static int wantsDrop(int id, int w)
 {
+    if (w == DROP_KIT)                       /* w trakcie rozbrajania nic sie nie zmienia */
+        return (id == PLAYER ? playerSide : bots[id].side) == SIDE_LIGHT && defuser != id && !(id == PLAYER ? pkit : bots[id].kit);
     if (id != PLAYER) return isPrimary(w) && bots[id].pri < 0;
     if (isNade(w)) return nade[w - W_HE] < NADE_MAX[w - W_HE];
     return isPrimary(w) ? priW < 0 : secW < 0;
@@ -139,6 +150,19 @@ static void takeDrop(int id, int i, int chosen)
 {
     Drop d = drops[i];
     drops[i].on = 0;
+    if (d.w == DROP_KIT) {
+        if (id == PLAYER) {
+            wchar_t t[64];
+            pkit = 1;
+            swprintf(t, 64, L"Podniesiono: %ls", BOMBS[curMap].kit);
+            say(t);
+            play(S_RELOAD, 0.7f);
+        } else {
+            bots[id].kit = 1;
+            soundAt(bots[id].pos, S_RELOAD, 0.8f, VOICE_RANGE);
+        }
+        return;
+    }
     if (id != PLAYER) {
         int used = WEAP[d.w].mag - d.mag;
         bots[id].pri = d.w;
@@ -191,6 +215,7 @@ static int gunNear(void)
     for (i = 0; i < MAX_DROPS; i++) {
         float dx, dz, d, ang;
         if (!drops[i].on || drops[i].t < DROP_FLY || fabsf(drops[i].p.y - ppos.y) > 1.3f) continue;
+        if (drops[i].w == DROP_KIT && !wantsDrop(PLAYER, DROP_KIT)) continue;    /* nie dla Ciemnych ani drugi */
         dx = drops[i].p.x - ppos.x; dz = drops[i].p.z - ppos.z; d = sqrtf(dx * dx + dz * dz);
         if (d >= bd) continue;
         ang = atan2f(dx, -dz) - yaw;
@@ -200,6 +225,33 @@ static int gunNear(void)
         best = i; bd = d;
     }
     return best;
+}
+
+/* zestaw w zasiegu reki, ktorego ten gracz nie moze wziac (Ciemny albo ma juz wlasny) */
+static int kitRefused(void)
+{
+    int i;
+    if (pdead || stunned(PLAYER) || wantsDrop(PLAYER, DROP_KIT) || defuser == PLAYER) return 0;
+    for (i = 0; i < MAX_DROPS; i++) {
+        float dx, dz, d, ang;
+        if (!drops[i].on || drops[i].w != DROP_KIT || drops[i].t < DROP_FLY || fabsf(drops[i].p.y - ppos.y) > 1.3f) continue;
+        dx = drops[i].p.x - ppos.x; dz = drops[i].p.z - ppos.z; d = sqrtf(dx * dx + dz * dz);
+        if (d >= 1.7f) continue;
+        ang = atan2f(dx, -dz) - yaw;
+        while (ang > PI) ang -= 2 * PI;
+        while (ang < -PI) ang += 2 * PI;
+        if (d > 0.9f && fabsf(ang) > 1.1f) continue;
+        return 1;
+    }
+    return 0;
+}
+
+static void sayKitRefused(void)
+{
+    wchar_t t[96];
+    if (playerSide == SIDE_LIGHT) swprintf(t, 96, L"Masz już zestaw do rozbrajania");
+    else swprintf(t, 96, L"%ls: zestaw do rozbrajania, tylko dla Jasnych", BOMBS[curMap].kit);
+    say(t);
 }
 
 /* co wezmie E: bron albo przedmiot, to co blizej */
@@ -217,7 +269,8 @@ static void reachFor(int *gun, int *item)
 static void playerGrabGun(int i)
 {
     int w = drops[i].w;
-    if (isNade(w)) {
+    if (w == DROP_KIT) takeDrop(PLAYER, i, 1);
+    else if (isNade(w)) {
         if (!wantsDrop(PLAYER, w)) { say(L"Nie uniesiesz więcej takich granatów"); return; }
         takeDrop(PLAYER, i, 1);
     } else {

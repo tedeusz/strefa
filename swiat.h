@@ -884,6 +884,155 @@ static void drawProp(int type, float l, float s, int seed)
     }
 }
 
+/* ---------------------------------------------------------------- poziomy: bloki, rampy i pomosty */
+#define MAP_NODE_Y(px, pz) (nodePos((pz) * MW + (px) % MW + ((px) >= MW ? NC : 0)).y)
+
+static void terrainQuad(V3 a, V3 b, V3 c, V3 d, float ua, float va, float ub, float vb)
+{
+    glTexCoord2f(ua, va); glVertex3f(a.x, a.y, a.z);
+    glTexCoord2f(ub, va); glVertex3f(b.x, b.y, b.z);
+    glTexCoord2f(ub, vb); glVertex3f(c.x, c.y, c.z);
+    glTexCoord2f(ua, vb); glVertex3f(d.x, d.y, d.z);
+}
+
+/* pionowa scianka od (p0,low0)-(p1,low1) do (high0, high1) */
+static void terrainSide(float x0, float z0, float x1, float z1, float low0, float low1, float high0, float high1, float shade)
+{
+    if (high0 - low0 < 0.01f && high1 - low1 < 0.01f) return;
+    if (low0 > high0) low0 = high0;
+    if (low1 > high1) low1 = high1;
+    glColor3f(shade, shade, shade);
+    glTexCoord2f(0, -low0 / 2); glVertex3f(x0, low0, z0);
+    glTexCoord2f(1, -low1 / 2); glVertex3f(x1, low1, z1);
+    glTexCoord2f(1, -high1 / 2); glVertex3f(x1, high1, z1);
+    glTexCoord2f(0, -high0 / 2); glVertex3f(x0, high0, z0);
+}
+
+/* najwyzsza powierzchnia sasiada przy wspolnej krawedzi (mur: bez scianki, bo i tak go zaslania) */
+static float besideTop(int cx, int cz, float x, float z)
+{
+    if (cellAt(cx, cz) == '#') return 1e9f;
+    return groundAt(cx, cz, x, z);
+}
+
+/* rampa rysowana jako schody (kolizja zostaje gladka, wiec wchodzi sie plynnie) */
+#define STAIRS 5
+static V3 stairAt(int x, int z, int code, float a, float across, float y)     /* a: 0 dol .. 1 gora */
+{
+    float x0 = x * CELL, z0 = z * CELL;
+    if (code <= 2) return v3(x0 + (code == 1 ? a : 1 - a) * CELL, y, z0 + across * CELL);
+    return v3(x0 + across * CELL, y, z0 + (code == 3 ? a : 1 - a) * CELL);
+}
+
+static void drawStairs(const Lvl *l, int x, int z, int pass)
+{
+    float h0 = l->h * LU, rise = l->rise * LU, prev = h0;
+    int i, e;
+    for (i = 0; i <= STAIRS; i++) {
+        float a0 = (float)i / STAIRS, a1 = (float)(i + 1) / STAIRS, y = i < STAIRS ? h0 + rise * (i + 0.5f) / STAIRS : h0 + rise;
+        if (pass) {                                            /* podstopnica: czolo stopnia */
+            V3 p = stairAt(x, z, l->ramp, a0, 0, prev), q = stairAt(x, z, l->ramp, a0, 1, prev);
+            glColor3f(0.55f, 0.55f, 0.55f);
+            terrainQuad(p, q, v3(q.x, y, q.z), v3(p.x, y, p.z), 0, -prev / 2, 1, -y / 2);
+        }
+        prev = y;
+        if (i == STAIRS) break;
+        if (!pass) {
+            V3 p = stairAt(x, z, l->ramp, a0, 0, y), q = stairAt(x, z, l->ramp, a1, 0, y), r = stairAt(x, z, l->ramp, a1, 1, y), t = stairAt(x, z, l->ramp, a0, 1, y);
+            glColor3f(0.93f, 0.93f, 0.93f);
+            terrainQuad(p, q, r, t, p.x / CELL, p.z / CELL, r.x / CELL, r.z / CELL);
+        } else
+            for (e = 0; e < 2; e++) {                          /* boki schodow */
+                V3 p = stairAt(x, z, l->ramp, a0, (float)e, 0), q = stairAt(x, z, l->ramp, a1, (float)e, 0);
+                int nx = x + (l->ramp > 2 ? (e ? 1 : -1) : 0), nz = z + (l->ramp <= 2 ? (e ? 1 : -1) : 0);
+                float low0 = besideTop(nx, nz, p.x, p.z), low1 = besideTop(nx, nz, q.x, q.z);
+                terrainSide(p.x, p.z, q.x, q.z, low0, low1, y, y, e ? 0.72f : 0.64f);
+            }
+    }
+}
+
+static void drawTerrain(const MapDef *m)
+{
+    static const int DX[4] = { 1, -1, 0, 0 }, DZ[4] = { 0, 0, 1, -1 };
+    int x, z, e, k, pass;
+    if (!m->lvl) return;
+    glEnable(GL_TEXTURE_2D);
+    for (pass = 0; pass < 2; pass++) {                 /* 0: wierzchy (tekstura podlogi), 1: scianki (muru) */
+        glBindTexture(GL_TEXTURE_2D, pass ? texWall : texFloor);
+        glBegin(GL_QUADS);
+        for (z = 0; z < MH; z++)
+            for (x = 0; x < MW; x++) {
+                const Lvl *l = &m->lvl[z * MW + x];
+                float x0 = x * CELL, z0 = z * CELL, x1 = x0 + CELL, z1 = z0 + CELL, D = deckAt(x, z);
+                if (cellAt(x, z) == '#') continue;
+                if (l->ramp) {
+                    drawStairs(l, x, z, pass);
+                    if (pass) {                                  /* konce schodow nad nizszym sasiadem */
+                        int dx = l->ramp == 1 ? 1 : l->ramp == 2 ? -1 : 0, dz = l->ramp == 3 ? 1 : l->ramp == 4 ? -1 : 0;
+                        for (e = 0; e < 2; e++) {
+                            float top = l->h * LU + (e ? l->rise * LU : 0);
+                            V3 p = stairAt(x, z, l->ramp, (float)e, 0, 0), q = stairAt(x, z, l->ramp, (float)e, 1, 0);
+                            int nx = x + (e ? dx : -dx), nz = z + (e ? dz : -dz);
+                            terrainSide(p.x, p.z, q.x, q.z, besideTop(nx, nz, p.x, p.z), besideTop(nx, nz, q.x, q.z), top, top, 0.68f);
+                        }
+                    }
+                } else if (l->h) {
+                    float a = groundAt(x, z, x0, z0), b = groundAt(x, z, x1, z0), c = groundAt(x, z, x1, z1), d = groundAt(x, z, x0, z1);
+                    if (!pass) {
+                        glColor3f(1, 1, 1);
+                        terrainQuad(v3(x0, a, z0), v3(x1, b, z0), v3(x1, c, z1), v3(x0, d, z1), (float)x, (float)z, x + 1.0f, z + 1.0f);
+                    } else {
+                        terrainSide(x1, z0, x1, z1, besideTop(x + 1, z, x1, z0), besideTop(x + 1, z, x1, z1), b, c, 0.75f);
+                        terrainSide(x0, z1, x0, z0, besideTop(x - 1, z, x0, z1), besideTop(x - 1, z, x0, z0), d, a, 0.62f);
+                        terrainSide(x1, z1, x0, z1, besideTop(x, z + 1, x1, z1), besideTop(x, z + 1, x0, z1), c, d, 0.85f);
+                        terrainSide(x0, z0, x1, z0, besideTop(x, z - 1, x0, z0), besideTop(x, z - 1, x1, z0), a, b, 0.70f);
+                    }
+                }
+                if (D > 0) {
+                    if (!pass) {
+                        glColor3f(1, 1, 1);
+                        terrainQuad(v3(x0, D, z0), v3(x1, D, z0), v3(x1, D, z1), v3(x0, D, z1), (float)x, (float)z, x + 1.0f, z + 1.0f);
+                        glColor3f(0.42f, 0.42f, 0.42f);        /* spod */
+                        terrainQuad(v3(x0, D - DECK_T, z0), v3(x1, D - DECK_T, z0), v3(x1, D - DECK_T, z1), v3(x0, D - DECK_T, z1), (float)x, (float)z, x + 1.0f, z + 1.0f);
+                    } else {
+                        for (e = 0; e < 4; e++) {
+                            float ax = e == 0 ? x1 : e == 1 ? x0 : e == 2 ? x1 : x0, az = e == 0 ? z0 : e == 1 ? z1 : e == 2 ? z1 : z0;
+                            float bx = e == 0 ? x1 : e == 1 ? x0 : e == 2 ? x0 : x1, bz = e == 0 ? z1 : e == 1 ? z0 : e == 2 ? z1 : z0;
+                            if (fabsf(deckAt(x + DX[e], z + DZ[e]) - D) < 0.05f) continue;
+                            terrainSide(ax, az, bx, bz, D - DECK_T, D - DECK_T, D, D, 0.55f);
+                        }
+                    }
+                }
+            }
+        glEnd();
+    }
+    glDisable(GL_TEXTURE_2D);
+    /* jasne krawedzie nad uskokiem i poprzeczne listwy na rampach: widac, gdzie sie da wejsc, a skad spada */
+    for (z = 0; z < MH; z++)
+        for (x = 0; x < MW; x++) {
+            const Lvl *l = &m->lvl[z * MW + x];
+            RGB8 edge = tint(col3(m->run), 0.9f);
+            float x0 = x * CELL, z0 = z * CELL;
+            if (cellAt(x, z) == '#') continue;
+            for (e = 0; e < 4; e++) {
+                float mx = x0 + 1 + DX[e], mz = z0 + 1 + DZ[e], own = groundAt(x, z, mx, mz), D = deckAt(x, z);
+                int nx = x + DX[e], nz = z + DZ[e];
+                if (cellAt(nx, nz) == '#') continue;
+                if (!l->ramp && own - groundAt(nx, nz, mx, mz) > 0.6f && fabsf(deckAt(nx, nz) - own) > 0.3f)
+                    sbox(mx - DX[e] * 0.06f, own + 0.02f, mz - DZ[e] * 0.06f, DX[e] ? 0.12f : 2.0f, 0.05f, DX[e] ? 2.0f : 0.12f, edge);
+                if (D > 0 && fabsf(deckAt(nx, nz) - D) > 0.05f && D - groundAt(nx, nz, mx, mz) > 0.6f)
+                    sbox(mx - DX[e] * 0.06f, D + 0.02f, mz - DZ[e] * 0.06f, DX[e] ? 0.12f : 2.0f, 0.05f, DX[e] ? 2.0f : 0.12f, edge);
+            }
+            if (l->ramp)                                       /* jasny nosek kazdego stopnia */
+                for (k = 0; k < STAIRS; k++) {
+                    float y = l->h * LU + l->rise * LU * (k + 0.5f) / STAIRS;
+                    V3 p = stairAt(x, z, l->ramp, (k + 0.12f) / STAIRS, 0.5f, y);
+                    if (l->ramp <= 2) sbox(p.x, y + 0.006f, p.z, 0.07f, 0.012f, 1.98f, edge);
+                    else sbox(p.x, y + 0.006f, p.z, 1.98f, 0.012f, 0.07f, edge);
+                }
+        }
+}
+
 /* ---------------------------------------------------------------- cala mapa */
 static void drawDecals(const MapDef *m)
 {
@@ -892,28 +1041,30 @@ static void drawDecals(const MapDef *m)
     for (z = 0; z < MH; z++)
         for (x = 0; x < MW; x++) {
             float x0 = x * CELL, z0 = z * CELL;
-            if (m->row[z][x] != ',') continue;
+            float y = 0;
+            if (m->row[z][x] != ',' || (m->lvl && m->lvl[z * MW + x].ramp)) continue;
+            y = groundAt(x, z, x0 + 1, z0 + 1);
             if (m->floorKind == FL_ASPHALT) {                      /* przerywana linia */
-                sbox(x0 + 1, 0.004f, z0 + 1, 0.14f, 0.006f, 1.2f, run);
+                sbox(x0 + 1, y + 0.004f, z0 + 1, 0.14f, 0.006f, 1.2f, run);
             } else if (m->floorKind == FL_GRAVEL && m->wallKind == WL_ROCK) {   /* tory */
                 int alongX = (x > 0 && m->row[z][x - 1] == ',') || (x < MW - 1 && m->row[z][x + 1] == ',');
                 for (i = 0; i < 4; i++) {
-                    if (alongX) sbox(x0 + 0.25f + i * 0.5f, 0.012f, z0 + 1, 0.16f, 0.02f, 1.2f, rgb(96, 70, 44));
-                    else sbox(x0 + 1, 0.012f, z0 + 0.25f + i * 0.5f, 1.2f, 0.02f, 0.16f, rgb(96, 70, 44));
+                    if (alongX) sbox(x0 + 0.25f + i * 0.5f, y + 0.012f, z0 + 1, 0.16f, 0.02f, 1.2f, rgb(96, 70, 44));
+                    else sbox(x0 + 1, y + 0.012f, z0 + 0.25f + i * 0.5f, 1.2f, 0.02f, 0.16f, rgb(96, 70, 44));
                 }
                 for (i = -1; i <= 1; i += 2) {
-                    if (alongX) sbox(x0 + 1, 0.035f, z0 + 1 + i * 0.4f, 2.0f, 0.04f, 0.07f, run);
-                    else sbox(x0 + 1 + i * 0.4f, 0.035f, z0 + 1, 0.07f, 0.04f, 2.0f, run);
+                    if (alongX) sbox(x0 + 1, y + 0.035f, z0 + 1 + i * 0.4f, 2.0f, 0.04f, 0.07f, run);
+                    else sbox(x0 + 1 + i * 0.4f, y + 0.035f, z0 + 1, 0.07f, 0.04f, 2.0f, run);
                 }
             } else {
                 glEnable(GL_TEXTURE_2D);
                 glBindTexture(GL_TEXTURE_2D, texCloth);
                 glColor3f(run.r / 255.0f, run.g / 255.0f, run.b / 255.0f);
                 glBegin(GL_QUADS);
-                glTexCoord2f(0, 0); glVertex3f(x0, 0.006f, z0);
-                glTexCoord2f(0, 2); glVertex3f(x0, 0.006f, z0 + CELL);
-                glTexCoord2f(2, 2); glVertex3f(x0 + CELL, 0.006f, z0 + CELL);
-                glTexCoord2f(2, 0); glVertex3f(x0 + CELL, 0.006f, z0);
+                glTexCoord2f(0, 0); glVertex3f(x0, y + 0.006f, z0);
+                glTexCoord2f(0, 2); glVertex3f(x0, y + 0.006f, z0 + CELL);
+                glTexCoord2f(2, 2); glVertex3f(x0 + CELL, y + 0.006f, z0 + CELL);
+                glTexCoord2f(2, 0); glVertex3f(x0 + CELL, y + 0.006f, z0);
                 glEnd();
                 glDisable(GL_TEXTURE_2D);
             }
@@ -923,23 +1074,24 @@ static void drawDecals(const MapDef *m)
 /* to, co widac poza murami */
 static void drawBackdrop(const MapDef *m)
 {
-    float c = MW * CELL / 2, y = (m->flags & MF_SEA) ? -1.6f : -0.06f;
+    float cx = MW * CELL / 2, cz = MH * CELL / 2, ext = (MW > MH ? MW : MH) * CELL / 2, y = (m->flags & MF_SEA) ? -1.6f : -0.06f;
+    float kx = ext / 38.0f > 1 ? ext / 38.0f : 1;       /* wieksze mapy: dalsze tlo */
     RGB8 g = (m->flags & MF_SEA) ? rgb(30, 90, 140) : tint(col3(m->fa), 0.62f);
     int i;
     if (m->flags & MF_CITY) { y = -9.0f; g = rgb(60, 52, 60); }
     glBegin(GL_QUADS);
     colorLit(g, 0.9f);
-    glVertex3f(c - 140, y, c - 140); glVertex3f(c - 140, y, c + 140); glVertex3f(c + 140, y, c + 140); glVertex3f(c + 140, y, c - 140);
+    glVertex3f(cx - 140 * kx, y, cz - 140 * kx); glVertex3f(cx - 140 * kx, y, cz + 140 * kx); glVertex3f(cx + 140 * kx, y, cz + 140 * kx); glVertex3f(cx + 140 * kx, y, cz - 140 * kx);
     glEnd();
     if (m->flags & MF_SEA)
         for (i = 0; i < 260; i++) {
-            float x = c + (hashf(i, 201) - 0.5f) * 180, z = c + (hashf(i, 202) - 0.5f) * 180;
+            float x = cx + (hashf(i, 201) - 0.5f) * 180 * kx, z = cz + (hashf(i, 202) - 0.5f) * 180 * kx;
             if (x > -3 && x < MW * CELL + 3 && z > -3 && z < MH * CELL + 3) continue;
             sbox(x, -1.55f, z, 2.2f, 0.06f, 0.3f, rgb(190, 220, 240));
         }
     if (m->flags & (MF_CITY | MF_STARS) || m->wallKind == WL_TREELINE || m->wallKind == WL_TENEMENT)
         for (i = 0; i < 72; i++) {                    /* pierscien budynkow, drzew albo skal */
-            float a = i * PI / 36, r = 50 + hashf(i, 205) * 22, x = c + sinf(a) * r, z = c + cosf(a) * r, h = hashf(i, 206);
+            float a = i * PI / 36, r = ext + 12 + hashf(i, 205) * 22, x = cx + sinf(a) * r, z = cz + cosf(a) * r, h = hashf(i, 206);
             if (m->flags & MF_STARS) ellipsoid(x, 0, z, 3 + h * 4, 1 + h * 4, 3 + h * 3, rgb(96, 96, 102));
             else if (m->wallKind == WL_TREELINE) tube(v3(x, 0, z), v3(x, 7 + h * 6, z), 2.6f, 0.2f, rgb(30, 70 + (int)(h * 30), 40), 8);
             else {
@@ -954,15 +1106,15 @@ static void drawBackdrop(const MapDef *m)
     if (m->flags & MF_STARS) {
         glBegin(GL_QUADS);
         for (i = 0; i < 500; i++) {
-            float a = hashf(i, 221) * 2 * PI, e = 0.06f + hashf(i, 222) * 1.3f, r = 100, s = 0.12f + hashf(i, 223) * 0.2f, l = 0.5f + hashf(i, 224) * 0.5f;
-            float x = c + cosf(e) * sinf(a) * r, yy = sinf(e) * r, z = c + cosf(e) * cosf(a) * r;
+            float a = hashf(i, 221) * 2 * PI, e = 0.06f + hashf(i, 222) * 1.3f, r = 100 * kx, s = (0.12f + hashf(i, 223) * 0.2f) * kx, l = 0.5f + hashf(i, 224) * 0.5f;
+            float x = cx + cosf(e) * sinf(a) * r, yy = sinf(e) * r, z = cz + cosf(e) * cosf(a) * r;
             glColor3f(l, l, l);
             glVertex3f(x - s, yy, z); glVertex3f(x, yy - s, z); glVertex3f(x + s, yy, z); glVertex3f(x, yy + s, z);
         }
         glEnd();
-        ellipsoid(c - 30, 38, c - 70, 9, 9, 9, rgb(50, 110, 210));                 /* Ziemia */
-        ellipsoid(c - 31, 40, c - 62.5f, 4, 3, 2, rgb(70, 160, 80));
-        ellipsoid(c - 27, 35, c - 62, 3, 2, 1.5f, rgb(240, 244, 250));
+        ellipsoid(cx - 30 * kx, 38 * kx, cz - 70 * kx, 9 * kx, 9 * kx, 9 * kx, rgb(50, 110, 210));                 /* Ziemia */
+        ellipsoid(cx - 31 * kx, 40 * kx, cz - 62.5f * kx, 4 * kx, 3 * kx, 2 * kx, rgb(70, 160, 80));
+        ellipsoid(cx - 27 * kx, 35 * kx, cz - 62 * kx, 3 * kx, 2 * kx, 1.5f * kx, rgb(240, 244, 250));
     }
 }
 
@@ -989,14 +1141,15 @@ static void drawSites(const MapDef *m)
     RGB8 yellow = rgb(240, 200, 30), black = rgb(24, 24, 26), red = rgb(190, 36, 30);
     for (s = 0; s < 2; s++) {
         float x0 = m->site[s][0] * CELL, z0 = m->site[s][1] * CELL, x1 = (m->site[s][2] + 1) * CELL, z1 = (m->site[s][3] + 1) * CELL;
-        float cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, t;
-        for (t = x0 + 0.5f; t < x1; t += 1.0f) { sbox(t, 0.01f, z0 + 0.15f, 0.6f, 0.012f, 0.18f, yellow); sbox(t, 0.01f, z1 - 0.15f, 0.6f, 0.012f, 0.18f, yellow); }
-        for (t = z0 + 0.5f; t < z1; t += 1.0f) { sbox(x0 + 0.15f, 0.01f, t, 0.18f, 0.012f, 0.6f, yellow); sbox(x1 - 0.15f, 0.01f, t, 0.18f, 0.012f, 0.6f, yellow); }
-        sbox(cx, 0.012f, cz, 3.2f, 0.01f, 4.2f, black);
-        bigLetter(s, cx, 0.022f, cz, 0.5f, 1, yellow);
+        float cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, t, sy = 0;
+        if (m->lvl) sy = nodePos((m->site[s][1] + m->site[s][3]) / 2 * MW + (m->site[s][0] + m->site[s][2]) / 2 + (m->siteUp[s] ? NC : 0)).y;
+        for (t = x0 + 0.5f; t < x1; t += 1.0f) { sbox(t, sy + 0.01f, z0 + 0.15f, 0.6f, 0.012f, 0.18f, yellow); sbox(t, sy + 0.01f, z1 - 0.15f, 0.6f, 0.012f, 0.18f, yellow); }
+        for (t = z0 + 0.5f; t < z1; t += 1.0f) { sbox(x0 + 0.15f, sy + 0.01f, t, 0.18f, 0.012f, 0.6f, yellow); sbox(x1 - 0.15f, sy + 0.01f, t, 0.18f, 0.012f, 0.6f, yellow); }
+        sbox(cx, sy + 0.012f, cz, 3.2f, 0.01f, 4.2f, black);
+        bigLetter(s, cx, sy + 0.022f, cz, 0.5f, 1, yellow);
         for (e = 0; e < 2; e++) {
-            float ex = (m->entry[s][e][0] + 0.5f) * CELL, ez = (m->entry[s][e][1] + 0.5f) * CELL;
-            float y = m->wallH < 3.4f ? 2.55f : 2.8f;
+            float ex = (m->entry[s][e][0] % MW + 0.5f) * CELL, ez = (m->entry[s][e][1] + 0.5f) * CELL;
+            float y = (m->wallH < 3.4f ? 2.55f : 2.8f) + (m->lvl ? MAP_NODE_Y(m->entry[s][e][0], m->entry[s][e][1]) : 0);
             sbox(ex, y, ez, 0.9f, 1.0f, 0.06f, red);
             bigLetter(s, ex, y, ez, 0.12f, 0, rgb(250, 246, 236));
         }
@@ -1005,7 +1158,7 @@ static void drawSites(const MapDef *m)
 
 static void drawStatic(void)
 {
-    const MapDef *m = &MAPS[curMap];
+    const MapDef *m = &mapSet[curMap];
     int i, x, z;
     int full = m->wallKind == WL_STAINED || m->wallKind == WL_WAINSCOT || m->wallKind == WL_TENEMENT || m->wallKind == WL_HULL ||
                m->wallKind == WL_STRIPES || m->wallKind == WL_NOISEWALL || m->wallKind == WL_TREELINE || m->wallKind == WL_MARBLE ||
@@ -1024,10 +1177,11 @@ static void drawStatic(void)
     for (i = 0; i < nbox; i++)
         if (boxes[i].tex == 0) {
             V3 top = boxes[i].mx;
-            top.y = m->wallH;                 /* kolizja zewnetrznego muru bywa wyzsza niz widok */
+            if (!m->lvl) top.y = m->wallH;    /* kolizja zewnetrznego muru bywa wyzsza niz widok */
             drawBox(boxes[i].mn, top, 1, 1, 1, 1, full ? m->wallH : 2.0f);
         }
     glDisable(GL_TEXTURE_2D);
+    drawTerrain(m);
     capClear();
     capOn = 1;
     drawDecals(m);
@@ -1041,21 +1195,25 @@ static void drawStatic(void)
             s = &m->slot[(ch | 32) - 'a'];
             slotSize(s, ch, &w, &d);
             glPushMatrix();
-            glTranslatef(x * CELL + w / 2, 0, z * CELL + d / 2);
-            capIdentity();
-            capTranslate(x * CELL + w / 2, 0, z * CELL + d / 2);
+            {
+                float y = groundAt(x, z, (x + 0.5f) * CELL, (z + 0.5f) * CELL);
+                glTranslatef(x * CELL + w / 2, y, z * CELL + d / 2);
+                capIdentity();
+                capTranslate(x * CELL + w / 2, y, z * CELL + d / 2);
+            }
             if (d > w) { float t = w; w = d; d = t; glRotatef(90, 0, 1, 0); capRotate(90, 1); }
             else if ((x * 7 + z * 3) % 2 && w == d && w <= CELL) { glRotatef(90, 0, 1, 0); capRotate(90, 1); }
             drawProp(s->type, w, d, x * 31 + z * 17 + 5);
             glPopMatrix();
         }
     capOn = 0;
+    capIndex(curMap);
 }
 
 static void drawCeiling(void)
 {
-    const MapDef *m = &MAPS[curMap];
-    float h = m->wallH + 0.01f;
+    const MapDef *m = &mapSet[curMap];
+    float h = m->wallH + lvlTop + 0.01f;
     glEnable(GL_TEXTURE_2D);
     if (m->wallKind == WL_ROCK) {
         glBindTexture(GL_TEXTURE_2D, texWall);
@@ -1078,7 +1236,7 @@ static void drawCeiling(void)
 /* tekstury i lista wyswietlania dla wybranej mapy */
 static void loadMapGraphics(void)
 {
-    const MapDef *m = &MAPS[curMap];
+    const MapDef *m = &mapSet[curMap];
     if (texFloor) glDeleteTextures(1, &texFloor);
     if (texWall) glDeleteTextures(1, &texWall);
     paintFloor(m->floorKind, col3(m->fa), col3(m->fb));

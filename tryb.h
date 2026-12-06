@@ -64,7 +64,9 @@ static void endRound(int winSide, const wchar_t *why, int objective)
 static V3 spotAhead(V3 p, float dir)
 {
     V3 q = v3(p.x + sinf(dir) * 0.75f, 0, p.z - cosf(dir) * 0.75f);
-    return walkable(cellX(q), cellZ(q)) && !overlaps(q, 0.5f) ? q : v3(p.x, 0, p.z);
+    float y = terrainSupport(p, 0.1f, p.y + 0.1f);
+    q.y = terrainSupport(q, 0.1f, p.y + 0.1f);
+    return walkable(cellX(q), cellZ(q)) && fabsf(q.y - y) < 0.4f && !overlaps(q, 0.5f) ? q : v3(p.x, y, p.z);
 }
 
 static void dropBomb(V3 at)
@@ -72,12 +74,12 @@ static void dropBomb(V3 at)
     if (bombState != BOMB_CARRIED) return;
     bombState = BOMB_DROPPED;
     bombCarrier = -1;
-    bombPos = v3(at.x, 0, at.z);
+    bombPos = v3(at.x, terrainSupport(at, 0.1f, at.y + 0.1f), at.z);
     if (!walkable(cellX(bombPos), cellZ(bombPos))) {         /* np. nosiciel zginal na skrzyni */
         int j;
         for (j = 0; j < 4; j++) {
             int x = cellX(at) + (j == 0) - (j == 1), z = cellZ(at) + (j == 2) - (j == 3);
-            if (walkable(x, z)) { bombPos = cellCenter(x, z); break; }
+            if (walkable(x, z)) { bombPos = nodePos(z * MW + x + (nodeAt(at) >= NC && navFree[z * MW + x + NC] ? NC : 0)); break; }
         }
     }
     plantT = 0;
@@ -106,8 +108,17 @@ static void plantBomb(int who)
         swprintf(t, 96, L"Bomba (%ls) podłożona na %lc!", BOMBS[curMap].bomb, bombSite ? L'B' : L'A');
         say(t);
     }
-    play(S_BANG, 0.35f);
+    playAt(bombPos, S_BANG, 0.35f);
+    playSky(SKY_PLANTED);
     if (who == PLAYER) { selectWeapon(bestGun()); lastWeapon = W_KNIFE; }
+}
+
+/* przesuwa melodie po rundzie (i tyle samo wydluza przerwe), gdy cos innego ma najpierw wybrzmiec */
+static void roundTailAfter(float s)
+{
+    if (phase != PH_OVER) return;
+    phaseT = OVER_TIME + s;
+    if (jinKind == JIN_END) jinPos = -(int)((JIN_DELAY + s) * RATE);
 }
 
 static void defuseDone(int who)
@@ -118,6 +129,8 @@ static void defuseDone(int who)
     say(L"Bomba rozbrojona!");
     mvpHero = who;
     endRound(SIDE_LIGHT, L"Bomba rozbrojona", 1);
+    playSky(SKY_DEFUSED);
+    roundTailAfter(2.5f);                   /* melodia po rundzie dopiero po glosie */
 }
 
 /* obrazenia maleja z odlegloscia (krzywa Gaussa); mury ich nie zatrzymuja, kamizelka polowi */
@@ -136,7 +149,7 @@ static void explodeBomb(void)
     mvpHero = planter;
     endRound(SIDE_DARK, L"Bomba wybuchła", 1);
     nukeT = 1.6f;
-    play(S_NUKE, 1.0f);
+    playAt(bombPos, S_NUKE, 1.0f);              /* slychac wszedzie, ale wiadomo skad */
     for (k = 0; k < 10; k++) spawnParts(add(bombPos, v3(frand() * 3 - 1.5f, 0.4f + frand() * 2, frand() * 3 - 1.5f)), 1.0f, 0.45f + frand() * 0.4f, 0.1f, 20);
     for (i = 0; i <= nbots; i++) {
         int id = i == nbots ? PLAYER : i;
@@ -146,7 +159,8 @@ static void explodeBomb(void)
         dmg = blastDamage(len(sub(posOf(id), bombPos)), *arm > 0);
         if (dmg < 1) continue;
         if (*arm > 0) *arm = clampf(*arm - dmg * 0.4f, 0, 100);
-        if (id == PLAYER) { blastTaken = (int)dmg; dmgFlash = 0.5f; hitFromYaw = atan2f(bombPos.x - ppos.x, -(bombPos.z - ppos.z)); }
+        if (id == PLAYER) { blastTaken = (int)dmg; dmgFlash = 0.5f; hurtFrom(bombPos, dmg, -1); }
+        woundBlast(id, add(bombPos, v3(0, 0.4f, 0)), dmg);
         applyDamage(id, dmg, -1, W_BOMB, 0);
     }
 }
@@ -170,6 +184,7 @@ static void botBuy(Bot *b)
         else if (b->money >= 650 && b->armor < 100) { b->money -= 650; b->armor = 100; }
     }
     if (b->side == SIDE_LIGHT && !b->kit && b->money >= KIT_PRICE) { b->money -= KIT_PRICE; b->kit = 1; }
+    if (b->side == SIDE_LIGHT && !b->smoke && b->money >= WEAP[W_SMOKE].price) { b->money -= WEAP[W_SMOKE].price; b->smoke = 1; }
 }
 
 /* ---------------------------------------------------------------- runda */
@@ -184,7 +199,7 @@ static void defaultGear(int id)
         mag[secW] = WEAP[secW].mag; res[secW] = WEAP[secW].reserve;
     } else {
         Bot *b = &bots[id];
-        b->armor = 0; b->helmet = 0; b->kit = 0;
+        b->armor = 0; b->helmet = 0; b->kit = 0; b->smoke = 0;
         b->pri = -1; b->sec = b->side == SIDE_DARK ? W_GLOCK : W_USP;
     }
 }
@@ -201,11 +216,15 @@ static int spawnCells(int side, V3 *out, int max)
     return n;
 }
 
+static int matchPoint;                            /* komus brakuje jednego punktu: czeka dramatyczny odglos */
+
 static void startRound(void)
 {
     V3 sp[2][8];
-    int ns[2], used[2] = { 0, 0 }, i, carriers[12], nc = 0;
-    wchar_t t[96];
+    int ns[2], used[2] = { 0, 0 }, i, carriers[12], nc = 0, keep[MAX_BOTS + 1];
+    wchar_t t[128];
+    for (i = 0; i <= MAX_BOTS; i++)            /* kto przezyl, zabiera przedmiot do rzucania na nastepna runde */
+        keep[i] = (i == PLAYER ? !pdead && !playerOut : i < nbots && bots[i].alive) ? hands[i].held : -1;
     hushTaunts();
     statsRound();
     planter = mvpHero = -1;
@@ -221,6 +240,7 @@ static void startRound(void)
         b->hp = 100; b->alive = 1; b->dead = 0;
         b->react = b->cool = b->think = b->flash = b->blind = b->hunt = b->seen = b->strafe = 0;
         b->shots = 0; b->target = -1;
+        b->aimYaw = b->yaw; b->turnV = 0; b->lost = 0; b->vel = v3(0, 0, 0);
     }
     if (!playerOut) {
         if (pdead) defaultGear(PLAYER);
@@ -230,6 +250,7 @@ static void startRound(void)
     yaw = playerSide == SIDE_DARK ? 0 : PI;
     pitch = 0; pvy = 0; php = 100; eye = EYE_STAND; onGround = 1; airDuck = airSlow = 0; duckT = 0;
     recoil = shootCool = reloadT = dmgFlash = hitMark = 0;
+    memset(hurtMark, 0, sizeof(hurtMark));
     recoilReset();
     flashT = whiteT = popT = hitT = throwT = boomT = roundT = nukeT = 0;
     buyMenu = BM_CLOSED; zoom = rezoom = 0; nadeArm = 0;
@@ -238,7 +259,10 @@ static void startRound(void)
     memset(tracers, 0, sizeof(tracers));
     clearHoles();
     lookT = 0;
-    itemsReset();
+    { int n = 0; for (i = 0; i <= MAX_BOTS; i++) n += keep[i] >= 0; itemsReset(n); }
+    handRoll();                                 /* kazdy dostaje na te runde jeden z pieciu przedmiotow zawodu */
+    memset(nRoundKills, 0, sizeof(nRoundKills));
+    for (i = 0; i <= MAX_BOTS; i++) hands[i].held = keep[i];
     lootReset();
     deadCamT = 0;
     memset(parts, 0, sizeof(parts));
@@ -267,13 +291,19 @@ static void startRound(void)
     phase = PH_FREEZE;
     phaseT = freezeT = FREEZE_TIME;
     playStart(curMap);
+    matchPoint = score[0] == WIN_ROUNDS - 1 || score[1] == WIN_ROUNDS - 1;
+    dramaStop();
     for (i = 0; i < nbots; i++) botBuy(&bots[i]);
     botPlanRound();
 #ifdef STREFA_ANDROID
-    swprintf(t, 96, bombCarrier == PLAYER ? L"Runda %d  -  masz bombę" : L"Runda %d", roundNo);
+    swprintf(t, 128, bombCarrier == PLAYER ? L"Runda %d  -  masz bombę" : L"Runda %d", roundNo);
 #else
-    swprintf(t, 96, bombCarrier == PLAYER ? L"Runda %d  -  masz bombę (klawisz 5)" : L"Runda %d", roundNo);
+    swprintf(t, 128, bombCarrier == PLAYER ? L"Runda %d  -  masz bombę (klawisz 5)" : L"Runda %d", roundNo);
 #endif
+    {                                            /* i przypomnienie, co wypadlo pod klawiszem 3 */
+        size_t l = wcslen(t);
+        swprintf(t + l, 128 - l, L"   ·   %ls (%+d%%)", handDef(PLAYER)->name, handPercent(playerChar, handKind[PLAYER]));
+    }
     say(t);
     state = ST_PLAY;
 }
@@ -314,6 +344,7 @@ static void startHalf(void)
     lossN[0] = lossN[1] = 1;
     dealTeams();
     halftime = 0;
+    { int i; for (i = 0; i <= MAX_BOTS; i++) hands[i].held = -1; }      /* nowa polowa: puste rece */
     startRound();
 }
 
@@ -325,6 +356,7 @@ static void newGame(void)
     statsReset();
     score[0] = score[1] = 0;
     roundNo = 1;
+    chatClear();
     startHalf();
 }
 
@@ -356,11 +388,16 @@ static void updateRound(float dt)
     int i, alive[2] = { 0, 0 };
     updateTaunts(dt, phase == PH_LIVE);
     updateItems(dt);
+    updateMelee(dt);
     updateDrops(dt);
+    /* ostatnie sekundy czasu na podlozenie: dramatyczna muzyka dla Ciemnych, uderzenie w chwili zero */
+    dramaSync(phase == PH_LIVE && bombState != BOMB_PLANTED && playerSide == SIDE_DARK && !playerOut && phaseT <= DRAMA_FROM && phaseT > 0,
+              phase == PH_OVER && timeOut, phaseT);
     if (phase == PH_FREEZE) {
         phaseT -= dt;
         freezeT = phaseT;
         syncStart(phaseT > 0 ? phaseT : 0);
+        if (matchPoint && FREEZE_TIME - phaseT >= 1.0f) { matchPoint = 0; playSting(curMap); }     /* w 1. sekundzie rundy */
         if (phaseT <= 0) { phase = PH_LIVE; phaseT = ROUND_TIME; freezeT = 0; roundT = 0; }
         return;
     }
@@ -377,7 +414,7 @@ static void updateRound(float dt)
         if (dropDelay > 0) dropDelay -= dt;
         for (i = 0; i <= nbots; i++) {
             int id = i == nbots ? PLAYER : i;
-            if (!aliveOf(id) || stunned(id) || sideOf(id) != SIDE_DARK || flatDist(posOf(id), bombPos) > 1.1f) continue;
+            if (!aliveOf(id) || stunned(id) || sideOf(id) != SIDE_DARK || flatDist(posOf(id), bombPos) > 1.1f || fabsf(posOf(id).y - bombPos.y) > 1.3f) continue;
             if (id == PLAYER && dropDelay > 0) continue;
             bombState = BOMB_CARRIED;
             bombCarrier = id;
@@ -401,7 +438,7 @@ static void updateRound(float dt)
         beepT -= dt;
         if (beepT <= 0 && bombT > 0) {
             beepT = beepGap = 0.12f + 0.9f * clampf(bombT / BOMB_TIME, 0, 1);
-            play(S_BEEP, clampf(9.0f / (flatDist(listener(), bombPos) + 1.0f), 0.18f, 0.8f));
+            playAt(bombPos, S_BEEP, clampf(9.0f / (flatDist(listener(), bombPos) + 1.0f), 0.18f, 0.8f));
         }
         if (before > 10 && bombT <= 10) say(L"10 sekund!");
         if (bombT <= 0) explodeBomb();
@@ -410,7 +447,7 @@ static void updateRound(float dt)
         phaseT -= dt;
         if (alive[SIDE_DARK] == 0) endRound(SIDE_LIGHT, L"Wszyscy ciemni wyeliminowani", 0);
         else if (alive[SIDE_LIGHT] == 0) endRound(SIDE_DARK, L"Wszyscy jaśni wyeliminowani", 0);
-        else if (phaseT <= 0) { phaseT = 0; timeOut = 1; endRound(SIDE_LIGHT, L"Czas minął", 0); }
+        else if (phaseT <= 0) { phaseT = 0; timeOut = 1; endRound(SIDE_LIGHT, L"Czas minął", 0); if (dramaOn) roundTailAfter(1.8f); }
     }
     /* cyfry kodu przy podkladaniu i rozbrajaniu */
     {

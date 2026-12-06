@@ -26,19 +26,28 @@ static int rayLying(int id, V3 o, V3 d, float *best, int *group)
     return hit;
 }
 
-/* upadek: rodzaj losowy, ale taki, przy ktorym cialo nie wejdzie w sciane */
-static void knockDown(int id, int dmg)
+/* upadek: rodzaj losowy, ale taki, przy ktorym cialo nie wejdzie w sciane; off: o ile jeszcze sie przesunie;
+ * toward != NULL: z mozliwych wybiera ten, ktory najbardziej leci w te strone */
+static void knockDownFrom(int id, int dmg, V3 off, const V3 *toward)
 {
     int kinds[FALL_COUNT], n = 0, k, kind;
     Stun *s = &stun[id];
     float facing = actorYaw(id);
-    V3 from = add(posOf(id), v3(0, 0.4f, 0));
+    V3 from = add(add(posOf(id), off), v3(0, 0.4f, 0));
     if (!aliveOf(id) || stunned(id)) return;
     for (k = 0; k < FALL_COUNT; k++)
-        if (k != fallLast && rayWorld(from, fallDir(k, facing), 2.0f) >= 1.85f) kinds[n++] = k;
+        if ((toward || k != fallLast) && rayWorld(from, fallDir(k, facing), 2.0f) >= 1.85f) kinds[n++] = k;
+    if (toward && n) {
+        float top = -2.0f;
+        int m = 0;
+        for (k = 0; k < n; k++) { V3 d = fallDir(kinds[k], facing); float v = d.x * toward->x + d.z * toward->z; if (v > top) top = v; }
+        for (k = 0; k < n; k++) { V3 d = fallDir(kinds[k], facing); if (d.x * toward->x + d.z * toward->z > top - 0.05f) kinds[m++] = kinds[k]; }
+        n = m;
+    }
     kind = n ? kinds[rand() % n] : FALL_KNEES;
     fallLast = kind;
-    s->kind = kind; s->yaw = facing; s->t = 0; s->corpse = 0;
+    s->kind = kind; s->yaw = facing; s->t = 0; s->corpse = 0; s->slide = v3(0, 0, 0); s->rise = RISE_T;
+    melee[id].act = ML_NONE;
     s->dur = 1.7f + dmg * 0.018f;                      /* mocniejsze trafienie: dluzsze dochodzenie do siebie */
     hands[id].pick = hands[id].wind = hands[id].seen = 0;
     hands[id].want = -1;
@@ -54,8 +63,24 @@ static void knockDown(int id, int dmg)
         knifeReset(&knife);
     } else {
         Bot *b = &bots[id];
-        b->react = 0; b->target = -1; b->hide = 0; b->strafe = 0; b->burst = 0; b->flash = 0; b->running = 0;
+        b->react = 0; b->target = -1; b->hide = 0; b->strafe = 0; b->burst = 0; b->flash = 0; b->running = 0; b->vel = v3(0, 0, 0); b->turnV = 0; b->aimYaw = b->yaw; b->lost = 0;
     }
+}
+
+static void knockDown(int id, int dmg) { knockDownFrom(id, dmg, v3(0, 0, 0), NULL); }
+
+/* atakujacy barkiem laduje na boku (w poprzek ataku, zeby nie lezec na ofierze) i musi wstac */
+static void knockDownAside(int id, float downFor)
+{
+    V3 from = add(posOf(id), v3(0, 0.4f, 0));
+    float facing = actorYaw(id);
+    int left, right;
+    if (!aliveOf(id) || stunned(id)) return;
+    knockDownFrom(id, 0, v3(0, 0, 0), NULL);
+    left = rayWorld(from, fallDir(FALL_LEFT, facing), 2.0f) >= 1.85f;
+    right = rayWorld(from, fallDir(FALL_RIGHT, facing), 2.0f) >= 1.85f;
+    stun[id].kind = left && (!right || rand() & 1) ? FALL_LEFT : right ? FALL_RIGHT : FALL_BACK;
+    stun[id].dur = downFor;
 }
 
 static void updateStuns(float dt)
@@ -77,30 +102,140 @@ static void updateStuns(float dt)
     }
 }
 
-/* nowa runda: przedmioty w losowych miejscach, wszyscy stoja i maja puste rece */
-static void itemsReset(void)
+/* ------------------------------------------------------------ rozmieszczenie na runde */
+static short itemSteps[2][NNODEMAX];           /* ile krokow drogi do kazdego wezla od startu: 0 Ciemni, 1 Jasni */
+static unsigned char itemUsed[NNODEMAX];       /* okolica miejsc z poprzedniej rundy */
+
+static void spawnSteps(char from, short *d)
 {
-    int i, tries, n = 0;
+    static int q[NNODEMAX];
+    int head = 0, tail = 0, i;
+    for (i = 0; i < NNODE; i++) {
+        d[i] = -1;
+        if (i < NC && cellAt(i % MW, i / MW) == from) { d[i] = 0; q[tail++] = i; }
+    }
+    while (head < tail) {
+        int c = q[head++];
+        for (i = 0; i < 4; i++) {
+            int m = navLink[c][i];
+            if (m < 0 || d[m] >= 0) continue;
+            d[m] = (short)(d[c] + 1);
+            q[tail++] = m;
+        }
+    }
+}
+
+/* losowy punkt w polu c: wolny i co najmniej sqrt(gap) m od innych przedmiotow i punktu 'other' */
+static int itemSpot(int c, float gap, const V3 *other, V3 *out)
+{
+    V3 p = nodePos(c);
+    int k;
+    p.x += (frand() - 0.5f) * 0.8f; p.z += (frand() - 0.5f) * 0.8f;
+    p.y = terrainSupport(p, 0.1f, p.y + 0.2f);
+    if (overlaps(p, 0.4f)) return 0;
+    if (other && (other->x - p.x) * (other->x - p.x) + (other->z - p.z) * (other->z - p.z) < gap) return 0;
+    for (k = 0; k < MAX_ITEMS; k++)
+        if (ground[k].on && (ground[k].p.x - p.x) * (ground[k].p.x - p.x) + (ground[k].p.z - p.z) * (ground[k].p.z - p.z) < gap) return 0;
+    *out = p;
+    return 1;
+}
+
+static void itemPlace(int kind, int c, V3 p)
+{
+    int x, z;
+    itemToGround(kind, p);
+    for (z = c % NC / MW - 1; z <= c % NC / MW + 1; z++)
+        for (x = c % NC % MW - 1; x <= c % NC % MW + 1; x++)
+            if (x >= 0 && z >= 0 && x < MW && z < MH) itemUsed[z * MW + x] = itemUsed[z * MW + x + NC] = 1;
+}
+
+/* Rozklada 'want' przedmiotow w losowych miejscach, nie tam gdzie przed chwila. Ida parami: drugi lezy
+   tak daleko od Jasnych jak pierwszy od Ciemnych (i odwrotnie), wiec zadna druzyna nie ma blizej. */
+static void itemsScatter(int want)
+{
+    static const struct { int tol; float gap; int fresh_; } PASS[5] = { { 1, 30, 1 }, { 2, 30, 1 }, { 3, 30, 0 }, { 6, 16, 0 }, { NNODEMAX, 1, 0 } };
+    static int cand[NNODEMAX];
+    unsigned char prev[NNODEMAX];
+    int n = 0, i, j, pass, pairs = want / 2, odd = want & 1, kind = rand() % ITEM_KINDS;
+    const short *a = itemSteps[0], *b = itemSteps[1];
+    memcpy(prev, itemUsed, sizeof(prev));
+    memset(itemUsed, 0, sizeof(itemUsed));
+    spawnSteps('T', itemSteps[0]);
+    spawnSteps('J', itemSteps[1]);
+    for (i = 0; i < NNODE; i++) {
+        char c = navFree[i] ? cellAt(i % NC % MW, i % NC / MW) : '#';
+        if ((c == '.' || c == ',') && a[i] >= 0 && b[i] >= 0) cand[n++] = i;
+    }
+    for (i = n - 1; i > 0; i--) { int k = rand() % (i + 1), t = cand[i]; cand[i] = cand[k]; cand[k] = t; }
+    for (pass = 0; pass < 5; pass++) {
+        for (i = 0; i < n && pairs > 0; i++) {
+            int p = cand[i];
+            V3 at, to;
+            if ((PASS[pass].fresh_ && prev[p]) || !itemSpot(p, PASS[pass].gap, NULL, &at)) continue;
+            for (j = 0; j < n; j++) {
+                int q = cand[j];
+                if (q == p || (PASS[pass].fresh_ && prev[q]) || abs(a[q] - b[p]) > PASS[pass].tol || abs(b[q] - a[p]) > PASS[pass].tol) continue;
+                if (!itemSpot(q, PASS[pass].gap, &at, &to)) continue;
+                itemPlace(kind % ITEM_KINDS, p, at);
+                itemPlace(kind % ITEM_KINDS, q, to);        /* w parze ten sam rodzaj */
+                kind++; pairs--;
+                break;
+            }
+        }
+        for (i = 0; i < n && odd; i++) {                    /* nieparzysty lezy posrodku */
+            int p = cand[i];
+            V3 at;
+            if ((PASS[pass].fresh_ && prev[p]) || abs(a[p] - b[p]) > PASS[pass].tol || !itemSpot(p, PASS[pass].gap, NULL, &at)) continue;
+            itemPlace(kind % ITEM_KINDS, p, at);
+            odd = 0;
+        }
+    }
+}
+
+/* nowa runda: wszyscy stoja i maja puste rece. Na mapie nigdy nie ma wiecej niz ITEMS_PER_ROUND przedmiotow:
+   te przeniesione w rekach z poprzedniej rundy (carried) tez sie licza. W trakcie rundy zaden nie przybywa. */
+static void itemsReset(int carried)
+{
+    int i;
     memset(ground, 0, sizeof(ground));
     memset(thrown, 0, sizeof(thrown));
     memset(stun, 0, sizeof(stun));
+    woundsReset();
+    memset(melee, 0, sizeof(melee));
     memset(hands, 0, sizeof(hands));
     for (i = 0; i <= MAX_BOTS; i++) { hands[i].held = hands[i].want = -1; hands[i].keen = frand() < 0.6f; }
     itemOut = itemArm = 0;
     pickT = tossT = noteT = praiseT = 0;
-    for (tries = 0; tries < 4000 && n < ITEMS_PER_ROUND; tries++) {
-        int x = 1 + rand() % (MW - 2), z = 1 + rand() % (MH - 2), k, taken = 0;
-        char c = cellAt(x, z);
-        V3 p;
-        if (c != '.' && c != ',') continue;
-        p = v3((x + 0.5f) * CELL + (frand() - 0.5f) * 0.8f, 0, (z + 0.5f) * CELL + (frand() - 0.5f) * 0.8f);
-        if (overlaps(p, 0.4f)) continue;
-        for (k = 0; k < MAX_ITEMS; k++)
-            if (ground[k].on && (ground[k].p.x - p.x) * (ground[k].p.x - p.x) + (ground[k].p.z - p.z) * (ground[k].p.z - p.z) < 30.0f) taken = 1;
-        if (taken) continue;
-        itemToGround(n % ITEM_KINDS, p);
-        n++;
-    }
+    itemsScatter(carried < ITEMS_PER_ROUND ? ITEMS_PER_ROUND - carried : 0);
+}
+
+/* nigdy dwoch przedmiotow w jednym miejscu: spadajacy, rzucony czy odlozony laduje obok lezacego */
+#define ITEM_APART 0.9f
+static int itemThere(V3 p)
+{
+    int k;
+    for (k = 0; k < MAX_ITEMS; k++)
+        if (ground[k].on && fabsf(ground[k].p.y - p.y) < 1.0f &&
+            (ground[k].p.x - p.x) * (ground[k].p.x - p.x) + (ground[k].p.z - p.z) * (ground[k].p.z - p.z) < ITEM_APART * ITEM_APART) return 1;
+    return 0;
+}
+
+static void itemLay(int kind, V3 p)
+{
+    float r;
+    int a;
+    if (itemThere(p))
+        for (r = ITEM_APART; r <= 8.0f; r += 0.45f)
+            for (a = 0; a < 12; a++) {
+                float an = a * PI / 6 + r;
+                V3 q = v3(p.x + sinf(an) * r, p.y, p.z + cosf(an) * r);
+                if (q.x < 0 || q.z < 0 || q.x > MW * CELL || q.z > MH * CELL) continue;
+                if (q.y > 0.05f && !solidAt(v3(q.x, q.y - 0.1f, q.z))) q.y = pointFloor(q);       /* obok skrzyni: na ziemie */
+                if (overlaps(q, 0.4f) || itemThere(q) || !visible(add(p, v3(0, 0.5f, 0)), add(q, v3(0, 0.5f, 0)))) continue;
+                itemToGround(kind, q);
+                return;
+            }
+    itemToGround(kind, p);
 }
 
 /* ------------------------------------------------------------ rzut i lot */
@@ -114,7 +249,7 @@ static void launch(int kind, int from, V3 start, V3 vel)
 {
     int i;
     for (i = 0; i < MAX_ITEMS; i++) if (!thrown[i].live) break;
-    if (i == MAX_ITEMS) { itemToGround(kind, v3(start.x, 0, start.z)); return; }
+    if (i == MAX_ITEMS) { itemLay(kind, v3(start.x, pointFloor(start), start.z)); return; }
     thrown[i].live = 1; thrown[i].hot = 1;
     thrown[i].kind = kind; thrown[i].from = from;
     thrown[i].p = start; thrown[i].v = vel;
@@ -128,7 +263,7 @@ static void itemHit(int victim, ThrownItem *it, V3 at)
     if (victim == PLAYER) {
         V3 src = posOf(from);
         dmgFlash = 0.4f;
-        hitFromYaw = atan2f(src.x - ppos.x, -(src.z - ppos.z));
+        hurtFrom(src, (float)dmg, from);
         play(S_HURT, 0.7f);
         play(S_THUD, 1.0f);
     } else soundAt(at, S_THUD, 1.0f, VOICE_RANGE);
@@ -144,6 +279,10 @@ static void itemHit(int victim, ThrownItem *it, V3 at)
     spawnParts(at, 0.95f, 0.85f, 0.4f, 10);
     if (d->sharp >= 2) spawnParts(at, 0.8f, 0.1f, 0.1f, 8);
     thrownName = d->name;
+    {
+        V3 way = len(it->v) > 0.1f ? norm(it->v) : norm(sub(add(posOf(victim), v3(0, 1.0f, 0)), posOf(from)));
+        woundHit(victim, sub(at, mul(way, 0.8f)), way, -1, (float)dmg, d->sharp >= 2 ? WK_CUT : WK_BLUNT);
+    }
     knockDown(victim, dmg);
     applyDamage(victim, (float)dmg, from, W_THROWN, 0);
     cryOut(victim);                                   /* krzyk (tylko gdy przezyl) */
@@ -204,13 +343,13 @@ static void updateItems(float dt)
                 }
             }
             p = it->p; p.x += it->v.x * h;
-            if (solidAt(p)) { it->v.x *= -0.30f; play(S_CLICK, loudness(it->p, VOICE_RANGE) * 0.5f); } else it->p.x = p.x;
+            if (solidAt(p)) { it->v.x *= -0.30f; soundAt(it->p, S_CLICK, 0.5f, VOICE_RANGE); } else it->p.x = p.x;
             p = it->p; p.z += it->v.z * h;
-            if (solidAt(p)) { it->v.z *= -0.30f; play(S_CLICK, loudness(it->p, VOICE_RANGE) * 0.5f); } else it->p.z = p.z;
+            if (solidAt(p)) { it->v.z *= -0.30f; soundAt(it->p, S_CLICK, 0.5f, VOICE_RANGE); } else it->p.z = p.z;
             p = it->p; p.y += it->v.y * h;
-            if (p.y < 0.08f || solidAt(p)) {
+            if (p.y < 0.08f || terrainPoint(v3(p.x, p.y - 0.08f, p.z)) || solidAt(p)) {
                 if (it->v.y < -2.5f) soundAt(it->p, S_THUD, 0.35f, VOICE_RANGE);
-                if (fabsf(it->v.y) < 1.6f) resting = 1;
+                if (fabsf(it->v.y) < 1.6f && it->v.y <= 0) resting = 1;        /* od sufitu nie zostaje w powietrzu */
                 it->v.y *= -0.25f;
                 it->v.x *= 0.60f; it->v.z *= 0.60f;
                 it->hot = 0;
@@ -220,9 +359,9 @@ static void updateItems(float dt)
         if ((resting && len(it->v) < 1.5f) || it->age > 6.0f) {
             V3 p = it->p;
             p.y -= 0.08f;
-            if (p.y < 0 || !solidAt(v3(p.x, p.y - 0.05f, p.z))) p.y = 0;
+            if (p.y < 0 || !solidAt(v3(p.x, p.y - 0.05f, p.z))) p.y = pointFloor(it->p);
             it->live = 0;
-            itemToGround(it->kind, p);
+            itemLay(it->kind, p);
         }
     }
 }
@@ -257,6 +396,7 @@ static void takeOutItem(void)
     zoom = rezoom = 0;
     recoilReset();
     deployT = 0.3f;
+    noteT = 2.2f; noteTook = 0;             /* wyjety z kieszeni: te same statystyki co po podniesieniu */
 }
 
 static void putAwayItem(void)
@@ -269,15 +409,18 @@ static void putAwayItem(void)
 
 static void playerPickup(int g)
 {
-    int old = hands[PLAYER].held;
-    V3 at = ground[g].p;
-    hands[PLAYER].held = ground[g].kind;
+    int old = hands[PLAYER].held, kind = ground[g].kind;
+    if (old >= 0) {                                 /* rece sa jedne: poprzedni odkladasz za siebie */
+        V3 q = v3(ppos.x - sinf(yaw) * 0.9f, ppos.y, ppos.z + cosf(yaw) * 0.9f);
+        if (overlaps(q, 0.4f)) q = ppos;
+        itemLay(old, q);                            /* podnoszony jeszcze lezy, wiec nie trafi na jego miejsce */
+    }
+    hands[PLAYER].held = kind;
     ground[g].on = 0;
-    if (old >= 0) itemToGround(old, at);            /* rece sa jedne: poprzedni zostaje na ziemi */
     itemOut = 0;
     takeOutItem();
     pickT = PICK_ANIM;
-    noteT = 2.2f;
+    noteT = 2.2f; noteTook = 1;
     play(S_CLICK, 0.8f);
     play(S_BUY, 0.35f);
 }
@@ -287,20 +430,20 @@ static void playerDropItem(void)
     V3 q = v3(ppos.x + sinf(yaw) * 0.9f, ppos.y, ppos.z - cosf(yaw) * 0.9f);
     if (hands[PLAYER].held < 0) return;
     if (overlaps(q, 0.4f)) q = ppos;
-    itemToGround(hands[PLAYER].held, q);
+    itemLay(hands[PLAYER].held, q);
     hands[PLAYER].held = -1;
     putAwayItem();
     play(S_CLICK, 0.5f);
 }
 
-static void playerThrow(int soft)
+static void playerThrow(int mode)        /* 1 mocno, 2 slabo, 3 srednio */
 {
-    V3 d = dirFrom(yaw, clampf(pitch + (soft ? 0.05f : 0.09f), -1.5f, 1.5f));
+    V3 d = dirFrom(yaw, clampf(pitch + (mode == 2 ? 0.05f : 0.09f), -1.5f, 1.5f));
     V3 eyes = add(ppos, v3(0, eye - 0.1f, 0)), start = add(eyes, mul(d, 0.35f));
     int kind = hands[PLAYER].held;
     if (kind < 0) return;
     if (solidAt(start)) start = eyes;
-    launch(kind, PLAYER, start, mul(d, soft ? 7.5f : throwSpeed(kind)));
+    launch(kind, PLAYER, start, mul(d, mode == 2 ? 7.5f : mode == 3 ? throwSpeed(kind) : throwSpeed(kind) * THROW_FAR));
     hands[PLAYER].held = -1;
     itemOut = itemArm = 0;
     tossT = TOSS_ANIM;

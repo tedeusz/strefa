@@ -35,7 +35,7 @@ static void statsDamage(int from, int id, float d, int he)
 }
 
 /* przeciwnik zabity: asysta dla tego, kto go najmocniej poranil albo oslepil */
-static void statsKill(int from, int id, int head, int blind)
+static int statsKill(int from, int id, int head, int blind)
 {
     int i, best = -1;
     stats[from].roundKills++;
@@ -44,6 +44,7 @@ static void statsKill(int from, int id, int head, int blind)
         if (i != from && dealt[i][id] >= ASSIST_DMG && (best < 0 || dealt[i][id] > dealt[best][id])) best = i;
     if (best < 0 && blind && flashedBy[id] >= 0 && flashedBy[id] != from) best = flashedBy[id];
     if (best >= 0) stats[best].assists++;
+    return best;
 }
 
 /* czy a stoi w tabeli wyzej niz b: obrazenia, potem zabicia, potem mniej zgonow */

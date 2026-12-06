@@ -3,7 +3,7 @@
 
 
 /* ---------------------------------------------------------------- zakupy */
-static const wchar_t *weaponName(int w) { return w == W_BOMB ? BOMBS[curMap].bomb : WEAP[w].name; }
+static const wchar_t *weaponName(int w) { return w == W_BOMB ? BOMBS[curMap].bomb : w == W_KNIFE ? handDef(PLAYER)->name : WEAP[w].name; }
 
 static const wchar_t *itemName(int it)
 {
@@ -205,10 +205,10 @@ static int smoked(V3 a, V3 b)
     return 0;
 }
 
-static void throwNade(int shortThrow)
+static void throwNade(int mode)          /* 1 mocno, 2 slabo, 3 srednio */
 {
     int type = weapon - W_HE, i;
-    V3 d = dirFrom(yaw, clampf(pitch + (shortThrow ? 0.05f : 0.12f), -1.5f, 1.5f));
+    V3 d = dirFrom(yaw, clampf(pitch + (mode == 2 ? 0.05f : 0.12f), -1.5f, 1.5f));
     if (type < 0 || type > 2 || nade[type] <= 0) return;
     for (i = 0; i < MAX_NADES; i++)
         if (!flying[i].live) break;
@@ -216,7 +216,7 @@ static void throwNade(int shortThrow)
     flying[i].live = 1;
     flying[i].type = type;
     flying[i].p = add(ppos, v3(0, eye - 0.1f, 0));
-    flying[i].v = mul(d, shortThrow ? 7.0f : 16.0f);
+    flying[i].v = mul(d, mode == 2 ? 7.0f : mode == 3 ? 16.0f : 16.0f * THROW_FAR);
     flying[i].fuse = type == 2 ? 2.0f : 1.6f;
     flying[i].spin = 0;
     nade[type]--;
@@ -228,6 +228,7 @@ static void throwNade(int shortThrow)
 static int solidAt(V3 p)
 {
     int i;
+    if (p.y > ceilingY() - 0.05f || terrainPoint(p)) return 1;   /* granaty i przedmioty odbijaja sie od sufitu i terenu */
     for (i = 0; i < nbox; i++) {
         const Box *b = &boxes[i];
         if (p.x > b->mn.x - 0.05f && p.x < b->mx.x + 0.05f && p.y > b->mn.y - 0.05f && p.y < b->mx.y + 0.05f &&
@@ -243,7 +244,7 @@ static void explodeHE(V3 at)
     int i;
     boomPos = o;
     boomT = 0.25f;
-    play(S_BOOM, 1.0f);
+    soundAt(o, S_BOOM, 1.0f, GUN_RANGE);
     for (i = 0; i < 4; i++) spawnParts(o, 1.0f, 0.55f + i * 0.1f, 0.15f, 14);
     for (i = 0; i < nbots && state == ST_PLAY; i++) {
         Bot *b = &bots[i];
@@ -253,7 +254,7 @@ static void explodeHE(V3 at)
         d = len(sub(chest, o));
         if (d > 6.7f || !visible(o, chest)) continue;
         dmg = throughArmor(b, W_HE, WEAP[W_HE].dmg * expf(-d * d / (2 * sig * sig)), HG_CHEST);
-        if (dmg >= 1) damageBot(i, dmg, HG_CHEST, chest, W_HE);
+        if (dmg >= 1) { woundBlast(i, o, dmg); damageBot(i, dmg, HG_CHEST, chest, W_HE); }
     }
     {
         V3 me = add(ppos, v3(0, 1.1f, 0));
@@ -267,8 +268,9 @@ static void explodeHE(V3 at)
             }
             if (dmg >= 1) {
                 dmgFlash = 0.4f;
-                hitFromYaw = atan2f(o.x - ppos.x, -(o.z - ppos.z));
+                hurtFrom(o, dmg, -1);
                 play(S_HURT, 0.7f);
+                woundBlast(PLAYER, o, dmg);
                 applyDamage(PLAYER, floorf(dmg), -1, W_HE, 0);
             }
         }
@@ -280,7 +282,7 @@ static void popFlash(V3 at)
 {
     V3 o = add(at, v3(0, 0.2f, 0)), me = add(ppos, v3(0, eye, 0));
     int i;
-    play(S_BANG, 0.9f);
+    soundAt(o, S_BANG, 0.9f, GUN_RANGE);
     spawnParts(o, 1, 1, 1, 20);
     for (i = 0; i < nbots; i++) {
         Bot *b = &bots[i];
@@ -319,8 +321,8 @@ static void updateNades(float dt)
             p = n->p; p.z += n->v.z * h;
             if (solidAt(p)) n->v.z *= -0.45f; else n->p.z = p.z;
             p = n->p; p.y += n->v.y * h;
-            if (p.y < 0.06f || solidAt(p)) {
-                if (n->v.y < -2.0f) play(S_CLICK, 0.35f);
+            if (p.y < 0.06f || terrainPoint(v3(p.x, p.y - 0.06f, p.z)) || solidAt(p)) {
+                if (n->v.y < -2.0f) soundAt(n->p, S_CLICK, 0.5f, VOICE_RANGE);
                 n->v.y *= -0.40f;
                 n->v.x *= 0.82f; n->v.z *= 0.82f;
             } else n->p.y = p.y;
@@ -334,9 +336,10 @@ static void updateNades(float dt)
         else {
             for (k = 0; k < MAX_CLOUDS - 1; k++)
                 if (clouds[k].t <= 0) break;
-            clouds[k].p = v3(n->p.x, 0, n->p.z);
+            clouds[k].p = v3(n->p.x, pointFloor(n->p), n->p.z);
             clouds[k].t = SMOKE_TIME;
-            play(S_SMOKE, 0.8f);
+            clouds[k].id = ++cloudSerial;
+            soundAt(clouds[k].p, S_SMOKE, 0.8f, SMOKE_RANGE);
         }
     }
     for (i = 0; i < MAX_CLOUDS; i++)

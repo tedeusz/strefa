@@ -1,10 +1,129 @@
-# Strefa 1.8
+# Strefa 1.13.1
 
 Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
 
-Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (też 1.8).
+Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8).
 
 ![Podgląd gry](docs/podglad14.png)
+
+## Nowości w 1.13.1
+
+**Tryb klasyczny ma duże mapy o układach z prawdziwych map CS.** Siatka map nie jest już stała: tryb szybki zostaje 32 × 38 pól, a mapy klasyczne mają od 56 × 64 do 60 × 70 pól po 2 m, czyli 112–120 m na 128–140 m. Radar, miniatury w menu, kamera menu, niebo i otoczenie skalują się do rozmiaru mapy.
+
+Układy 1.13 (20 uproszczonych, zrobionych z pamięci) zastąpiło 11 nowych, rozpisanych od zera według topologii map: Mirage, Dust II, Inferno, Nuke, Cobblestone, Santorini (de_santorini, w CS2 Thera), Cache, Vertigo, Ancient, Anubis i Overpass. Trzymają się układu dróg tych map: skąd idzie się na A i na B, długie i krótkie wejścia, tunele, środek z oknem lub drzwiami, rampy i schody, wysokości, dwa piętra w Nuke (A nad B), obwarzanek w Ancient, most nad kanałem w Anubis, spawny i wejścia na bombsite'y. Każdy układ przechodzi sprawdzenie: wszystko osiągalne, Jaśni dochodzą na oba bombsite'y szybciej niż Ciemni, spawny się nie widzą.
+
+**To przybliżenie, nie kopia.** Nie miałem plików ani radarów tych map, tylko opisy miejsc i tras, więc współrzędne, kąty i proporcje ustawiłem sam na siatce 2 m. Układ dróg i wysokości są wzorowane na oryginałach, ale metry się nie zgadzają, a część szczegółów (nazwane skrzynki, kąty ścian, ukośne korytarze) jest uproszczona do prostokątów. Strona lewa/prawa może być odbita względem radaru. Nic z gier Valve nie zostało skopiowane.
+
+Każda z 40 map postaci dostała losowo jedną z tych geometrii (losowanie jest stałe, ziarno 2137, każdy układ ma 3–4 mapy). Wygląd, motyw i przedmioty mapy zostają jej własne, zmienia się tylko geometria:
+
+| Geometria | Mapy |
+|---|---|
+| Mirage | Przychodnia, Dachy kamienic, Serwerownia, Korty tenisowe |
+| Dust II | Statek, Wypadek na drodze, Kopalnia, Plac budowy |
+| Inferno | Bazylika, Rozdzielnia, Open space, Zbrojownia |
+| Nuke | Ogrody pałacowe, Rynek miejski, Sąd, Domowa elektrownia |
+| Cobblestone | Cyrk, Piekarnia, Pasieka, Dojo |
+| Santorini | Komisariat, Sortownia pocztowa, Klasztor, Osiedle |
+| Cache | Baza wojskowa, Gospodarstwo, Dzielnica neonów, Bar z kebabem |
+| Vertigo | Zamek królewski, Kuchnia restauracji, Kuźnia |
+| Ancient | Remiza strażacka, Lotnisko, Warsztat samochodowy |
+| Anubis | Katedra, Las, Kamienica w remoncie |
+| Overpass | Szpital, Baza księżycowa, Wioska Mikołaja |
+
+## Nowości w 1.13
+
+**Dwa tryby gry**, wybierane w menu klawiszem 1 lub 2 (albo myszą):
+
+- **Tryb szybki** – dotychczasowe 40 płaskich map, bez zmian.
+- **Tryb klasyczny** – 40 map z piętrami, w wyglądzie map poszczególnych postaci. Układy dróg: w 1.13 własne, uproszczone wersje 20 popularnych map z CS, od 1.13.1 duże mapy o 11 geometriach wzorowanych na prawdziwych (patrz wyżej).
+
+**Silnik ma teraz poziomy:** schody, podwyższenia, pomosty, mosty i dwa piętra jedno nad drugim (w układzie Nuke bombsite A jest nad B). Strzały, wzrok, granaty, dym, przedmioty, upuszczona broń i boty uwzględniają wysokość, a stropy zatrzymują kule. Na radarze wyżej położone miejsca są jaśniejsze, a pomosty niebieskie. Przy wyborze mapy widać, na jakim układzie się wzoruje.
+
+## Nowości w 1.12.1
+
+**Przedmioty do walki wręcz da się rozpoznać.** Ponad 60 rzeczy dostało własne modele zamiast tego samego kształtu w innym kolorze: kadzielnica, kropidło, berło, wachlarz, latarka, lizak, gaśnica, defibrylator, tasak, kielnia, miernik, waga, tort, gumowy kurczak, klawiatura, laptop i inne. Księgi mają grzbiet, kartki i zakładkę. Obrażenia liczą się jak dotąd.
+
+- **Pezet** ma nowy zestaw: pierdząca poduszka, przepychacz do kibla, luneta snajperska, puchar „Szef roku” i gilotyna do papieru.
+- **Tede** to teraz domowy majsterkowicz-elektryk: nowy strój i gest, nowe kwestie, anemometr, bańka oleju, lutownica, oscyloskop i panel fotowoltaiczny. Zamiast studia nagrań ma mapę **Domowa elektrownia** (ten sam układ) z falownikiem do podłożenia i szczypcami izolowanymi do rozbrajania.
+- **Prostytutka** ma strój roboczy (gorset, spódniczka mini, kabaretki, kozaki na platformie, futerko), nowe, bardziej rubaszne kwestie i boa z piór zamiast parasolki.
+
+## Nowości w 1.12
+
+**Widać, skąd dostałeś.** Przy celowniku pojawia się czerwony łuk z grotem po stronie, z której przyszło obrażenie — jak w CS.
+
+- Góra łuku to przód, dół to plecy, boki to lewo i prawo.
+- Łuk obraca się razem z Tobą: obróć się tak, żeby grot był u góry, i patrzysz w miejsce, z którego strzelano (flick).
+- Pokazuje miejsce, z którego padł cios. Nie śledzi przeciwnika, który potem odszedł.
+- Kilku napastników naraz to kilka łuków (do 4). Mocniejsze trafienie to grubszy łuk. Znika po niecałych 2 s.
+- Działa dla kul, granatów, rzucanych przedmiotów, ciosów i wybuchu bomby, także gdy trafi Cię ktoś ze swoich.
+- Czerwony błysk całego ekranu jest teraz słabszy, żeby łuk było dobrze widać.
+
+## Nowości w 1.11
+
+**Dźwięk przestrzenny — graj w słuchawkach.** Gra miksuje teraz w stereo i słychać, skąd dochodzą kroki, strzały, okrzyki, krzyki bólu i śmierci, ciosy, przeładowania, rzuty, granaty, kody przy bombie, pikanie i wybuch.
+
+- **Lewo i prawo:** do dalszego ucha dźwięk dociera chwilę później, ciszej i bez wysokich tonów.
+- **Przód i tył:** to, co przed Tobą, brzmi jaśniej; to, co za plecami, głucho. To trudniej rozróżnić niż strony — lekki ruch myszą od razu rozstrzyga, bo kierunek zmienia się na bieżąco.
+- **Za ścianą:** jak dotąd o 33% ciszej, a teraz także przytłumione.
+- **Z daleka:** ciszej i z mniejszą ilością wysokich tonów.
+- Własne kroki i strzały, muzyka, głos z nieba, podziękowania i dźwięki interfejsu brzmią po równo w obu uszach.
+- Wybuch granatu, błysk, syk dymu i odbicia nie są już słyszane tak samo z każdego miejsca: cichną z odległością.
+
+Dźwięk jest przygotowany pod słuchawki. W Windows wyłącz dodatkowe efekty przestrzenne (np. Windows Sonic), żeby nie nakładały się na te z gry. Nie jest to pełny pomiar głowy (HRTF), a wysokość źródła (wyżej, niżej) nie jest oddawana.
+
+Poza dźwiękiem:
+
+- **Podziękowanie za pomstę** czeka, aż ucichną inne głosy, melodie i strzały (najwcześniej po 1,2 s). Pod koniec rundy melodia po rundzie rusza dopiero po nim. Gdy cisza nie nadejdzie przez 12 s, zostaje sam napis.
+- **Przedmioty do rzucania** nigdy nie leżą jeden na drugim. Gdy coś trzymasz i podnosisz inny przedmiot, stary odkładasz za siebie, a nie w miejsce podniesionego.
+- **Zestaw do rozbrajania** (niebieski krąg) ma krąg tylko dla Jasnego, który może go wziąć. Pozostałym E mówi, co to jest i dlaczego nie można.
+
+## Nowości w 1.10.1
+
+- **Asysty jak w CS:** przy zabójstwie widać „zabójca + asystent”. Asystę ma ten, kto zadał ofierze co najmniej 41 obrażeń, a gdy nikt taki nie był — ten, kto ją oślepił.
+- **Podziękowanie za pomstę:** gdy przeciwnik Cię zabije, a w ciągu 5 s ktoś z Twojej drużyny załatwi właśnie jego i należy Ci się za to asysta, dziękujesz koledze głosem w stylu swojego zawodu. Słyszy to tylko Twoja drużyna. Boty robią tak samo.
+- **Głos z nieba:** „Bomba została podłożona” i „Bomba została rozbrojona” niskim głosem z pogłosem. Słyszą wszyscy, także przy wyłączonych okrzykach (F6).
+- **Ostatnie 10 sekund** (gdy grasz po Ciemnej stronie i bomby jeszcze nie podłożono): muzyka przyspiesza, dochodzi narastające bicie serca, tykanie i werbel, a na zero uderzenie. F5 wyłącza to razem z muzyką.
+- **Punkt meczowy:** gdy któraś drużyna jest o jedną rundę od wygranej, w pierwszej sekundzie nowej rundy słychać mocny akcent w stylu mapy.
+- **Lista wypowiedzi:** zdania postaci nie nadpisują się, tylko układają w listę do 7 linii (po 12 s), z imieniem w kolorze drużyny.
+
+## Nowości w 1.10
+
+- **Broń zawodowa zamiast noża motylkowego:** każda postać ma 5 przedmiotów typowych dla swojego zawodu (np. Król: miecz koronacyjny, Kucharz: tasak, Sędzia: młotek). Na początku każdej rundy każdy losuje jeden; nazwa pojawia się w komunikacie o rundzie.
+- **Obrażenia:** takie jak dawnego noża (cięcie 40, mocny cios 65, w plecy 90 i 180) razy −20%, −10%, 0, +10% albo +20%, zależnie od ostrości i wagi przedmiotu. W każdym zawodzie jest po jednym przedmiocie z każdym mnożnikiem, więc żaden zawód nie ma przewagi.
+- **Atak barkiem:** atakujący ląduje tuż przy trafionym, leży o jedną trzecią krócej niż on i od razu może go kopać (wcześniej wstawał za daleko).
+- **Wyjęcie przedmiotu (6)** pokazuje jego statystyki, tak jak przy podniesieniu.
+- Przedmiot widać w dłoni i u botów przy biodrze. Bot, który przeładowuje i ma wroga tuż przed sobą, uderza swoim przedmiotem. W tabeli zabójstw jest jego nazwa.
+- **Klawisz 4:** po granatach, jako ostatni, wybiera przedmiot do rzucania (klawisz 6 działa jak dotąd).
+- **Przedmioty do rzucania na mapie:** najwyżej 14 na rundę (przeniesione w rękach z poprzedniej rundy też się liczą), w losowych miejscach, innych niż przed chwilą, i nie odnawiają się w trakcie rundy. Leżą parami: tyle samo drogi od startu Jasnych i Ciemnych.
+
+## Nowości w 1.9
+
+- **Celność w ruchu jak w CS:** w biegu i w skoku kule rozlatują się mocno (karabiny i AWP najbardziej, pistolety i SMG mniej), przy cichym chodzie umiarkowanie. Poniżej ok. 34% prędkości biegu i w kucki strzela się jak stojąc; po puszczeniu klawiszy celność wraca po ok. 0,2 s, po skoku chwilę dłużej. Boty mają podobną karę. Celownik się nie zmienia.
+- **Walka wręcz pod E:** popchnięcie (przy kimś w zasięgu ręki), atak barkiem (w biegu na kogoś, do ok. 3,4 m; atakujący też upada i wstaje), kopanie leżącego (najwyżej raz na sekundę). Każdy cios zadaje 10–20 obrażeń, a uderzenie o ścianę lub inną przeszkodę dokłada kolejne 10–20. Działa na przeciwników i swoich, pancerz nie chroni.
+- **Listy drużyn:** po lewej Twoja drużyna (twarz, imię, zdrowie, kamizelka i hełm, broń, granaty, zestaw, bomba, przedmiot), po prawej przeciwnicy (tylko żyje / nie żyje). Przy każdym buźki tych, których załatwił w tej rundzie (czerwone tło: swój). Na razie tylko w wersji na Windows.
+- **Rany w miejscu trafienia:** widać je na ciele tam, gdzie weszła kula, nóż, przedmiot, odłamek czy cios (uderzenia tępe jako siniaki, kula przechodząca na wylot także z drugiej strony). Im większe obrażenia, tym większa rana. Twarz krwawi jak na miniaturce.
+- **Postacie:** Thomas Blacksmither jako despotyczny członek zarządu, Pezet jako szyderczy kierownik, Stefan jako tester od żartów o papieżu i kebaba, Michael Goat jako wspierający szef od podwyżek. Nowe okrzyki, krzyki bólu, pożegnania i gesty.
+
+## Poprawki w 1.8.3
+
+- **Płynne ruchy botów:** rozpędzają się i hamują, obracają się łagodnie (w walce szybko, strzelają dopiero po obróceniu), idą prosto zamiast zygzakiem po siatce i dłużej trzymają jeden kąt.
+- **Nawyki z CS:** w walce stają i strzelają seriami, a między seriami robią krok w bok (z bliska z pistoletem, SMG i strzelbą ruszają się więcej). Na odgłos podchodzą po cichu. Gdy przeciwnik zniknie za rogiem, chwilę celują w to miejsce.
+- **Rotacja obrońców:** gdy na ich bombsite jest cicho, a na drugim słychać walkę i widać przeciwników na radarze, przechodzą tam.
+- **Dymy:** obrońcy kupują granat dymny i zasłaniają nim wejście. Przed dymem bot w ok. 33% przypadków ryzykuje przejście, a poza tym czeka albo (atakujący) szuka innej drogi.
+- **Pomoc koledze:** wolny bot blisko strzelaniny zwykle idzie pomóc (ok. 2 na 3 razy), a czasem się chowa. Pilnujący bomby zostają.
+- **Rzuty jak w CS** (przedmioty i granaty, po puszczeniu): lewy przycisk – mocny, ok. 2× dalej niż dotąd; prawy – słaby; oba naraz – średni. Boty rzucają przedmiotami z odległości do 20 m.
+- **Przedmiot do rzucania** zostaje na następną rundę, jeśli przeżyjesz (znika po zmianie stron i w nowym meczu).
+- **Sufit blokuje:** na zamkniętych mapach nie da się wyskoczyć ponad niego, a granaty i przedmioty się od niego odbijają.
+
+## Poprawki w 1.8.2
+
+- **Strzały przy przeszkodach:** kula zatrzymuje się tylko na tym, co naprawdę narysowane. Można strzelać pod blatem, między kratami, nad maską auta, obok kolumny. Boty też tak celują i strzelają. Chodzenie i rzucanie przedmiotami liczy przeszkody po staremu.
+- **Nowe wyglądy:** Thomas Blacksmither (czarna broda, ciemny garnitur, krwisty krawat) i Pezet (krótkie ciemne włosy, krótka broda i wąsy, czarna koszulka z karabinem snajperskim w celowniku).
+
+## Poprawki w 1.8.1
+
+- **Płynna kamera po śmierci:** obraz za plecami kolegi obraca się łagodnie (bez skoków razem z botem), trzyma się z dala od ścian i nie wchodzi w postacie. Gdy oglądany padnie, widok zostaje przy nim 1 s i dopiero przechodzi dalej (klik: od razu).
+- **Zestaw do rozbrajania wypada** po śmierci i leży w okolicy ciała. Podnosi go tylko Jasny, który nie ma własnego (sam, przechodząc po nim, albo pod E).
 
 ## Nowości w 1.8
 
@@ -106,20 +225,21 @@ Wybuch zadaje obrażenia malejące z odległością; kamizelka zmniejsza je o po
 |---|---|
 | W A S D | ruch |
 | Mysz | celowanie |
-| Lewy przycisk myszy | strzał / cięcie nożem / daleki rzut granatem (po puszczeniu) / podkładanie bomby |
-| Prawy przycisk myszy | luneta (Scout, AWP, G3SG1, SG550: dwa powiększenia; SG552, AUG: jedno) / pchnięcie nożem / krótki rzut granatem (po puszczeniu) |
-| 1 / 2 / 3 / 4 / 5 | broń główna / pistolet / nóż / granaty / bomba |
+| Lewy przycisk myszy | strzał / szybki cios bronią zawodową / daleki rzut granatem (po puszczeniu) / podkładanie bomby |
+| Prawy przycisk myszy | luneta (Scout, AWP, G3SG1, SG550: dwa powiększenia; SG552, AUG: jedno) / mocny cios bronią zawodową / krótki rzut granatem (po puszczeniu) |
+| 1 / 2 / 3 / 4 / 5 | broń główna / pistolet / broń zawodowa / granaty, a na końcu przedmiot do rzucania / bomba |
 | E (przytrzymaj) | podkładanie / rozbrajanie |
 | G (z bombą w ręce) | upuszczenie bomby |
 | G (z bronią albo granatem w ręce) | wyrzucenie do przodu |
 | E (przy broni lub przedmiocie) | podniesienie albo zamiana na leżący |
-| E (gdy nie ma czego podnieść) | okrzyk Twojej postaci, potem 5 s przerwy |
+| E (przy innej postaci) | popchnięcie; w biegu w jej stronę atak barkiem; leżącego kopniak. Patrząc w dół na leżący przedmiot: podniesienie |
+| E (gdy nie ma nikogo ani czego podnieść) | okrzyk Twojej postaci, potem 5 s przerwy |
 | H | oglądanie broni |
-| Lewy / prawy (z przedmiotem w ręce) | rzut daleki / lekki (po puszczeniu) |
+| Lewy / prawy / oba (z przedmiotem lub granatem) | rzut mocny / słaby / średni (po puszczeniu) |
 | G (z przedmiotem w ręce) | odłożenie przedmiotu |
 | 6 | wyjęcie przedmiotu z kieszeni (1–5, Q i kółko go chowają) |
 | Tab (przytrzymaj) | tabela wyników |
-| F | oglądanie noża |
+| F | oglądanie broni zawodowej |
 | Spacja | skok (Ctrl wciśnięty w locie: wyżej) |
 | Ctrl lub C | kucanie |
 | Shift | cichy chód (bez odgłosu kroków) |
@@ -205,7 +325,7 @@ Ekonomia jak w CS: start $800, wygrana runda $3250 (wybuch lub rozbrojenie $3500
 | Dojo | Bęben taiko | Bambusowy miecz |
 | Korty tenisowe | Torba tenisowa | Rakieta |
 | Open space | Ekspres do kawy | Odkamieniacz |
-| Studio nagrań | Konsola mikserska | Nożyce do kabli |
+| Domowa elektrownia | Falownik | Szczypce izolowane |
 | Bar z kebabem | Rożen z kebabem | Nóż do kebaba |
 | Osiedle | Boombox | Młotek |
 | Zbrojownia | Hełm rycerski | Otwieracz do konserw |
@@ -241,7 +361,7 @@ Postacie to uproszczone, rysunkowe figurki malowane w kodzie, nie ze zdjęć. Wz
 
 ## Obrażenia
 
-Z bliska: **bez pancerza / z pancerzem**. Z odległością obrażenia maleją. Kamizelka chroni tułów i brzuch, hełm głowę, nogi nie są chronione. Każdy ma 100 zdrowia. Ogień do swoich jest włączony: broń, nóż i granaty ranią kolegów tak samo jak przeciwników, a za zabicie swojego odejmowany jest frag (i nie ma za to pieniędzy). Gdy celujesz w przeciwnika, celownik robi się czerwony; gdy w swojego, zamiast celownika pojawia się znak zakazu. Boty nie strzelają, gdy kolega stoi im na linii strzału.
+Z bliska: **bez pancerza / z pancerzem**. Z odległością obrażenia maleją. Kamizelka chroni tułów i brzuch, hełm głowę, nogi nie są chronione. Każdy ma 100 zdrowia. Ogień do swoich jest włączony: broń, przedmioty i granaty ranią kolegów tak samo jak przeciwników, a za zabicie swojego odejmowany jest frag (i nie ma za to pieniędzy). Gdy celujesz w przeciwnika, celownik robi się czerwony; gdy w swojego, zamiast celownika pojawia się znak zakazu. Boty nie strzelają, gdy kolega stoi im na linii strzału.
 
 | Broń | Cena | Głowa | Tułów | Brzuch | Nogi |
 |---|---|---|---|---|---|
@@ -272,7 +392,7 @@ Z bliska: **bez pancerza / z pancerzem**. Z odległością obrażenia maleją. K
 
 ## Uruchomienie
 
-1. Pobierz [Strefa.exe](Strefa.exe) (przycisk „Download raw file”).
+1. Pobierz [Strefa-1.13.1.exe](Strefa-1.13.1.exe) (przycisk „Download raw file”).
 2. Uruchom. Instalacja nie jest potrzebna.
 
 Plik nie ma podpisu cyfrowego, więc Windows może pokazać ostrzeżenie „Windows ochronił ten komputer”.
@@ -283,7 +403,7 @@ Film demonstracyjny z wersji 1.0 (stary tryb): [docs/demo.mp4](docs/demo.mp4)
 
 Wiodąca jest wersja na Windows; wersja na Androida powstaje z tego samego kodu i jest odświeżana tylko na żądanie, więc może być starsza.
 
-**Instalacja:** pobierz na telefonie [Strefa.apk](https://github.com/tedeusz/strefa/raw/feature/1.8/Strefa.apk), otwórz plik i zezwól na instalację z tego źródła. Android lub Play Protect może ostrzec, bo to aplikacja spoza sklepu. Od 1.8 plik jest podpisany stałym kluczem, więc kolejne wersje z tym samym podpisem instalują się na poprzedniej. **Jeśli masz 1.7 lub starszą, raz ją odinstaluj** (miała klucz jednorazowy). Wymaga Androida 7.0 lub nowszego (procesor ARM), gra w poziomie.
+**Instalacja:** pobierz na telefonie [Strefa-1.8.apk](https://github.com/tedeusz/strefa/raw/feature/1.8/Strefa-1.8.apk), otwórz plik i zezwól na instalację z tego źródła. Android lub Play Protect może ostrzec, bo to aplikacja spoza sklepu. Od 1.8 plik jest podpisany stałym kluczem, więc kolejne wersje z tym samym podpisem instalują się na poprzedniej. **Jeśli masz 1.7 lub starszą, raz ją odinstaluj** (miała klucz jednorazowy). Wymaga Androida 7.0 lub nowszego (procesor ARM), gra w poziomie.
 
 **Sterowanie:**
 
@@ -324,7 +444,10 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `kroki.h` – kroki, skok i lądowanie
 - `muzyka.h` – muzyka map
 - `fanfary.h` – muzyka startu rundy i melodie po rundzie
-- `glosy.h` – kto i kiedy krzyczy
+- `przestrzen.h` – dźwięk przestrzenny: z której strony słychać
+- `glosy.h` – kto i kiedy mówi, lista wypowiedzi
+- `komunikaty.h`, `komunikaty.bin` – podziękowania postaci i głos z nieba (wbudowane w exe)
+- `napiecie.h` – ostatnie 10 sekund i akcent na punkt meczowy
 - `okrzyki.h`, `okrzyki.bin` – teksty i nagrania okrzyków (wbudowane w exe)
 - `bole.h`, `bole.bin` – teksty i nagrania krzyków bólu (wbudowane w exe)
 - `zgony.h`, `zgony.bin` – napisy i nagrania odgłosów śmierci (wbudowane w exe)
@@ -336,25 +459,33 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `bomba.h` – modele bomb, zestawów i okienka z kodem
 - `hud.h` – menu i informacje na ekranie
 - `postacie.h` – 40 postaci: tekstury i modele
-- `bron.h` – AK-47, Glock, nóż motylkowy
+- `bron.h` – AK-47, Glock, ruchy broni zawodowej
+- `reka.h` – broń zawodowa: 5 przedmiotów na postać i mnożniki obrażeń
 - `arsenal.h` – parametry broni, obrażenia, układ sklepu, modele
 - `walka.h` – zakupy i granaty
 - `odrzut.h` – wzory odrzutu
 - `ogladanie.h` – ruchy oglądania broni
 - `slady.h` – ślady po kulach
 - `miniatura.h` – gesty i stany zranienia na miniaturze
+- `rany.h` – rany w miejscu trafienia
+- `wrecz.h` – popchnięcie, atak barkiem i kopniak
+- `listy.h` – listy drużyn z boku ekranu
 - `wyniki.h` – statystyki meczu
-- `mapy.h` – układy 40 map
+- `mapy.h` – układy map obu trybów
+- `poziomy.h` – wysokości: chodzenie po schodach i pomostach, strzały przez piętra, ścieżki botów
 - `swiat.h` – tekstury map, przedmioty, niebo i otoczenie
-- `Strefa.exe` – gotowy program (64-bit)
+- `Strefa-1.13.1.exe` – gotowy program (64-bit)
+- `WERSJA` – numer wersji, trafia do nazw plików exe i APK
 - `build.sh` – kompilacja
-- `Strefa.apk` – gotowa aplikacja na Androida
+- `Strefa-1.8.apk` – gotowa aplikacja na Androida
 - `android/` – wszystko tylko dla Androida: dotyk (`dotyk.h`), zamiennik OpenGL (`glshim.h`), dźwięk, czcionka (DejaVu, [licencja](android/CZCIONKA-LICENCJA.txt)), start programu, budowanie i test
 - `tools/czcionka.py` – atlas czcionki dla Androida
 - `tools/mapgen.py` – generator `mapy.h` (`python3 tools/mapgen.py mapy.h`)
+- `tools/klasyk.py`, `tools/klasykgen.py`, `tools/ukladlib.py`, `tools/uklady/` – układy trybu klasycznego (po jednym pliku na geometrię), losowy przydział do map i sprawdzanie
 - `tools/okrzyki.py` – generator okrzyków (`python3 tools/okrzyki.py KATALOG_Z_MODELAMI`, wymaga piper-tts, ffmpeg i modeli głosów, których nie ma w repozytorium)
 - `tools/bole.py` – generator krzyków bólu (te same wymagania co `okrzyki.py`)
 - `tools/zgony.py` – generator odgłosów śmierci (te same wymagania co `okrzyki.py`)
+- `tools/komunikaty.py` – generator podziękowań i głosu z nieba (te same wymagania co `okrzyki.py`)
 - `docs/` – obrazki i film
 
 ## Głosy: źródła
@@ -364,13 +495,13 @@ Modele głosów Piper `pl_PL` [darkman i gosia](https://github.com/OHF-Voice/voi
 ## Ograniczenia
 
 - Brak gry sieciowej.
-- Boty nie rzucają granatów i nie skaczą.
+- Z granatów boty rzucają tylko dymne (obrońcy), i nie skaczą.
 - Odrzut z wzorami ma tylko gracz; celność botów liczona jest po staremu. Wzory są przybliżeniem kształtów z CS, nie kopią danych gry.
 - Za ścianą dźwięk jest cichszy, ale nie zmienia barwy (w CS jest też przytłumiony).
 - Statystyki należą do miejsca w drużynie: po zmianie stron przechodzą na nową postać na tym miejscu.
 - Dźwięk jest mono: słychać, jak daleko ktoś jest, ale nie z której strony.
 - Naraz można mieć jeden przedmiot do rzucania.
-- Boty nie kupują granatów, więc granaty wypadają tylko z Ciebie. Boty nie wyrzucają broni.
+- Boty kupują tylko granat dymny (obrońcy). Boty nie wyrzucają broni.
 - Drużyny są stałe w obrębie połowy; po zmianie stron wybierasz postać z drugiej drużyny.
 - Żeby podłożyć bombę, trzeba ją najpierw wziąć do ręki (5), stanąć na A lub B i trzymać lewy przycisk albo E.
 - Balans był mierzony meczami samych botów. Z ludźmi może wyglądać inaczej.

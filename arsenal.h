@@ -60,6 +60,34 @@ static const WeaponDef WEAP[W_COUNT] = {
 };
 
 static int isGun(int w) { return w > W_KNIFE && w < W_HE; }
+
+/* Celnosc w ruchu jak w CS:GO (wartosci broni z zestawien plikow gry, w tysiecznych radiana):
+ * rozrzut w biegu, w skoku, tuz po ladowaniu i czas (s), w ktorym kara po ladowaniu spada do 10%.
+ * Bronie z CS 1.6 bez odpowiednika dostaja dane najblizszej (P228 = P250, M3 = Nova, Scout = SSG 08 itd.). */
+static const float MOVEACC[W_COUNT][4] = {
+    { 0, 0, 0, 0.3f },
+    { 17.6f, 95.5f, 10.7f, 0.20f }, { 20.3f, 100.9f, 22, 0.35f }, { 31.1f, 104.1f, 24, 0.345f }, { 54.3f, 146.2f, 84.1f, 0.81f },
+    { 51.1f, 100.8f, 22, 0.20f }, { 26.9f, 167.4f, 63.7f, 0.525f },
+    { 75.8f, 165.3f, 40, 0.46f }, { 81.0f, 175.8f, 42, 0.507f },
+    { 27.9f, 47.2f, 12, 0.40f }, { 38.6f, 28.0f, 8, 0.258f }, { 30.5f, 70.2f, 17, 0.437f }, { 43.2f, 51.7f, 13, 0.35f }, { 45.7f, 104.7f, 29.3f, 0.372f },
+    { 132.9f, 159.2f, 33, 0.30f }, { 103.8f, 114.8f, 25, 0.25f }, { 155.4f, 37.7f, 8, 0.142f }, { 182.1f, 147.8f, 33.6f, 0.368f },
+    { 143.4f, 102.8f, 21.7f, 0.339f }, { 140.3f, 113.3f, 25, 0.453f }, { 145.3f, 115.8f, 26, 0.43f }, { 257.5f, 214.8f, 105.6f, 0.345f },
+    { 176.6f, 179.9f, 83.0f, 0.544f }, { 176.6f, 179.9f, 83.0f, 0.544f },
+    { 166.0f, 289.2f, 60, 0.603f },
+    { 0, 0, 0, 0.3f }, { 0, 0, 0, 0.3f }, { 0, 0, 0, 0.3f }, { 0, 0, 0, 0.3f },
+};
+#define ACC_FREE 0.34f             /* do 34% predkosci biegu z ta bronia strzela sie jak stojac */
+#define ACC_FRICTION 5.2f          /* hamowanie jak sv_friction: z biegu do pelnej celnosci w ok. 0,2 s */
+
+/* rozrzut (radiany) od biegu z predkoscia speed (m/s); cichy chod narasta liniowo, bieg od razu mocno */
+static float moveCone(int w, float speed, int walking)
+{
+    float top = 5.8f * WEAP[w].mobility / 250.0f, f;
+    if (!isGun(w)) return 0;
+    f = clampf((speed - top * ACC_FREE) / (top * (0.95f - ACC_FREE)), 0, 1);
+    if (!walking && f > 0) f = powf(f, 0.25f);
+    return f * MOVEACC[w][0] / 1000.0f;
+}
 static int isPrimary(int w) { return w >= W_M3 && w < W_HE; }
 static int isNade(int w) { return w >= W_HE && w <= W_SMOKE; }
 static int isPistol(int w) { return w >= W_GLOCK && w <= W_ELITE; }

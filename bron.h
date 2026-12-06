@@ -1,7 +1,7 @@
-/* bron.h - AK-47, Glock i noz motylkowy: tekstury proceduralne, modele i animacje.
+/* bron.h - AK-47, Glock i broni recznej: tekstury proceduralne, modele i animacje.
  * Wymaga postacie.h (plotno i bryly). Uklad modelu: -z do przodu, +y w gore. */
 
-static GLuint texSteel, texWood, texPoly, texSerr, texBlade, texHandle;
+static GLuint texSteel, texWood, texPoly, texSerr, texHandle;
 
 static void initWeaponTextures(void)
 {
@@ -42,18 +42,6 @@ static void initWeaponTextures(void)
     for (x = 0; x < 128; x += 16) { cvRect(x, 0, x + 6, 128, rgb(14, 14, 16), 1); cvRect(x + 6, 0, x + 9, 128, rgb(112, 114, 122), 1); }
     cvNoise(10);
     texSerr = cvUpload(1);
-    /* klinga: wlasny wzor "turkusowa fala" ze zlotymi nitkami */
-    cvFill(rgb(20, 120, 140), 256);
-    for (y = 0; y < 256; y++)
-        for (x = 0; x < 256; x++) {
-            float f = sinf(x * 0.031f + sinf(y * 0.047f) * 2.4f) + sinf(y * 0.063f + x * 0.018f) * 0.7f;
-            cvPix(x, y, rgb(16, 30, 110), clampf(f * 0.65f, 0, 0.95f));
-            cvPix(x, y, rgb(90, 235, 215), clampf(-f * 0.62f, 0, 0.95f));
-            if (fabsf(f - 0.15f) < 0.07f) cvPix(x, y, rgb(250, 205, 90), 0.9f);
-        }
-    for (i = 0; i < 90; i++) cvEll(hashf(i, 41) * 256, hashf(i, 42) * 256, 1.6f, 1.6f, rgb(255, 255, 255), 0.75f, 0.7f);
-    cvNoise(10);
-    texBlade = cvUpload(1);
     /* rekojesci: szczotkowany metal */
     cvFill(rgb(150, 154, 164), 128);
     for (y = 0; y < 128; y++)
@@ -178,152 +166,35 @@ static void drawGlock(float slide, float magDrop)
     for (i = -1; i <= 1; i += 2) sbox(i * 0.021f, 0.000f, -0.010f, 0.003f, 0.007f, 0.028f, DARKMETAL);
 }
 
-/* ---------------------------------------------------------------- noz motylkowy */
+/* ruchy broni recznej (nazwy KN_ / knife zostaly po nozu); same przedmioty rysuje itemModel */
 enum { KN_IDLE, KN_DRAW, KN_INSPECT, KN_SLASH, KN_STAB };
 typedef struct {
-    float blade, bladeV;   /* kat klingi wzgledem trzymanej rekojesci: 0 otwarty, 180 zlozona */
-    float bite, biteV;     /* kat wolnej rekojesci: 0 i 360 = razem z trzymana */
-    float roll, rollV;     /* obrot calego noza w dloni */
-    float sway, swayV;     /* bezwladnosc od ruchu */
     float t, dur;
-    int anim, variant;
+    float sway, swayV;     /* bezwladnosc od ruchu */
+    int anim;
 } Knife;
 
 static void knifeStart(Knife *k, int anim)
 {
     k->anim = anim;
     k->t = 0;
-    k->variant ^= 1;
-    k->dur = anim == KN_DRAW ? 0.85f : anim == KN_INSPECT ? 2.6f : anim == KN_SLASH ? 0.38f : anim == KN_STAB ? 0.75f : 0;
-    if (anim == KN_DRAW) {
-        k->blade = 180; k->bite = 0; k->roll = k->variant ? -90.0f : 70.0f;
-        k->bladeV = k->biteV = k->rollV = 0;
-    }
+    k->dur = anim == KN_DRAW ? 0.55f : anim == KN_INSPECT ? 2.6f : anim == KN_SLASH ? 0.38f : anim == KN_STAB ? 0.75f : 0;
 }
 
-static void spring(float *x, float *v, float target, float stiff, float damp, float dt)
+static void knifeUpdate(Knife *k, float dt, float push)
 {
-    *v += ((target - *x) * stiff - *v * damp) * dt;
-    *x += *v * dt;
-}
-
-/* zwraca 1, gdy wolna rekojesc zatrzasnela sie (dzwiek) */
-static int knifeUpdate(Knife *k, float dt, float push)
-{
-    float tb = 0, th = 360, tr = 0;       /* cele: klinga, rekojesc, obrot */
-    float stiff = 520, damp = 24;
-    int click = 0, i;
-    float u;
+    int i;
     if (k->anim != KN_IDLE) k->t += dt;
-    u = k->dur > 0 ? k->t / k->dur : 1;
-    if (k->anim == KN_DRAW) {
-        if (k->variant) {                 /* klasyczne otwarcie */
-            tb = u < 0.28f ? 180.0f : 0.0f;
-            th = u < 0.18f ? 150.0f : u < 0.50f ? 215.0f : 360.0f;
-            tr = u < 0.45f ? -35.0f : 0.0f;
-        } else {                          /* otwarcie z obrotem w dloni */
-            tb = u < 0.40f ? 180.0f : 0.0f;
-            th = u < 0.25f ? 180.0f : u < 0.55f ? 120.0f : 360.0f;
-            tr = u < 0.30f ? 40.0f : 0.0f;
-        }
-    } else if (k->anim == KN_INSPECT) {   /* seria przerzutek */
-        if (u < 0.16f)      { tb = 0;   th = 150; tr = -25; }
-        else if (u < 0.32f) { tb = 180; th = 190; tr = 55; }
-        else if (u < 0.48f) { tb = 180; th = 20;  tr = -50; }
-        else if (u < 0.62f) { tb = 360; th = 200; tr = 330; }
-        else if (u < 0.80f) { tb = 360; th = 540; tr = 360; }
-        else                { tb = 360; th = 720; tr = 360; }
-        stiff = 330; damp = 21;
-    }
-    for (i = 0; i < 6; i++) {             /* male kroki, zeby sprezyny byly stabilne */
-        float h = dt / 6, before = k->bite;
-        spring(&k->blade, &k->bladeV, tb, stiff, damp, h);
-        spring(&k->bite, &k->biteV, th, stiff * 0.8f, damp * 0.72f, h);
-        spring(&k->roll, &k->rollV, tr, 150, 19, h);
-        spring(&k->sway, &k->swayV, 0, 120, 9, h);
-        /* wolna rekojesc uderza o trzymana i odbija sie */
-        if (th == 360 && before < 360 && k->bite >= 360) {
-            if (k->biteV > 250) click = 1;
-            k->bite = 360;
-            k->biteV *= -0.28f;
-        }
+    for (i = 0; i < 6; i++) {             /* male kroki, zeby sprezyna byla stabilna */
+        float h = dt / 6;
+        k->swayV += (-k->sway * 120 - k->swayV * 9) * h;
+        k->sway += k->swayV * h;
     }
     k->swayV += push;
     if (k->anim != KN_IDLE && k->t >= k->dur) {
-        if (k->anim == KN_INSPECT) { k->blade -= 360; k->bite -= 360; k->roll -= 360; }
         k->anim = KN_IDLE;
         k->t = 0;
     }
-    return click;
 }
 
-static void knifeReset(Knife *k)
-{
-    memset(k, 0, sizeof(*k));
-    k->bite = 360;
-}
-
-/* klinga w plaszczyznie xy, od osi (0,0) w gore */
-static void drawBlade(float shine)
-{
-    static const float p[8][2] = { {-0.017f, -0.010f}, {0.017f, -0.010f}, {0.018f, 0.035f}, {0.022f, 0.125f},
-                                   {0.016f, 0.178f}, {-0.001f, 0.222f}, {-0.012f, 0.165f}, {-0.019f, 0.040f} };
-    int i, s;
-    glEnable(GL_TEXTURE_2D);
-    glBindTexture(GL_TEXTURE_2D, texBlade);
-    for (s = -1; s <= 1; s += 2) {
-        glBegin(GL_POLYGON);
-        for (i = 0; i < 8; i++) {
-            float l = clampf(0.84f + shine * 0.22f + p[i][0] * 4.0f, 0.5f, 1.0f);
-            glColor3f(l, l, l);
-            glTexCoord2f(p[i][0] * 7 + 0.5f + shine * 0.12f, p[i][1] * 3.6f);
-            glVertex3f(p[i][0], p[i][1], s * 0.0028f);
-        }
-        glEnd();
-    }
-    glDisable(GL_TEXTURE_2D);
-    glBegin(GL_QUADS);
-    for (i = 0; i < 8; i++) {
-        int j = (i + 1) % 8;
-        colorLit(rgb(205, 212, 222), i < 4 ? 1.0f : 0.72f);       /* ostrze i grzbiet */
-        glVertex3f(p[i][0], p[i][1], -0.0028f); glVertex3f(p[j][0], p[j][1], -0.0028f);
-        glVertex3f(p[j][0], p[j][1], 0.0028f);  glVertex3f(p[i][0], p[i][1], 0.0028f);
-    }
-    glEnd();
-}
-
-/* rekojesc od osi w dol */
-static void drawHandle(float x)
-{
-    int i;
-    tbox(texHandle, x, -0.078f, 0, 0.017f, 0.150f, 0.013f);
-    tube(v3(x, -0.152f, 0), v3(x, -0.168f, 0), 0.0095f, 0.007f, rgb(120, 124, 134), 8);
-    for (i = 0; i < 4; i++) {            /* otwory */
-        sbox(x, -0.038f - i * 0.028f, 0.0068f, 0.008f, 0.016f, 0.001f, rgb(24, 26, 30));
-        sbox(x, -0.038f - i * 0.028f, -0.0068f, 0.008f, 0.016f, 0.001f, rgb(24, 26, 30));
-    }
-    tube(v3(x, 0, -0.009f), v3(x, 0, 0.009f), 0.0055f, 0.0055f, rgb(222, 188, 80), 8);   /* nit */
-}
-
-static void drawButterfly(const Knife *k)
-{
-    float shine = sinf((k->roll + k->blade) * PI / 180 * 1.3f + k->sway * 0.05f);
-    glPushMatrix();
-    glTranslatef(-0.008f, -0.095f, 0);          /* obrot wokol miejsca chwytu */
-    glRotatef(k->roll + k->sway * 0.4f, 0, 0, 1);
-    glTranslatef(0.008f, 0.095f, 0);
-    /* trzymana rekojesc */
-    drawHandle(-0.010f);
-    /* klinga obraca sie na nicie trzymanej rekojesci */
-    glPushMatrix();
-    glTranslatef(-0.010f, 0, 0);
-    glRotatef(-k->blade, 0, 0, 1);
-    glTranslatef(0.010f, 0, 0);
-    drawBlade(shine);
-    /* wolna rekojesc obraca sie na drugim nicie klingi */
-    glTranslatef(0.010f, 0, 0.001f);
-    glRotatef(k->blade - k->bite + k->sway, 0, 0, 1);
-    drawHandle(0);
-    glPopMatrix();
-    glPopMatrix();
-}
+static void knifeReset(Knife *k) { memset(k, 0, sizeof(*k)); }

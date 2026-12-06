@@ -3,6 +3,7 @@
 # Kazda mapa ma trzy drogi (dluga A, srodek z lacznikami, dluga B) i przechodzi test balansu przed zapisem.
 import sys, random
 from collections import deque
+from klasykgen import classic_lines
 
 N = 32
 # nazwa przedmiotu: (wciecie kolizji x/z w metrach, wysokosc kolizji)
@@ -649,8 +650,8 @@ theme_map('Korty tenisowe', ('TERRACOTTA',(188,100,60),(236,236,230)), ('HEDGE',
 theme_map('Open space', ('PARQUET',(170,170,176),(122,122,130)), ('WAINSCOT',(226,228,232),(60,130,110)), 3.4, (170,200,225), 1, (60,150,120),
     [('DESK',2,1),('CABINET',1,1),('SCREEN',1,2),('CHAIRS',3,1),('TABLE',2,2)], lay=dict(plaza=1, mw=4),
     extra=siteblock, site=[('A',4),('C',2),('B',2)], mid=[('C',2),('A',3)], long=[('B',2),('C',2)], spawn=[('B',2)])
-theme_map('Studio nagrań', ('PARQUET',(96,70,50),(66,46,32)), ('WOODPANEL',(70,72,86),(40,110,220)), 3.4, (18,18,26), 1, (40,110,220),
-    [('PODIUM',2,2),('SCREEN',1,2),('SHELF',1,3),('DESK',2,1),('BARREL',1,1)], lay=dict(plaza=1),
+theme_map('Domowa elektrownia', ('CONCRETE',(150,148,142),(108,106,100)), ('PLYWOOD',(198,166,118),(110,80,50)), 3.4, (170,200,230), 0, (244,176,36),
+    [('SOLAR',2,2),('SWITCHGEAR',1,2),('SHELF',1,3),('DESK',2,1),('ROSES',1,1)], lay=dict(plaza=1),
     extra=both(midisland, centerpiece('E')), site=[('A',2),('B',2),('D',2)], mid=[('B',3),('E',2)], long=[('C',2),('B',2),('E',1)], spawn=[('B',2)])
 theme_map('Bar z kebabem', ('CHECKER',(232,228,214),(180,50,40)), ('TENEMENT',(214,140,70),(90,40,30)), 4.0, (140,180,225), 0, (200,60,40),
     [('COUNTER',4,1),('STOVE',3,1),('FRIDGE',1,1),('TABLE',2,2),('LAMP',1,1)], lay=dict(plaza=1, yard=[1,0]),
@@ -676,6 +677,8 @@ def emit(path):
          'enum { %s };' % ', '.join('WL_' + k for k in kinds_w),
          'enum { %s, PR_COUNT };' % ', '.join('PR_' + k for k in names),
          '#define MF_CEILING 1\n#define MF_STARS 2\n#define MF_SEA 4\n#define MF_CITY 8',
+         '/* wysokosci pola w jednostkach 0,25 m: grunt, kierunek skosu (1 +x, 2 -x, 3 +z, 4 -z), przyrost skosu, pomost */',
+         'typedef struct { unsigned char h, ramp, rise, deck; } Lvl;',
          'typedef struct { float inset, h; } PropDef;',
          'static const PropDef PROPDEF[PR_COUNT] = {']
     for k in names: o.append('    { %.2ff, %.2ff },   /* %s */' % (PROPS[k][0], PROPS[k][1], k))
@@ -685,7 +688,9 @@ def emit(path):
           '    Slot slot[5];', '    unsigned char site[2][4];        /* bombsite A i B: x0, z0, x1, z1 */',
           '    unsigned char way[2][2][2];      /* [A/B][dluga/lacznik]: punkt po drodze */',
           '    unsigned char entry[2][2][2];    /* [A/B][dluga/lacznik]: wejscie na bombsite */',
-          '    unsigned char mid[2];', '    unsigned char hold[2][6][2];', '    unsigned char midhold[6][2];', '    const char *row[%d];' % H, '} MapDef;', 'static const MapDef MAPS[NMAPS] = {']
+          '    unsigned char mid[2];', '    unsigned char hold[2][6][2];', '    unsigned char midhold[6][2];', '    const char *row[MHMAX];',
+          '    const Lvl *lvl;                  /* NULL: mapa plaska */', '    const wchar_t *base;             /* uklad, na ktorym sie wzoruje (tryb klasyczny) */',
+          '    unsigned char siteUp[2];         /* bombsite na pomoscie */', '    int w, h;                        /* rozmiar mapy w polach */', '} MapDef;', 'static const MapDef MAPS[NMAPS] = {']
     c = lambda t: '{%d,%d,%d}' % t
     pt = lambda p: '{%d,%d}' % tuple(p)
     for i, m in enumerate(MAPS):
@@ -700,8 +705,9 @@ def emit(path):
         o.append('   %s,' % pt(z['mid']))
         o.append('   { %s },' % ', '.join('{%s}' % ','.join(pt(p) for p in z['holds'][k]) for k in (0, 1)))
         o.append('   { %s },' % ', '.join(pt(p) for p in z['mids']))
-        o.append('   {' + ',\n    '.join('"%s"' % r for r in m['rows']) + '} },')
+        o.append('   {' + ',\n    '.join('"%s"' % r for r in m['rows']) + '}, 0, 0, {0,0}, %d, %d },' % (len(m['rows'][0]), len(m['rows'])))
     o.append('};')
+    o += classic_lines(MAPS)
     open(path, 'w', encoding='utf-8').write('\n'.join(o) + '\n')
     print('map:', len(MAPS), 'unikalne uklady:', len({tuple(m['rows']) for m in MAPS}))
     for k in ('TA', 'TB', 'JA', 'JB', 'rot', 'sight'):

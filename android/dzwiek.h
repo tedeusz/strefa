@@ -3,10 +3,10 @@ static void mixBuffer(short *out)
 {
     int i;
     for (i = 0; i < BUFS; i++) {
-        float s = mixSample();
-        if (fabsf(s) > 24000.0f)                      /* miekkie obciecie przy wielu strzalach naraz */
-            s = (s > 0 ? 1.0f : -1.0f) * (24000.0f + 8000.0f * tanhf((fabsf(s) - 24000.0f) / 8000.0f));
-        out[i] = (short)clampf(s, -32000, 32000);
+        float l, r;
+        mixSample(&l, &r);
+        out[2 * i] = mixClip(l);
+        out[2 * i + 1] = mixClip(r);
     }
 }
 
@@ -23,8 +23,8 @@ static int slOpen(void)
 {
     SLEngineItf eng;
     SLDataLocator_AndroidSimpleBufferQueue loc = { SL_DATALOCATOR_ANDROIDSIMPLEBUFFERQUEUE, NBUF };
-    SLDataFormat_PCM fmt = { SL_DATAFORMAT_PCM, 1, RATE * 1000, SL_PCMSAMPLEFORMAT_FIXED_16, SL_PCMSAMPLEFORMAT_FIXED_16,
-                             SL_SPEAKER_FRONT_CENTER, SL_BYTEORDER_LITTLEENDIAN };
+    SLDataFormat_PCM fmt = { SL_DATAFORMAT_PCM, 2, RATE * 1000, SL_PCMSAMPLEFORMAT_FIXED_16, SL_PCMSAMPLEFORMAT_FIXED_16,
+                             SL_SPEAKER_FRONT_LEFT | SL_SPEAKER_FRONT_RIGHT, SL_BYTEORDER_LITTLEENDIAN };
     SLDataSource src = { &loc, &fmt };
     SLDataLocator_OutputMix out = { SL_DATALOCATOR_OUTPUTMIX, NULL };
     SLDataSink sink = { &out, NULL };
@@ -57,10 +57,11 @@ static void pumpAudio(void)
     if (!audioOk) return;
     updateFootSounds();
     updateMusic();
+    spatialUpdate();
     if ((*slQueue)->GetState(slQueue, &st) != SL_RESULT_SUCCESS) return;
     for (n = (int)st.count; n < NBUF; n++) {
         mixBuffer(wbuf[slNext]);
-        if ((*slQueue)->Enqueue(slQueue, wbuf[slNext], BUFS * sizeof(short)) != SL_RESULT_SUCCESS) break;
+        if ((*slQueue)->Enqueue(slQueue, wbuf[slNext], BUFS * 2 * sizeof(short)) != SL_RESULT_SUCCESS) break;
         slNext = (slNext + 1) % NBUF;
     }
 }
@@ -73,6 +74,7 @@ static void pumpAudio(void)
     if (!audioOk) return;
     updateFootSounds();
     updateMusic();
+    spatialUpdate();
     mixBuffer(wbuf[0]);
     mixedBuffers++;
 }

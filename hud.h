@@ -1,6 +1,10 @@
 /* hud.h - menu, wybor postaci i mapy, zakupy, informacje na ekranie.
  * Wlaczany w strefa.c po funkcjach rect() i text(). */
 
+#ifndef STREFA_WERSJA
+#define STREFA_WERSJA L""
+#endif
+
 static const wchar_t *DIFF[4] = { L"dziecko", L"łatwy", L"normalny", L"trudny" };
 static const float SIDE_COL[2][3] = { { 1.0f, 0.66f, 0.22f }, { 0.50f, 0.74f, 1.0f } };      /* ciemni, jasni */
 #define MAP_COLS 8
@@ -123,7 +127,7 @@ static void portrait(int x, int y, int w, int h, int id, int full, float turn)
     glLoadIdentity();
     glTranslatef(0, -mid, -dist);
     glRotatef(180 + turn, 0, 1, 0);
-    if (miniLive) drawMiniature(id, hurtLevel(php), miniT, miniFlinch);
+    if (miniLive) { woundOf = PLAYER; drawMiniature(id, hurtLevel(php), miniT, miniFlinch); woundOf = -1; }
     else if (full) drawCharacter(id, 0, 0);
     else drawBust(id);
     if (wornKit && !miniLive) drawBackKit(curMap, id);
@@ -131,13 +135,15 @@ static void portrait(int x, int y, int w, int h, int id, int full, float turn)
 }
 
 /* obracajacy sie przedmiot w okienku */
+static float itemZoom = 0.022f;          /* mniejsza wartosc: przedmiot wiekszy w okienku (lista druzyny) */
+
 static void itemView(int x, int y, int w, int h, const ItemDef *d, float turn)
 {
     if (w < 4 || h < 4) return;
     begin3d(x, y, w, h);
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
-    glFrustum(-0.022f * w / h, 0.022f * w / h, -0.022f, 0.022f, 0.1, 20);
+    glFrustum(-itemZoom * w / h, itemZoom * w / h, -itemZoom, itemZoom, 0.1, 20);
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
     glTranslatef(0, 0, -1.5f);
@@ -167,7 +173,7 @@ static void drawPickNote(void)
     rect(x, y, 232, 214, 0, 0, 0, 0.62f);
     rect(x + 12, y + 30, 208, 118, 0.30f, 0.42f, 0.58f, 0.90f);              /* jasniejsze tlo pod obrazkiem */
     rect(x, y, 4, 214, 1.0f, 0.80f, 0.25f, 1);
-    text(2, x + 118, y + 22, 1, 1.0f, 0.85f, 0.35f, L"PODNIESIONO");
+    text(2, x + 118, y + 22, 1, 1.0f, 0.85f, 0.35f, noteTook ? L"PODNIESIONO" : L"W DŁONI");
     itemView((int)x + 12, (int)y + 30, 208, 118, d, (2.2f - noteT) * 150.0f);
     textFit(x + 118, y + 168, 220, 1, 1, 1, d->name);
     swprintf(t, 64, L"Trafienie: %d zdrowia", dmg);
@@ -243,7 +249,11 @@ static void drawDeadCam(void)
         glRotatef(180 + (deadCamMock == 2 ? 24 * sinf(age * 4.5f) : deadCamMock == 3 ? -12 : 8 * sinf(age * 3)), 0, 1, 0);
         mockPose = deadCamMock;
         mockT = age;
+        bloodLook = hurtLevel(deadCamHp);
+        woundOf = deadCamId;
         drawCharacter(deadCamCh, 0, 0);
+        woundOf = -1;
+        bloodLook = 0;
         mockPose = -1;
         setOrtho();
     }
@@ -360,17 +370,55 @@ static void mapCell(int i, int *x, int *y, int *w, int *h)
 }
 
 /* miniatura planu mapy */
+static void modeRect(int i, float *x, float *y, float *w, float *h)
+{
+    *w = 330; *h = 52;
+    *x = winW / 2.0f + (i ? 8 : -338);
+#ifdef STREFA_ANDROID
+    *y = winH / 2.0f + 150; *h = 48;
+#else
+    *y = winH / 2.0f + 134;
+#endif
+}
+
+#ifndef STREFA_ANDROID
+static void drawModes(void)
+{
+    static const wchar_t *NAME[2] = { L"1 - TRYB SZYBKI", L"2 - TRYB KLASYCZNY" };
+    static const wchar_t *INFO[2] = { L"mapy płaskie, krótkie rundy", L"układy z piętrami, jak w CS" };
+    int i;
+    for (i = 0; i < 2; i++) {
+        float x, y, w, h;
+        int on = classicMode == i;
+        modeRect(i, &x, &y, &w, &h);
+        rect(x, y, w, h, on ? 0.85f : 0.10f, on ? 0.50f : 0.14f, on ? 0.08f : 0.22f, 0.95f);
+        text(0, x + w / 2, y + 22, 1, 1, 1, 1, NAME[i]);
+        text(0, x + w / 2, y + 43, 1, on ? 0.15f : 0.65f, on ? 0.08f : 0.70f, on ? 0.02f : 0.80f, INFO[i]);
+    }
+}
+#else
+static void drawModes(void) {}
+#endif
+
+static const wchar_t *modeName(void) { return classicMode ? L"tryb klasyczny" : L"tryb szybki"; }
+
 static void miniMap(float ox, float oy, float s, int id)
 {
-    const MapDef *m = &MAPS[id];
+    const MapDef *m = &mapSet[id];
     int x, z, k;
-    rect(ox, oy, s * MW, s * MH, m->fa[0] / 255.0f, m->fa[1] / 255.0f, m->fa[2] / 255.0f, 1);
-    for (z = 0; z < MH; z++)
-        for (x = 0; x < MW; x++) {
+    rect(ox, oy, s * m->w, s * m->h, m->fa[0] / 255.0f, m->fa[1] / 255.0f, m->fa[2] / 255.0f, 1);
+    for (z = 0; z < m->h; z++)
+        for (x = 0; x < m->w; x++) {
             char c = m->row[z][x];
             if (c == '#') rect(ox + x * s, oy + z * s, s, s, m->wa[0] / 330.0f, m->wa[1] / 330.0f, m->wa[2] / 330.0f, 1);
             else if (c == '+' || isProp(c)) rect(ox + x * s, oy + z * s, s, s, 0.20f, 0.14f, 0.10f, 0.85f);
             else if (c == 'T' || c == 'J') rect(ox + x * s, oy + z * s, s, s, SIDE_COL[c == 'J'][0], SIDE_COL[c == 'J'][1], SIDE_COL[c == 'J'][2], 1);
+            if (m->lvl && c != '#') {
+                const Lvl *l = &m->lvl[z * m->w + x];
+                float up = (l->h + l->rise * 0.5f) * LU;
+                if (up > 0) rect(ox + x * s, oy + z * s, s, s, 1, 1, 1, clampf(up * 0.11f, 0, 0.5f));
+                if (l->deck) { rect(ox + x * s, oy + z * s, s, s, 0.25f, 0.55f, 0.95f, 0.45f); }
+            }
         }
     for (k = 0; k < 2; k++)
         rect(ox + m->site[k][0] * s, oy + m->site[k][1] * s, (m->site[k][2] - m->site[k][0] + 1) * s, (m->site[k][3] - m->site[k][1] + 1) * s, 1.0f, 0.8f, 0.1f, 0.30f);
@@ -379,7 +427,7 @@ static void miniMap(float ox, float oy, float s, int id)
 /* obracajacy sie widok z gory wybranej mapy */
 static void mapView(int x, int y, int w, int h)
 {
-    const MapDef *m = &MAPS[curMap];
+    const MapDef *m = &mapSet[curMap];
     float a = (float)(GetTickCount() % 40000) / 40000.0f * 2 * PI, half = 0.1f * 0.52f;
     if (w < 4 || h < 4) return;
     glViewport(x, winH - y - h, w, h);
@@ -391,11 +439,11 @@ static void mapView(int x, int y, int w, int h)
     glEnable(GL_DEPTH_TEST);
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
-    glFrustum(-half * w / h, half * w / h, -half, half, 0.1, 300);
+    glFrustum(-half * w / h, half * w / h, -half, half, 0.1, 700);
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
     glRotatef(46, 1, 0, 0);
-    glTranslatef(0, -61, -57);
+    { float k = MH * CELL / 76.0f > 1 ? MH * CELL / 76.0f : 1; glTranslatef(0, -61 * k, -57 * k); }
     glRotatef(a * 180 / PI, 0, 1, 0);
     glTranslatef(-MW * CELL / 2, 0, -MH * CELL / 2);
     drawWorld(0);
@@ -409,20 +457,23 @@ static void drawMapSelect(void)
     int i, x, y, w, h;
     wchar_t t[128];
     rect(0, 0, (float)winW, (float)winH, 0.05f, 0.06f, 0.09f, 0.94f);
-    text(1, cx, 52, 1, 1.0f, 0.65f, 0.15f, L"Wybierz mapę");
+    swprintf(t, 128, L"Wybierz mapę  -  %ls", modeName());
+    text(1, cx, 52, 1, 1.0f, 0.65f, 0.15f, t);
     for (i = 0; i < NMAPS; i++) {
         float s;
         mapCell(i, &x, &y, &w, &h);
         if (i == curMap) rect((float)x + 1, (float)y + 1, (float)w - 2, (float)h - 2, 1.0f, 0.65f, 0.15f, 0.95f);
         rect((float)x + 3, (float)y + 3, (float)w - 6, (float)h - 6, 0.15f, 0.19f, 0.26f, 1);
-        s = (float)(h - 44) / MH;
-        if (s * MW > w - 12) s = (float)(w - 12) / MW;
-        miniMap(x + (w - s * MW) / 2, (float)y + 6, s, i);
-        textFit(x + w / 2.0f, (float)(y + h - 8), (float)w - 6, 1, 1, 1, MAPS[i].name);
+        s = (float)(h - 44) / mapSet[i].h;
+        if (s * mapSet[i].w > w - 12) s = (float)(w - 12) / mapSet[i].w;
+        miniMap(x + (w - s * mapSet[i].w) / 2, (float)y + 6, s, i);
+        textFit(x + w / 2.0f, (float)(y + h - 8), (float)w - 6, 1, 1, 1, mapSet[i].name);
     }
     x = (int)(winW * 0.725f); w = (int)(winW * 0.262f);
     mapView(x, 68, w, winH - 320);
-    text(0, x + w / 2.0f, winH - 226.0f, 1, 1, 1, 1, MAPS[curMap].name);
+    if (mapSet[curMap].base) swprintf(t, 128, L"%ls  (w stylu %ls)", mapSet[curMap].name, mapSet[curMap].base);
+    else swprintf(t, 128, L"%ls", mapSet[curMap].name);
+    textFit(x + w / 2.0f, winH - 226.0f, (float)w, 1, 1, 1, t);
     propView(x, winH - 218, w / 2, 100, 0, sinf((GetTickCount() % 5000) / 5000.0f * 2 * PI) * 35);
     propView(x + w / 2, winH - 218, w / 2, 100, 1, sinf((GetTickCount() % 5000) / 5000.0f * 2 * PI) * 35);
     swprintf(t, 128, L"bomba: %ls", BOMBS[curMap].bomb);
@@ -572,13 +623,21 @@ static void drawScope(void)
 }
 
 /* ---------------------------------------------------------------- informacje w grze */
+static float radarScale(void)      /* piksele na pole: duze mapy dostaja mniejsza skale, radar zostaje w rogu */
+{
+    float s = 5, a = 215.0f / MH, b = 250.0f / MW;
+    if (a < s) s = a;
+    if (b < s) s = b;
+    return s;
+}
+
 static void drawRadar(void)
 {
-    float s = 5, ox = 16, oy = 16;
+    float s = radarScale(), ox = 16, oy = 16;
     int x, z, i, k;
     rect(ox - 4, oy - 4, MW * s + 8, MH * s + 8, 0, 0, 0, 0.55f);
     for (k = 0; k < 2; k++) {
-        const unsigned char *r = MAPS[curMap].site[k];
+        const unsigned char *r = mapSet[curMap].site[k];
         rect(ox + r[0] * s, oy + r[1] * s, (r[2] - r[0] + 1) * s, (r[3] - r[1] + 1) * s, 1.0f, 0.8f, 0.1f, 0.20f);
     }
     for (z = 0; z < MH; z++)
@@ -586,9 +645,15 @@ static void drawRadar(void)
             char c = cellAt(x, z);
             if (c == '#') rect(ox + x * s, oy + z * s, s, s, 0.62f, 0.62f, 0.64f, 0.8f);
             else if (c == '+' || isProp(c)) rect(ox + x * s, oy + z * s, s, s, 0.55f, 0.4f, 0.2f, 0.8f);
+            if (c != '#' && lvlNow()) {                  /* wyzej: jasniej, pomost: niebieski */
+                const Lvl *l = &lvlNow()[z * MW + x];
+                float up = (l->h + l->rise * 0.5f) * LU;
+                if (up > 0) rect(ox + x * s, oy + z * s, s, s, 0.9f, 0.9f, 0.9f, clampf(up * 0.08f, 0, 0.35f));
+                if (l->deck) rect(ox + x * s, oy + z * s, s, s, 0.25f, 0.55f, 0.95f, 0.30f);
+            }
         }
     for (k = 0; k < 2; k++) {
-        const unsigned char *r = MAPS[curMap].site[k];
+        const unsigned char *r = mapSet[curMap].site[k];
         text(0, ox + (r[0] + r[2] + 1) * s / 2, oy + (r[1] + r[3] + 1) * s / 2 + 8, 1, 1.0f, 0.85f, 0.2f, k ? L"B" : L"A");
     }
     for (i = 0; i < nbots; i++) {
@@ -677,6 +742,30 @@ static void drawCodeWindow(float cx, float y, const wchar_t *title, int entered,
     rect(x + 20, y + 197, (w - 40) * clampf(frac, 0, 1), 7, 0.4f, 1.0f, 0.5f, 1);
 }
 
+/* wypowiedzi postaci: lista jak czat w CS, nowe na dole, imie w kolorze druzyny */
+static void drawChat(void)
+{
+    int i;
+    wchar_t name[40];
+    for (i = 0; i < chatN; i++) {
+        const float *c = SIDE_COL[chat[i].side];
+        float a = clampf(chat[i].t, 0, 1), y, x, wn, wt;
+        swprintf(name, 40, L"%ls: ", chat[i].name);
+        wn = (float)textWidth(fontTiny, 17, FW_SEMIBOLD, name);
+        wt = (float)textWidth(fontTiny, 17, FW_SEMIBOLD, chat[i].text);
+#ifdef STREFA_ANDROID
+        x = winW / 2.0f - (wn + wt) / 2;
+        y = winH - 108.0f - (chatN - 1 - i) * 22.0f;
+#else
+        x = 232.0f;
+        y = winH - 44.0f - (chatN - 1 - i) * 22.0f;
+#endif
+        rect(x - 6, y - 16, wn + wt + 12, 21, 0, 0, 0, 0.45f * a);
+        text(2, x, y, 0, c[0] * a, c[1] * a, c[2] * a, name);
+        text(2, x + wn, y, 0, 0.95f * a, 0.95f * a, 0.95f * a, chat[i].text);
+    }
+}
+
 static void drawFeed(void)
 {
     int i;
@@ -690,7 +779,13 @@ static void drawFeed(void)
         text(2, x, y, 2, SIDE_COL[f->bSide][0], SIDE_COL[f->bSide][1], SIDE_COL[f->bSide][2], f->b);
         swprintf(t, 96, L"  [%ls]  ", f->w);
         text(2, x - wb, y, 2, f->mine ? 1.0f : 0.85f, f->mine ? 0.4f : 0.85f, f->mine ? 0.35f : 0.85f, t);
-        text(2, x - wb - textWidth(fontTiny, 17, FW_SEMIBOLD, t), y, 2, SIDE_COL[f->aSide][0], SIDE_COL[f->aSide][1], SIDE_COL[f->aSide][2], f->a);
+        wb += textWidth(fontTiny, 17, FW_SEMIBOLD, t);
+        if (f->h[0]) {                                  /* jak w CS: zabojca + asystent */
+            swprintf(t, 96, L" + %ls", f->h);
+            text(2, x - wb, y, 2, SIDE_COL[f->aSide][0], SIDE_COL[f->aSide][1], SIDE_COL[f->aSide][2], t);
+            wb += textWidth(fontTiny, 17, FW_SEMIBOLD, t);
+        }
+        text(2, x - wb, y, 2, SIDE_COL[f->aSide][0], SIDE_COL[f->aSide][1], SIDE_COL[f->aSide][2], f->a);
     }
 }
 
@@ -704,7 +799,7 @@ static void drawScoreboard(void)
     wchar_t t[96];
     if (rounds < 1) rounds = 1;
     rect(x, y, w, 490, 0.04f, 0.05f, 0.08f, 0.93f);
-    swprintf(t, 96, L"%ls   -   runda %d,  gra do %d wygranych", MAPS[curMap].name, roundNo, WIN_ROUNDS);
+    swprintf(t, 96, L"%ls   -   runda %d,  gra do %d wygranych", mapSet[curMap].name, roundNo, WIN_ROUNDS);
     text(0, x + w / 2, y + 30, 1, 1, 1, 1, t);
     for (s = 0; s < 2; s++) {
         int side = s == 0 ? SIDE_LIGHT : SIDE_DARK, team = side == playerSide ? 0 : 1;
@@ -755,6 +850,44 @@ static void drawScoreboard(void)
          L"K zabicia  D zgony  A asysty  HS% w głowę  DMG obrażenia  ADR na rundę  UD granatami  EF oślepieni  MVP najlepszy w rundzie");
 }
 
+#include "listy.h"
+
+/* kat zrodla ciosu wzgledem patrzenia: 0 przed Toba, +pi/2 z prawej. Liczony na biezaco, wiec przy
+ * obrocie luk wedruje i trafia na gore wtedy, gdy patrzysz w strone strzelca. */
+static float hurtAngle(V3 from) { return atan2f(from.x - ppos.x, -(from.z - ppos.z)) - yaw; }
+
+static void drawHurt(float cx, float cy)
+{
+    int i, k, pass;
+    for (i = 0; i < HURT_MARKS; i++) {
+        float ang, fade, r0, wide, span = 0.52f;
+        if (hurtMark[i].t <= 0) continue;
+        ang = hurtAngle(hurtMark[i].from);
+        fade = clampf(hurtMark[i].t / 0.7f, 0, 1);
+        r0 = winH * 0.17f;
+        wide = winH * (0.020f + 0.022f * hurtMark[i].power);          /* mocniejsze trafienie: grubszy */
+        for (pass = 0; pass < 2; pass++) {                            /* ciemna obwodka, potem czerwien */
+            float edge = pass ? 0 : winH * 0.004f;
+            if (pass) glColor4f(1.0f, 0.07f, 0.05f, 0.92f * fade); else glColor4f(0.1f, 0, 0, 0.7f * fade);
+            glBegin(GL_QUADS);
+            for (k = -8; k < 8; k++) {
+                float u0 = k / 8.0f, u1 = (k + 1) / 8.0f, a0 = ang + u0 * span, a1 = ang + u1 * span;
+                float w0 = wide * (1 - u0 * u0) + 1 + edge, w1 = wide * (1 - u1 * u1) + 1 + edge, in = r0 - edge;
+                glVertex2f(cx + sinf(a0) * in, cy - cosf(a0) * in);
+                glVertex2f(cx + sinf(a0) * (r0 + w0), cy - cosf(a0) * (r0 + w0));
+                glVertex2f(cx + sinf(a1) * (r0 + w1), cy - cosf(a1) * (r0 + w1));
+                glVertex2f(cx + sinf(a1) * in, cy - cosf(a1) * in);
+            }
+            glEnd();
+            glBegin(GL_TRIANGLES);                                    /* grot w srodku luku: dokladny kierunek */
+            glVertex2f(cx + sinf(ang - 0.11f - edge / r0) * (r0 + wide), cy - cosf(ang - 0.11f - edge / r0) * (r0 + wide));
+            glVertex2f(cx + sinf(ang) * (r0 + wide * 2.1f + edge * 2), cy - cosf(ang) * (r0 + wide * 2.1f + edge * 2));
+            glVertex2f(cx + sinf(ang + 0.11f + edge / r0) * (r0 + wide), cy - cosf(ang + 0.11f + edge / r0) * (r0 + wide));
+            glEnd();
+        }
+    }
+}
+
 static void drawHud(void)
 {
     float cx = winW / 2.0f, cy = winH / 2.0f;
@@ -766,7 +899,7 @@ static void drawHud(void)
     if (state == ST_MAP) { drawMapSelect(); return; }
     if (state == ST_MENU) {
         rect(0, 0, (float)winW, (float)winH, 0.03f, 0.04f, 0.06f, 0.82f);
-        text(1, cx, cy - 215, 1, 1.0f, 0.65f, 0.15f, L"STREFA 1.8");
+        text(1, cx, cy - 215, 1, 1.0f, 0.65f, 0.15f, L"STREFA " STREFA_WERSJA);
         text(0, cx, cy - 175, 1, 0.9f, 0.9f, 0.9f, L"5 na 5: Ciemni podkładają bombę na A lub B, Jaśni bronią i rozbrajają.");
         text(0, cx, cy - 145, 1, 0.9f, 0.9f, 0.9f, L"Mecz do 13 wygranych rund, zmiana stron po 12.");
 #ifdef STREFA_ANDROID
@@ -781,14 +914,15 @@ static void drawHud(void)
         text(0, cx, cy - 100, 1, 1, 1, 1, L"W A S D - ruch     Mysz - celowanie     Lewy - strzał     Prawy - luneta / pchnięcie nożem");
         text(0, cx, cy - 70, 1, 1, 1, 1, L"Spacja - skok     Ctrl - kucanie     Shift - cichy chód     R - przeładowanie");
         text(0, cx, cy - 40, 1, 1.0f, 0.85f, 0.4f, L"B - zakupy (cyfry jak w CS:GO)     F3 - autozakup     F4 - powtórka");
-        text(0, cx, cy - 10, 1, 1, 1, 1, L"1 główna   2 pistolet   3 nóż   4 granaty   5 bomba   Q - poprzednia   H - obejrzyj broń   E - okrzyk");
+        text(0, cx, cy - 10, 1, 1, 1, 1, L"1 główna   2 pistolet   3 broń ręczna   4 granaty i przedmiot   5 bomba   Q - poprzednia   H - obejrzyj broń   E - okrzyk");
         text(0, cx, cy + 20, 1, 0.7f, 0.9f, 1.0f, L"Bomba: 5, potem trzymaj lewy przycisk (lub E) na A/B     G - wyrzuć broń / bombę     E - rozbrajaj     Tab - tabela");
         text(0, cx, cy + 50, 1, 1, 1, 1, L"Esc - pauza     F11 - pełny ekran     F5 - muzyka     F6 - okrzyki");
-        text(0, cx, cy + 80, 1, 1.0f, 0.9f, 0.5f, L"Przedmioty: E - podnieś     trzymaj i puść lewy - rzut (prawy: lekki)     G - odłóż     6 - wyjmij     (broń: E - podnieś lub zamień)");
+        text(0, cx, cy + 80, 1, 1.0f, 0.9f, 0.5f, L"Przedmioty: E - podnieś     rzut po puszczeniu: lewy mocny, prawy słaby, oba średni     G - odłóż     6 - wyjmij     (broń: E - podnieś lub zamień)");
         swprintf(t, 160, L"Poziom:  F1 dziecko   F2 łatwy   F3 normalny   F4 trudny      (teraz: %ls)", DIFF[difficulty]);
         text(0, cx, cy + 118, 1, 0.4f, 0.9f, 1.0f, t);
-        text(1, cx, cy + 170, 1, 0.4f, 1.0f, 0.5f, L"ENTER - wybór postaci i mapy");
-        text(0, cx, cy + 215, 1, 0.65f, 0.65f, 0.65f, L"Esc - wyjście");
+        drawModes();
+        text(1, cx, cy + 232, 1, 0.4f, 1.0f, 0.5f, L"ENTER - wybór postaci i mapy");
+        text(0, cx, cy + 264, 1, 0.65f, 0.65f, 0.65f, L"Esc - wyjście");
 #endif
         return;
     }
@@ -809,10 +943,9 @@ static void drawHud(void)
     if (zoom) drawScope();
     if (whiteT > 0) rect(0, 0, (float)winW, (float)winH, 1, 1, 1, clampf(whiteT / 1.4f, 0, 1));
     if (nukeT > 0) rect(0, 0, (float)winW, (float)winH, 1.0f, 0.8f, 0.45f, clampf((nukeT - 0.9f) * 1.2f, 0, 0.85f));
-    if (dmgFlash > 0 && !pdead) {
-        float ang = hitFromYaw - yaw;
-        rect(0, 0, (float)winW, (float)winH, 0.8f, 0, 0, dmgFlash * 0.7f);
-        rect(cx + sinf(ang) * 90 - 8, cy - cosf(ang) * 90 - 8, 16, 16, 1, 0.1f, 0.1f, 0.95f);
+    if (!pdead) {
+        if (dmgFlash > 0) rect(0, 0, (float)winW, (float)winH, 0.8f, 0, 0, dmgFlash * 0.4f);   /* slabiej, zeby luk byl wyrazny */
+        drawHurt(cx, cy);
     }
     if (!pdead && (weapon != W_BOMB || itemOut) && defuser != PLAYER && !stunned(PLAYER)) {   /* celownik */
         int aim = aimedAt(), foe = aim >= 0 && bots[aim].side != playerSide, mate = aim >= 0 && !foe;
@@ -854,7 +987,10 @@ static void drawHud(void)
     drawRadar();
     drawTopBar();
     drawFeed();
-    text(2, 16, MH * 5 + 42.0f, 0, 0.9f, 0.9f, 0.9f, MAPS[curMap].name);
+#ifndef STREFA_ANDROID                          /* na telefonie listy zaslanialyby dotyk: osobny uklad przy nastepnym APK */
+    if (state == ST_PLAY && !buyMenu && !keys[VK_TAB]) drawTeamLists();
+#endif
+    text(2, 16, MH * radarScale() + 42.0f, 0, 0.9f, 0.9f, 0.9f, mapSet[curMap].name);
 
     if (!pdead) {
         /* wybrana postac przy krawedzi ekranu */
@@ -908,18 +1044,20 @@ static void drawHud(void)
             else swprintf(t, 160, L"trzymaj i puść: rzut     G - odłóż");
 #endif
 #ifdef STREFA_ANDROID
-            text(2, winW - 24.0f, NADE_Y - (nade[0] + nade[1] + nade[2] ? 26.0f : 0.0f) - (MONEY_Y > AMMO_Y ? 0.0f : 52.0f), 2, 1.0f, 0.88f, 0.45f, t);
+            text(2, winW - 24.0f, NADE_Y - 26.0f - (MONEY_Y > AMMO_Y ? 0.0f : 52.0f), 2, 1.0f, 0.88f, 0.45f, t);
 #else
             text(2, winW - 24.0f, POP_Y - 28.0f, 2, 1.0f, 0.88f, 0.45f, t);     /* nad kwota i dopiskiem o nagrodzie */
 #endif
         }
         if (itemOut && hands[PLAYER].held >= 0) swprintf(t, 160, L"%ls   -%d zdrowia", itemDef(hands[PLAYER].held)->name, itemDamage(itemDef(hands[PLAYER].held)));
-        else if (weapon == W_KNIFE || weapon == W_BOMB) swprintf(t, 160, L"%ls", weaponName(weapon));
+        else if (weapon == W_KNIFE) swprintf(t, 160, L"%ls   obrażenia %+d%%", weaponName(weapon), handPercent(playerChar, handKind[PLAYER]));
+        else if (weapon == W_BOMB) swprintf(t, 160, L"%ls", weaponName(weapon));
         else if (isNade(weapon)) swprintf(t, 160, L"%ls   × %d", WEAP[weapon].name, nade[weapon - W_HE]);
         else swprintf(t, 160, L"%ls   %d / %d", WEAP[weapon].name, mag[weapon], res[weapon]);
         text(0, winW - 24.0f, AMMO_Y, 2, 1, 0.9f, 0.6f, t);
         swprintf(t, 160, L"4: HE %d   błysk %d   dym %d", nade[0], nade[1], nade[2]);
-        if (nade[0] + nade[1] + nade[2]) text(2, winW - 24.0f, NADE_Y, 2, 0.85f, 0.9f, 0.8f, t);
+        if (hands[PLAYER].held >= 0) swprintf(t + wcslen(t), 160 - wcslen(t), L"   %ls", itemDef(hands[PLAYER].held)->name);     /* na koncu listy */
+        if (nade[0] + nade[1] + nade[2] || hands[PLAYER].held >= 0) text(2, winW - 24.0f, NADE_Y, 2, 0.85f, 0.9f, 0.8f, t);
         if (stunned(PLAYER)) {                               /* przewrocony: ciemne brzegi i pasek dochodzenia do siebie */
             float k = lieness(PLAYER), u = stun[PLAYER].t / stun[PLAYER].dur;
             int e;
@@ -975,7 +1113,7 @@ static void drawHud(void)
 #else
             text(0, cx, cy + 110, 1, 1.0f, 0.8f, 0.4f, siteAt(ppos) >= 0 ? L"Trzymaj lewy przycisk (lub E), żeby podłożyć" : L"Idź na bombsite A albo B");
 #endif
-        if (playerSide == SIDE_LIGHT && bombState == BOMB_PLANTED && defuser != PLAYER && flatDist(ppos, bombPos) < 1.8f) {
+        if (playerSide == SIDE_LIGHT && bombState == BOMB_PLANTED && defuser != PLAYER && flatDist(ppos, bombPos) < 1.8f && fabsf(ppos.y - bombPos.y) < 1.3f) {
 #ifdef STREFA_ANDROID
             swprintf(t, 160, pkit ? L"Przytrzymaj ROZBRÓJ (%ls, 5 s)" : L"Przytrzymaj ROZBRÓJ (bez zestawu, 10 s)", BOMBS[curMap].kit);
 #else
@@ -994,9 +1132,26 @@ static void drawHud(void)
 
     /* przedmiot w zasiegu i okienko po podniesieniu */
     if (!pdead && !buyMenu && state == ST_PLAY) {
-        int g = -1, gun = -1;
+        int g = -1, gun = -1, mv = -1, act = stunned(PLAYER) || defuser == PLAYER || plantT > 0 ? ML_NONE : playerMeleeOption(&mv);
         reachFor(&gun, &g);
-        if (gun >= 0 && defuser != PLAYER && plantT <= 0) {
+        if (act) {                                 /* przy kims E to walka wrecz, nie podnoszenie */
+            const wchar_t *how = act == ML_KICK ? L"kopnij" : act == ML_LUNGE ? L"atak barkiem" : L"popchnij";
+#ifdef STREFA_ANDROID
+            swprintf(t, 160, L"E: %ls - %ls", how, nameOf(mv));
+#else
+            swprintf(t, 160, L"E - %ls: %ls", how, nameOf(mv));
+#endif
+            text(0, cx, cy + 145, 1, 1.0f, 0.62f, 0.45f, t);
+            gun = g = -1;
+        }
+        if (gun >= 0 && defuser != PLAYER && plantT <= 0 && drops[gun].w == DROP_KIT) {
+#ifdef STREFA_ANDROID
+            swprintf(t, 160, L"Podnieś zestaw: %ls", BOMBS[curMap].kit);
+#else
+            swprintf(t, 160, L"E - podnieś zestaw: %ls", BOMBS[curMap].kit);
+#endif
+            text(0, cx, cy + 145, 1, 0.70f, 0.90f, 1.0f, t);
+        } else if (gun >= 0 && defuser != PLAYER && plantT <= 0) {
             int w = drops[gun].w, full = isNade(w) ? !wantsDrop(PLAYER, w) : (isPrimary(w) ? priW : secW) >= 0;
 #ifdef STREFA_ANDROID
             swprintf(t, 160, full && !isNade(w) ? L"Zamień na: %ls" : L"Podnieś: %ls", WEAP[w].name);
@@ -1023,26 +1178,7 @@ static void drawHud(void)
 #endif
     }
 
-    /* napis do okrzyku albo krzyku bolu */
-    {
-      int who = 0;
-      const wchar_t *said = shownCaption(&who);
-      if (said && !buyMenu) {
-        int side = sideOf(who);
-        wchar_t line[200];
-        swprintf(line, 200, L"%ls: %ls", nameOf(who), said);
-        {
-            float w = (float)textWidth(fontSmall, 22, FW_SEMIBOLD, line), maxw = winW - 470.0f;
-            if (w <= maxw) {
-                rect(cx - w / 2 - 10, winH - 128.0f, w + 20, 28, 0, 0, 0, 0.60f);
-                text(0, cx, winH - 108.0f, 1, SIDE_COL[side][0], SIDE_COL[side][1], SIDE_COL[side][2], line);
-            } else {                                      /* waskie okno: dwa mniejsze wiersze */
-                rect(cx - maxw / 2 - 6, winH - 140.0f, maxw + 12, 40, 0, 0, 0, 0.60f);
-                textFit(cx, winH - 108.0f, maxw, SIDE_COL[side][0], SIDE_COL[side][1], SIDE_COL[side][2], line);
-            }
-        }
-    }
-    }
+    if (!buyMenu) drawChat();
 
     if (buyMenu && state == ST_PLAY) drawBuyMenu();
 

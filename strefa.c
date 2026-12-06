@@ -1,8 +1,8 @@
 /* STREFA - prosta strzelanka FPS dla Windows (Win32 + OpenGL 1.1, bez zewnetrznych bibliotek).
- * Wersja 1.8. Pliki: przedmioty.h, rzuty.h, lupy.h, strefa.c, postacie.h, bron.h, arsenal.h, walka.h, boty.h, tryb.h, bomba.h, mapy.h, swiat.h,
+ * Wersja 1.9. Pliki: wrecz.h, rany.h, listy.h, przedmioty.h, rzuty.h, lupy.h, strefa.c, postacie.h, bron.h, arsenal.h, walka.h, boty.h, tryb.h, bomba.h, mapy.h, swiat.h,
  *   dzwieki.h (strzaly), muzyka.h, glosy.h, okrzyki.h + okrzyki.bin (z tools/okrzyki.py)
  * Kompilacja (MinGW-w64):
- *   x86_64-w64-mingw32-gcc -O2 -municode -mwindows -static strefa.c -o Strefa.exe -lopengl32 -lgdi32 -lwinmm -luser32
+ *   x86_64-w64-mingw32-gcc -O2 -municode -mwindows -static strefa.c -o Strefa-1.9.exe -lopengl32 -lgdi32 -lwinmm -luser32
  * Android (budowany na zadanie): katalog android/, pliki tylko dla niego; w kodzie gry pod STREFA_ANDROID.
  */
 #ifdef STREFA_ANDROID
@@ -20,11 +20,13 @@
 #endif
 
 #define PI 3.14159265f
-#define MW 32
-#define MH 38
+#define MWMAX 64                /* najwieksza mapa: pola */
+#define MHMAX 80
+#define MW (mapSet[curMap].w)   /* rozmiar biezacej mapy; tryb szybki 32 x 38, klasyczny wiekszy */
+#define MH (mapSet[curMap].h)
 #define CELL 2.0f
 #define WALL_H 3.6f
-#define MAX_BOX (MW*MH)
+#define MAX_BOX (MWMAX*MHMAX)
 #define MAX_BOTS 10                /* normalnie 9 botow + gracz */
 #define PLAYER MAX_BOTS            /* numer gracza wsrod uczestnikow */
 #define SIDE_DARK 0
@@ -51,11 +53,13 @@
 #define START_MONEY 800
 #define MAX_MONEY 16000
 #define MAX_NADES 8
-#define MAX_CLOUDS 4
+#define MAX_CLOUDS 8
 #define SMOKE_TIME 15.0f
+#define THROW_FAR 1.5f                /* mocny rzut: tyle razy szybciej niz sredni, doleci ok. 2x dalej */
 
 #include "mapy.h"
 static int curMap;
+static const MapDef *mapSet = MAPS;           /* tryb szybki: MAPS, klasyczny: CLASSIC */
 
 typedef struct { float x, y, z; } V3;
 typedef struct { V3 mn, mx; int tex; } Box;
@@ -78,11 +82,19 @@ typedef struct {
     V3 hidePos, angle;
     float hunt, seen, strafe, lookT;
     V3 last, hold, goal, off, look;
+    int smoke;                           /* ma granat dymny */
+    int cloud, cloudDo;                  /* o ktorej chmurze juz zdecydowal i co robi */
+    int aid;                             /* kolega sie strzela: 0 nic, 1 idzie pomoc, 2 sie chowa */
+    float aidT, rotT;                    /* ile trwa ta decyzja; od kiedy chce zmienic bombsite */
+    V3 aidPos;
+    V3 vel;                              /* predkosc: bot rozpedza sie i hamuje */
+    float aimYaw, turnV;                 /* dokad chce patrzec; predkosc obrotu (yaw to rzeczywisty kierunek) */
+    float lost, side1;                   /* ile jeszcze celuje tam, gdzie zniknal wrog; w ktora strone byl ostatni krok */
 } Bot;
 typedef struct { V3 a, b; float life; } Tracer;
 typedef struct { V3 p, v; float life; float r, g, bl; } Particle;
 typedef struct { V3 p, v; float fuse, spin; int type, live; } Nade;     /* granat w locie */
-typedef struct { V3 p; float t; } Cloud;                                 /* chmura dymu */
+typedef struct { V3 p; float t; int id; } Cloud;                         /* chmura dymu; id: kolejny numer */
 
 static Box boxes[MAX_BOX];
 static int nbox;
@@ -98,7 +110,27 @@ static float duckT;         /* jak dlugo kucasz */
 static int airDuck;         /* nogi juz podkurczone (albo skok z pelnego kucniecia) */
 static int airSlow;         /* skok z pelnych kucek jest powolny */
 static int onGround, kills, headshots, roundNo, difficulty = 2;
-static float hitFromYaw;
+/* skad dostales: czerwony luk przy celowniku od tej strony (jak w CS), gasnie po chwili */
+#define HURT_MARKS 4
+#define HURT_TIME 1.8f
+static struct { V3 from; float t, power; int who; } hurtMark[HURT_MARKS];
+
+/* who: kto zadal (kolejny cios tej samej osoby odswieza jej luk), -1 wybuch */
+static void hurtFrom(V3 from, float dmg, int who)
+{
+    int i, best = 0;
+    float power = dmg / 60.0f;
+    for (i = 0; i < HURT_MARKS; i++) {
+        if (who >= 0 && hurtMark[i].t > 0 && hurtMark[i].who == who) { best = i; break; }
+        if (hurtMark[i].t < hurtMark[best].t) best = i;
+    }
+    power = power > 1 ? 1 : power;
+    if (hurtMark[best].t > 0 && hurtMark[best].who == who && who >= 0 && hurtMark[best].power > power) power = hurtMark[best].power;
+    hurtMark[best].from = from;              /* skad padl cios; nie sledzi tego, kto potem odszedl */
+    hurtMark[best].t = HURT_TIME;
+    hurtMark[best].power = power;
+    hurtMark[best].who = who;
+}
 static wchar_t msg[128];
 
 enum { ST_MENU, ST_PLAY, ST_PAUSE, ST_END, ST_SELECT, ST_MAP };
@@ -130,7 +162,13 @@ static float len(V3 a) { return sqrtf(a.x * a.x + a.y * a.y + a.z * a.z); }
 static V3 norm(V3 a) { float l = len(a); return l > 1e-6f ? mul(a, 1.0f / l) : a; }
 static V3 dirFrom(float y, float p) { return v3(sinf(y) * cosf(p), sinf(p), -cosf(y) * cosf(p)); }
 
-static float sprawl, throwArm;                /* poza modelu: rozrzucone rece przy upadku; reka w zamachu */
+#define MAX_ROUND_KILLS 10
+static int nRoundKills[MAX_BOTS + 1], roundKillCh[MAX_BOTS + 1][MAX_ROUND_KILLS], roundKillMate[MAX_BOTS + 1][MAX_ROUND_KILLS];
+static int bloodLook;                         /* zakrwawiona twarz rysowanej postaci (poziomy jak na miniaturce) */
+static float accSpeed, landPen;               /* predkosc liczona dla celnosci (gasnie jak przy hamowaniu) i kara po ladowaniu */
+static float sprawl, throwArm, pushArm, kickLeg;  /* poza modelu: upadek; reka w zamachu; popchniecie; kopniak */
+static float rayTerrain(V3 o, V3 d, float maxd, V3 *n);      /* w poziomy.h */
+static float lvlTop;
 #include "slady.h"
 #include "postacie.h"
 #include "bron.h"
@@ -140,16 +178,19 @@ static Knife knife;
 #include "ogladanie.h"
 #include "bomba.h"
 #include "przedmioty.h"
+#include "reka.h"
 
 static int weapon = W_GLOCK, lastWeapon = W_KNIFE, mag[W_COUNT], res[W_COUNT];
 static int money, helmet, priW = -1, secW = W_GLOCK, nade[3];
-static int nadeArm;                        /* odbezpieczony granat: 1 lewym (daleko), 2 prawym (blisko) */
+static int nadeArm;                        /* odbezpieczony granat: 1 lewy (mocno), 2 prawy (slabo), 3 oba (srednio) */
 static int buyMenu, buySide, bought[16], nBought, lastBought[16], nLastBought, zoom, rezoom;
 static float armor, roundT, freezeT, flashT, whiteT, popT, hitT, throwT, boomT;
 static wchar_t popText[64], hitText[64];
 #define DEADCAM_TIME 3.0f
 static float deadCamT;                                  /* ogladanie szydercy po wlasnej smierci */
 static int deadCamCh, deadCamSide, deadCamMock;
+static float deadCamHp;
+static int deadCamId;
 static wchar_t deadCamName[48], deadCamWith[48];
 static Nade flying[MAX_NADES];
 static Cloud clouds[MAX_CLOUDS];
@@ -165,14 +206,17 @@ static int bombState, bombCarrier = -1, bombSite, bombPlanted, defuser = -1, cod
 static float bombT, plantT, defuseT, beepT, dropDelay, bombYaw;
 static float beepGap;                       /* odstep od ostatniego pikniecia: dioda blyska razem z nim */
 static V3 bombPos;
-static int darkSite, alertSite = -1;
-static float alertT;
-typedef struct { wchar_t a[24], b[24], w[24]; float t; int aSide, bSide, mine; } Feed;
+static int darkSite, cloudSerial;
+/* co wiedza Jasni o bombsite'ach: ile jeszcze "slychac" walke przy A i B oraz ktorych ciemnych widac na radarze */
+static float siteNoise[2], spotT[MAX_BOTS + 1], smokedEntry[2][2], playerFought;
+static int spotSite[MAX_BOTS + 1];
+typedef struct { wchar_t a[24], b[24], w[24], h[24]; float t; int aSide, bSide, mine; } Feed;     /* h: asystent */
 static Feed feed[5];
 
 #include "okrzyki.h"                          /* teksty i polozenie okrzykow w okrzyki.bin */
 #include "bole.h"                             /* krzyki po trafieniu przedmiotem, w bole.bin */
 #include "zgony.h"                            /* odglosy smierci, w zgony.bin */
+#include "komunikaty.h"                       /* podziekowania i komunikaty o bombie, w komunikaty.bin */
 #define NCRY 6                                 /* tyle osob moze naraz krzyczec z bolu albo umierac */
 static int musicOn = 1;
 
@@ -186,18 +230,21 @@ enum { S_HIT, S_HURT, S_RELOAD, S_FOOT, S_JUMP = S_FOOT + 4, S_LAND, S_KILL, S_E
        S_GUN, S_END = S_GUN + 23, S_PRAISE, S_BRAVO, S_COUNT };          /* S_GUN + (bron - W_GLOCK): wlasny odglos kazdej broni */
 static short *snd[S_COUNT];
 static int sndLen[S_COUNT];
-static struct { int id, pos; float vol; } voice[NVOICE];
+#include "przestrzen.h"
+/* world: dzwiek z miejsca at (slychac z ktorej strony); bez tego gra "w glowie", po rowno */
+static struct { int id, pos; float vol; int world; V3 at; Spat sp; } voice[NVOICE];
 #ifndef STREFA_ANDROID
 static HWAVEOUT wo;
 static WAVEHDR hdr[NBUF];
 #endif
-static short wbuf[NBUF][BUFS];
+static short wbuf[NBUF][BUFS * 2];          /* stereo: lewy, prawy, na zmiane */
 static int audioOk = 0;
 
 #include "dzwieki.h"
 #include "muzyka.h"
 #include "kroki.h"
 #include "fanfary.h"
+#include "napiecie.h"
 
 /* glos z okrzyki.bin (IMA ADPCM), wbudowany w exe */
 #ifdef _WIN32
@@ -207,11 +254,13 @@ __asm__(".section .rodata\n"
 #endif
         ".balign 4\n.globl tauntData\ntauntData:\n.incbin \"okrzyki.bin\"\n"
         ".balign 4\n.globl painData\npainData:\n.incbin \"bole.bin\"\n"
-        ".balign 4\n.globl deathData\ndeathData:\n.incbin \"zgony.bin\"\n.text\n");
-extern const unsigned char tauntData[], painData[], deathData[];
+        ".balign 4\n.globl deathData\ndeathData:\n.incbin \"zgony.bin\"\n"
+        ".balign 4\n.globl komData\nkomData:\n.incbin \"komunikaty.bin\"\n.text\n");
+extern const unsigned char tauntData[], painData[], deathData[], komData[];
 
-typedef struct { const unsigned char *data; int on, at, left, pred, idx; float cur, next, frac, vol; } Talk;
+typedef struct { const unsigned char *data; int on, at, left, pred, idx; float cur, next, frac, vol; int world; Spat sp; } Talk;
 static Talk talk, own, cry[NCRY];            /* talk: okrzyk bota, own: okrzyk gracza (E), cry: bol i smierc */
+static Talk thanks, sky;                      /* podziekowanie; glos "z nieba" o bombie */
 static short *music;                                  /* petla muzyki biezacej mapy */
 static int musicLen, musicPos, musicMap = -1, musicSettle;
 
@@ -255,6 +304,9 @@ static void tauntVolume(float vol) { talk.vol = vol; }
 static void playCry(int slot, int ch, int line, float vol) { startTalk(&cry[slot], painData, &PAIN[ch][line], vol); }
 static void playDeath(int slot, int ch, int line, float vol) { startTalk(&cry[slot], deathData, &DEATH[ch][line], vol); }
 static void stopCry(int slot) { cry[slot].on = 0; }
+static void playThanks(int ch, int line, float vol) { startTalk(&thanks, komData, &THANK[ch][line], vol); }
+static void stopThanks(void) { thanks.on = 0; }
+static void playSky(int k) { startTalk(&sky, komData, &SKY_LINE[k], 0.95f); }     /* slysza wszyscy, takze przy wylaczonych okrzykach */
 static void cryVolume(int slot, float vol) { cry[slot].vol = vol; }
 
 /* nastepna probka glosu: mocno podbita, szczyty miekko przyciete */
@@ -266,6 +318,31 @@ static float talkSample(Talk *t)
     v = (t->cur + (t->next - t->cur) * t->frac) * 1.5f;
     if (t->left <= 0) t->on = 0;
     return 30000.0f * tanhf(v / 30000.0f) * t->vol;
+}
+
+static void hearing(V3 at, float *az, float *dist, int *wall);   /* ponizej, przy rozgrywce */
+static int speakerAt(int slot, V3 *at);
+
+/* ustawia kierunek wszystkiego, co teraz gra w swiecie: obrot glowy i ruch zrodel slychac na biezaco */
+static void spatialUpdate(void)
+{
+    int v;
+    float az, dist;
+    int wall;
+    for (v = 0; v < NVOICE; v++) {
+        if (voice[v].id < 0 || !voice[v].world) continue;
+        hearing(voice[v].at, &az, &dist, &wall);
+        spatAim(&voice[v].sp, az, dist, wall);
+    }
+    for (v = -1; v < NCRY; v++) {                     /* okrzyk bota, potem bol i smierc */
+        Talk *t = v < 0 ? &talk : &cry[v];
+        V3 at;
+        if (!t->on) continue;
+        if (!speakerAt(v, &at)) continue;             /* wlasny glos zostaje po rowno; konczacy sie - gdzie byl */
+        t->world = 1;
+        hearing(at, &az, &dist, &wall);
+        spatAim(&t->sp, az, dist, wall);
+    }
 }
 
 /* muzyka powstaje dla mapy, ktora jest wybrana przez chwile (przewijanie w menu nie zacina) */
@@ -367,7 +444,7 @@ static int slOpen(void);
 static void initAudio(void)
 {
 #ifndef STREFA_ANDROID
-    WAVEFORMATEX wf = { WAVE_FORMAT_PCM, 1, RATE, RATE * 2, 2, 16, 0 };
+    WAVEFORMATEX wf = { WAVE_FORMAT_PCM, 2, RATE, RATE * 4, 4, 16, 0 };
 #endif
     int i;
     makeSound(S_HIT, 0.06f, 0.1f, 0.7f, 1400, 1100, 3);
@@ -396,7 +473,7 @@ static void initAudio(void)
     if (waveOutOpen(&wo, WAVE_MAPPER, &wf, 0, 0, CALLBACK_NULL) != MMSYSERR_NOERROR) return;
     for (i = 0; i < NBUF; i++) {
         hdr[i].lpData = (LPSTR)wbuf[i];
-        hdr[i].dwBufferLength = BUFS * sizeof(short);
+        hdr[i].dwBufferLength = BUFS * 2 * sizeof(short);
         waveOutPrepareHeader(wo, &hdr[i], sizeof(WAVEHDR));
         hdr[i].dwFlags |= WHDR_DONE;
     }
@@ -404,7 +481,7 @@ static void initAudio(void)
     audioOk = 1;
 }
 
-static void play(int id, float vol)
+static int startVoice(int id, float vol)
 {
     int i, best = 0;
     for (i = 0; i < NVOICE; i++) {
@@ -414,43 +491,83 @@ static void play(int id, float vol)
     voice[best].id = id;
     voice[best].pos = 0;
     voice[best].vol = vol;
+    voice[best].world = 0;
+    memset(&voice[best].sp, 0, sizeof(voice[best].sp));
+    return best;
 }
 
-/* jedna probka miksu: odglosy, glos i cicha muzyka (duzo ciszej, gdy ktos mowi) */
-static float mixSample(void)
+/* wlasne odglosy i interfejs: w obu uszach tak samo */
+static void play(int id, float vol) { startVoice(id, vol); }
+
+/* odglos z miejsca na mapie */
+static void playAt(V3 at, int id, float vol)
+{
+    int v = startVoice(id, vol);
+    voice[v].world = 1;
+    voice[v].at = at;
+}
+
+/* czy gra akurat akcent albo melodia, na ktore nie nalezy wchodzic z mowieniem */
+static int musicCue(void) { return stingOn || dramaOn || (jin && jinPos >= 0 && musicOn); }
+
+/* jedna probka miksu (lewa i prawa): odglosy, glos i cicha muzyka (duzo ciszej, gdy ktos mowi) */
+static void mixSample(float *left, float *right)
 {
     static float duck = 1.0f;
-    float s = 0;
+    float s = 0, l = 0, r = 0;                    /* s: po rowno w obu uszach */
     int v;
     for (v = 0; v < NVOICE; v++) {
+        float x;
         if (voice[v].id < 0) continue;
-        s += snd[voice[v].id][voice[v].pos++] * voice[v].vol;
+        x = snd[voice[v].id][voice[v].pos++] * voice[v].vol;
+        if (voice[v].world) spatRun(&voice[v].sp, x, &l, &r); else s += x;
         if (voice[v].pos >= sndLen[voice[v].id]) voice[v].id = -1;
     }
     s *= 0.6f;
+    l *= 0.6f;
+    r *= 0.6f;
     {
         int speaking = 0;
-        for (v = -2; v < NCRY; v++) {
-            Talk *t = v == -2 ? &talk : v == -1 ? &own : &cry[v];
+        for (v = -4; v < NCRY; v++) {
+            Talk *t = v == -4 ? &sky : v == -3 ? &thanks : v == -2 ? &talk : v == -1 ? &own : &cry[v];
             if (!t->on) continue;
             if (t->vol > 0.02f) speaking = 1;
-            s += talkSample(t);
+            if (t->world) spatRun(&t->sp, talkSample(t), &l, &r); else s += talkSample(t);
         }
         duck += ((speaking ? 0.28f : 1.0f) - duck) * 0.0004f;
     }
     {
         static float under = 1.0f;                  /* muzyka mapy cichnie, gdy gra start albo fanfara */
-        under += ((jin ? 0.0f : 1.0f) - under) * 0.0006f;
+        under += ((jin || stingOn ? 0.0f : 1.0f) - under) * 0.0006f;
         if (music && musicOn) {
-            s += music[musicPos] * 0.12f * duck * under;
-            if (++musicPos >= musicLen) musicPos = 0;
+            static float step;
+            float push = dramaPush();                   /* ostatnie sekundy: szybciej i glosniej */
+            s += music[musicPos] * 0.12f * (1.0f + 0.8f * push) * duck * under;
+            step += 1.0f + 0.9f * push;
+            while (step >= 1.0f) { step -= 1.0f; if (++musicPos >= musicLen) musicPos = 0; }
         }
     }
     if (jin && state != ST_PAUSE) {                 /* pauza zatrzymuje, bo odliczanie tez stoi */
-        if (musicOn && jinPos >= 0) s += jin[jinPos] * (jinKind == JIN_START ? 0.34f : 0.28f) * (0.45f + 0.55f * duck);
+        if (musicOn && jinPos >= 0) s += jin[jinPos] * (jinKind == JIN_START ? 0.34f : 0.28f) * (0.45f + 0.55f * duck) * (stingOn ? 0.3f : 1.0f);
         if (++jinPos >= jinLen) stopJingle();
     }
-    return s;
+    if (dramaOn && state != ST_PAUSE) {
+        if (musicOn) s += dramaBuf[dramaPos] * 0.42f * (0.5f + 0.5f * duck);
+        if (++dramaPos >= dramaLen) dramaOn = 0;
+    }
+    if (stingOn && state != ST_PAUSE) {
+        s += stingBuf[stingPos] * 0.55f * (0.5f + 0.5f * duck);
+        if (++stingPos >= stingLen) stingOn = 0;
+    }
+    *left = s + l;
+    *right = s + r;
+}
+
+/* miekkie obciecie przy wielu strzalach naraz */
+static short mixClip(float s)
+{
+    if (fabsf(s) > 24000.0f) s = (s > 0 ? 1.0f : -1.0f) * (24000.0f + 8000.0f * tanhf((fabsf(s) - 24000.0f) / 8000.0f));
+    return (short)clampf(s, -32000, 32000);
 }
 
 #ifdef STREFA_ANDROID
@@ -462,13 +579,14 @@ static void pumpAudio(void)
     if (!audioOk) return;
     updateFootSounds();
     updateMusic();
+    spatialUpdate();
     for (b = 0; b < NBUF; b++) {
         if (!(hdr[b].dwFlags & WHDR_DONE)) continue;
         for (i = 0; i < BUFS; i++) {
-            float s = mixSample();
-            if (fabsf(s) > 24000.0f)                      /* miekkie obciecie przy wielu strzalach naraz */
-                s = (s > 0 ? 1.0f : -1.0f) * (24000.0f + 8000.0f * tanhf((fabsf(s) - 24000.0f) / 8000.0f));
-            wbuf[b][i] = (short)clampf(s, -32000, 32000);
+            float l, r;
+            mixSample(&l, &r);
+            wbuf[b][2 * i] = mixClip(l);
+            wbuf[b][2 * i + 1] = mixClip(r);
         }
         hdr[b].dwFlags &= ~WHDR_DONE;
         waveOutWrite(wo, &hdr[b], sizeof(WAVEHDR));
@@ -480,10 +598,11 @@ static void pumpAudio(void)
 static char cellAt(int cx, int cz)
 {
     if (cx < 0 || cz < 0 || cx >= MW || cz >= MH) return '#';
-    return MAPS[curMap].row[cz][cx];
+    return mapSet[curMap].row[cz][cx];
 }
 static int walkable(int cx, int cz) { char c = cellAt(cx, cz); return c == '.' || c == ',' || c == 'T' || c == 'J'; }
 static int isProp(char c) { return (c >= 'A' && c <= 'E') || (c >= 'a' && c <= 'e'); }
+#include "poziomy.h"
 /* wymiary pola zajmowanego przez przedmiot (metry); mala litera = obrocony */
 static void slotSize(const Slot *s, char c, float *w, float *d)
 {
@@ -494,16 +613,31 @@ static void slotSize(const Slot *s, char c, float *w, float *d)
 
 static void buildMap(void)
 {
-    const MapDef *m = &MAPS[curMap];
+    const MapDef *m = &mapSet[curMap];
     int x, z;
     nbox = 0;
+    buildNav();
     for (z = 0; z < MH; z++)
         for (x = 0; x < MW; x++) {
             char c = cellAt(x, z);
             Box *b;
             if (c == '#') {
                 float h = m->wallH;
-                if ((x == 0 || z == 0 || x == MW - 1 || z == MH - 1) && h < 5.0f) h = 5.0f;   /* nie da sie wyskoczyc z mapy */
+                if (m->lvl) {                      /* mur siega nad najwyzsza podloge obok */
+                    float base = 0;
+                    int i, j;
+                    for (j = -1; j <= 1; j++)
+                        for (i = -1; i <= 1; i++) {
+                            int cx = x + i, cz = z + j;
+                            float t;
+                            if (cx < 0 || cz < 0 || cx >= MW || cz >= MH || cellAt(cx, cz) == '#') continue;
+                            t = (m->lvl[cz * MW + cx].h + (m->lvl[cz * MW + cx].ramp ? m->lvl[cz * MW + cx].rise : 0)) * LU;
+                            if (deckAt(cx, cz) > t) t = deckAt(cx, cz);
+                            if (t > base) base = t;
+                        }
+                    h += base;
+                }
+                if ((x == 0 || z == 0 || x == MW - 1 || z == MH - 1) && h < 5.0f + lvlTop) h = 5.0f + lvlTop;   /* nie da sie wyskoczyc z mapy */
                 b = &boxes[nbox++];
                 b->mn = v3(x * CELL, 0, z * CELL);
                 b->mx = v3((x + 1) * CELL, h, (z + 1) * CELL);
@@ -514,16 +648,21 @@ static void buildMap(void)
                 float w, d, inx = p->inset, inz = p->inset;
                 slotSize(s, c, &w, &d);
                 b = &boxes[nbox++];
-                b->mn = v3(x * CELL + inx, 0, z * CELL + inz);
-                b->mx = v3(x * CELL + w - inx, p->h, z * CELL + d - inz);
+                float base = groundAt(x, z, (x + 0.5f) * CELL, (z + 0.5f) * CELL);
+                b->mn = v3(x * CELL + inx, base, z * CELL + inz);
+                b->mx = v3(x * CELL + w - inx, base + p->h, z * CELL + d - inz);
                 b->tex = 1;
             }
         }
 }
 
+/* wysokosc sufitu na zamknietych mapach (na otwartych nic nie ogranicza) */
+static float ceilingY(void) { return mapSet[curMap].flags & MF_CEILING ? mapSet[curMap].wallH + lvlTop : 1e9f; }
+
 static int overlaps(V3 p, float h)
 {
     int i;
+    if (p.y + h > ceilingY() || terrainBlocks(p, h, RADIUS)) return 1;
     for (i = 0; i < nbox; i++) {
         Box *b = &boxes[i];
         if (p.x + RADIUS > b->mn.x && p.x - RADIUS < b->mx.x &&
@@ -565,7 +704,54 @@ static float rayWorld(V3 o, V3 d, float maxd)
         float t = -o.y / d.y;
         if (t >= 0 && t < best) best = t;
     }
+    return rayTerrain(o, d, best, NULL);
+}
+
+/* Tor pocisku i wzrok strzelajacego: mury jak w kolizji, ale przedmioty tylko tam, gdzie naprawde cos
+ * narysowano (pod stolem, miedzy kratami, nad maska auta pocisk przelatuje). Chodzenie, rzuty i dzwiek
+ * dalej licza pelne pudelka (rayWorld). */
+static float rayShot(V3 o, V3 d, float maxd)
+{
+    float best = maxd, enter = 0, tx, tz, dtx, dtz;
+    int i, x, z, sx = d.x > 0 ? 1 : -1, sz = d.z > 0 ? 1 : -1;
+    x = (int)floorf(o.x / CELL);
+    z = (int)floorf(o.z / CELL);
+    if (capMap != curMap || x < 0 || x >= MW || z < 0 || z >= MH) return rayWorld(o, d, maxd);
+    for (i = 0; i < nbox; i++) {
+        float t;
+        if (boxes[i].tex != 0) continue;
+        t = rayBox(o, d, boxes[i].mn, boxes[i].mx);
+        if (t >= 0 && t < best) best = t;
+    }
+    if (d.y < -1e-6f) {
+        float t = -o.y / d.y;
+        if (t >= 0 && t < best) best = t;
+    }
+    best = rayTerrain(o, d, best, NULL);
+    dtx = fabsf(d.x) < 1e-8f ? 1e30f : CELL / fabsf(d.x);
+    dtz = fabsf(d.z) < 1e-8f ? 1e30f : CELL / fabsf(d.z);
+    tx = fabsf(d.x) < 1e-8f ? 1e30f : ((x + (d.x > 0)) * CELL - o.x) / d.x;
+    tz = fabsf(d.z) < 1e-8f ? 1e30f : ((z + (d.z > 0)) * CELL - o.z) / d.z;
+    seenNow++;
+    while (x >= 0 && x < MW && z >= 0 && z < MH && enter < best) {
+        int c = z * MW + x;
+        for (i = cellStart[c]; i < cellStart[c + 1]; i++) {
+            int k = cellRef[i];
+            if (solidSeen[k] == seenNow) continue;
+            solidSeen[k] = seenNow;
+            best = raySolid(o, d, &solids[k], best, NULL);
+        }
+        if (tx < tz) { enter = tx; tx += dtx; x += sx; }
+        else { enter = tz; tz += dtz; z += sz; }
+    }
     return best;
+}
+
+static int canShoot(V3 a, V3 b)
+{
+    V3 d = sub(b, a);
+    float l = len(d);
+    return rayShot(a, norm(d), l) >= l - 0.01f;
 }
 
 static int visible(V3 a, V3 b)
@@ -575,33 +761,34 @@ static int visible(V3 a, V3 b)
     return rayWorld(a, norm(d), l) >= l - 0.01f;
 }
 
-/* BFS po siatce: zwraca nastepne pole na drodze z (sx,sz) do (gx,gz) */
-static int pathNext(int sx, int sz, int gx, int gz, int *nx, int *nz)
+/* BFS po wezlach (pole, poziom): wpisuje do out najwyzej max kolejnych wezlow drogi z s do g; zwraca ile */
+static int pathAhead(int s, int g, int *out, int max)
 {
-    static int prev[MW * MH], q[MW * MH];
-    static const int dx[4] = { 1, -1, 0, 0 }, dz[4] = { 0, 0, 1, -1 };
-    int head = 0, tail = 0, i, s = sz * MW + sx, g = gz * MW + gx, c;
-    if (s == g) { *nx = gx; *nz = gz; return 1; }
-    for (i = 0; i < MW * MH; i++) prev[i] = -1;
+    static int prev[NNODEMAX], q[NNODEMAX];
+    int head = 0, tail = 0, i, c, n = 0;
+    if (s == g) { out[0] = g; return 1; }
+    for (i = 0; i < NNODE; i++) prev[i] = -1;
     prev[s] = s;
     q[tail++] = s;
     while (head < tail) {
         c = q[head++];
         if (c == g) break;
         for (i = 0; i < 4; i++) {
-            int x = c % MW + dx[i], z = c / MW + dz[i];
-            if (!walkable(x, z) || prev[z * MW + x] >= 0) continue;
-            prev[z * MW + x] = c;
-            q[tail++] = z * MW + x;
+            int m = navLink[c][i];
+            if (m < 0 || prev[m] >= 0) continue;
+            prev[m] = c;
+            q[tail++] = m;
         }
     }
     if (prev[g] < 0) return 0;
-    c = g;
-    while (prev[c] != s) c = prev[c];
-    *nx = c % MW;
-    *nz = c / MW;
-    return 1;
+    for (c = g; c != s; c = prev[c]) n++;
+    for (c = g, i = n - 1; c != s; c = prev[c], i--)
+        if (i < max) out[i] = c;
+    return n < max ? n : max;
 }
+
+/* nastepny wezel na drodze */
+static int pathNext(int s, int g, int *next) { return pathAhead(s, g, next, 1); }
 
 /* ---------------------------------------------------------------- rozgrywka */
 static void say(const wchar_t *s) { wcsncpy(msg, s, 127); msgT = 2.5f; }
@@ -612,10 +799,11 @@ static int sideOf(int id) { return id == PLAYER ? playerSide : bots[id].side; }
 static V3 posOf(int id) { return id == PLAYER ? ppos : bots[id].pos; }
 static const wchar_t *nameOf(int id) { return CHARS[id == PLAYER ? playerChar : bots[id].ch].name; }
 /* skad slychac dzwieki: gracz albo obserwowany kolega */
-static V3 listener(void) { return pdead && spectate >= 0 && spectate < nbots && bots[spectate].alive ? bots[spectate].pos : ppos; }
+static V3 listener(void) { return pdead && spectate >= 0 && spectate < nbots ? bots[spectate].pos : ppos; }   /* tez przez chwile po jego smierci */
 static float flatDist(V3 a, V3 b);
 #define VOICE_RANGE 21.0f                   /* kroki, skoki, okrzyki, klawisze, rozbrajanie: jak kroki w CS (ok. 1100 jednostek) */
 #define GUN_RANGE 140.0f                    /* strzal slychac na calej mapie, jak w CS */
+#define SMOKE_RANGE 45.0f                   /* syk granatu dymnego */
 static float jumpLoud;                      /* skok slychac zawsze, takze przy cichym chodzie */
 static int footCount;
 
@@ -633,7 +821,7 @@ static float loudness(V3 at, float range)
 static void soundAt(V3 at, int id, float vol, float range)
 {
     float k = loudness(at, range);
-    if (k > 0) play(id, vol * k);
+    if (k > 0) playAt(at, id, vol * k);
 }
 
 /* krok, skok albo ladowanie innej postaci */
@@ -692,14 +880,107 @@ static float throughArmor(Bot *b, int w, float raw, int group)
 
 static void dropBomb(V3 at);
 static void giveMoney(int id, int n);
+
+/* punkt albo kierunek ze swiata do ukladu stojacej postaci: odwraca przeksztalcenia z drawBots po kolei */
+static void unT(V3 *p, int dir, float x, float y, float z) { if (!dir) *p = sub(*p, v3(x, y, z)); }
+static void unR(V3 *p, int axis, float deg)
+{
+    float a = -deg * PI / 180, s = sinf(a), c = cosf(a);
+    V3 q = *p;
+    if (axis == 0) *p = v3(q.x, q.y * c - q.z * s, q.y * s + q.z * c);
+    else if (axis == 1) *p = v3(q.x * c + q.z * s, q.y, -q.x * s + q.z * c);
+    else *p = v3(q.x * c - q.y * s, q.x * s + q.y * c, q.z);
+}
+
+static V3 unpose(int id, V3 p, int dir)
+{
+    V3 at = posOf(id);
+    unT(&p, dir, at.x, id == PLAYER ? at.y : 0, at.z);
+    unR(&p, 1, -(id == PLAYER ? yaw : bots[id].yaw) * 180 / PI);
+    if (stun[id].corpse || stunned(id)) {                     /* to samo co fallPose */
+        float k = stun[id].corpse ? 1.0f : lieness(id);
+        int kind = stun[id].kind, up = !stun[id].corpse && rising(id);
+        if (up) {
+            unT(&p, dir, 0, -0.28f * sinf(k * PI), 0);
+            if (kind == FALL_SPIN || kind == FALL_FLIP) kind = FALL_BACK;
+            if (kind == FALL_KNEES) kind = FALL_FACE;
+        }
+        if (kind == FALL_BACK) { unT(&p, dir, 0, 0.17f * k, 0); unR(&p, 0, 90 * k); }
+        else if (kind == FALL_FACE) { unT(&p, dir, 0, 0.17f * k, 0); unR(&p, 0, -90 * k); }
+        else if (kind == FALL_LEFT) { unT(&p, dir, 0, 0.30f * k, 0); unR(&p, 2, 90 * k); }
+        else if (kind == FALL_RIGHT) { unT(&p, dir, 0, 0.30f * k, 0); unR(&p, 2, -90 * k); }
+        else if (kind == FALL_SPIN) { unT(&p, dir, 0, 0.17f * k, 0); unR(&p, 0, 90 * k); unR(&p, 1, 360 * k); }
+        else if (kind == FALL_KNEES) {
+            float a = clampf(k * 1.8f, 0, 1), b = clampf(k * 2.2f - 1.2f, 0, 1);
+            unT(&p, dir, 0, -0.45f * a * (1 - b) + 0.17f * b, 0);
+            unR(&p, 0, -12 * a * (1 - b) - 90 * b);
+        } else if (kind == FALL_FLIP) {
+            unT(&p, dir, 0, sinf(k * PI) * 0.85f + 0.95f - 0.78f * k, 0.95f * k);
+            unR(&p, 0, 450 * k);
+            unT(&p, dir, 0, -0.95f, 0);
+        }
+    } else if (id == PLAYER) {
+        p.y /= clampf(eye / EYE_STAND, 0.6f, 1.0f);           /* w kucnieciu */
+    } else if (hands[id].pick > 0) {                          /* schylony po przedmiot */
+        float u = sinf(clampf(1.0f - hands[id].pick / PICK_ANIM, 0, 1) * PI);
+        unT(&p, dir, 0, -0.30f * u, 0);
+        unT(&p, dir, 0, 0.80f, 0); unR(&p, 0, -40 * u); unT(&p, dir, 0, -0.80f, 0);
+    }
+    return p;
+}
+
+static int charOf(int id) { return id == PLAYER ? playerChar : bots[id].ch; }
+
+/* bron reczna zawodu: co kto ma w tej rundzie i ile tym zadaje (knife = obrazenia dawnego noza) */
+static const ItemDef *handDef(int id) { return &HAND[charOf(id)][handKind[id]]; }
+static float handDmg(int id, float knife) { return floorf(knife * handFactor(charOf(id), handKind[id]) + 0.5f); }
+static int handWound(int id) { return handDef(id)->sharp >= 2 ? WK_CUT : WK_BLUNT; }
+static void handRoll(void)
+{
+    int id;
+    for (id = 0; id <= MAX_BOTS; id++) handKind[id] = rand() % HAND_KINDS;
+}
+
+/* rana tam, gdzie promien (from, d w swiecie) wchodzi w cialo */
+static void woundHit(int id, V3 from, V3 d, int group, float dmg, int kind)
+{
+    woundRay(id, charOf(id), id == PLAYER ? 0 : bots[id].walk, group, unpose(id, from, 0), unpose(id, d, 1), dmg, kind);
+}
+
+/* gdy gra zna tylko czesc ciala (strzaly botow): losowy punkt tej czesci widziany od strony strzelca */
+static void woundAimed(int id, V3 from, int group, float dmg, int kind)
+{
+    V3 o = unpose(id, from, 0), q;
+    float bx, by, bz;
+    if (group == HG_HEAD) q = v3(frand() * 0.14f - 0.07f, 1.58f + frand() * 0.18f, 0);
+    else if (group == HG_CHEST) q = v3(frand() * 0.34f - 0.17f, 1.12f + frand() * 0.26f, 0);
+    else if (group == HG_STOMACH) q = v3(frand() * 0.30f - 0.15f, 0.88f + frand() * 0.20f, 0);
+    else q = v3((frand() < 0.5f ? -0.13f : 0.13f) + frand() * 0.08f - 0.04f, 0.15f + frand() * 0.68f, 0);
+    buildScale(CHARS[charOf(id)].build, &bx, &by, &bz);
+    q = v3(q.x * bx, q.y * by, q.z * bz);
+    woundRay(id, charOf(id), id == PLAYER ? 0 : bots[id].walk, group, o, sub(q, o), dmg, kind);
+}
+
+/* wybuch: kilka odlamkow od strony wybuchu */
+static void woundBlast(int id, V3 from, float dmg)
+{
+    int k, n = dmg > 45 ? 6 : dmg > 20 ? 4 : 2;
+    if (dmg < 1 || !aliveOf(id)) return;
+    for (k = 0; k < n; k++) {
+        V3 to = add(posOf(id), v3(frand() * 0.4f - 0.2f, lieness(id) > 0.5f ? 0.2f : 0.3f + frand() * 1.4f, frand() * 0.4f - 0.2f));
+        woundHit(id, from, norm(sub(to, from)), -1, dmg / n + 6.0f, WK_SHRAPNEL);
+    }
+}
 #include "wyniki.h"
 
 static void dropLoot(int id);
 
 static void killActor(int id, int from, int w, int head)
 {
+    int helper = -1;                                        /* kto dostal asyste */
     int i;
     hands[id].wind = hands[id].pick = 0;
+    melee[id].act = ML_NONE;
     stun[id].corpse = lieness(id) > 0.4f;                  /* lezacy zostaje tak, jak upadl */
     stun[id].dur = 0;
     if (id == PLAYER) {
@@ -718,11 +999,19 @@ static void killActor(int id, int from, int w, int head)
     hushPain(id);
     if (id == PLAYER) hushOwn();
     deathCry(id);                                          /* pozegnanie, jek albo wycie */
+    if (from >= 0 && from != id && nRoundKills[from] < MAX_ROUND_KILLS) {      /* buzka ofiary przy zabojcy */
+        roundKillCh[from][nRoundKills[from]] = id == PLAYER ? playerChar : bots[id].ch;
+        roundKillMate[from][nRoundKills[from]++] = sideOf(from) == sideOf(id);
+    }
     if (from >= 0 && from != id) {
         int enemy = sideOf(from) != sideOf(id);
         if (enemy && from != PLAYER && frand() < 0.55f) shout(from, 1);   /* gracz krzyczy sam, pod E */
         int frag = enemy ? 1 : -1;                                  /* zabicie swojego odejmuje fraga */
-        if (enemy) statsKill(from, id, head, id == PLAYER ? whiteT > 0 : bots[id].blind > 0);
+        if (enemy) {
+            helper = statsKill(from, id, head, id == PLAYER ? whiteT > 0 : bots[id].blind > 0);
+            slain[id].by = from; slain[id].t = AVENGE_TIME;
+            if (helper >= 0 && !aliveOf(helper) && slain[helper].t > 0 && slain[helper].by == id) thanksQueue(helper, from);
+        }
         if (from == PLAYER) { pkills += frag; kills += frag; if (head && enemy) headshots++; } else bots[from].kills += frag;
         if (enemy) giveMoney(from, w == W_THROWN ? 300 : WEAP[w].award);
         if (from == PLAYER && !enemy) {
@@ -743,17 +1032,20 @@ static void killActor(int id, int from, int w, int head)
         memmove(&feed[1], &feed[0], sizeof(Feed) * 4);
         wcsncpy(f->a, from >= 0 && from != id ? nameOf(from) : L"", 23); f->a[23] = 0;
         wcsncpy(f->b, nameOf(id), 23); f->b[23] = 0;
-        wcsncpy(f->w, w == W_THROWN ? thrownName : w == W_BOMB ? L"wybuch" : head ? L"głowa" : w == W_HE ? L"granat" : w == W_KNIFE ? L"nóż" : WEAP[w].name, 23); f->w[23] = 0;
+        wcsncpy(f->h, helper >= 0 ? nameOf(helper) : L"", 23); f->h[23] = 0;
+        wcsncpy(f->w, w == W_THROWN ? thrownName : w == W_BOMB ? L"wybuch" : head ? L"głowa" : w == W_HE ? L"granat" : w == W_KNIFE ? (from >= 0 ? handDef(from)->name : L"broń ręczna") : WEAP[w].name, 23); f->w[23] = 0;
         if (id == PLAYER && from >= 0 && from != PLAYER) {          /* 3 sekundy szydercy na srodku ekranu */
             deadCamT = DEADCAM_TIME;
             deadCamCh = bots[from].ch;
+            deadCamHp = bots[from].hp;
+            deadCamId = from;
             deadCamSide = bots[from].side;
             deadCamMock = (deadCamMock + 1 + rand() % (MOCKS - 1)) % MOCKS;
             wcsncpy(deadCamName, nameOf(from), 47); deadCamName[47] = 0;
-            wcsncpy(deadCamWith, w == W_THROWN ? thrownName : w == W_KNIFE ? L"nóż" : w == W_HE ? L"granat" : WEAP[w].name, 47); deadCamWith[47] = 0;
+            wcsncpy(deadCamWith, w == W_THROWN ? thrownName : w == W_KNIFE ? handDef(from)->name : w == W_HE ? L"granat" : WEAP[w].name, 47); deadCamWith[47] = 0;
         }
         f->aSide = from >= 0 ? sideOf(from) : 0; f->bSide = sideOf(id);
-        f->mine = from == PLAYER || id == PLAYER;
+        f->mine = from == PLAYER || id == PLAYER || helper == PLAYER;
         f->t = 6.0f;
     }
 }
@@ -780,9 +1072,13 @@ static void hurtActor(int id, float raw, int group, int from, int w)
     }
     d = floorf(d + 0.001f);
     if (d < 1) return;
+    if (aliveOf(id)) {
+        int k, n = WEAP[w].pellets > 1 && d >= 24 ? 3 : 1;
+        for (k = 0; k < n; k++) woundAimed(id, add(posOf(from), v3(0, 1.4f, 0)), group, d / n, w == W_KNIFE ? handWound(from) : WK_BULLET);
+    }
     if (id == PLAYER) {
         dmgFlash = 0.4f;
-        hitFromYaw = atan2f(bots[from].pos.x - ppos.x, -(bots[from].pos.z - ppos.z));
+        hurtFrom(bots[from].pos, d, from);
         play(S_HURT, 0.7f);
     }
     applyDamage(id, d, from, w, group == HG_HEAD);
@@ -837,8 +1133,14 @@ static void knifeStrike(void)
         Bot *b = &bots[hit];
         float dx = b->pos.x - ppos.x, dz = b->pos.z - ppos.z, d = sqrtf(dx * dx + dz * dz), back, raw;
         back = d > 0.01f ? (sinf(b->yaw) * dx - cosf(b->yaw) * dz) / d : 0;     /* >0: bot stoi tylem */
-        raw = swingHeavy ? (back > 0.4f ? 180.0f : 65.0f) : (back > 0.4f ? 90.0f : WEAP[W_KNIFE].dmg);
-        damageBot(hit, throughArmor(b, W_KNIFE, raw, HG_CHEST), HG_CHEST, add(b->pos, v3(0, 1.25f, 0)), W_KNIFE);
+        raw = handDmg(PLAYER, swingHeavy ? (back > 0.4f ? 180.0f : 65.0f) : (back > 0.4f ? 90.0f : WEAP[W_KNIFE].dmg));
+        {
+            float got = throughArmor(b, W_KNIFE, raw, HG_CHEST);
+            V3 to = add(b->pos, v3(0, lieness(hit) > 0.5f ? 0.25f : 1.12f + frand() * 0.25f, 0));
+            woundHit(hit, o, norm(sub(to, o)), -1, got, handWound(PLAYER));
+            if (handWound(PLAYER) == WK_BLUNT) play(S_THUD, 0.9f);
+            damageBot(hit, got, HG_CHEST, add(b->pos, v3(0, 1.25f, 0)), W_KNIFE);
+        }
         return;
     }
     if (rayWorld(o, dirFrom(yaw, pitch), range) < range) {
@@ -861,9 +1163,9 @@ static int rayActors(V3 o, V3 d, float *best, int *group)
         Bot *b = &bots[i];
         if (!b->alive) continue;
         if (lieness(i) > 0.5f) { if (rayLying(i, o, d, best, group)) hit = i; continue; }
-        t = rayBox(o, d, v3(b->pos.x - 0.19f, 1.46f, b->pos.z - 0.19f), v3(b->pos.x + 0.19f, 1.86f, b->pos.z + 0.19f));
+        t = rayBox(o, d, v3(b->pos.x - 0.19f, b->pos.y + 1.46f, b->pos.z - 0.19f), v3(b->pos.x + 0.19f, b->pos.y + 1.86f, b->pos.z + 0.19f));
         if (t >= 0 && t < *best) { *best = t; hit = i; *group = HG_HEAD; }
-        t = rayBox(o, d, v3(b->pos.x - 0.34f, 0, b->pos.z - 0.34f), v3(b->pos.x + 0.34f, 1.46f, b->pos.z + 0.34f));
+        t = rayBox(o, d, v3(b->pos.x - 0.34f, b->pos.y, b->pos.z - 0.34f), v3(b->pos.x + 0.34f, b->pos.y + 1.46f, b->pos.z + 0.34f));
         if (t >= 0 && t < *best) {
             float y = o.y + d.y * t - b->pos.y;
             *best = t; hit = i; *group = y < 0.86f ? HG_LEGS : y < 1.10f ? HG_STOMACH : HG_CHEST;
@@ -876,7 +1178,7 @@ static int rayActors(V3 o, V3 d, float *best, int *group)
 static int aimedAt(void)
 {
     V3 o = add(ppos, v3(0, eye, 0)), d = dirFrom(yaw + viewKickYaw(), pitch + viewKickPitch());   /* srodek ekranu */
-    float best = rayWorld(o, d, 100);
+    float best = rayShot(o, d, 100);
     int group, hit;
     if (pdead || whiteT > 0.5f) return -1;
     hit = rayActors(o, d, &best, &group);
@@ -890,7 +1192,8 @@ static void fire(int moving)
 {
     const WeaponDef *w = &WEAP[weapon];
     V3 o = add(ppos, v3(0, eye, 0)), right = v3(cosf(yaw), 0, sinf(yaw)), at[MAX_BOTS];
-    float spread, total[MAX_BOTS] = { 0 }, offX, offY;
+    float spread, total[MAX_BOTS] = { 0 }, offX, offY, cone;
+    V3 up = v3(-sinf(pitch) * sinf(yaw), cosf(pitch), sinf(pitch) * cosf(yaw));
     int i, k, where[MAX_BOTS], scoped = zoom && w->kind == K_SNIPER;
 
     if (reloadT > 0) {                       /* strzelbe mozna przerwac w trakcie ladowania */
@@ -905,24 +1208,33 @@ static void fire(int moving)
         return;
     }
     mag[weapon]--;
+    playerFought = 1.5f;
     shootCool = (shootCool > -0.02f ? shootCool : 0) + 60.0f / w->rpm;
     spread = (scoped ? 0.0008f : w->spread) + (w->kind == K_SHOTGUN ? 0 : sprayOf(weapon) ? recoil * 0.025f : recoil * 0.08f);
-    if (moving) spread += w->moveSpread;
-    if (!onGround) spread += 0.07f;
+    (void)moving;
+    /* ruch jak w CS: w skoku bardzo niecelnie, w kucki jak stojac, po zatrzymaniu celnosc wraca */
+    cone = !onGround ? MOVEACC[weapon][1] / 1000.0f : eye < 1.3f ? 0 : moveCone(weapon, accSpeed, keys[VK_SHIFT]);
+    if (onGround) cone += landPen;
     if (eye < 1.3f) spread *= w->kind == K_SHOTGUN ? 0.85f : 0.6f;
     for (i = 0; i < MAX_BOTS; i++) where[i] = -1;
     recoilShot(weapon, &offX, &offY);              /* stopnie: o tyle pocisk ucieka od celowania */
     offX *= PI / 180; offY *= PI / 180;
 
     for (k = 0; k < w->pellets; k++) {
-        V3 d = norm(add(dirFrom(yaw + offX, pitch + offY), v3((frand() - 0.5f) * 2 * spread, (frand() - 0.5f) * 2 * spread, (frand() - 0.5f) * 2 * spread))), end;
-        float best = rayWorld(o, d, 100);
+        float turn = frand() * 2 * PI, off = frand() * cone, best;
+        V3 d = add(dirFrom(yaw + offX, pitch + offY), v3((frand() - 0.5f) * 2 * spread, (frand() - 0.5f) * 2 * spread, (frand() - 0.5f) * 2 * spread)), end;
+        d = norm(add(d, add(mul(right, cosf(turn) * off), mul(up, sinf(turn) * off))));
+        best = rayShot(o, d, 100);
         int group = HG_CHEST, hit = rayActors(o, d, &best, &group);
         end = add(o, mul(d, best));
         if (k < 4) addTracer(add(add(o, mul(d, 0.8f)), add(mul(right, 0.15f), v3(0, -0.12f, 0))), end);
         if (hit >= 0) {
             float raw = w->dmg * powf(w->range, best / 9.525f) * HG_MULT[group];
-            total[hit] += throughArmor(&bots[hit], weapon, raw, group);
+            {
+                float got = throughArmor(&bots[hit], weapon, raw, group);
+                total[hit] += got;
+                if (got >= 1) woundHit(hit, o, d, group, got, WK_BULLET);
+            }
             if (where[hit] < 0 || group == HG_HEAD) { where[hit] = group; at[hit] = end; }
         } else if (best < 99) spawnParts(sub(end, mul(d, 0.05f)), 0.85f, 0.75f, 0.5f, w->pellets > 1 ? 2 : 5);
         if (hit < 0) markShot(o, d, best, holeSize(weapon));
@@ -941,21 +1253,150 @@ static void fire(int moving)
 static int botMayStand(const Bot *b, V3 p)
 {
     if (overlaps(p, 1.8f)) return 0;
+    if (lvlNow() && b->pos.y - terrainSupport(p, RADIUS, p.y + 0.05f) > STEP_UP) return 0;      /* nie schodzi z krawedzi */
     return walkable((int)(p.x / CELL), (int)(p.z / CELL)) || !walkable((int)(b->pos.x / CELL), (int)(b->pos.z / CELL));
+}
+
+/* wejscie na stopien albo rampe: podnosi p na wysokosc terenu pod nowym miejscem */
+static void stepUp(V3 *p)
+{
+    float f;
+    if (!lvlNow()) return;
+    f = terrainSupport(*p, RADIUS, p->y + STEP_UP);
+    if (f > p->y) p->y = f;
 }
 
 static void moveBot(Bot *b, float dx, float dz)
 {
     V3 p = b->pos;
     p.x += dx;
-    if (botMayStand(b, p)) b->pos.x = p.x;
+    stepUp(&p);
+    if (botMayStand(b, p)) { b->pos.x = p.x; b->pos.y = p.y; }
     p = b->pos;
     p.z += dz;
-    if (botMayStand(b, p)) b->pos.z = p.z;
+    stepUp(&p);
+    if (botMayStand(b, p)) { b->pos.z = p.z; b->pos.y = p.y; }
 }
 
+/* postacie sterowane przez komputer opadaja na teren (schody w dol, zepchniecie z krawedzi) */
+static void botsSettle(float dt)
+{
+    int i;
+    if (!lvlNow()) return;
+    for (i = 0; i < nbots; i++) {
+        Bot *b = &bots[i];
+        float f = terrainSupport(b->pos, RADIUS, b->pos.y + 0.05f);
+        if (b->pos.y <= f) continue;
+        if (b->pos.y - f > STEP_UP) f = b->pos.y - 9.0f * dt > f ? b->pos.y - 9.0f * dt : f;
+        b->pos.y = f;
+    }
+}
+
+#include "wrecz.h"
 #include "boty.h"
 #include "tryb.h"
+
+/* ---------------------------------------------------------------- kamera po smierci: plynnie za plecami kolegi */
+#define CAM_GAP   0.25f      /* tyle kamera trzyma sie od scian i przedmiotow */
+#define CAM_FAR   1.9f
+#define CAM_RISE  0.08f      /* kamera nisko, zeby nie wchodzila w tablice nad przejsciami */
+#define CAM_TURN  0.30f      /* czas wygladzania obrotu (s) */
+#define CAM_SPIN  3.5f       /* najszybszy obrot kamery (rad/s) */
+#define CAM_AHEAD 0.20f      /* im mniej, tym wczesniej kamera przysuwa sie przed rogiem */
+#define SPEC_HOLD 1.0f       /* tyle widok zostaje przy koledze, ktory padl */
+static int specId = -1;      /* za kim idzie wygladzona kamera */
+static float specYaw, specVel, specDist, specHold;
+static V3 specCam;
+
+static V3 specBack(float a) { return norm(v3(-sinf(a), CAM_RISE, cosf(a))); }
+
+/* ile wolnego jest za glowa: sciany i przedmioty powiekszone o CAM_GAP, zeby rog nie wchodzil w obraz */
+static float camRoom(V3 head, V3 d)
+{
+    int i;
+    float best = CAM_FAR;
+    for (i = 0; i < nbox; i++) {
+        V3 g = v3(CAM_GAP, CAM_GAP, CAM_GAP);
+        float t = rayBox(head, d, sub(boxes[i].mn, g), add(boxes[i].mx, g));
+        if (t >= 0 && t < best) best = t;
+    }
+    return best;
+}
+
+static void specUpdate(float dt)
+{
+    const Bot *b;
+    V3 head;
+    float diff, aim, w, x, e, tmp, now, want, t;
+    int k;
+    if (!pdead || spectate < 0 || spectate >= nbots) { specId = -1; return; }
+    b = &bots[spectate];
+    if (!b->alive) return;                       /* padl: obraz chwile stoi */
+    head = add(b->pos, v3(0, 1.85f, 0));
+    if (specId != spectate) {                    /* nowa osoba: od razu na miejsce */
+        specId = spectate;
+        specYaw = b->yaw;
+        specVel = 0;
+        specDist = camRoom(head, specBack(specYaw));
+    }
+    /* boty obracaja sie skokami, kamera dochodzi do nich jak na tlumionej sprezynie */
+    diff = specYaw - b->yaw;
+    while (diff > PI) diff -= 2 * PI;
+    while (diff < -PI) diff += 2 * PI;
+    aim = specYaw - clampf(diff, -CAM_SPIN * CAM_TURN, CAM_SPIN * CAM_TURN);      /* obrot nie szybszy niz CAM_SPIN */
+    diff = specYaw - aim;
+    while (diff > PI) diff -= 2 * PI;
+    while (diff < -PI) diff += 2 * PI;
+    w = 2.0f / CAM_TURN;
+    x = w * dt;
+    e = 1.0f / (1.0f + x + 0.48f * x * x + 0.235f * x * x * x);
+    tmp = (specVel + w * diff) * dt;
+    specVel = (specVel - w * tmp) * e;
+    specYaw = aim + (diff + tmp) * e;
+    while (specYaw > PI) specYaw -= 2 * PI;                  /* kat zostaje w zakresie, bez utraty dokladnosci */
+    while (specYaw < -PI) specYaw += 2 * PI;
+    /* odleglosc: promienie po bokach zapowiadaja rog wczesniej, wiec kamera przysuwa sie zawczasu */
+    now = want = camRoom(head, specBack(specYaw));
+    for (k = -3; k <= 3; k++) {
+        if (!k) continue;
+        t = camRoom(head, specBack(specYaw + k * 0.2f)) + (k < 0 ? -k : k) * CAM_AHEAD;
+        if (t < want) want = t;
+    }
+    specDist += (want - specDist) * (1.0f - expf(-(want < specDist ? 10.0f : 2.5f) * dt));
+    if (specDist > now) specDist = now;          /* nigdy za sciana */
+    specCam = add(head, mul(specBack(specYaw), specDist));
+}
+
+/* gdzie wzgledem glowy sluchacza jest miejsce at: kat od kierunku patrzenia, odleglosc, czy za sciana */
+static void hearing(V3 at, float *az, float *dist, int *wall)
+{
+    V3 ear = listener();
+    float dx = at.x - ear.x, dz = at.z - ear.z;
+    float face = !pdead ? yaw : specId >= 0 && specId == spectate ? specYaw : 0;    /* jak kamera w render() */
+    float a = atan2f(dx, -dz) - face;
+    while (a > PI) a -= 2 * PI;
+    while (a < -PI) a += 2 * PI;
+    *az = a;
+    *dist = sqrtf(dx * dx + dz * dz);
+    *wall = *dist > 1.0f && !visible(add(ear, v3(0, 1.6f, 0)), add(at, v3(0, 1.0f, 0)));
+}
+
+/* skad mowi glos: -1 okrzyk bota, 0..NCRY-1 bol i smierc; 0, gdy to gracz (wlasny glos gra po rowno) */
+static int speakerAt(int slot, V3 *at)
+{
+    int who = slot < 0 ? (tauntT > 0 ? tauntWho : -1) : (pain[slot].t > 0 ? pain[slot].who : -1);
+    if (who < 0 || who == PLAYER || who >= nbots) return 0;
+    *at = posOf(who);
+    return 1;
+}
+
+/* postac, w ktorej siedzialaby kamera, nie jest rysowana */
+static int hiddenByCam(int i)
+{
+    if (!pdead || state != ST_PLAY || specId < 0 || specId != spectate) return 0;
+    if (i == specId && specDist < 0.9f) return 1;
+    return flatDist(bots[i].pos, specCam) < 0.6f && fabsf(bots[i].pos.y + 1.0f - specCam.y) < 1.4f;
+}
 
 static void updateEffects(float dt)
 {
@@ -972,6 +1413,7 @@ static void updateEffects(float dt)
         parts[i].p = add(parts[i].p, mul(parts[i].v, dt));
     }
     if (dmgFlash > 0) dmgFlash -= dt;
+    for (i = 0; i < HURT_MARKS; i++) if (hurtMark[i].t > 0) hurtMark[i].t -= dt;
     if (hitMark > 0) hitMark -= dt;
     if (msgT > 0) msgT -= dt;
     if (flashT > 0) flashT -= dt;
@@ -981,6 +1423,7 @@ static void updateEffects(float dt)
     if (praiseT > 0) praiseT -= dt;
     if (deadCamT > 0) deadCamT -= dt;
     for (i = 0; i < 5; i++) if (feed[i].t > 0) feed[i].t -= dt;
+    specUpdate(dt);
 }
 
 /* polowa pionowego kata widzenia w stopniach */
@@ -991,11 +1434,18 @@ static float viewHalf(void)
     return 24.0f;
 }
 
+/* 4: po kolei granaty, a na koncu przedmiot do rzucania (z rzuty.h) */
+static void takeOutItem(void);
+
 static void cycleNade(void)
 {
-    int from = weapon >= W_HE ? weapon - W_HE + 1 : 0, k;
-    for (k = 0; k < 3; k++)
-        if (nade[(from + k) % 3]) { selectWeapon(W_HE + (from + k) % 3); return; }
+    int has = hands[PLAYER].held >= 0;
+    int from = itemOut ? 0 : isNade(weapon) ? weapon - W_HE + 1 : 0, k;
+    for (k = 0; k < 4; k++) {
+        int slot = (from + k) % 4;
+        if (slot < 3 && nade[slot]) { selectWeapon(W_HE + slot); return; }
+        if (slot == 3 && has) { takeOutItem(); return; }
+    }
 }
 
 static void nextWeapon(void)
@@ -1035,18 +1485,64 @@ static void updateLook(float dt)
     if (a.act < 0.008f && b.act >= 0.008f) play(S_CLICK, 0.55f);                                          /* zamek */
 }
 
+/* co zrobi E teraz: popchniecie ustepuje podnoszeniu, gdy patrzysz pod nogi na cos do wziecia */
+static int playerMeleeOption(int *victim)
+{
+    float f = (keys['W'] ? 1.0f : 0) - (keys['S'] ? 1.0f : 0), r = (keys['D'] ? 1.0f : 0) - (keys['A'] ? 1.0f : 0), l;
+    V3 move;
+    int run, act, gun = -1, thing = -1;
+#ifdef STREFA_ANDROID
+    f += joyF; r += joyR;
+#endif
+    move = v3(sinf(yaw) * f + cosf(yaw) * r, 0, -cosf(yaw) * f + sinf(yaw) * r);
+    l = sqrtf(move.x * move.x + move.z * move.z);
+    run = l > 0.5f && !keys[VK_SHIFT] && !keys[VK_CONTROL] && !keys['C'] && onGround;
+    if (run) move = mul(move, 1.0f / l);
+    act = meleeOption(PLAYER, yaw, run ? &move : NULL, victim, 0);
+    if (act == ML_SHOVE && pitch < -0.7f) {
+        reachFor(&gun, &thing);
+        if (gun >= 0 || thing >= 0) act = ML_NONE;
+    }
+    return act;
+}
+
+/* zamach jak w CS: pamieta, ktorych przyciskow uzyto (1 lewy, 2 prawy, 3 oba); rzut po puszczeniu obu */
+static void armThrow(int *arm)
+{
+    if (mousePressed || (*arm && mouseDown)) *arm |= 1;
+    if (mousePressedR || (*arm && mouseDownR)) *arm |= 2;
+}
+
+/* czy pod stopami (miedzy nimi a terenem) jest skrzynia albo inny przedmiot */
+static int boxUnder(V3 p, float floor_)
+{
+    int i;
+    for (i = 0; i < nbox; i++) {
+        const Box *b = &boxes[i];
+        if (p.x + RADIUS > b->mn.x && p.x - RADIUS < b->mx.x && p.z + RADIUS > b->mn.z && p.z - RADIUS < b->mx.z &&
+            b->mx.y <= p.y + 0.01f && b->mx.y > floor_ + 0.01f) return 1;
+    }
+    return 0;
+}
+
 static void updatePlayer(float dt)
 {
+    float floorY;
     int wasAir;
     float fall;
     float fx, fz, mx = 0, mz = 0, l, speed, targetEye, height, look = sens * tanf(viewHalf() * PI / 180) / tanf(37.0f * PI / 180);
     int down = stunned(PLAYER), grab = -1, grabGun = -1;      /* przewrocony: nie chodzi, nie strzela */
     int crouch = keys[VK_CONTROL] || keys['C'], walk = keys[VK_SHIFT], moving, frozen = freezeT > 0, planting = 0, defusing = 0;
-    V3 p;
+    V3 p, before;
 
     if (pdead) {                       /* obserwowanie kolegow */
-        int k, next = mousePressed || spectate < 0 || !bots[spectate].alive;
+        int k, next = mousePressed || spectate < 0;
+        if (spectate >= 0 && !bots[spectate].alive) {
+            specHold += dt;
+            if (specHold >= SPEC_HOLD) next = 1;
+        } else specHold = 0;
         if (next) {
+            specHold = 0;
             int from = spectate < 0 ? nbots - 1 : spectate;
             spectate = -1;
             for (k = 1; k <= nbots; k++) {
@@ -1076,17 +1572,30 @@ static void updatePlayer(float dt)
         if (plantT >= PLANT_TIME) { plantBomb(PLAYER); planting = 0; }
     } else if (bombCarrier == PLAYER) plantT = 0;
     if (playerSide == SIDE_LIGHT && !down && bombState == BOMB_PLANTED && phase == PH_LIVE && keys['E'] && onGround &&
-        flatDist(ppos, bombPos) < 1.8f && (defuser < 0 || defuser == PLAYER)) {
+        flatDist(ppos, bombPos) < 1.8f && fabsf(ppos.y - bombPos.y) < 1.3f && (defuser < 0 || defuser == PLAYER)) {
         if (defuser < 0) { nadeArm = 0; noise(ppos, SIDE_LIGHT); defuser = PLAYER; defuseT = 0; codeShown = 0; soundAt(ppos, S_DEFUSE, 1.0f, VOICE_RANGE); buyMenu = BM_CLOSED; zoom = rezoom = 0; reloadT = 0; }
         defuseT += dt;
         defusing = 1;
         if (defuseT >= (pkit ? DEFUSE_KIT : DEFUSE_TIME)) { defuseDone(PLAYER); defusing = 0; }
     } else if (defuser == PLAYER) { defuser = -1; defuseT = 0; }
-    /* E: podniesienie broni albo przedmiotu, o ile nie sluzy akurat do bomby */
-    if (pressed['E'] && !planting && !defusing) reachFor(&grabGun, &grab);
-    /* bez niczego w zasiegu (albo gdy lezysz) E to okrzyk */
-    if (pressed['E'] && !planting && !defusing && ((grab < 0 && grabGun < 0) || down)) playerShout();
-    if (planting || defusing || down) frozen = 1;
+    /* E przy kims: kopniak w lezacego, bark w biegu albo popchniecie */
+    {
+        int used = 0;
+        if (pressed['E'] && !planting && !defusing && !down) {
+            int v = -1, act = playerMeleeOption(&v);
+            if (act) {
+                used = 1;
+                if (!meleeBusy(PLAYER) && melee[PLAYER].cool <= 0) meleeStart(PLAYER, act, v);
+            }
+        }
+        /* E: podniesienie broni albo przedmiotu, o ile nie sluzy akurat do bomby */
+        if (pressed['E'] && !used && !planting && !defusing) reachFor(&grabGun, &grab);
+        /* bez niczego w zasiegu (albo gdy lezysz) E to okrzyk */
+        if (pressed['E'] && !used && !planting && !defusing && ((grab < 0 && grabGun < 0) || down)) {
+            if (!down && kitRefused()) sayKitRefused(); else playerShout();
+        }
+    }
+    if (planting || defusing || down || melee[PLAYER].act == ML_LUNGE || melee[PLAYER].act == ML_KICK) frozen = 1;
     if (down) crouch = 0;
 
     fx = sinf(yaw); fz = -cosf(yaw);
@@ -1102,19 +1611,22 @@ static void updatePlayer(float dt)
     }
     l = sqrtf(mx * mx + mz * mz);
     moving = l > 0.1f;
+    before = ppos;
 
     if (onGround) {
-        if (!crouch && eye < EYE_STAND - 0.05f && overlaps(ppos, 1.8f)) crouch = 1;
+        if (!crouch && (eye < EYE_STAND - 0.05f || ppos.y + 1.8f > ceilingY()) && overlaps(ppos, 1.8f)) crouch = 1;
         duckT = crouch ? duckT + dt : 0;
         airSlow = airDuck = duckT > DUCK_TIME;
     } else {
         if (crouch && !airDuck) {               /* nogi w gore, oczy zostaja i plynnie opadaja */
-            ppos.y += CROUCH_TUCK; eye -= CROUCH_TUCK; airDuck = 1;
+            p = ppos; p.y += CROUCH_TUCK;
+            if (!overlaps(p, 1.2f)) { ppos = p; eye -= CROUCH_TUCK; airDuck = 1; }       /* o ile nad glowa jest miejsce */
         } else if (!crouch && airDuck) {        /* prostowanie nog, tylko gdy jest na to miejsce */
             p = ppos; p.y = p.y > CROUCH_TUCK ? p.y - CROUCH_TUCK : 0;
             if (overlaps(p, 1.8f)) crouch = 1;
             else { eye += ppos.y - p.y; ppos = p; airDuck = 0; }
         }
+        if (!crouch && overlaps(ppos, 1.8f)) crouch = 1;          /* pod niskim sufitem nie prostuje sie w locie */
         duckT = airDuck ? 1.0f : 0;             /* ladowanie w kucku = pelne kucniecie */
     }
     targetEye = crouch ? EYE_CROUCH : EYE_STAND;
@@ -1126,9 +1638,11 @@ static void updatePlayer(float dt)
     if (zoom && WEAP[weapon].kind == K_SNIPER && speed > 2.6f) speed = 2.6f;
     if (moving) {
         p = ppos; p.x += mx / l * speed * dt;
-        if (!overlaps(p, height)) ppos.x = p.x;
+        if (onGround) stepUp(&p);
+        if (!overlaps(p, height)) { ppos.x = p.x; ppos.y = p.y; }
         p = ppos; p.z += mz / l * speed * dt;
-        if (!overlaps(p, height)) ppos.z = p.z;
+        if (onGround) stepUp(&p);
+        if (!overlaps(p, height)) { ppos.z = p.z; ppos.y = p.y; }
     }
 
     if (!frozen && keys[VK_SPACE] && onGround) { pvy = JUMP_SPEED; onGround = 0; play(S_JUMP, 0.45f); jumpLoud = 0.9f; }
@@ -1137,7 +1651,9 @@ static void updatePlayer(float dt)
     p = ppos;
     p.y += onGround ? -0.002f : (pvy - 7.0f * dt) * dt;
     pvy -= 14.0f * dt;
-    if (p.y <= 0) { ppos.y = 0; pvy = 0; onGround = 1; }
+    floorY = terrainSupport(ppos, RADIUS, ppos.y + 0.05f);
+    if (lvlNow() && onGround && ppos.y > floorY && ppos.y - floorY <= STEP_UP && !boxUnder(ppos, floorY)) p.y = floorY;   /* schody w dol */
+    if (p.y <= floorY) { ppos.y = floorY; pvy = 0; onGround = 1; }
     else if (overlaps(p, height)) {
         if (p.y < ppos.y) {                 /* ladowanie na skrzyni */
             int i;
@@ -1150,7 +1666,17 @@ static void updatePlayer(float dt)
         }
         pvy = 0;
     } else { ppos.y = p.y; onGround = 0; }
-    if (wasAir && onGround && fall - 14.0f * dt < -3.5f) { play(S_LAND, 0.55f); jumpLoud = 0.4f; }
+    if (ppos.y + eye > ceilingY() - 0.08f) eye = ceilingY() - 0.08f - ppos.y;      /* oczy nigdy za sufitem */
+    if (wasAir && onGround && fall - 14.0f * dt < -3.5f) { play(S_LAND, 0.55f); jumpLoud = 0.4f; landPen = MOVEACC[weapon][2] / 1000.0f; }
+    {
+        float real = dt > 0 ? flatDist(before, ppos) / dt : 0;
+        if (real >= accSpeed) accSpeed = real;
+        else {
+            accSpeed *= expf(-ACC_FRICTION * dt);
+            if (accSpeed < real) accSpeed = real;
+        }
+        landPen *= powf(0.1f, dt / MOVEACC[weapon][3]);
+    }
     if (jumpLoud > 0) jumpLoud -= dt;
 
     if (moving && onGround) {
@@ -1205,14 +1731,10 @@ static void updatePlayer(float dt)
     }
     if (itemOut) {
         /* jak granat: wcisniecie to zamach, rzut dopiero po puszczeniu przycisku */
-        if (!itemArm && !frozen && pickT <= 0 && shootCool <= 0) {
-            if (mousePressed) itemArm = 1;
-            else if (mousePressedR) itemArm = 2;
-        }
-        if (itemArm && !(itemArm == 1 ? mouseDown : mouseDownR)) playerThrow(itemArm == 2);
+        if (itemArm || (!frozen && pickT <= 0 && shootCool <= 0)) armThrow(&itemArm);
+        if (itemArm && !mouseDown && !mouseDownR) playerThrow(itemArm);
     } else if (weapon == W_KNIFE) {
-        if (knifeUpdate(&knife, dt, clampf(mouseDX * 0.9f, -60, 60) + (moving && onGround ? sinf(bobT * 0.8f) * speed * 0.9f * dt * 60 : 0)))
-            play(S_CLICK, 0.5f);
+        knifeUpdate(&knife, dt, clampf(mouseDX * 0.9f, -60, 60) + (moving && onGround ? sinf(bobT * 0.8f) * speed * 0.9f * dt * 60 : 0));
         if (pressed['F'] && knife.anim == KN_IDLE) knifeStart(&knife, KN_INSPECT);
         if (!frozen) {
             if (mousePressedR) knifeAttack(1);
@@ -1226,11 +1748,12 @@ static void updatePlayer(float dt)
         /* obsluzone wyzej */
     } else if (isNade(weapon)) {
         /* wcisniecie przygotowuje granat, rzut dopiero po puszczeniu przycisku */
-        if (!nadeArm && !frozen && shootCool <= 0 && nade[weapon - W_HE]) {
-            if (mousePressed) { nadeArm = 1; play(S_CLICK, 0.5f); }
-            else if (mousePressedR) { nadeArm = 2; play(S_CLICK, 0.5f); }
+        if (nadeArm || (!frozen && shootCool <= 0 && nade[weapon - W_HE])) {
+            int was = nadeArm;
+            armThrow(&nadeArm);
+            if (!was && nadeArm) play(S_CLICK, 0.5f);
         }
-        if (nadeArm && !(nadeArm == 1 ? mouseDown : mouseDownR)) { throwNade(nadeArm == 2); nadeArm = 0; }
+        if (nadeArm && !mouseDown && !mouseDownR) { throwNade(nadeArm); nadeArm = 0; }
         if (throwT <= 0 && !nade[weapon - W_HE]) { selectWeapon(bestGun()); lastWeapon = W_KNIFE; }
     } else {
         if (mousePressedR && WEAP[weapon].zoom && reloadT <= 0) {
@@ -1282,10 +1805,44 @@ static void loadMap(int i)
     loadMapGraphics();
 }
 
+/* tryb szybki: dotychczasowe mapy; klasyczny: uklady z wysokosciami na wzor map z CS */
+static int classicMode;
+
+static void setMode(int classic)
+{
+    if (classic == classicMode) return;
+    classicMode = classic;
+    mapSet = classic ? CLASSIC : MAPS;
+    loadMap(curMap);
+}
+
 static void drawWorld(int ceiling)
 {
     glCallList(worldList);
-    if (ceiling && (MAPS[curMap].flags & MF_CEILING)) drawCeiling();
+    if (ceiling && (mapSet[curMap].flags & MF_CEILING)) drawCeiling();
+}
+
+static int hurtLevel(float hp);                    /* w miniatura.h */
+
+/* w ktorym miejscu (wzdluz dlugiej osi modelu) trzyma sie dana rzecz */
+static float handGrip(int shape)
+{
+    switch (shape) {
+    case O_CROSS: case O_STICK: case O_HOOK: case O_BROOM: case O_FORK: case O_PADDLE: return -0.19f;
+    case O_AXE: case O_PICKAXE: case O_SHOVEL: case O_SPOON: case O_UMBRELLA: return -0.17f;
+    case O_HAMMER: case O_CLUB: case O_RACKET: case O_KEY: case O_SAW: return -0.15f;
+    case O_SWORD: case O_PAN: case O_SHEARS: return -0.12f;
+    case O_WRENCH: case O_KNIFE: case O_SYRINGE: case O_DRILL: case O_PEN: return -0.08f;
+    case O_NUNCHAKU: return -0.17f;
+    case O_STOP: case O_PROP: case O_LEVEL: case O_FLAG: case O_PEEL: case O_PLUNGER: return -0.19f;
+    case O_SCEPTRE: case O_ASPERGIL: case O_ROLLPIN: case O_ROLLER: case O_CANDELABRA: case O_BOARD: case O_WHISK: case O_BAGUETTE: return -0.16f;
+    case O_MIRROR: case O_FAN: case O_CHICKEN: case O_STOCK: case O_CLEAVER: case O_TROWEL: case O_SCREWD: case O_REFLEX: case O_OTOSCOPE: case O_SOLDER: case O_ANEMO: case O_TORCH: case O_YOKE: case O_KEYBOARD: case O_PANEL: case O_GUILLOTINE: case O_BOA: return -0.13f;
+    case O_TASER: case O_EXTING: case O_NOZZLE: case O_CYL: case O_CHURN: case O_SCOPE: case O_WHOOPEE: case O_SMOKER: case O_TUBE: case O_BINOC: case O_DEFIB: case O_METER: case O_LAPTOP: return -0.07f;
+    case O_CENSER: case O_BELL: case O_OILJUG: case O_MAILBAG: case O_SACK: case O_SCALES: return 0.13f;
+    case O_STETHO: case O_ROSARY: return -0.12f;
+    case O_BOTTLE: case O_CUP: case O_CAN: case O_BUCKET: case O_LANTERN: case O_CHAIN: return -0.07f;
+    default: return -0.10f;                                /* ksiazki, pudla, kule: podtrzymane od spodu */
+    }
 }
 
 static void drawBots(void)
@@ -1294,9 +1851,10 @@ static void drawBots(void)
     for (i = 0; i < nbots; i++) {
         Bot *b = &bots[i];
         int w = botGun(b), pistol = isPistol(w);
-        if (pdead && spectate == i && state == ST_PLAY && b->alive && 0) continue;
+        float swing;
+        if (hiddenByCam(i)) continue;
         glPushMatrix();
-        glTranslatef(b->pos.x, 0, b->pos.z);
+        glTranslatef(b->pos.x, b->pos.y, b->pos.z);
         glRotatef(-b->yaw * 180 / PI, 0, 1, 0);
         if (!b->alive && stun[i].corpse) { fallPose(stun[i].kind, 1, 0); sprawl = 0.6f; }
         else if (!b->alive) { glTranslatef(0, 0.18f * clampf(b->dead, 0, 1), 0); glRotatef(90 * clampf(b->dead, 0, 1), 1, 0, 0); }
@@ -1309,9 +1867,41 @@ static void drawBots(void)
             glTranslatef(0, -0.30f * u, 0);
             glTranslatef(0, 0.80f, 0); glRotatef(-40 * u, 1, 0, 0); glTranslatef(0, -0.80f, 0);
         }
-        throwArm = b->alive && hands[i].wind > 0 ? 1.0f : 0.0f;
+        swing = 0;
+        if (b->alive && !stunned(i) && melee[i].act == ML_ITEM) {          /* reka z przedmiotem idzie w gore i spada */
+            float u = clampf(melee[i].t / ITEM_T, 0, 1);
+            swing = u < 0.42f ? u / 0.42f : clampf(1.0f - (u - 0.42f) / 0.2f, 0, 1);
+        } else if (b->alive && !stunned(i) && melee[i].act) {
+            float u = melee[i].act == ML_SHOVE ? melee[i].t / SHOVE_T : melee[i].act == ML_KICK ? melee[i].t / KICK_T : melee[i].t / LUNGE_T;
+            u = clampf(u, 0, 1);
+            if (melee[i].act == ML_SHOVE) pushArm = sinf(u * PI);
+            else if (melee[i].act == ML_KICK) { kickLeg = sinf(u * PI); glTranslatef(0, 0, 0.10f * kickLeg); }
+            else {                                           /* bark do przodu */
+                glTranslatef(0, 0.80f, 0); glRotatef(-25, 0, 1, 0); glRotatef(-42 * clampf(u * 2.5f, 0, 1), 1, 0, 0); glTranslatef(0, -0.80f, 0);
+            }
+        }
+        throwArm = b->alive && hands[i].wind > 0 ? 1.0f : swing;
+        bloodLook = b->alive ? hurtLevel(b->hp) : 3;
+        woundOf = i;
         drawCharacter(b->ch, b->walk, 1);
-        sprawl = throwArm = 0;
+        woundOf = -1;
+        bloodLook = 0;
+        sprawl = throwArm = pushArm = kickLeg = 0;
+        if (b->alive && !stunned(i)) {              /* bron reczna zawodu: w uderzeniu w dloni, a tak przy prawym biodrze */
+            const ItemDef *d = handDef(i);
+            glPushMatrix();
+            if (melee[i].act == ML_ITEM) {
+                glTranslatef(0.16f + 0.20f * swing, 1.17f + 0.65f * swing, -0.30f + 0.46f * swing);
+                glRotatef(-70 + 100 * swing, 1, 0, 0);
+                glTranslatef(0, -handGrip(d->shape), 0);
+            } else {
+                glTranslatef(0.27f, 0.82f, 0.06f);
+                glRotatef(180, 0, 0, 1);
+                glScalef(0.65f, 0.65f, 0.65f);
+            }
+            itemModel(d);
+            glPopMatrix();
+        }
         if (b->alive && hands[i].held >= 0) {                    /* w zamachu nad barkiem, a tak przy pasku */
             glPushMatrix();
             if (hands[i].wind > 0) glTranslatef(0.36f, 1.88f, 0.18f);
@@ -1326,7 +1916,7 @@ static void drawBots(void)
             glPopMatrix();
             glPopMatrix();
             glPushMatrix();
-            glTranslatef(b->pos.x + cosf(b->yaw) * 0.55f, 0.05f, b->pos.z + sinf(b->yaw) * 0.55f);
+            glTranslatef(b->pos.x + cosf(b->yaw) * 0.55f, b->pos.y + 0.05f, b->pos.z + sinf(b->yaw) * 0.55f);
             glRotatef(-b->yaw * 180 / PI + 40, 0, 1, 0);
             glRotatef(90, 0, 0, 1);
             drawGun(w, 0, 0);
@@ -1335,7 +1925,7 @@ static void drawBots(void)
         }
         glTranslatef(0.15f, pistol ? 1.20f : 1.25f, pistol ? -0.55f : -0.33f);
         glScalef(1.05f, 1.05f, 1.05f);
-        if (b->alive && !(hands[i].wind > 0)) drawGun(w, 0, 0);     /* w zamachu bron schowana, poleglemu wypadla */
+        if (b->alive && !(hands[i].wind > 0) && melee[i].act != ML_ITEM) drawGun(w, 0, 0);     /* w zamachu bron schowana, poleglemu wypadla */
         glPopMatrix();
         if (b->flash > 0 && b->alive) cube(0.15f, 1.25f, pistol ? -0.80f : -0.97f, 0.16f, 0.16f, 0.12f, 1.0f, 0.85f, 0.3f);
         glPopMatrix();
@@ -1363,7 +1953,7 @@ static void drawArm(V3 elbow, V3 hand)
     const CharDef *c = &CHARS[playerChar];
     RGB8 skin = c->extra == 2 ? rgb(244, 242, 238) : c->torso == T_SPACE ? rgb(150, 155, 165) : c->skin;
     V3 wrist = add(hand, mul(norm(sub(elbow, hand)), 0.055f));
-    if (c->torso == T_KEBAB || c->torso == T_TEE || c->torso == T_PAULDRON)          /* krotki rekaw */
+    if (c->torso == T_KEBAB || c->torso == T_TEE || c->torso == T_PAULDRON || c->torso == T_SNIPER)   /* krotki rekaw */
         tube(elbow, wrist, 0.052f, 0.032f, skin, 10);
     else {
         tube(elbow, wrist, 0.060f, 0.034f, c->top, 10);
@@ -1380,33 +1970,46 @@ static void muzzleFlash(float y, float z)
     cube(0, y, z, 0.022f, 0.13f, 0.02f, 1.0f, 0.65f, 0.2f);
 }
 
+/* przedmiot zawodu w dloni: rozmiar taki, zeby dlugie rzeczy nie zaslanialy celownika */
+static void handItem(int id)
+{
+    const ItemDef *d = handDef(id);
+    glScalef(0.72f, 0.72f, 0.72f);
+    glTranslatef(0, -handGrip(d->shape), 0);
+    itemModel(d);
+}
+
 static void drawKnifeView(void)
 {
     float u = knife.dur > 0 ? clampf(knife.t / knife.dur, 0, 1) : 0;
-    float mx = 0, my = 0, mz = 0, rz = 0, rx = 0;
-    V3 hand = v3(-0.008f, -0.112f, -0.004f);
-    if (knife.anim == KN_SLASH) {
+    float mx = 0, my = 0, mz = 0, rz = 0, rx = 0, ry = 0;
+    V3 hand = v3(0.0f, -0.100f, 0.0f);
+    int sharp = handDef(PLAYER)->sharp >= 2;
+    if (knife.anim == KN_SLASH) {                          /* zamach w poprzek */
         float s = sinf(u * PI);
         mx = -s * 0.17f; my = s * 0.035f; mz = -s * 0.07f; rz = s * 80; rx = -s * 45;
-    } else if (knife.anim == KN_STAB) {
+    } else if (knife.anim == KN_STAB) {                    /* mocno: ostre pchniecie, tepe z gory */
         float s = u < 0.3f ? -u / 0.3f * 0.5f : (u < 0.5f ? -0.5f + (u - 0.3f) / 0.2f * 1.5f : (1 - u) * 2);
-        mx = -s * 0.09f; my = s * 0.015f; mz = -s * 0.15f; rx = -clampf(s, 0, 1) * 65;
-    } else if (knife.anim == KN_INSPECT) {
-        float s = sinf(u * PI);
-        mx = -s * 0.09f; my = s * 0.045f; mz = -s * 0.02f;
+        if (sharp) { mx = -s * 0.09f; my = s * 0.015f; mz = -s * 0.15f; rx = -clampf(s, 0, 1) * 65; }
+        else { my = -s * 0.07f; mz = -clampf(s, 0, 1) * 0.12f; mx = -clampf(s, 0, 1) * 0.07f; rx = -s * 85; }
+    } else if (knife.anim == KN_DRAW) {                    /* wyjmowanie z obrotem */
+        float k = 1 - u;
+        my = -k * k * 0.22f; rz = -k * k * 90; ry = k * k * 160;
+    } else if (knife.anim == KN_INSPECT) {                 /* obejrzenie z kazdej strony */
+        float s = sinf(u * PI), turn = clampf((u - 0.12f) / 0.76f, 0, 1);
+        mx = -s * 0.11f; my = s * 0.055f; mz = -s * 0.02f; ry = turn * turn * (3 - 2 * turn) * 360; rz = s * 25;
     }
-    glTranslatef(0.15f + mx, -0.095f + my, -0.40f + mz);
-    glRotatef(22, 0, 0, 1);
+    glTranslatef(0.16f + mx, -0.095f + my, -0.42f + mz);
+    glRotatef(14, 0, 0, 1);
     glRotatef(-14, 1, 0, 0);
     glRotatef(-20, 0, 1, 0);
-    /* lokiec zostaje przy brzegu ekranu, obraca sie tylko dlon z nozem */
+    /* lokiec zostaje przy brzegu ekranu, obraca sie tylko dlon z przedmiotem */
     drawArm(v3(0.13f - mx * 0.6f, -0.29f - my, 0.14f - mz * 0.6f), hand);
     glTranslatef(hand.x, hand.y, hand.z);
-    glRotatef(rz, 0, 0, 1);
-    glRotatef(rx, 1, 0, 0);
-    glTranslatef(-hand.x, -hand.y, -hand.z);
-    glScalef(1.12f, 1.12f, 1.12f);
-    drawButterfly(&knife);
+    glRotatef(rz + knife.sway * 0.15f, 0, 0, 1);
+    glRotatef(rx - 18, 1, 0, 0);
+    glRotatef(ry + 25, 0, 1, 0);
+    handItem(PLAYER);
 }
 
 /* przedmiot w dloni: przy podnoszeniu reka siega w dol i unosi go przed oczy */
@@ -1431,6 +2034,29 @@ static void drawItemView(void)
     }
 }
 
+/* rece przy popchnieciu i barku, noga przy kopniaku */
+static void drawMeleeView(void)
+{
+    const Melee *m = &melee[PLAYER];
+    if (m->act == ML_KICK) {
+        const CharDef *c = &CHARS[playerChar];
+        float k = sinf(clampf(m->t / KICK_T, 0, 1) * PI);
+        V3 hip = v3(0.22f, -0.80f, -0.20f), knee = v3(0.13f, -0.62f + 0.30f * k, -0.52f - 0.14f * k);
+        V3 foot = v3(0.07f, -0.86f + 0.52f * k, -0.55f - 0.42f * k);
+        tube(hip, knee, 0.11f, 0.085f, c->legs, 10);
+        tube(knee, foot, 0.085f, 0.065f, c->legs, 10);
+        ellipsoid(foot.x, foot.y, foot.z - 0.05f, 0.075f, 0.065f, 0.13f, rgb(28, 24, 22));
+    } else if (m->act == ML_SHOVE) {
+        float k = sinf(clampf(m->t / SHOVE_T, 0, 1) * PI);
+        drawArm(v3(0.30f, -0.34f, -0.05f), v3(0.14f, -0.22f + 0.08f * k, -0.30f - 0.34f * k));
+        drawArm(v3(-0.30f, -0.34f, -0.05f), v3(-0.14f, -0.22f + 0.08f * k, -0.30f - 0.34f * k));
+    } else {                                     /* bark: przedramie w poprzek, coraz blizej */
+        float k = clampf(m->t / LUNGE_T * 2.0f, 0, 1);
+        drawArm(v3(0.36f, -0.22f, -0.12f), v3(-0.06f, -0.20f + 0.07f * k, -0.34f - 0.10f * k));
+        drawArm(v3(-0.30f, -0.36f, -0.10f), v3(-0.18f, -0.24f, -0.34f));
+    }
+}
+
 static void drawWeapon(void)
 {
     const WeaponDef *w = &WEAP[weapon];
@@ -1450,7 +2076,9 @@ static void drawWeapon(void)
     glLoadIdentity();
     glTranslatef(bx, -by - deploy * 0.25f - dip * 0.07f, kick * 0.6f);
 
-    if (tossT > 0) {                                 /* wymach reki po rzucie */
+    if (melee[PLAYER].act) {
+        drawMeleeView();
+    } else if (tossT > 0) {                          /* wymach reki po rzucie */
         float u = 1 - tossT / TOSS_ANIM, sw = sinf(clampf(u * 1.4f, 0, 1) * PI / 2);
         drawArm(v3(0.24f, -0.30f, -0.02f), v3(0.18f - sw * 0.16f, -0.02f - u * u * 0.22f, -0.38f - sw * 0.24f));
     } else if (itemOut && hands[PLAYER].held >= 0) {
@@ -1688,6 +2316,15 @@ static void drawDrops(void)
         int nade_;
         if (!d->on) continue;
         p = dropPos(d);
+        if (d->w == DROP_KIT) {
+            glDisable(GL_TEXTURE_2D);
+            glPushMatrix();
+            glTranslatef(p.x, p.y + 0.18f, p.z);
+            glRotatef(d->yaw + (d->t < DROP_FLY ? d->t * 900.0f : 0.0f), 0, 1, 0);
+            glScalef(2.0f, 2.0f, 2.0f);
+            drawKitProp(curMap);
+            glPopMatrix();
+        } else {
         nade_ = isNade(d->w);
         glPushMatrix();
         glTranslatef(p.x, p.y + (nade_ ? 0.09f : 0.07f), p.z);
@@ -1697,8 +2334,9 @@ static void drawDrops(void)
         drawGun(d->w, 0, 0);
         if (d->w == W_ELITE) { glTranslatef(0.16f, 0.03f, 0); drawGun(d->w, 0, 0); }
         glPopMatrix();
+        }
         dist = flatDist(d->p, ppos);
-        if (!pdead && d->t >= DROP_FLY && dist < 11.0f)
+        if (!pdead && d->t >= DROP_FLY && dist < 11.0f && (d->w != DROP_KIT || wantsDrop(PLAYER, DROP_KIT)))
             drawRing(d->p, i == aim ? 0.46f : 0.34f,
                      (i == aim ? 0.80f : 0.28f * clampf((11.0f - dist) / 4.0f, 0, 1)) * (0.75f + 0.25f * sinf(t * 4 + i)), 0.35f, 0.75f, 1.0f);
     }
@@ -1822,7 +2460,7 @@ static void drawBombWorld(float camYaw)
     }
     if (show) {
         glPushMatrix();
-        glTranslatef(at.x, 0, at.z);
+        glTranslatef(at.x, at.y, at.z);
         glRotatef(-turn * 180 / PI, 0, 1, 0);
         glScalef(1.25f, 1.25f, 1.25f);
         drawBombProp(curMap, digits, led);
@@ -1831,7 +2469,7 @@ static void drawBombWorld(float camYaw)
     if (bombState == BOMB_PLANTED || bombState == BOMB_DEFUSED) drawBombDiode(camYaw);
     if (defuser >= 0 && defuser != PLAYER && bots[defuser].kit) {
         glPushMatrix();
-        glTranslatef((bombPos.x * 2 + bots[defuser].pos.x) / 3, 0.55f, (bombPos.z * 2 + bots[defuser].pos.z) / 3);
+        glTranslatef((bombPos.x * 2 + bots[defuser].pos.x) / 3, bombPos.y + 0.55f, (bombPos.z * 2 + bots[defuser].pos.z) / 3);
         glRotatef(-bots[defuser].yaw * 180 / PI, 0, 1, 0);
         drawKitProp(curMap);
         glPopMatrix();
@@ -1860,7 +2498,7 @@ static int tagKind(int i)
     return bots[i].kit ? 2 : 0;
 }
 
-static int tagged(int i) { return bots[i].alive && bots[i].side == playerSide && !(pdead && spectate == i); }
+static int tagged(int i) { return bots[i].alive && bots[i].side == playerSide && !(pdead && spectate == i) && !hiddenByCam(i); }
 
 /* nad glowa kolegi z druzyny, widoczne takze przez mury: bomba albo zestaw jako przedmiot z mapy, inaczej trojkat */
 static void drawMarkers(V3 cam, float camYaw)
@@ -1938,7 +2576,8 @@ static void render(void)
 
     if (menuCam) {         /* krazaca kamera w tle menu */
         float a = (float)(GetTickCount() % 60000) / 60000.0f * 2 * PI;
-        cam = v3(MW * CELL / 2 + sinf(a) * 27, 23, MH * CELL / 2 + cosf(a) * 27);
+        float k = MH * CELL / 76.0f > 1 ? MH * CELL / 76.0f : 1;
+        cam = v3(MW * CELL / 2 + sinf(a) * 27 * k, 23 * k, MH * CELL / 2 + cosf(a) * 27 * k);
         camYaw = -a;
         camPitch = -0.7f;
     } else if (!pdead) {   /* odrzut podnosi i odchyla widok */
@@ -1946,12 +2585,10 @@ static void render(void)
         camPitch += viewKickPitch();
         if (stunned(PLAYER)) downCamera(&cam, &camYaw, &camPitch, &camRoll);
     } else if (pdead) {    /* zza plecow kolegi albo z gory nad miejscem smierci / bomba */
-        if (spectate >= 0 && spectate < nbots && bots[spectate].alive) {
-            V3 head = add(bots[spectate].pos, v3(0, 1.9f, 0)), back = norm(v3(-sinf(bots[spectate].yaw), 0.22f, cosf(bots[spectate].yaw)));
-            float d = rayWorld(head, back, 2.4f) - 0.25f;
-            cam = add(head, mul(back, d > 0.1f ? d : 0.1f));
-            camYaw = bots[spectate].yaw;
-            camPitch = -0.14f;
+        if (specId >= 0 && specId == spectate) {
+            cam = specCam;
+            camYaw = specYaw;
+            camPitch = -0.02f;            /* kolega nisko w kadrze, widac to, co przed nim */
         } else {
             V3 c = bombState == BOMB_PLANTED || bombState == BOMB_EXPLODED || bombState == BOMB_DEFUSED ? bombPos : ppos;
             cam = v3(c.x, 14.0f, c.z + 9.0f);
@@ -1960,7 +2597,7 @@ static void render(void)
         }
     }
     glViewport(0, 0, winW, winH);
-    glClearColor(MAPS[curMap].sky[0] / 255.0f, MAPS[curMap].sky[1] / 255.0f, MAPS[curMap].sky[2] / 255.0f, 1);
+    glClearColor(mapSet[curMap].sky[0] / 255.0f, mapSet[curMap].sky[1] / 255.0f, mapSet[curMap].sky[2] / 255.0f, 1);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glEnable(GL_DEPTH_TEST);
     glDisable(GL_BLEND);
@@ -1973,7 +2610,7 @@ static void render(void)
     glRotatef(-camPitch * 180 / PI, 1, 0, 0);
     glRotatef(camYaw * 180 / PI, 0, 1, 0);
     glTranslatef(-cam.x, -cam.y, -cam.z);
-    drawWorld(!menuCam && !(pdead && cam.y > MAPS[curMap].wallH));
+    drawWorld(!menuCam && !(pdead && cam.y > mapSet[curMap].wallH + lvlTop));
     if (!menuCam) {
         drawHoles();
         drawBots();
@@ -1985,7 +2622,7 @@ static void render(void)
         drawMarkers(cam, camYaw);
         glMatrixMode(GL_PROJECTION);          /* bron zawsze w zwyklym kacie widzenia */
         glLoadIdentity();
-        glFrustum(-0.05f * tanf(37.0f * PI / 180) * aspect, 0.05f * tanf(37.0f * PI / 180) * aspect, -0.05f * tanf(37.0f * PI / 180), 0.05f * tanf(37.0f * PI / 180), 0.05, 200);
+        glFrustum(-0.05f * tanf(37.0f * PI / 180) * aspect, 0.05f * tanf(37.0f * PI / 180) * aspect, -0.05f * tanf(37.0f * PI / 180), 0.05f * tanf(37.0f * PI / 180), 0.05, 420);
         glMatrixMode(GL_MODELVIEW);
         drawWeapon();
     }
@@ -2097,8 +2734,8 @@ static void handleKeys(void)
         say(tauntsOn ? L"Okrzyki włączone (F6)" : L"Okrzyki wyłączone (F6)");
 #endif
     }
-    if (state != ST_PLAY && state != ST_PAUSE && (tauntT > 0 || ownT > 0 || holdT > 0 || crying(-1))) hushTaunts();
-    if (state != ST_PLAY && state != ST_PAUSE && state != ST_END) stopJingle();
+    if (state != ST_PLAY && state != ST_PAUSE && (tauntT > 0 || ownT > 0 || chatN > 0 || thxT > 0 || crying(-1))) { hushTaunts(); chatClear(); }
+    if (state != ST_PLAY && state != ST_PAUSE && state != ST_END) { stopJingle(); dramaStop(); sky.on = 0; }
     if (pressed[VK_OEM_4]) sens = clampf(sens - 0.0002f, 0.0004f, 0.008f);
     if (pressed[VK_OEM_6]) sens = clampf(sens + 0.0002f, 0.0004f, 0.008f);
     switch (state) {
@@ -2107,6 +2744,18 @@ static void handleKeys(void)
         if (pressed[VK_F2]) difficulty = 1;
         if (pressed[VK_F3]) difficulty = 2;
         if (pressed[VK_F4]) difficulty = 3;
+        if (pressed['1']) setMode(0);
+        if (pressed['2']) setMode(1);
+#ifndef STREFA_ANDROID
+        {
+            int i;
+            float x, y, w, h;
+            for (i = 0; mousePressed && i < 2; i++) {
+                modeRect(i, &x, &y, &w, &h);
+                if (mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h) setMode(i);
+            }
+        }
+#endif
         if (pressed[VK_RETURN]) state = ST_SELECT;
         else if (pressed[VK_ESCAPE]) running = 0;
         break;
