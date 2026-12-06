@@ -1,0 +1,35 @@
+/* bron_tab.h - tabela broni dla serwera (generuje tools/serwer_bron.py z arsenal.h; nie edytowac recznie) */
+enum { W_KNIFE, W_GLOCK, W_USP, W_P228, W_DEAGLE, W_FIVESEVEN, W_ELITE, W_M3, W_XM1014, W_MAC10, W_TMP, W_MP5, W_UMP45, W_P90, W_GALIL, W_FAMAS, W_SCOUT, W_AK, W_M4A1, W_SG552, W_AUG, W_AWP, W_G3SG1, W_SG550, W_M249, W_HE, W_FLASH, W_SMOKE, W_BOMB, W_COUNT };
+enum { K_KNIFE, K_PISTOL, K_SHOTGUN, K_SMG, K_RIFLE, K_SNIPER, K_MG, K_GRENADE, K_BOMB };
+typedef struct { int kind, price; float dmg; int pellets; float pen, range, rpm; int automatic, mag, reserve; float reload; int mobility; } SWeap;
+static const SWeap SW[W_COUNT] = {
+ /* W_KNIFE */ { K_KNIFE, 0, 40.0f, 1, 0.85f, 1.0f, 133.0f, 1, 0, 0, 0.0f, 250 },
+ /* W_GLOCK */ { K_PISTOL, 200, 30.0f, 1, 0.47f, 0.85f, 400.0f, 0, 20, 120, 2.2f, 240 },
+ /* W_USP */ { K_PISTOL, 200, 35.0f, 1, 0.505f, 0.91f, 352.0f, 0, 12, 24, 2.2f, 240 },
+ /* W_P228 */ { K_PISTOL, 300, 38.0f, 1, 0.64f, 0.9f, 400.0f, 0, 13, 26, 2.2f, 240 },
+ /* W_DEAGLE */ { K_PISTOL, 700, 63.0f, 1, 0.932f, 0.81f, 267.0f, 0, 7, 35, 2.2f, 230 },
+ /* W_FIVESEVEN */ { K_PISTOL, 500, 32.0f, 1, 0.9115f, 0.81f, 400.0f, 0, 20, 100, 2.2f, 240 },
+ /* W_ELITE */ { K_PISTOL, 400, 40.0f, 1, 0.625f, 0.79f, 500.0f, 0, 30, 120, 3.8f, 240 },
+ /* W_M3 */ { K_SHOTGUN, 1050, 26.0f, 9, 0.5f, 0.7f, 68.0f, 0, 8, 32, 0.5f, 220 },
+ /* W_XM1014 */ { K_SHOTGUN, 2000, 20.0f, 6, 0.8f, 0.7f, 171.0f, 1, 7, 32, 0.45f, 215 },
+ /* W_MAC10 */ { K_SMG, 1050, 29.0f, 1, 0.575f, 0.8f, 800.0f, 1, 30, 100, 2.6f, 240 },
+ /* W_TMP */ { K_SMG, 1250, 26.0f, 1, 0.6f, 0.87f, 857.0f, 1, 30, 120, 2.1f, 240 },
+ /* W_MP5 */ { K_SMG, 1500, 28.0f, 1, 0.625f, 0.85f, 750.0f, 1, 30, 120, 2.6f, 235 },
+ /* W_UMP45 */ { K_SMG, 1200, 35.0f, 1, 0.65f, 0.75f, 666.0f, 1, 25, 100, 3.5f, 230 },
+ /* W_P90 */ { K_SMG, 2000, 26.0f, 1, 0.69f, 0.86f, 857.0f, 1, 50, 100, 3.3f, 230 },
+ /* W_GALIL */ { K_RIFLE, 1800, 30.0f, 1, 0.775f, 0.98f, 666.0f, 1, 35, 90, 3.0f, 215 },
+ /* W_FAMAS */ { K_RIFLE, 2050, 30.0f, 1, 0.7f, 0.96f, 666.0f, 1, 25, 90, 3.3f, 220 },
+ /* W_SCOUT */ { K_SNIPER, 1700, 88.0f, 1, 0.85f, 0.98f, 48.0f, 0, 10, 90, 3.7f, 230 },
+ /* W_AK */ { K_RIFLE, 2700, 36.0f, 1, 0.775f, 0.98f, 600.0f, 1, 30, 90, 2.4f, 215 },
+ /* W_M4A1 */ { K_RIFLE, 3100, 33.0f, 1, 0.7f, 0.97f, 666.0f, 1, 30, 90, 3.1f, 225 },
+ /* W_SG552 */ { K_RIFLE, 3000, 30.0f, 1, 0.95f, 0.98f, 600.0f, 1, 30, 90, 2.8f, 210 },
+ /* W_AUG */ { K_RIFLE, 3400, 28.0f, 1, 0.9f, 0.98f, 600.0f, 1, 30, 90, 3.8f, 220 },
+ /* W_AWP */ { K_SNIPER, 4750, 115.0f, 1, 0.975f, 0.99f, 41.0f, 0, 10, 30, 3.7f, 200 },
+ /* W_G3SG1 */ { K_SNIPER, 5000, 80.0f, 1, 0.825f, 0.98f, 240.0f, 1, 20, 90, 4.7f, 215 },
+ /* W_SG550 */ { K_SNIPER, 5000, 80.0f, 1, 0.825f, 0.98f, 240.0f, 1, 20, 90, 3.1f, 215 },
+ /* W_M249 */ { K_MG, 4200, 35.0f, 1, 0.8f, 0.97f, 750.0f, 1, 100, 200, 5.7f, 195 },
+ /* W_HE */ { K_GRENADE, 300, 99.0f, 1, 0.575f, 1.0f, 60.0f, 0, 0, 0, 0.0f, 245 },
+ /* W_FLASH */ { K_GRENADE, 200, 0.0f, 1, 1.0f, 1.0f, 60.0f, 0, 0, 0, 0.0f, 245 },
+ /* W_SMOKE */ { K_GRENADE, 300, 0.0f, 1, 1.0f, 1.0f, 60.0f, 0, 0, 0, 0.0f, 245 },
+ /* W_BOMB */ { K_BOMB, 0, 0.0f, 1, 1.0f, 1.0f, 60.0f, 0, 0, 0, 0.0f, 245 },
+};
