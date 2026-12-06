@@ -64,7 +64,9 @@ static void endRound(int winSide, const wchar_t *why, int objective)
 static V3 spotAhead(V3 p, float dir)
 {
     V3 q = v3(p.x + sinf(dir) * 0.75f, 0, p.z - cosf(dir) * 0.75f);
-    return walkable(cellX(q), cellZ(q)) && !overlaps(q, 0.5f) ? q : v3(p.x, 0, p.z);
+    float y = terrainSupport(p, 0.1f, p.y + 0.1f);
+    q.y = terrainSupport(q, 0.1f, p.y + 0.1f);
+    return walkable(cellX(q), cellZ(q)) && fabsf(q.y - y) < 0.4f && !overlaps(q, 0.5f) ? q : v3(p.x, y, p.z);
 }
 
 static void dropBomb(V3 at)
@@ -72,12 +74,12 @@ static void dropBomb(V3 at)
     if (bombState != BOMB_CARRIED) return;
     bombState = BOMB_DROPPED;
     bombCarrier = -1;
-    bombPos = v3(at.x, 0, at.z);
+    bombPos = v3(at.x, terrainSupport(at, 0.1f, at.y + 0.1f), at.z);
     if (!walkable(cellX(bombPos), cellZ(bombPos))) {         /* np. nosiciel zginal na skrzyni */
         int j;
         for (j = 0; j < 4; j++) {
             int x = cellX(at) + (j == 0) - (j == 1), z = cellZ(at) + (j == 2) - (j == 3);
-            if (walkable(x, z)) { bombPos = cellCenter(x, z); break; }
+            if (walkable(x, z)) { bombPos = nodePos(z * MW + x + (nodeAt(at) >= NC && navFree[z * MW + x + NC] ? NC : 0)); break; }
         }
     }
     plantT = 0;
@@ -412,7 +414,7 @@ static void updateRound(float dt)
         if (dropDelay > 0) dropDelay -= dt;
         for (i = 0; i <= nbots; i++) {
             int id = i == nbots ? PLAYER : i;
-            if (!aliveOf(id) || stunned(id) || sideOf(id) != SIDE_DARK || flatDist(posOf(id), bombPos) > 1.1f) continue;
+            if (!aliveOf(id) || stunned(id) || sideOf(id) != SIDE_DARK || flatDist(posOf(id), bombPos) > 1.1f || fabsf(posOf(id).y - bombPos.y) > 1.3f) continue;
             if (id == PLAYER && dropDelay > 0) continue;
             bombState = BOMB_CARRIED;
             bombCarrier = id;

@@ -15,42 +15,48 @@ static const int BURST_VAR[NDIFF] = { 2, 2, 3, 3 };                     /* ...i 
 
 static int cellX(V3 p) { return (int)(p.x / CELL); }
 static int cellZ(V3 p) { return (int)(p.z / CELL); }
-static V3 cellCenter(int cx, int cz) { return v3((cx + 0.5f) * CELL, 0, (cz + 0.5f) * CELL); }
+/* srodek pola; w danych mapy cx >= MW oznacza pomost nad polem cx - MW */
+static V3 cellCenter(int cx, int cz) { return nodePos(cz * MW + cx % MW + (cx >= MW ? NC : 0)); }
 static float flatDist(V3 a, V3 b) { float dx = a.x - b.x, dz = a.z - b.z; return sqrtf(dx * dx + dz * dz); }
 
-/* losowe wolne pole w prostokacie (x0,z0,x1,z1 w polach) */
-static V3 cellIn(const unsigned char *r)
+/* wysokosc, na ktorej lezy bombsite (na mapach z poziomami moga byc jeden nad drugim) */
+static float siteY(int s)
 {
-    int i, x = r[0], z = r[1];
-    for (i = 0; i < 80; i++) {
-        x = r[0] + rand() % (r[2] - r[0] + 1);
-        z = r[1] + rand() % (r[3] - r[1] + 1);
-        if (walkable(x, z)) break;
-    }
-    return cellCenter(x, z);
+    const MapDef *m = &mapSet[curMap];
+    const unsigned char *r = m->site[s];
+    if (!m->lvl) return 0;
+    return nodePos((r[1] + r[3]) / 2 * MW + (r[0] + r[2]) / 2 + (m->siteUp[s] ? NC : 0)).y;
 }
 /* czy punkt lezy na bombsite: 0 = A, 1 = B, -1 = nie */
 static int siteAt(V3 p)
 {
     int s, x = cellX(p), z = cellZ(p);
     for (s = 0; s < 2; s++) {
-        const unsigned char *r = MAPS[curMap].site[s];
-        if (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) return s;
+        const unsigned char *r = mapSet[curMap].site[s];
+        if (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3] && (!mapSet[curMap].lvl || fabsf(p.y - siteY(s)) < 1.6f)) return s;
     }
     return -1;
 }
 static V3 siteCenter(int s)
 {
-    const unsigned char *r = MAPS[curMap].site[s];
-    return v3((r[0] + r[2] + 1) * CELL / 2, 0, (r[1] + r[3] + 1) * CELL / 2);
+    const unsigned char *r = mapSet[curMap].site[s];
+    return v3((r[0] + r[2] + 1) * CELL / 2, siteY(s), (r[1] + r[3] + 1) * CELL / 2);
 }
-static V3 spawnCenter(int side) { return v3(MW * CELL / 2, 0, side == SIDE_DARK ? (MH - 4) * CELL : 7.0f); }
+static V3 spawnCenter(int side)
+{
+    V3 sum = v3(0, 0, 0);
+    int c, n = 0;
+    if (!mapSet[curMap].lvl) return v3(MW * CELL / 2, 0, side == SIDE_DARK ? (MH - 4) * CELL : 7.0f);
+    for (c = 0; c < NC; c++)
+        if (cellAt(c % MW, c / MW) == (side == SIDE_DARK ? 'T' : 'J')) { sum = add(sum, nodePos(c)); n++; }
+    return n ? mul(sum, 1.0f / n) : sum;
+}
 
 static V3 botCover(int i, V3 around, const V3 *back, float maxd);
 
 static void botNewHold(Bot *b)
 {
-    const MapDef *m = &MAPS[curMap];
+    const MapDef *m = &mapSet[curMap];
     if (b->side == SIDE_LIGHT && b->angler) {          /* trzyma kat: przy oslonie, z widokiem na jedno wejscie */
         int e = rand() % 2;
         V3 entry = b->post > 1 ? cellCenter(m->mid[0], m->mid[1]) : cellCenter(m->entry[b->post][e][0], m->entry[b->post][e][1]);
@@ -78,19 +84,23 @@ static V3 botCover(int i, V3 around, const V3 *back, float maxd)
     int cx = cellX(around), cz = cellZ(around), dx, dz, k;
     for (dz = -7; dz <= 7; dz++)
         for (dx = -7; dx <= 7; dx++) {
-            int x = cx + dx, z = cz + dz, cover;
+            int x = cx + dx, z = cz + dz, cover, n, lay;
             V3 p;
             float d, score;
-            if (!walkable(x, z)) continue;
-            p = cellCenter(x, z);
+            if (x < 0 || z < 0 || x >= MW || z >= MH) continue;
+            for (lay = 0; lay < 2; lay++) {
+            n = z * MW + x + lay * NC;
+            if (!navFree[n]) continue;
+            p = nodePos(n);
             d = flatDist(p, around);
             if (d < 2.5f || d > maxd || !visible(add(p, v3(0, 1.6f, 0)), aim)) continue;
             if (back && flatDist(p, *back) > flatDist(around, *back) + 1.0f) continue;
-            cover = !walkable(x + 1, z) + !walkable(x - 1, z) + !walkable(x, z + 1) + !walkable(x, z - 1);
+            cover = (navLink[n][0] < 0) + (navLink[n][1] < 0) + (navLink[n][2] < 0) + (navLink[n][3] < 0);
             score = (cover > 2 ? 2 : cover) * 2.0f - fabsf(d - 8.0f) * 0.2f - flatDist(bots[i].pos, p) * 0.05f + frand() * 1.5f;
             for (k = 0; k < nbots; k++)
                 if (k != i && bots[k].alive && bots[k].side == bots[i].side && flatDist(bots[k].hold, p) < 3.5f) score -= 4.0f;
             if (score > bestScore) { bestScore = score; best = p; }
+            }
         }
     return best;
 }
@@ -132,6 +142,10 @@ static void botPlanRound(void)
 static int siteNear(V3 p)
 {
     float a = flatDist(p, siteCenter(0)), b = flatDist(p, siteCenter(1));
+    if (lvlNow()) {                              /* przy dwoch pietrach liczy sie tez wysokosc */
+        a += 2.0f * fabsf(p.y - siteCenter(0).y);
+        b += 2.0f * fabsf(p.y - siteCenter(1).y);
+    }
     if (a > SITE_NEAR && b > SITE_NEAR) return -1;
     return a <= b ? 0 : 1;
 }
@@ -315,43 +329,47 @@ static void botShoot(int i, int target, float dt)
 /* czy od a do c da sie przejsc prosto, z zapasem na szerokosc bota */
 static int straightWay(V3 a, V3 c)
 {
-    float dx = c.x - a.x, dz = c.z - a.z, l = sqrtf(dx * dx + dz * dz), t, o;
+    float dx = c.x - a.x, dz = c.z - a.z, l = sqrtf(dx * dx + dz * dz), t, o, y = a.y;
     if (l < 0.05f) return 1;
     dx /= l; dz /= l;
     for (t = 0.3f; t <= l; t += 0.3f) {
         V3 p = v3(a.x + dx * t, 0, a.z + dz * t);
+        if (lvlNow()) {                                  /* bez skakania z krawedzi i przez sciane stopnia */
+            float f = terrainSupport(p, RADIUS, y + STEP_UP);
+            if (fabsf(f - y) > STEP_UP) return 0;
+            y = p.y = f;
+        }
         for (o = -0.45f; o <= 0.45f; o += 0.45f)
             if (!walkable(cellX(v3(p.x - dz * o, 0, p.z + dx * o)), cellZ(v3(p.x - dz * o, 0, p.z + dx * o)))) return 0;
         if (overlaps(p, 1.8f)) return 0;
     }
-    return 1;
+    return !lvlNow() || fabsf(c.y - y) <= STEP_UP + 0.5f;
 }
 
 /* krok w strone punktu goal; zwraca 1, gdy bot juz tam stoi */
 static int botWalk(Bot *b, V3 goal, float speed, float dt)
 {
-    int sx = cellX(b->pos), sz = cellZ(b->pos), gx = cellX(goal), gz = cellZ(goal), nx, nz, j;
+    int s = nodeAt(b->pos), g = nodeAt(goal), j;
     float dx, dz, d, step;
     V3 p;
-    if (!walkable(gx, gz)) {                  /* np. cel stoi na skrzyni: idz na sasiednie pole */
+    if (!navFree[g]) {                        /* np. cel stoi na skrzyni: idz na sasiednie pole */
         for (j = 0; j < 4; j++) {
-            int ox = gx + (j == 0) - (j == 1), oz = gz + (j == 2) - (j == 3);
-            if (walkable(ox, oz)) { gx = ox; gz = oz; goal = cellCenter(ox, oz); break; }
+            int ox = g % NC % MW + (j == 0) - (j == 1), oz = g % NC / MW + (j == 2) - (j == 3), o = oz * MW + ox + nodeLayer(g) * NC;
+            if (ox >= 0 && oz >= 0 && ox < MW && oz < MH && navFree[o]) { g = o; goal = nodePos(o); break; }
         }
         if (j == 4) return 1;
     }
-    if (sx == gx && sz == gz) {
+    if (s == g) {
         dx = goal.x - b->pos.x; dz = goal.z - b->pos.z;
         d = sqrtf(dx * dx + dz * dz);
         if (d < 0.35f) return 1;
         if (speed > 1.0f + d * 4.0f) speed = 1.0f + d * 4.0f;              /* dochodzi spokojnie */
     } else {
-        int px[LOOK_AHEAD], pz[LOOK_AHEAD], k, n = pathAhead(sx, sz, gx, gz, px, pz, LOOK_AHEAD);
+        int path[LOOK_AHEAD], k, n = pathAhead(s, g, path, LOOK_AHEAD);
         if (!n) return 1;
-        nx = px[0]; nz = pz[0];
-        p = add(cellCenter(nx, nz), b->off);
+        p = add(nodePos(path[0]), b->off);
         for (k = 1; k < n; k++) {                          /* bez zygzakow po siatce */
-            V3 far1 = px[k] == gx && pz[k] == gz ? goal : add(cellCenter(px[k], pz[k]), b->off);
+            V3 far1 = path[k] == g ? goal : add(nodePos(path[k]), b->off);
             if (!straightWay(b->pos, far1)) break;
             p = far1;
         }
@@ -391,7 +409,7 @@ static int botWalk(Bot *b, V3 goal, float speed, float dt)
     p = b->pos;
     moveBot(b, dx * step, dz * step);
     if (flatDist(p, b->pos) < step * 0.3f) {              /* zahaczyl o rog: wroc na srodek pola */
-        V3 c = cellCenter(sx, sz);
+        V3 c = nodePos(s);
         dx = c.x - b->pos.x; dz = c.z - b->pos.z; d = sqrtf(dx * dx + dz * dz);
         if (d > 0.05f) moveBot(b, dx / d * step, dz / d * step);
         b->off = v3(0, 0, 0);
@@ -400,12 +418,12 @@ static int botWalk(Bot *b, V3 goal, float speed, float dt)
 }
 
 /* dlugosc drogi w polach (najwyzej max + 1) */
-static int pathSteps(int sx, int sz, int gx, int gz, int max)
+static int pathSteps(int s, int g, int max)
 {
-    int n = 0, nx, nz;
-    while ((sx != gx || sz != gz) && n <= max) {
-        if (!pathNext(sx, sz, gx, gz, &nx, &nz)) return max + 1;
-        sx = nx; sz = nz; n++;
+    int n = 0, next;
+    while (s != g && n <= max) {
+        if (!pathNext(s, g, &next)) return max + 1;
+        s = next; n++;
     }
     return n;
 }
@@ -416,17 +434,19 @@ static void botHide(int i, V3 threat)
     Bot *b = &bots[i];
     V3 from = add(threat, v3(0, 1.6f, 0)), best = b->pos;
     float bd = 1e9f;
-    int cx = cellX(b->pos), cz = cellZ(b->pos), dx, dz;
+    int cx = cellX(b->pos), cz = cellZ(b->pos), dx, dz, lay;
     for (dz = -3; dz <= 3; dz++)
-        for (dx = -3; dx <= 3; dx++) {
-            V3 p;
-            float d;
-            if (!walkable(cx + dx, cz + dz)) continue;
-            p = cellCenter(cx + dx, cz + dz);
-            d = flatDist(b->pos, p);
-            if (d >= bd || visible(from, add(p, v3(0, 1.5f, 0))) || pathSteps(cx, cz, cx + dx, cz + dz, 5) > 5) continue;
-            best = p; bd = d;
-        }
+        for (dx = -3; dx <= 3; dx++)
+            for (lay = 0; lay < 2; lay++) {
+                int x = cx + dx, z = cz + dz, n = z * MW + x + lay * NC;
+                V3 p;
+                float d;
+                if (x < 0 || z < 0 || x >= MW || z >= MH || !navFree[n]) continue;
+                p = nodePos(n);
+                d = flatDist(b->pos, p);
+                if (d >= bd || visible(from, add(p, v3(0, 1.5f, 0))) || pathSteps(nodeAt(b->pos), n, 5) > 5) continue;
+                best = p; bd = d;
+            }
     if (bd > 1e8f) return;
     b->hidePos = best;
     b->hide = 1.2f + frand() * 1.6f;
@@ -441,7 +461,7 @@ static void faceTo(Bot *b, V3 p, float dt)
 /* stojacy bot rozglada sie po wejsciach */
 static void botGuard(Bot *b, float dt)
 {
-    const MapDef *m = &MAPS[curMap];
+    const MapDef *m = &mapSet[curMap];
     b->lookT -= dt;
     if (b->lookT <= 0) {
         int s = b->post > 1 ? rand() % 2 : b->post;
@@ -494,12 +514,12 @@ static int cloudAt(V3 p, float margin)
 /* chmura na najblizszych krokach drogi do celu albo -1; kto juz jest w dymie, idzie dalej */
 static int smokeAhead(const Bot *b, V3 goal)
 {
-    int cx = cellX(b->pos), cz = cellZ(b->pos), gx = cellX(goal), gz = cellZ(goal), nx, nz, n, k;
+    int s = nodeAt(b->pos), g = nodeAt(goal), next, n, k;
     if (cloudAt(b->pos, -0.2f) >= 0) return -1;
-    for (n = 0; n < 3 && (cx != gx || cz != gz); n++) {
-        if (!pathNext(cx, cz, gx, gz, &nx, &nz)) break;
-        cx = nx; cz = nz;
-        k = cloudAt(cellCenter(cx, cz), 0.3f);
+    for (n = 0; n < 3 && s != g; n++) {
+        if (!pathNext(s, g, &next)) break;
+        s = next;
+        k = cloudAt(nodePos(s), 0.3f);
         if (k >= 0) return k;
     }
     return -1;
@@ -544,14 +564,14 @@ static float underCeiling(float fromY, float dy, float T)
 /* najdalsze widoczne pole na drodze do wejscia, nie dalej niz 7 m od niego */
 static int smokeSpot(const Bot *b, V3 entry, V3 *out)
 {
-    int cx = cellX(b->pos), cz = cellZ(b->pos), gx = cellX(entry), gz = cellZ(entry), nx, nz, n, found = 0;
+    int s = nodeAt(b->pos), g = nodeAt(entry), next, n, found = 0;
     V3 eyes = add(b->pos, v3(0, 1.6f, 0));
-    for (n = 0; n < 14 && (cx != gx || cz != gz); n++) {
+    for (n = 0; n < 14 && s != g; n++) {
         V3 p;
         float d;
-        if (!pathNext(cx, cz, gx, gz, &nx, &nz)) break;
-        cx = nx; cz = nz;
-        p = cellCenter(cx, cz);
+        if (!pathNext(s, g, &next)) break;
+        s = next;
+        p = nodePos(s);
         d = flatDist(b->pos, p);
         if (d < 4.5f || d > 20.0f || flatDist(p, entry) > 7.0f || !visible(eyes, add(p, v3(0, 1.0f, 0)))) continue;
         *out = p; found = 1;
@@ -562,7 +582,7 @@ static int smokeSpot(const Bot *b, V3 entry, V3 *out)
 static void botSmoke(int i, int target)
 {
     Bot *b = &bots[i];
-    const MapDef *m = &MAPS[curMap];
+    const MapDef *m = &mapSet[curMap];
     int s = b->post, e, k, n, id;
     V3 threat, from, to, d, fwd;
     float T;
@@ -580,7 +600,7 @@ static void botSmoke(int i, int target)
         if (k == MAX_NADES) return;
         fwd = norm(v3(to.x - b->pos.x, 0, to.z - b->pos.z));
         from = add(add(b->pos, v3(0, 1.55f, 0)), mul(fwd, 0.35f));
-        to.y = 0.1f;
+        to.y += 0.1f;
         d = sub(to, from);
         T = underCeiling(from.y, d.y, clampf(flatDist(from, to) / 13.0f, 0.35f, 1.4f));
         flying[k].live = 1; flying[k].type = 2;
@@ -647,7 +667,7 @@ static int botAid(int i, float dt)
     }
     if (!b->aid) {
         V3 enemy;
-        if (mate < 0 || pathSteps(cellX(b->pos), cellZ(b->pos), cellX(posOf(mate)), cellZ(posOf(mate)), 10) > 10) return 0;
+        if (mate < 0 || pathSteps(nodeAt(b->pos), nodeAt(posOf(mate)), 10) > 10) return 0;
         enemy = mate == PLAYER ? posOf(mate) : posOf(bots[mate].target);
         b->aidPos = enemy;
         b->aidT = 2.5f + frand() * 1.5f;
@@ -664,7 +684,7 @@ static int botAid(int i, float dt)
 static void botObjective(int i, float dt)
 {
     Bot *b = &bots[i];
-    const MapDef *m = &MAPS[curMap];
+    const MapDef *m = &mapSet[curMap];
     float speed = 4.4f;
     if (b->side == SIDE_DARK) {
         if (bombState == BOMB_DROPPED && nearestBot(SIDE_DARK, bombPos, 0) == i) { botGo(i, bombPos, speed, dt, phaseT < 30.0f, 0); return; }
@@ -696,10 +716,10 @@ static void botObjective(int i, float dt)
             int hurry = i == bombCarrier ? phaseT < 30.0f : phaseT < 20.0f;
             if (b->stage == 0) {
                 V3 way = cellCenter(m->way[b->post][b->route][0], m->way[b->post][b->route][1]);
-                if (botGo(i, way, speed, dt, hurry, 1) || flatDist(b->pos, way) < 2.0f) b->stage = 1;
+                if (botGo(i, way, speed, dt, hurry, 1) || (flatDist(b->pos, way) < 2.0f && fabsf(b->pos.y - way.y) < 1.5f)) b->stage = 1;
             } else if (b->stage == 1) {
                 V3 in = cellCenter(m->entry[b->post][b->route][0], m->entry[b->post][b->route][1]);
-                if (botGo(i, in, speed, dt, hurry, 1) || flatDist(b->pos, in) < 2.0f) b->stage = 2;
+                if (botGo(i, in, speed, dt, hurry, 1) || (flatDist(b->pos, in) < 2.0f && fabsf(b->pos.y - in.y) < 1.5f)) b->stage = 2;
             } else if (botGo(i, b->hold, speed, dt, hurry, 1)) {
                 if (i == bombCarrier) {
                     if (siteAt(b->pos) >= 0) { plantT = 0.001f; codeShown = 0; noise(b->pos, SIDE_DARK); }
@@ -716,7 +736,7 @@ static void botObjective(int i, float dt)
         if (bombT < 4.5f && !(mine && bombT > need)) { if (d < 28.0f) botWalk(b, spawnCenter(SIDE_LIGHT), 5.0f, dt); return; }
         if (mine) {
             if (d < 1.5f || botGo(i, bombPos, 5.2f, dt, bombT < need + 12.0f, 0)) {
-                if (flatDist(b->pos, bombPos) < 1.8f) { defuser = i; defuseT = 0; codeShown = 0; noise(b->pos, SIDE_LIGHT); soundAt(b->pos, S_DEFUSE, 1.0f, VOICE_RANGE); }
+                if (flatDist(b->pos, bombPos) < 1.8f && fabsf(b->pos.y - bombPos.y) < 1.3f) { defuser = i; defuseT = 0; codeShown = 0; noise(b->pos, SIDE_LIGHT); soundAt(b->pos, S_DEFUSE, 1.0f, VOICE_RANGE); }
             }
             return;
         }
@@ -798,10 +818,10 @@ static int botItems(int i, int target, float dt)
         float bd = 4.5f;
         for (k = 0; k < MAX_ITEMS; k++) {
             float d;
-            if (!ground[k].on || ground[k].p.y > 0.1f) continue;
+            if (!ground[k].on || ground[k].p.y - terrainSupport(ground[k].p, 0.1f, ground[k].p.y + 0.05f) > 0.1f) continue;
             d = flatDist(b->pos, ground[k].p);
             if (d < bd && visible(add(b->pos, v3(0, 1.6f, 0)), add(ground[k].p, v3(0, 0.15f, 0))) &&
-                pathSteps(cellX(b->pos), cellZ(b->pos), cellX(ground[k].p), cellZ(ground[k].p), 3) <= 3) { bd = d; h->want = k; h->wantT = 0; }
+                pathSteps(nodeAt(b->pos), nodeAt(ground[k].p), 3) <= 3) { bd = d; h->want = k; h->wantT = 0; }
         }
         if (h->want < 0) return 0;
     }
@@ -931,6 +951,7 @@ static void updateBots(float dt)
     playerRunning = dt > 0 && !pdead && flatDist(earPrev, ppos) / dt > 3.5f && flatDist(earPrev, ppos) < 1.0f;
     earPrev = ppos;
     if (jumpLoud > 0 && !pdead) playerRunning = 1;
+    botsSettle(dt);
     for (i = 0; i < nbots; i++) from[i] = bots[i].pos;
     for (i = 0; i < nbots; i++) {
         Bot *b = &bots[i];

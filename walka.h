@@ -228,7 +228,7 @@ static void throwNade(int mode)          /* 1 mocno, 2 slabo, 3 srednio */
 static int solidAt(V3 p)
 {
     int i;
-    if (p.y > ceilingY() - 0.05f) return 1;                  /* granaty i przedmioty odbijaja sie od sufitu */
+    if (p.y > ceilingY() - 0.05f || terrainPoint(p)) return 1;   /* granaty i przedmioty odbijaja sie od sufitu i terenu */
     for (i = 0; i < nbox; i++) {
         const Box *b = &boxes[i];
         if (p.x > b->mn.x - 0.05f && p.x < b->mx.x + 0.05f && p.y > b->mn.y - 0.05f && p.y < b->mx.y + 0.05f &&
@@ -321,7 +321,7 @@ static void updateNades(float dt)
             p = n->p; p.z += n->v.z * h;
             if (solidAt(p)) n->v.z *= -0.45f; else n->p.z = p.z;
             p = n->p; p.y += n->v.y * h;
-            if (p.y < 0.06f || solidAt(p)) {
+            if (p.y < 0.06f || terrainPoint(v3(p.x, p.y - 0.06f, p.z)) || solidAt(p)) {
                 if (n->v.y < -2.0f) soundAt(n->p, S_CLICK, 0.5f, VOICE_RANGE);
                 n->v.y *= -0.40f;
                 n->v.x *= 0.82f; n->v.z *= 0.82f;
@@ -336,7 +336,7 @@ static void updateNades(float dt)
         else {
             for (k = 0; k < MAX_CLOUDS - 1; k++)
                 if (clouds[k].t <= 0) break;
-            clouds[k].p = v3(n->p.x, 0, n->p.z);
+            clouds[k].p = v3(n->p.x, pointFloor(n->p), n->p.z);
             clouds[k].t = SMOKE_TIME;
             clouds[k].id = ++cloudSerial;
             soundAt(clouds[k].p, S_SMOKE, 0.8f, SMOKE_RANGE);

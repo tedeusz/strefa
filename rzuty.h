@@ -103,25 +103,24 @@ static void updateStuns(float dt)
 }
 
 /* ------------------------------------------------------------ rozmieszczenie na runde */
-static short itemSteps[2][MW * MH];         /* ile pol drogi do kazdego pola od startu: 0 Ciemni, 1 Jasni */
-static unsigned char itemUsed[MW * MH];     /* okolica miejsc z poprzedniej rundy */
+static short itemSteps[2][NNODE];           /* ile krokow drogi do kazdego wezla od startu: 0 Ciemni, 1 Jasni */
+static unsigned char itemUsed[NNODE];       /* okolica miejsc z poprzedniej rundy */
 
 static void spawnSteps(char from, short *d)
 {
-    static int q[MW * MH];
-    static const int dx[4] = { 1, -1, 0, 0 }, dz[4] = { 0, 0, 1, -1 };
+    static int q[NNODE];
     int head = 0, tail = 0, i;
-    for (i = 0; i < MW * MH; i++) {
+    for (i = 0; i < NNODE; i++) {
         d[i] = -1;
-        if (cellAt(i % MW, i / MW) == from) { d[i] = 0; q[tail++] = i; }
+        if (i < NC && cellAt(i % MW, i / MW) == from) { d[i] = 0; q[tail++] = i; }
     }
     while (head < tail) {
         int c = q[head++];
         for (i = 0; i < 4; i++) {
-            int x = c % MW + dx[i], z = c / MW + dz[i];
-            if (x < 0 || z < 0 || x >= MW || z >= MH || d[z * MW + x] >= 0 || !walkable(x, z)) continue;
-            d[z * MW + x] = (short)(d[c] + 1);
-            q[tail++] = z * MW + x;
+            int m = navLink[c][i];
+            if (m < 0 || d[m] >= 0) continue;
+            d[m] = (short)(d[c] + 1);
+            q[tail++] = m;
         }
     }
 }
@@ -129,8 +128,10 @@ static void spawnSteps(char from, short *d)
 /* losowy punkt w polu c: wolny i co najmniej sqrt(gap) m od innych przedmiotow i punktu 'other' */
 static int itemSpot(int c, float gap, const V3 *other, V3 *out)
 {
-    V3 p = v3((c % MW + 0.5f) * CELL + (frand() - 0.5f) * 0.8f, 0, (c / MW + 0.5f) * CELL + (frand() - 0.5f) * 0.8f);
+    V3 p = nodePos(c);
     int k;
+    p.x += (frand() - 0.5f) * 0.8f; p.z += (frand() - 0.5f) * 0.8f;
+    p.y = terrainSupport(p, 0.1f, p.y + 0.2f);
     if (overlaps(p, 0.4f)) return 0;
     if (other && (other->x - p.x) * (other->x - p.x) + (other->z - p.z) * (other->z - p.z) < gap) return 0;
     for (k = 0; k < MAX_ITEMS; k++)
@@ -143,26 +144,26 @@ static void itemPlace(int kind, int c, V3 p)
 {
     int x, z;
     itemToGround(kind, p);
-    for (z = c / MW - 1; z <= c / MW + 1; z++)
-        for (x = c % MW - 1; x <= c % MW + 1; x++)
-            if (x >= 0 && z >= 0 && x < MW && z < MH) itemUsed[z * MW + x] = 1;
+    for (z = c % NC / MW - 1; z <= c % NC / MW + 1; z++)
+        for (x = c % NC % MW - 1; x <= c % NC % MW + 1; x++)
+            if (x >= 0 && z >= 0 && x < MW && z < MH) itemUsed[z * MW + x] = itemUsed[z * MW + x + NC] = 1;
 }
 
 /* Rozklada 'want' przedmiotow w losowych miejscach, nie tam gdzie przed chwila. Ida parami: drugi lezy
    tak daleko od Jasnych jak pierwszy od Ciemnych (i odwrotnie), wiec zadna druzyna nie ma blizej. */
 static void itemsScatter(int want)
 {
-    static const struct { int tol; float gap; int fresh_; } PASS[5] = { { 1, 30, 1 }, { 2, 30, 1 }, { 3, 30, 0 }, { 6, 16, 0 }, { MW * MH, 1, 0 } };
-    static int cand[MW * MH];
-    unsigned char prev[MW * MH];
+    static const struct { int tol; float gap; int fresh_; } PASS[5] = { { 1, 30, 1 }, { 2, 30, 1 }, { 3, 30, 0 }, { 6, 16, 0 }, { NNODE, 1, 0 } };
+    static int cand[NNODE];
+    unsigned char prev[NNODE];
     int n = 0, i, j, pass, pairs = want / 2, odd = want & 1, kind = rand() % ITEM_KINDS;
     const short *a = itemSteps[0], *b = itemSteps[1];
     memcpy(prev, itemUsed, sizeof(prev));
     memset(itemUsed, 0, sizeof(itemUsed));
     spawnSteps('T', itemSteps[0]);
     spawnSteps('J', itemSteps[1]);
-    for (i = 0; i < MW * MH; i++) {
-        char c = cellAt(i % MW, i / MW);
+    for (i = 0; i < NNODE; i++) {
+        char c = navFree[i] ? cellAt(i % NC % MW, i % NC / MW) : '#';
         if ((c == '.' || c == ',') && a[i] >= 0 && b[i] >= 0) cand[n++] = i;
     }
     for (i = n - 1; i > 0; i--) { int k = rand() % (i + 1), t = cand[i]; cand[i] = cand[k]; cand[k] = t; }
@@ -229,7 +230,7 @@ static void itemLay(int kind, V3 p)
                 float an = a * PI / 6 + r;
                 V3 q = v3(p.x + sinf(an) * r, p.y, p.z + cosf(an) * r);
                 if (q.x < 0 || q.z < 0 || q.x > MW * CELL || q.z > MH * CELL) continue;
-                if (q.y > 0.05f && !solidAt(v3(q.x, q.y - 0.1f, q.z))) q.y = 0;       /* obok skrzyni: na ziemie */
+                if (q.y > 0.05f && !solidAt(v3(q.x, q.y - 0.1f, q.z))) q.y = pointFloor(q);       /* obok skrzyni: na ziemie */
                 if (overlaps(q, 0.4f) || itemThere(q) || !visible(add(p, v3(0, 0.5f, 0)), add(q, v3(0, 0.5f, 0)))) continue;
                 itemToGround(kind, q);
                 return;
@@ -248,7 +249,7 @@ static void launch(int kind, int from, V3 start, V3 vel)
 {
     int i;
     for (i = 0; i < MAX_ITEMS; i++) if (!thrown[i].live) break;
-    if (i == MAX_ITEMS) { itemLay(kind, v3(start.x, 0, start.z)); return; }
+    if (i == MAX_ITEMS) { itemLay(kind, v3(start.x, pointFloor(start), start.z)); return; }
     thrown[i].live = 1; thrown[i].hot = 1;
     thrown[i].kind = kind; thrown[i].from = from;
     thrown[i].p = start; thrown[i].v = vel;
@@ -346,7 +347,7 @@ static void updateItems(float dt)
             p = it->p; p.z += it->v.z * h;
             if (solidAt(p)) { it->v.z *= -0.30f; soundAt(it->p, S_CLICK, 0.5f, VOICE_RANGE); } else it->p.z = p.z;
             p = it->p; p.y += it->v.y * h;
-            if (p.y < 0.08f || solidAt(p)) {
+            if (p.y < 0.08f || terrainPoint(v3(p.x, p.y - 0.08f, p.z)) || solidAt(p)) {
                 if (it->v.y < -2.5f) soundAt(it->p, S_THUD, 0.35f, VOICE_RANGE);
                 if (fabsf(it->v.y) < 1.6f && it->v.y <= 0) resting = 1;        /* od sufitu nie zostaje w powietrzu */
                 it->v.y *= -0.25f;
@@ -358,7 +359,7 @@ static void updateItems(float dt)
         if ((resting && len(it->v) < 1.5f) || it->age > 6.0f) {
             V3 p = it->p;
             p.y -= 0.08f;
-            if (p.y < 0 || !solidAt(v3(p.x, p.y - 0.05f, p.z))) p.y = 0;
+            if (p.y < 0 || !solidAt(v3(p.x, p.y - 0.05f, p.z))) p.y = pointFloor(it->p);
             it->live = 0;
             itemLay(it->kind, p);
         }

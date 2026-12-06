@@ -57,6 +57,7 @@
 
 #include "mapy.h"
 static int curMap;
+static const MapDef *mapSet = MAPS;           /* tryb szybki: MAPS, klasyczny: CLASSIC */
 
 typedef struct { float x, y, z; } V3;
 typedef struct { V3 mn, mx; int tex; } Box;
@@ -164,6 +165,8 @@ static int nRoundKills[MAX_BOTS + 1], roundKillCh[MAX_BOTS + 1][MAX_ROUND_KILLS]
 static int bloodLook;                         /* zakrwawiona twarz rysowanej postaci (poziomy jak na miniaturce) */
 static float accSpeed, landPen;               /* predkosc liczona dla celnosci (gasnie jak przy hamowaniu) i kara po ladowaniu */
 static float sprawl, throwArm, pushArm, kickLeg;  /* poza modelu: upadek; reka w zamachu; popchniecie; kopniak */
+static float rayTerrain(V3 o, V3 d, float maxd, V3 *n);      /* w poziomy.h */
+static float lvlTop;
 #include "slady.h"
 #include "postacie.h"
 #include "bron.h"
@@ -593,10 +596,11 @@ static void pumpAudio(void)
 static char cellAt(int cx, int cz)
 {
     if (cx < 0 || cz < 0 || cx >= MW || cz >= MH) return '#';
-    return MAPS[curMap].row[cz][cx];
+    return mapSet[curMap].row[cz][cx];
 }
 static int walkable(int cx, int cz) { char c = cellAt(cx, cz); return c == '.' || c == ',' || c == 'T' || c == 'J'; }
 static int isProp(char c) { return (c >= 'A' && c <= 'E') || (c >= 'a' && c <= 'e'); }
+#include "poziomy.h"
 /* wymiary pola zajmowanego przez przedmiot (metry); mala litera = obrocony */
 static void slotSize(const Slot *s, char c, float *w, float *d)
 {
@@ -607,16 +611,31 @@ static void slotSize(const Slot *s, char c, float *w, float *d)
 
 static void buildMap(void)
 {
-    const MapDef *m = &MAPS[curMap];
+    const MapDef *m = &mapSet[curMap];
     int x, z;
     nbox = 0;
+    buildNav();
     for (z = 0; z < MH; z++)
         for (x = 0; x < MW; x++) {
             char c = cellAt(x, z);
             Box *b;
             if (c == '#') {
                 float h = m->wallH;
-                if ((x == 0 || z == 0 || x == MW - 1 || z == MH - 1) && h < 5.0f) h = 5.0f;   /* nie da sie wyskoczyc z mapy */
+                if (m->lvl) {                      /* mur siega nad najwyzsza podloge obok */
+                    float base = 0;
+                    int i, j;
+                    for (j = -1; j <= 1; j++)
+                        for (i = -1; i <= 1; i++) {
+                            int cx = x + i, cz = z + j;
+                            float t;
+                            if (cx < 0 || cz < 0 || cx >= MW || cz >= MH || cellAt(cx, cz) == '#') continue;
+                            t = (m->lvl[cz * MW + cx].h + (m->lvl[cz * MW + cx].ramp ? m->lvl[cz * MW + cx].rise : 0)) * LU;
+                            if (deckAt(cx, cz) > t) t = deckAt(cx, cz);
+                            if (t > base) base = t;
+                        }
+                    h += base;
+                }
+                if ((x == 0 || z == 0 || x == MW - 1 || z == MH - 1) && h < 5.0f + lvlTop) h = 5.0f + lvlTop;   /* nie da sie wyskoczyc z mapy */
                 b = &boxes[nbox++];
                 b->mn = v3(x * CELL, 0, z * CELL);
                 b->mx = v3((x + 1) * CELL, h, (z + 1) * CELL);
@@ -627,20 +646,21 @@ static void buildMap(void)
                 float w, d, inx = p->inset, inz = p->inset;
                 slotSize(s, c, &w, &d);
                 b = &boxes[nbox++];
-                b->mn = v3(x * CELL + inx, 0, z * CELL + inz);
-                b->mx = v3(x * CELL + w - inx, p->h, z * CELL + d - inz);
+                float base = groundAt(x, z, (x + 0.5f) * CELL, (z + 0.5f) * CELL);
+                b->mn = v3(x * CELL + inx, base, z * CELL + inz);
+                b->mx = v3(x * CELL + w - inx, base + p->h, z * CELL + d - inz);
                 b->tex = 1;
             }
         }
 }
 
 /* wysokosc sufitu na zamknietych mapach (na otwartych nic nie ogranicza) */
-static float ceilingY(void) { return MAPS[curMap].flags & MF_CEILING ? MAPS[curMap].wallH : 1e9f; }
+static float ceilingY(void) { return mapSet[curMap].flags & MF_CEILING ? mapSet[curMap].wallH + lvlTop : 1e9f; }
 
 static int overlaps(V3 p, float h)
 {
     int i;
-    if (p.y + h > ceilingY()) return 1;
+    if (p.y + h > ceilingY() || terrainBlocks(p, h, RADIUS)) return 1;
     for (i = 0; i < nbox; i++) {
         Box *b = &boxes[i];
         if (p.x + RADIUS > b->mn.x && p.x - RADIUS < b->mx.x &&
@@ -682,7 +702,7 @@ static float rayWorld(V3 o, V3 d, float maxd)
         float t = -o.y / d.y;
         if (t >= 0 && t < best) best = t;
     }
-    return best;
+    return rayTerrain(o, d, best, NULL);
 }
 
 /* Tor pocisku i wzrok strzelajacego: mury jak w kolizji, ale przedmioty tylko tam, gdzie naprawde cos
@@ -705,6 +725,7 @@ static float rayShot(V3 o, V3 d, float maxd)
         float t = -o.y / d.y;
         if (t >= 0 && t < best) best = t;
     }
+    best = rayTerrain(o, d, best, NULL);
     dtx = fabsf(d.x) < 1e-8f ? 1e30f : CELL / fabsf(d.x);
     dtz = fabsf(d.z) < 1e-8f ? 1e30f : CELL / fabsf(d.z);
     tx = fabsf(d.x) < 1e-8f ? 1e30f : ((x + (d.x > 0)) * CELL - o.x) / d.x;
@@ -738,35 +759,34 @@ static int visible(V3 a, V3 b)
     return rayWorld(a, norm(d), l) >= l - 0.01f;
 }
 
-/* BFS po siatce: wpisuje do px/pz najwyzej max kolejnych pol drogi z (sx,sz) do (gx,gz); zwraca ile */
-static int pathAhead(int sx, int sz, int gx, int gz, int *px, int *pz, int max)
+/* BFS po wezlach (pole, poziom): wpisuje do out najwyzej max kolejnych wezlow drogi z s do g; zwraca ile */
+static int pathAhead(int s, int g, int *out, int max)
 {
-    static int prev[MW * MH], q[MW * MH];
-    static const int dx[4] = { 1, -1, 0, 0 }, dz[4] = { 0, 0, 1, -1 };
-    int head = 0, tail = 0, i, s = sz * MW + sx, g = gz * MW + gx, c, n = 0;
-    if (s == g) { px[0] = gx; pz[0] = gz; return 1; }
-    for (i = 0; i < MW * MH; i++) prev[i] = -1;
+    static int prev[NNODE], q[NNODE];
+    int head = 0, tail = 0, i, c, n = 0;
+    if (s == g) { out[0] = g; return 1; }
+    for (i = 0; i < NNODE; i++) prev[i] = -1;
     prev[s] = s;
     q[tail++] = s;
     while (head < tail) {
         c = q[head++];
         if (c == g) break;
         for (i = 0; i < 4; i++) {
-            int x = c % MW + dx[i], z = c / MW + dz[i];
-            if (!walkable(x, z) || prev[z * MW + x] >= 0) continue;
-            prev[z * MW + x] = c;
-            q[tail++] = z * MW + x;
+            int m = navLink[c][i];
+            if (m < 0 || prev[m] >= 0) continue;
+            prev[m] = c;
+            q[tail++] = m;
         }
     }
     if (prev[g] < 0) return 0;
     for (c = g; c != s; c = prev[c]) n++;
     for (c = g, i = n - 1; c != s; c = prev[c], i--)
-        if (i < max) { px[i] = c % MW; pz[i] = c / MW; }
+        if (i < max) out[i] = c;
     return n < max ? n : max;
 }
 
-/* nastepne pole na drodze */
-static int pathNext(int sx, int sz, int gx, int gz, int *nx, int *nz) { return pathAhead(sx, sz, gx, gz, nx, nz, 1); }
+/* nastepny wezel na drodze */
+static int pathNext(int s, int g, int *next) { return pathAhead(s, g, next, 1); }
 
 /* ---------------------------------------------------------------- rozgrywka */
 static void say(const wchar_t *s) { wcsncpy(msg, s, 127); msgT = 2.5f; }
@@ -1141,9 +1161,9 @@ static int rayActors(V3 o, V3 d, float *best, int *group)
         Bot *b = &bots[i];
         if (!b->alive) continue;
         if (lieness(i) > 0.5f) { if (rayLying(i, o, d, best, group)) hit = i; continue; }
-        t = rayBox(o, d, v3(b->pos.x - 0.19f, 1.46f, b->pos.z - 0.19f), v3(b->pos.x + 0.19f, 1.86f, b->pos.z + 0.19f));
+        t = rayBox(o, d, v3(b->pos.x - 0.19f, b->pos.y + 1.46f, b->pos.z - 0.19f), v3(b->pos.x + 0.19f, b->pos.y + 1.86f, b->pos.z + 0.19f));
         if (t >= 0 && t < *best) { *best = t; hit = i; *group = HG_HEAD; }
-        t = rayBox(o, d, v3(b->pos.x - 0.34f, 0, b->pos.z - 0.34f), v3(b->pos.x + 0.34f, 1.46f, b->pos.z + 0.34f));
+        t = rayBox(o, d, v3(b->pos.x - 0.34f, b->pos.y, b->pos.z - 0.34f), v3(b->pos.x + 0.34f, b->pos.y + 1.46f, b->pos.z + 0.34f));
         if (t >= 0 && t < *best) {
             float y = o.y + d.y * t - b->pos.y;
             *best = t; hit = i; *group = y < 0.86f ? HG_LEGS : y < 1.10f ? HG_STOMACH : HG_CHEST;
@@ -1231,17 +1251,43 @@ static void fire(int moving)
 static int botMayStand(const Bot *b, V3 p)
 {
     if (overlaps(p, 1.8f)) return 0;
+    if (lvlNow() && b->pos.y - terrainSupport(p, RADIUS, p.y + 0.05f) > STEP_UP) return 0;      /* nie schodzi z krawedzi */
     return walkable((int)(p.x / CELL), (int)(p.z / CELL)) || !walkable((int)(b->pos.x / CELL), (int)(b->pos.z / CELL));
+}
+
+/* wejscie na stopien albo rampe: podnosi p na wysokosc terenu pod nowym miejscem */
+static void stepUp(V3 *p)
+{
+    float f;
+    if (!lvlNow()) return;
+    f = terrainSupport(*p, RADIUS, p->y + STEP_UP);
+    if (f > p->y) p->y = f;
 }
 
 static void moveBot(Bot *b, float dx, float dz)
 {
     V3 p = b->pos;
     p.x += dx;
-    if (botMayStand(b, p)) b->pos.x = p.x;
+    stepUp(&p);
+    if (botMayStand(b, p)) { b->pos.x = p.x; b->pos.y = p.y; }
     p = b->pos;
     p.z += dz;
-    if (botMayStand(b, p)) b->pos.z = p.z;
+    stepUp(&p);
+    if (botMayStand(b, p)) { b->pos.z = p.z; b->pos.y = p.y; }
+}
+
+/* postacie sterowane przez komputer opadaja na teren (schody w dol, zepchniecie z krawedzi) */
+static void botsSettle(float dt)
+{
+    int i;
+    if (!lvlNow()) return;
+    for (i = 0; i < nbots; i++) {
+        Bot *b = &bots[i];
+        float f = terrainSupport(b->pos, RADIUS, b->pos.y + 0.05f);
+        if (b->pos.y <= f) continue;
+        if (b->pos.y - f > STEP_UP) f = b->pos.y - 9.0f * dt > f ? b->pos.y - 9.0f * dt : f;
+        b->pos.y = f;
+    }
 }
 
 #include "wrecz.h"
@@ -1465,8 +1511,21 @@ static void armThrow(int *arm)
     if (mousePressedR || (*arm && mouseDownR)) *arm |= 2;
 }
 
+/* czy pod stopami (miedzy nimi a terenem) jest skrzynia albo inny przedmiot */
+static int boxUnder(V3 p, float floor_)
+{
+    int i;
+    for (i = 0; i < nbox; i++) {
+        const Box *b = &boxes[i];
+        if (p.x + RADIUS > b->mn.x && p.x - RADIUS < b->mx.x && p.z + RADIUS > b->mn.z && p.z - RADIUS < b->mx.z &&
+            b->mx.y <= p.y + 0.01f && b->mx.y > floor_ + 0.01f) return 1;
+    }
+    return 0;
+}
+
 static void updatePlayer(float dt)
 {
+    float floorY;
     int wasAir;
     float fall;
     float fx, fz, mx = 0, mz = 0, l, speed, targetEye, height, look = sens * tanf(viewHalf() * PI / 180) / tanf(37.0f * PI / 180);
@@ -1511,7 +1570,7 @@ static void updatePlayer(float dt)
         if (plantT >= PLANT_TIME) { plantBomb(PLAYER); planting = 0; }
     } else if (bombCarrier == PLAYER) plantT = 0;
     if (playerSide == SIDE_LIGHT && !down && bombState == BOMB_PLANTED && phase == PH_LIVE && keys['E'] && onGround &&
-        flatDist(ppos, bombPos) < 1.8f && (defuser < 0 || defuser == PLAYER)) {
+        flatDist(ppos, bombPos) < 1.8f && fabsf(ppos.y - bombPos.y) < 1.3f && (defuser < 0 || defuser == PLAYER)) {
         if (defuser < 0) { nadeArm = 0; noise(ppos, SIDE_LIGHT); defuser = PLAYER; defuseT = 0; codeShown = 0; soundAt(ppos, S_DEFUSE, 1.0f, VOICE_RANGE); buyMenu = BM_CLOSED; zoom = rezoom = 0; reloadT = 0; }
         defuseT += dt;
         defusing = 1;
@@ -1577,9 +1636,11 @@ static void updatePlayer(float dt)
     if (zoom && WEAP[weapon].kind == K_SNIPER && speed > 2.6f) speed = 2.6f;
     if (moving) {
         p = ppos; p.x += mx / l * speed * dt;
-        if (!overlaps(p, height)) ppos.x = p.x;
+        if (onGround) stepUp(&p);
+        if (!overlaps(p, height)) { ppos.x = p.x; ppos.y = p.y; }
         p = ppos; p.z += mz / l * speed * dt;
-        if (!overlaps(p, height)) ppos.z = p.z;
+        if (onGround) stepUp(&p);
+        if (!overlaps(p, height)) { ppos.z = p.z; ppos.y = p.y; }
     }
 
     if (!frozen && keys[VK_SPACE] && onGround) { pvy = JUMP_SPEED; onGround = 0; play(S_JUMP, 0.45f); jumpLoud = 0.9f; }
@@ -1588,7 +1649,9 @@ static void updatePlayer(float dt)
     p = ppos;
     p.y += onGround ? -0.002f : (pvy - 7.0f * dt) * dt;
     pvy -= 14.0f * dt;
-    if (p.y <= 0) { ppos.y = 0; pvy = 0; onGround = 1; }
+    floorY = terrainSupport(ppos, RADIUS, ppos.y + 0.05f);
+    if (lvlNow() && onGround && ppos.y > floorY && ppos.y - floorY <= STEP_UP && !boxUnder(ppos, floorY)) p.y = floorY;   /* schody w dol */
+    if (p.y <= floorY) { ppos.y = floorY; pvy = 0; onGround = 1; }
     else if (overlaps(p, height)) {
         if (p.y < ppos.y) {                 /* ladowanie na skrzyni */
             int i;
@@ -1740,10 +1803,21 @@ static void loadMap(int i)
     loadMapGraphics();
 }
 
+/* tryb szybki: dotychczasowe mapy; klasyczny: uklady z wysokosciami na wzor map z CS */
+static int classicMode;
+
+static void setMode(int classic)
+{
+    if (classic == classicMode) return;
+    classicMode = classic;
+    mapSet = classic ? CLASSIC : MAPS;
+    loadMap(curMap);
+}
+
 static void drawWorld(int ceiling)
 {
     glCallList(worldList);
-    if (ceiling && (MAPS[curMap].flags & MF_CEILING)) drawCeiling();
+    if (ceiling && (mapSet[curMap].flags & MF_CEILING)) drawCeiling();
 }
 
 static int hurtLevel(float hp);                    /* w miniatura.h */
@@ -1778,7 +1852,7 @@ static void drawBots(void)
         float swing;
         if (hiddenByCam(i)) continue;
         glPushMatrix();
-        glTranslatef(b->pos.x, 0, b->pos.z);
+        glTranslatef(b->pos.x, b->pos.y, b->pos.z);
         glRotatef(-b->yaw * 180 / PI, 0, 1, 0);
         if (!b->alive && stun[i].corpse) { fallPose(stun[i].kind, 1, 0); sprawl = 0.6f; }
         else if (!b->alive) { glTranslatef(0, 0.18f * clampf(b->dead, 0, 1), 0); glRotatef(90 * clampf(b->dead, 0, 1), 1, 0, 0); }
@@ -1840,7 +1914,7 @@ static void drawBots(void)
             glPopMatrix();
             glPopMatrix();
             glPushMatrix();
-            glTranslatef(b->pos.x + cosf(b->yaw) * 0.55f, 0.05f, b->pos.z + sinf(b->yaw) * 0.55f);
+            glTranslatef(b->pos.x + cosf(b->yaw) * 0.55f, b->pos.y + 0.05f, b->pos.z + sinf(b->yaw) * 0.55f);
             glRotatef(-b->yaw * 180 / PI + 40, 0, 1, 0);
             glRotatef(90, 0, 0, 1);
             drawGun(w, 0, 0);
@@ -2384,7 +2458,7 @@ static void drawBombWorld(float camYaw)
     }
     if (show) {
         glPushMatrix();
-        glTranslatef(at.x, 0, at.z);
+        glTranslatef(at.x, at.y, at.z);
         glRotatef(-turn * 180 / PI, 0, 1, 0);
         glScalef(1.25f, 1.25f, 1.25f);
         drawBombProp(curMap, digits, led);
@@ -2393,7 +2467,7 @@ static void drawBombWorld(float camYaw)
     if (bombState == BOMB_PLANTED || bombState == BOMB_DEFUSED) drawBombDiode(camYaw);
     if (defuser >= 0 && defuser != PLAYER && bots[defuser].kit) {
         glPushMatrix();
-        glTranslatef((bombPos.x * 2 + bots[defuser].pos.x) / 3, 0.55f, (bombPos.z * 2 + bots[defuser].pos.z) / 3);
+        glTranslatef((bombPos.x * 2 + bots[defuser].pos.x) / 3, bombPos.y + 0.55f, (bombPos.z * 2 + bots[defuser].pos.z) / 3);
         glRotatef(-bots[defuser].yaw * 180 / PI, 0, 1, 0);
         drawKitProp(curMap);
         glPopMatrix();
@@ -2520,7 +2594,7 @@ static void render(void)
         }
     }
     glViewport(0, 0, winW, winH);
-    glClearColor(MAPS[curMap].sky[0] / 255.0f, MAPS[curMap].sky[1] / 255.0f, MAPS[curMap].sky[2] / 255.0f, 1);
+    glClearColor(mapSet[curMap].sky[0] / 255.0f, mapSet[curMap].sky[1] / 255.0f, mapSet[curMap].sky[2] / 255.0f, 1);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glEnable(GL_DEPTH_TEST);
     glDisable(GL_BLEND);
@@ -2533,7 +2607,7 @@ static void render(void)
     glRotatef(-camPitch * 180 / PI, 1, 0, 0);
     glRotatef(camYaw * 180 / PI, 0, 1, 0);
     glTranslatef(-cam.x, -cam.y, -cam.z);
-    drawWorld(!menuCam && !(pdead && cam.y > MAPS[curMap].wallH));
+    drawWorld(!menuCam && !(pdead && cam.y > mapSet[curMap].wallH + lvlTop));
     if (!menuCam) {
         drawHoles();
         drawBots();
@@ -2667,6 +2741,18 @@ static void handleKeys(void)
         if (pressed[VK_F2]) difficulty = 1;
         if (pressed[VK_F3]) difficulty = 2;
         if (pressed[VK_F4]) difficulty = 3;
+        if (pressed['1']) setMode(0);
+        if (pressed['2']) setMode(1);
+#ifndef STREFA_ANDROID
+        {
+            int i;
+            float x, y, w, h;
+            for (i = 0; mousePressed && i < 2; i++) {
+                modeRect(i, &x, &y, &w, &h);
+                if (mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h) setMode(i);
+            }
+        }
+#endif
         if (pressed[VK_RETURN]) state = ST_SELECT;
         else if (pressed[VK_ESCAPE]) running = 0;
         break;

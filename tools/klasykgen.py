@@ -1,0 +1,330 @@
+# Sklada mapy trybu klasycznego: uklady z klasyk.py + wyglad motywow z mapgen.py. Wola to mapgen.py przy zapisie.
+# Sprawdza, czy wszystko jest dostepne (schody, pomosty), czy nie ma widoku spawn-spawn i czy jasni sa pierwsi.
+import random
+from collections import deque
+from klasyk import LAYOUTS, ASSIGN
+
+W, H = 32, 38
+LU = 0.25
+DIRS = ((1, 0), (-1, 0), (0, 1), (0, -1))
+CODE = {'+x': 1, '-x': 2, '+z': 3, '-z': 4}
+BACK = {1: 2, 2: 1, 3: 4, 4: 3}
+
+def cells(r):
+    x0, z0, x1, z1 = r
+    return [(x, z) for z in range(z0, z1 + 1) for x in range(x0, x1 + 1)]
+
+def units(m):
+    u = round(m / LU)
+    assert abs(u * LU - m) < 1e-6, m
+    return u
+
+class Level:
+    def __init__(s, L):
+        s.L = L
+        s.g = [['#'] * W for _ in range(H)]
+        s.v = [[[0, 0, 0, 0] for _ in range(W)] for _ in range(H)]      # h, ramp, rise, deck
+        for r in L['dig'] + [L['t'], L['j'], L['a'], L['b']]:
+            assert 1 <= r[0] <= r[2] <= W - 2 and 1 <= r[1] <= r[3] <= H - 2, (L['name'], r)
+            for x, z in cells(r): s.g[z][x] = '.'
+        for r in L['wall']:
+            for x, z in cells(r): s.g[z][x] = '#'
+        for op in L['lv']:
+            if op[0] == 'H':
+                for x, z in cells(op[1]): s.v[z][x][:3] = [units(op[2]), 0, 0]
+            elif op[0] == 'D':
+                for x, z in cells(op[1]): s.v[z][x][3] = units(op[2])
+            else:
+                _, r, h0, h1, d = op
+                code = CODE[d]
+                along = 0 if code <= 2 else 1
+                n = r[along + 2] - r[along] + 1
+                total = units(h1) - units(h0)
+                for x, z in cells(r):
+                    i = (x if along == 0 else z) - r[along]
+                    if code in (2, 4): i = n - 1 - i                 # liczone w kierunku marszu
+                    a = units(h0) + total * i // n
+                    b = units(h0) + total * (i + 1) // n
+                    s.v[z][x][:3] = [min(a, b), code if total > 0 else BACK[code], abs(b - a)]
+
+    # ---- to samo co w grze (poziomy.h)
+    def walk(s, x, z): return 0 <= x < W and 0 <= z < H and s.g[z][x] in '.,TJ'
+    def ground(s, x, z, fx, fz):
+        h, ramp, rise, _ = s.v[z][x]
+        y = h * LU
+        if ramp:
+            t = fx if ramp <= 2 else fz
+            if not ramp & 1: t = 1 - t
+            y += t * rise * LU
+        return y
+    def free(s, n):
+        x, z, k = n
+        if not s.walk(x, z): return False
+        h, ramp, rise, deck = s.v[z][x]
+        if k: return deck > 0
+        return not (deck and deck * LU - .25 - (h + (rise if ramp else 0)) * LU < 1.8)
+    def y(s, n):
+        x, z, k = n
+        return s.v[z][x][3] * LU if k else s.ground(x, z, .5, .5)
+    def edge(s, n, d):
+        x, z, k = n
+        if k: return s.v[z][x][3] * LU
+        return s.ground(x, z, (1, 0, .5, .5)[d], (.5, .5, 1, 0)[d])
+    def links(s, n):
+        x, z, k = n
+        for d, (dx, dz) in enumerate(DIRS):
+            nx, nz = x + dx, z + dz
+            if not (0 <= nx < W and 0 <= nz < H): continue
+            for j in (0, 1):
+                m = (nx, nz, j)
+                if not s.free(m): continue
+                if abs(s.edge(n, d) - s.edge(m, d ^ 1)) > 0.3: continue
+                yield m
+                break
+    def nodes(s): return [(x, z, k) for k in (0, 1) for z in range(H) for x in range(W) if s.free((x, z, k))]
+    def dist(s, src, blocked=()):
+        d = {n: 0 for n in src}
+        q = deque(d)
+        while q:
+            n = q.popleft()
+            for m in s.links(n):
+                if m not in d and m not in blocked: d[m] = d[n] + 1; q.append(m)
+        return d
+    def blockedAt(s, x, y, z):
+        cx, cz = int(x), int(z)
+        if s.g[cz][cx] == '#': return True
+        if y < s.ground(cx, cz, x - cx, z - cz): return True
+        deck = s.v[cz][cx][3] * LU
+        return bool(deck) and deck - .25 < y < deck
+    def sight(s, a, b, eye=1.6):
+        """czy z wezla a widac wezel b (wysokosc oczu); wspolrzedne w polach, wysokosc w metrach"""
+        ay, by = s.y(a) + eye, s.y(b) + eye
+        n = int(max(abs(b[0] - a[0]), abs(b[1] - a[1]), 1) * 12) + 1
+        for i in range(n + 1):
+            t = i / n
+            if s.blockedAt(a[0] + .5 + (b[0] - a[0]) * t, ay + (by - ay) * t, a[1] + .5 + (b[1] - a[1]) * t): return False
+        return True
+
+def node(p): return (p[0], p[1], p[2] if len(p) > 2 else 0)
+
+def spread(rect, ch, lv):
+    """piec miejsc startu w prostokacie"""
+    x0, z0, x1, z1 = rect
+    cx, cz = (x0 + x1 + 1) // 2, (z0 + z1) // 2
+    want = [(cx, cz), (cx - 2, cz), (cx + 2, cz), (cx - 1, cz + (1 if ch == 'T' else -1)), (cx + 1, cz + (1 if ch == 'T' else -1))]
+    got = []
+    for p in want + sorted(cells(rect), key=lambda c: abs(c[0] - cx) + abs(c[1] - cz)):
+        if len(got) == 5: break
+        if x0 <= p[0] <= x1 and z0 <= p[1] <= z1 and lv.walk(*p) and not lv.v[p[1]][p[0]][1] and p not in got: got.append(p)
+    assert len(got) == 5, (lv.L['name'], ch)
+    for x, z in got: lv.g[z][x] = ch
+    return [(x, z, 0) for x, z in got]
+
+def siteNodes(lv, i):
+    k = lv.L['au' if i == 0 else 'bu']
+    return [(x, z, k) for x, z in cells(lv.L['ab'[i]]) if lv.free((x, z, k))]
+
+def check(lv, T, J):
+    L = lv.L
+    errs = []
+    dt, dj = lv.dist(T), lv.dist(J)
+    lost = [n for n in lv.nodes() if n not in dt]
+    if lost: errs.append('nieosiagalne %d: %s' % (len(lost), lost[:6]))
+    # w obie strony: z kazdego pola da sie tez wrocic (wezel bez powrotu to pulapka)
+    for n in lv.nodes():
+        for m in lv.links(n):
+            if n not in list(lv.links(m)): errs.append('jednokierunkowe %s %s' % (n, m)); break
+        if errs and errs[-1].startswith('jedno'): break
+    pts = [('mid', node(L['mid']))]
+    for i, key in enumerate('AB'):
+        for k in (0, 1):
+            pts += [('%s way%d' % (key, k), node(L[key][k][0])), ('%s entry%d' % (key, k), node(L[key][k][1]))]
+    for name, p in pts:
+        if p not in dt: errs.append('punkt %s %s' % (name, p))
+    m = {}
+    for i, key in enumerate('AB'):
+        sc = siteNodes(lv, i)
+        if not sc: errs.append('pusty site ' + key); continue
+        if centre(lv, i) not in dt: errs.append('srodek site %s zajety %s' % (key, centre(lv, i)))
+        m['T' + key] = min(dt.get(c, 999) for c in sc)
+        m['J' + key] = min(dj.get(c, 999) for c in sc)
+        if m['J' + key] > m['T' + key] - 2: errs.append('jasni nie sa pierwsi na %s (J %d, T %d)' % (key, m['J' + key], m['T' + key]))
+    seen = [(a, b) for a in T for b in J if lv.sight(a, b)]
+    if seen: errs.append('widok spawn-spawn %d %s' % (len(seen), seen[:2]))
+    return errs, m
+
+def centre(lv, i):
+    x0, z0, x1, z1 = lv.L['ab'[i]]
+    k = lv.L['au' if i == 0 else 'bu']
+    return ((x0 + x1) // 2, (z0 + z1) // 2, k)
+
+def dress(lv, theme, props, seed):
+    """przedmioty motywu: oslony na bombsite'ach, przy drogach i na spawnach; nic nie odcinaja"""
+    rnd = random.Random(seed)
+    T = [(x, z, 0) for z in range(H) for x in range(W) if lv.g[z][x] == 'T']
+    J = [(x, z, 0) for z in range(H) for x in range(W) if lv.g[z][x] == 'J']
+    keep = {tuple(lv.L['mid'][:2])}
+    for key in 'AB':
+        for way, entry in lv.L[key]: keep |= {tuple(way[:2]), tuple(entry[:2])}
+    keep |= {centre(lv, 0)[:2], centre(lv, 1)[:2]}
+    keep = {(x + i, z + j) for x, z in keep for i in (-1, 0, 1) for j in (-1, 0, 1)}
+    base = [lv.dist(T), lv.dist(J)]
+    goals = [centre(lv, 0), centre(lv, 1)]
+    for key in 'AB':
+        for way, entry in lv.L[key]: goals += [node(way), node(entry)]
+    used = 0
+
+    def can(x, z, w, d):
+        if x < 1 or z < 1 or x + w > W - 1 or z + d > H - 1: return False
+        level = lv.v[z][x][0]
+        for i in range(w):
+            for j in range(d):
+                c = (x + i, z + j)
+                if lv.g[c[1]][c[0]] != '.' or c in keep: return False
+                if lv.v[c[1]][c[0]] != [level, 0, 0, 0]: return False
+        for i in range(-1, w + 1):                      # z dala od ramp, pomostow i innych przedmiotow
+            for j in range(-1, d + 1):
+                a, b = x + i, z + j
+                if lv.v[b][a][1] or lv.v[b][a][3] or lv.g[b][a] in '+ABCDEabcde': return False
+        return True
+
+    def put(k, x, z, turn):
+        nonlocal used
+        name, w, d = props['ABCDE'.index(k)]
+        if turn: w, d = d, w
+        if not can(x, z, w, d): return False
+        old = [r[:] for r in lv.g]
+        for i in range(w):
+            for j in range(d): lv.g[z + j][x + i] = '+'
+        lv.g[z][x] = k.lower() if turn else k
+        dt, dj = lv.dist(T), lv.dist(J)
+        ok = all(n in dt for n in lv.nodes()) and all(g in dt and dt[g] <= base[0][g] + 3 and dj[g] <= base[1][g] + 3 for g in goals)
+        for i in (0, 1):
+            sc = siteNodes(lv, i)
+            ok = ok and min(dj[c] for c in sc) <= min(dt[c] for c in sc) - 2
+        if not ok: lv.g = old; return False
+        used += 1
+        return True
+
+    def scatter(rect, count):
+        x0, z0, x1, z1 = rect
+        spots = [(x, z) for z in range(z0, z1 + 1) for x in range(x0, x1 + 1)]
+        rnd.shuffle(spots)
+        done = 0
+        for x, z in spots:
+            if done >= count: break
+            k = rnd.choice('ABCDE')
+            name, w, d = props['ABCDE'.index(k)]
+            if put(k, x, z, w != d and rnd.random() < .5): done += 1
+
+    for i in (0, 1): scatter(lv.L['ab'[i]], 5)
+    for r in lv.L['dig']:
+        if (r[2] - r[0] + 1) * (r[3] - r[1] + 1) >= 12: scatter(r, 1 if (r[2] - r[0] + 1) * (r[3] - r[1] + 1) < 36 else 3)
+    scatter(lv.L['t'], 1); scatter(lv.L['j'], 1)
+    return used
+
+def holds(lv, i, dj):
+    L = lv.L
+    key = 'AB'[i]
+    cand = []
+    near = [n for n in siteNodes(lv, i)]
+    x0, z0, x1, z1 = L['ab'[i]]
+    wide = [n for n in lv.nodes() if x0 - 3 <= n[0] <= x1 + 3 and z0 - 3 <= n[1] <= z1 + 3 and n[2] == L['au' if i == 0 else 'bu']]
+    for k in (0, 1):
+        door = node(L[key][k][1])
+        other = node(L[key][1 - k][1])
+        lst = []
+        for pool in (near, wide, [n for n in lv.nodes() if abs(n[0] - door[0]) + abs(n[1] - door[1]) <= 11]):
+            for p in pool:
+                d = ((p[0] - door[0]) ** 2 + (p[1] - door[1]) ** 2) ** .5
+                if d < 3.0 or d > 11 or dj.get(p, 999) > dj.get(door, 999) + 2 or not lv.sight(p, door): continue
+                cover = sum(not lv.walk(p[0] + dx, p[1] + dz) for dx, dz in DIRS)
+                lst.append((-(min(cover, 2) * 2 + lv.sight(p, other) * 3 + (lv.y(p) > lv.y(door) + .5) * 2 - abs(d - 6) * .3), p))
+            if len(lst) >= 4: break
+        lst.sort()
+        cand.append([p for _, p in lst])
+    spots, turn = [], 0
+    while len(spots) < 6 and (cand[0] or cand[1]):
+        c = cand[turn & 1] or cand[1 - (turn & 1)]
+        p = c.pop(0)
+        if all(abs(p[0] - q[0]) + abs(p[1] - q[1]) >= 2 for q in spots): spots.append(p); turn += 1
+    if not spots: spots = [centre(lv, i)]
+    n = len(spots)
+    while len(spots) < 6: spots.append(spots[len(spots) % n])
+    return spots[:6]
+
+def midholds(lv, dt, dj):
+    mid = node(lv.L['mid'])
+    lst = []
+    for p in lv.nodes():
+        d = ((p[0] - mid[0]) ** 2 + (p[1] - mid[1]) ** 2) ** .5
+        if d < 4 or d > 14 or dj.get(p, 999) >= dt.get(p, 999) or not lv.sight(p, mid): continue
+        cover = sum(not lv.walk(p[0] + dx, p[1] + dz) for dx, dz in DIRS)
+        lst.append((abs(d - 7) - min(cover, 2), p))
+    lst.sort()
+    spots = []
+    for _, p in lst:
+        if len(spots) == 6: break
+        if all(abs(p[0] - q[0]) + abs(p[1] - q[1]) >= 2 for q in spots): spots.append(p)
+    if not spots:                                       # nikt nie widzi srodka: stan na drodze od jasnych
+        spots = [min((p for p in lv.nodes() if dj.get(p, 999) < dt.get(p, 999)), key=lambda p: abs(p[0] - mid[0]) + abs(p[1] - mid[1]))]
+    n = len(spots)
+    while len(spots) < 6: spots.append(spots[len(spots) % n])
+    return spots
+
+def pt(n): return '{%d,%d}' % (n[0] + (W if n[2] else 0), n[1])
+
+def build(L):
+    lv = Level(L)
+    T = spread(L['t'], 'T', lv)
+    J = spread(L['j'], 'J', lv)
+    errs, m = check(lv, T, J)
+    return lv, errs, m
+
+def classic_lines(themes):
+    """dopisek do mapy.h: poziomy ukladow i CLASSIC[] w kolejnosci motywow"""
+    of = {i: name for name, lst in ASSIGN.items() for i in lst}
+    assert sorted(of) == list(range(len(themes))) and sum(map(len, ASSIGN.values())) == len(themes)
+    byName = {L['name']: (k, L) for k, L in enumerate(LAYOUTS)}
+    o, bad = [], []
+    for k, L in enumerate(LAYOUTS):
+        lv, errs, m = build(L)
+        if errs: bad.append((L['name'], errs))
+        o.append('static const Lvl LVL_%d[%d] = {   /* %s */' % (k, W * H, L['name']))
+        for row in lv.v: o.append(' ' + ''.join('{%d,%d,%d,%d},' % tuple(c) for c in row))
+        o.append('};')
+        print('  klasyczna %-12s %s' % (L['name'], ' '.join('%s %d' % kv for kv in m.items())))
+    if bad:
+        for name, errs in bad: print('BLAD', name, errs)
+        raise SystemExit('uklady klasyczne nie przechodza sprawdzenia')
+    o.append('static const MapDef CLASSIC[NMAPS] = {')
+    c = lambda t: '{%d,%d,%d}' % t
+    least = 99
+    for i, th in enumerate(themes):
+        k, L = byName[of[i]]
+        lv, _, _ = build(L)
+        used = dress(lv, th, th['props'], 7000 + i)
+        least = min(least, used)
+        T = [(x, z, 0) for z in range(H) for x in range(W) if lv.g[z][x] == 'T']
+        J = [(x, z, 0) for z in range(H) for x in range(W) if lv.g[z][x] == 'J']
+        errs, _ = check(lv, T, J)
+        assert not errs, (i, L['name'], errs)
+        dt, dj = lv.dist(T), lv.dist(J)
+        for z in range(14, 27):                          # pas na srodku
+            x = L['mid'][0]
+            if lv.g[z][x] == '.' and not lv.v[z][x][1] and not lv.v[z][x][3]: lv.g[z][x] = ','
+        o.append(' { /* %d */ L"%s",' % (i, th['name']))
+        o.append('   FL_%s, %s, %s, WL_%s, %s, %s, %.1ff, %s, %d, %s,' % (th['floor'][0], c(th['floor'][1]), c(th['floor'][2]), th['wall'][0],
+                 c(th['wall'][1]), c(th['wall'][2]), th['h'], c(th['sky']), th['flags'], c(th['run'])))
+        o.append('   { %s },' % ', '.join('{PR_%s,%d,%d}' % s for s in th['props']))
+        o.append('   { %s },' % ', '.join('{%d,%d,%d,%d}' % tuple(L[s]) for s in 'ab'))
+        o.append('   { %s },' % ', '.join('{%s,%s}' % (pt(node(L[s][0][0])), pt(node(L[s][1][0]))) for s in 'AB'))
+        o.append('   { %s },' % ', '.join('{%s,%s}' % (pt(node(L[s][0][1])), pt(node(L[s][1][1]))) for s in 'AB'))
+        o.append('   %s,' % pt(node(L['mid'])))
+        o.append('   { %s },' % ', '.join('{%s}' % ','.join(pt(p) for p in holds(lv, s, dj)) for s in (0, 1)))
+        o.append('   { %s },' % ', '.join(pt(p) for p in midholds(lv, dt, dj)))
+        o.append('   {' + ',\n    '.join('"%s"' % ''.join(r) for r in lv.g) + '},')
+        o.append('   LVL_%d, L"%s", {%d,%d} },' % (k, L['name'], L['au'], L['bu']))
+    o.append('};')
+    print('  klasyczne: %d map z %d ukladow, przedmioty min %d' % (len(themes), len(LAYOUTS), least))
+    return o

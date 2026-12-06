@@ -20,7 +20,7 @@ static int spotFree(V3 from, V3 q)
 {
     V3 a = v3(from.x, from.y + 0.9f, from.z), d = v3(q.x - from.x, 0, q.z - from.z);
     float l = sqrtf(d.x * d.x + d.z * d.z);
-    if (!walkable((int)(q.x / CELL), (int)(q.z / CELL)) || overlaps(q, 0.4f)) return 0;
+    if (!walkable((int)(q.x / CELL), (int)(q.z / CELL)) || overlaps(q, 0.4f) || (lvlNow() && fabsf(q.y - from.y) > 1.0f)) return 0;
     return l < 0.05f || rayWorld(a, mul(d, 1.0f / l), l + 0.2f) >= l + 0.15f;
 }
 
@@ -34,12 +34,13 @@ static V3 lootSpot(V3 c, V3 body, float start)
             for (k = 0; k < 14; k++) {
                 float a = start + k * 2 * PI / 14 + r * 0.23f, t, dx, dz;
                 V3 q = v3(c.x + sinf(a) * RING[r], 0, c.z - cosf(a) * RING[r]);
+                q.y = terrainSupport(q, 0.1f, c.y + 0.4f);
                 t = clampf((q.x - c.x) * body.x + (q.z - c.z) * body.z, 0, 1.7f);
                 dx = q.x - (c.x + body.x * t); dz = q.z - (c.z + body.z * t);
                 if (dx * dx + dz * dz < 0.42f * 0.42f) continue;
                 if (spotFree(c, q) && !spotTaken(q, GAP[g])) return q;
             }
-    return v3(c.x, 0, c.z);
+    return v3(c.x, terrainSupport(c, 0.1f, c.y + 0.4f), c.z);
 }
 
 static void addDrop(int w, int mag_, int res_, V3 start, V3 target, int dropper)
@@ -108,6 +109,7 @@ static void tossAhead(int w, int mag_, int res_)
             for (k = 0; k < 3; k++) {
                 float a = yaw + SIDE[k];
                 q = v3(ppos.x + sinf(a) * DIST[i], 0, ppos.z - cosf(a) * DIST[i]);
+                q.y = terrainSupport(q, 0.1f, ppos.y + 0.4f);
                 if (spotFree(ppos, q) && !spotTaken(q, g ? 0.1f : 0.45f)) { addDrop(w, mag_, res_, hand, q, PLAYER); return; }
             }
     addDrop(w, mag_, res_, hand, lootSpot(ppos, v3(0, 0, 0), yaw), PLAYER);

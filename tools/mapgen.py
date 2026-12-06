@@ -3,6 +3,7 @@
 # Kazda mapa ma trzy drogi (dluga A, srodek z lacznikami, dluga B) i przechodzi test balansu przed zapisem.
 import sys, random
 from collections import deque
+from klasykgen import classic_lines
 
 N = 32
 # nazwa przedmiotu: (wciecie kolizji x/z w metrach, wysokosc kolizji)
@@ -676,6 +677,8 @@ def emit(path):
          'enum { %s };' % ', '.join('WL_' + k for k in kinds_w),
          'enum { %s, PR_COUNT };' % ', '.join('PR_' + k for k in names),
          '#define MF_CEILING 1\n#define MF_STARS 2\n#define MF_SEA 4\n#define MF_CITY 8',
+         '/* wysokosci pola w jednostkach 0,25 m: grunt, kierunek skosu (1 +x, 2 -x, 3 +z, 4 -z), przyrost skosu, pomost */',
+         'typedef struct { unsigned char h, ramp, rise, deck; } Lvl;',
          'typedef struct { float inset, h; } PropDef;',
          'static const PropDef PROPDEF[PR_COUNT] = {']
     for k in names: o.append('    { %.2ff, %.2ff },   /* %s */' % (PROPS[k][0], PROPS[k][1], k))
@@ -685,7 +688,9 @@ def emit(path):
           '    Slot slot[5];', '    unsigned char site[2][4];        /* bombsite A i B: x0, z0, x1, z1 */',
           '    unsigned char way[2][2][2];      /* [A/B][dluga/lacznik]: punkt po drodze */',
           '    unsigned char entry[2][2][2];    /* [A/B][dluga/lacznik]: wejscie na bombsite */',
-          '    unsigned char mid[2];', '    unsigned char hold[2][6][2];', '    unsigned char midhold[6][2];', '    const char *row[%d];' % H, '} MapDef;', 'static const MapDef MAPS[NMAPS] = {']
+          '    unsigned char mid[2];', '    unsigned char hold[2][6][2];', '    unsigned char midhold[6][2];', '    const char *row[%d];' % H,
+          '    const Lvl *lvl;                  /* NULL: mapa plaska */', '    const wchar_t *base;             /* uklad, na ktorym sie wzoruje (tryb klasyczny) */',
+          '    unsigned char siteUp[2];         /* bombsite na pomoscie */', '} MapDef;', 'static const MapDef MAPS[NMAPS] = {']
     c = lambda t: '{%d,%d,%d}' % t
     pt = lambda p: '{%d,%d}' % tuple(p)
     for i, m in enumerate(MAPS):
@@ -702,6 +707,7 @@ def emit(path):
         o.append('   { %s },' % ', '.join(pt(p) for p in z['mids']))
         o.append('   {' + ',\n    '.join('"%s"' % r for r in m['rows']) + '} },')
     o.append('};')
+    o += classic_lines(MAPS)
     open(path, 'w', encoding='utf-8').write('\n'.join(o) + '\n')
     print('map:', len(MAPS), 'unikalne uklady:', len({tuple(m['rows']) for m in MAPS}))
     for k in ('TA', 'TB', 'JA', 'JB', 'rot', 'sight'):

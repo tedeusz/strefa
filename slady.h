@@ -187,14 +187,14 @@ static void capIndex(int map)
 /* najblizsza widoczna powierzchnia na promieniu; zwraca odleglosc (maxd: nic) i normalna */
 static float rayVisual(V3 o, V3 d, float maxd, V3 *n)
 {
-    const MapDef *m = &MAPS[curMap];
+    const MapDef *m = &mapSet[curMap];
     float best = maxd, t;
     int i, axis;
     for (i = 0; i < nbox; i++) {                       /* mury: tylko do widocznej wysokosci */
         V3 top;
         if (boxes[i].tex != 0) continue;
         top = boxes[i].mx;
-        top.y = m->wallH;
+        if (!m->lvl) top.y = m->wallH;
         t = slab(o, d, boxes[i].mn, top, &axis);
         if (t < 0 || t >= best || axis < 0) continue;
         best = t;
@@ -203,8 +203,9 @@ static float rayVisual(V3 o, V3 d, float maxd, V3 *n)
         n->z = axis == 2 ? (d.z > 0 ? -1.0f : 1.0f) : 0;
     }
     if (d.y < -1e-6f && -o.y / d.y >= 0 && -o.y / d.y < best) { best = -o.y / d.y; n->x = n->z = 0; n->y = 1; }
+    best = rayTerrain(o, d, best, n);
     if ((m->flags & MF_CEILING) && d.y > 1e-6f) {
-        t = (m->wallH + 0.01f - o.y) / d.y;
+        t = (m->wallH + lvlTop + 0.01f - o.y) / d.y;
         if (t >= 0 && t < best) { best = t; n->x = n->z = 0; n->y = -1; }
     }
     for (i = 0; i < nSolid; i++) best = raySolid(o, d, &solids[i], best, n);

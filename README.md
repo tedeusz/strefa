@@ -1,10 +1,44 @@
-# Strefa 1.11
+# Strefa 1.13
 
 Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
 
 Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8).
 
 ![Podgląd gry](docs/podglad14.png)
+
+## Nowości w 1.13
+
+**Dwa tryby gry**, wybierane w menu klawiszem 1 lub 2 (albo myszą):
+
+- **Tryb szybki** – dotychczasowe 40 płaskich map, bez zmian.
+- **Tryb klasyczny** – 40 map z piętrami. Układy dróg to własne, uproszczone wersje 20 popularnych map z CS (bez kopiowania ich danych i grafik), w wyglądzie map poszczególnych postaci.
+
+**Silnik ma teraz poziomy:** schody, podwyższenia, pomosty, mosty i dwa piętra jedno nad drugim (w układzie Nuke bombsite A jest nad B). Strzały, wzrok, granaty, dym, przedmioty, upuszczona broń i boty uwzględniają wysokość, a stropy zatrzymują kule. Na radarze wyżej położone miejsca są jaśniejsze, a pomosty niebieskie. Przy wyborze mapy widać, na jakim układzie się wzoruje.
+
+| Układ w stylu | Mapy |
+|---|---|
+| Mirage | Bazylika, Klasztor, Sąd, Zamek królewski |
+| Dust II | Baza wojskowa, Plac budowy, Cyrk, Kamienica w remoncie |
+| Inferno | Rynek miejski, Kuźnia, Piekarnia, Bar z kebabem |
+| Nuke | Rozdzielnia, Serwerownia, Baza księżycowa |
+| Overpass | Wypadek na drodze, Osiedle, Pasieka |
+| Train | Sortownia pocztowa, Lotnisko, Warsztat samochodowy |
+| Cache | Domowa elektrownia, Komisariat |
+| Ancient | Ogrody pałacowe, Las |
+| Anubis | Statek |
+| Vertigo | Dachy kamienic, Dzielnica neonów |
+| Cobblestone | Zbrojownia |
+| Dust | Kopalnia |
+| Aztec | Katedra |
+| Office | Szpital, Przychodnia, Open space |
+| Italy | Kuchnia restauracji |
+| Canals | Wioska Mikołaja |
+| Tuscan | Korty tenisowe |
+| Season | Dojo |
+| Assault | Remiza strażacka |
+| Militia | Gospodarstwo |
+
+W meczach samych botów na mapach klasycznych (po 3 rundy na mapę) Ciemni wygrali 71 ze 120 rund. Balans tych map nie był jeszcze strojony.
 
 ## Nowości w 1.12.1
 
@@ -359,7 +393,7 @@ Z bliska: **bez pancerza / z pancerzem**. Z odległością obrażenia maleją. K
 
 ## Uruchomienie
 
-1. Pobierz [Strefa-1.12.1.exe](Strefa-1.12.1.exe) (przycisk „Download raw file”).
+1. Pobierz [Strefa-1.13.exe](Strefa-1.13.exe) (przycisk „Download raw file”).
 2. Uruchom. Instalacja nie jest potrzebna.
 
 Plik nie ma podpisu cyfrowego, więc Windows może pokazać ostrzeżenie „Windows ochronił ten komputer”.
@@ -438,15 +472,17 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `wrecz.h` – popchnięcie, atak barkiem i kopniak
 - `listy.h` – listy drużyn z boku ekranu
 - `wyniki.h` – statystyki meczu
-- `mapy.h` – układy 40 map
+- `mapy.h` – układy map obu trybów
+- `poziomy.h` – wysokości: chodzenie po schodach i pomostach, strzały przez piętra, ścieżki botów
 - `swiat.h` – tekstury map, przedmioty, niebo i otoczenie
-- `Strefa-1.12.1.exe` – gotowy program (64-bit)
+- `Strefa-1.13.exe` – gotowy program (64-bit)
 - `WERSJA` – numer wersji, trafia do nazw plików exe i APK
 - `build.sh` – kompilacja
 - `Strefa-1.8.apk` – gotowa aplikacja na Androida
 - `android/` – wszystko tylko dla Androida: dotyk (`dotyk.h`), zamiennik OpenGL (`glshim.h`), dźwięk, czcionka (DejaVu, [licencja](android/CZCIONKA-LICENCJA.txt)), start programu, budowanie i test
 - `tools/czcionka.py` – atlas czcionki dla Androida
 - `tools/mapgen.py` – generator `mapy.h` (`python3 tools/mapgen.py mapy.h`)
+- `tools/klasyk.py`, `tools/klasykgen.py` – układy trybu klasycznego i ich sprawdzanie
 - `tools/okrzyki.py` – generator okrzyków (`python3 tools/okrzyki.py KATALOG_Z_MODELAMI`, wymaga piper-tts, ffmpeg i modeli głosów, których nie ma w repozytorium)
 - `tools/bole.py` – generator krzyków bólu (te same wymagania co `okrzyki.py`)
 - `tools/zgony.py` – generator odgłosów śmierci (te same wymagania co `okrzyki.py`)

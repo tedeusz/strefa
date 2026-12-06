@@ -67,10 +67,12 @@ static void meleeShift(int id, V3 d)
         float h = eye < 1.3f || stunned(PLAYER) ? 1.2f : 1.8f;
         V3 p = ppos;
         p.x += d.x;
-        if (!overlaps(p, h)) ppos.x = p.x;
+        stepUp(&p);
+        if (!overlaps(p, h)) { ppos.x = p.x; ppos.y = p.y; }
         p = ppos;
         p.z += d.z;
-        if (!overlaps(p, h)) ppos.z = p.z;
+        stepUp(&p);
+        if (!overlaps(p, h)) { ppos.z = p.z; ppos.y = p.y; }
     } else moveBot(&bots[id], d.x, d.z);
 }
 
@@ -82,6 +84,7 @@ static float pushPath(int id, V3 dir, float dist, int *wall)
     *wall = 0;
     for (s = 0.1f; s <= dist + 0.001f; s += 0.1f) {
         V3 p = add(p0, mul(dir, s));
+        stepUp(&p);
         if (overlaps(p, 1.2f)) { *wall = 1; break; }
         if (!walkable((int)(p.x / CELL), (int)(p.z / CELL))) break;
         got = s;
