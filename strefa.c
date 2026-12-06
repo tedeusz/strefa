@@ -107,7 +107,27 @@ static float duckT;         /* jak dlugo kucasz */
 static int airDuck;         /* nogi juz podkurczone (albo skok z pelnego kucniecia) */
 static int airSlow;         /* skok z pelnych kucek jest powolny */
 static int onGround, kills, headshots, roundNo, difficulty = 2;
-static float hitFromYaw;
+/* skad dostales: czerwony luk przy celowniku od tej strony (jak w CS), gasnie po chwili */
+#define HURT_MARKS 4
+#define HURT_TIME 1.8f
+static struct { V3 from; float t, power; int who; } hurtMark[HURT_MARKS];
+
+/* who: kto zadal (kolejny cios tej samej osoby odswieza jej luk), -1 wybuch */
+static void hurtFrom(V3 from, float dmg, int who)
+{
+    int i, best = 0;
+    float power = dmg / 60.0f;
+    for (i = 0; i < HURT_MARKS; i++) {
+        if (who >= 0 && hurtMark[i].t > 0 && hurtMark[i].who == who) { best = i; break; }
+        if (hurtMark[i].t < hurtMark[best].t) best = i;
+    }
+    power = power > 1 ? 1 : power;
+    if (hurtMark[best].t > 0 && hurtMark[best].who == who && who >= 0 && hurtMark[best].power > power) power = hurtMark[best].power;
+    hurtMark[best].from = from;              /* skad padl cios; nie sledzi tego, kto potem odszedl */
+    hurtMark[best].t = HURT_TIME;
+    hurtMark[best].power = power;
+    hurtMark[best].who = who;
+}
 static wchar_t msg[128];
 
 enum { ST_MENU, ST_PLAY, ST_PAUSE, ST_END, ST_SELECT, ST_MAP };
@@ -1036,7 +1056,7 @@ static void hurtActor(int id, float raw, int group, int from, int w)
     }
     if (id == PLAYER) {
         dmgFlash = 0.4f;
-        hitFromYaw = atan2f(bots[from].pos.x - ppos.x, -(bots[from].pos.z - ppos.z));
+        hurtFrom(bots[from].pos, d, from);
         play(S_HURT, 0.7f);
     }
     applyDamage(id, d, from, w, group == HG_HEAD);
@@ -1345,6 +1365,7 @@ static void updateEffects(float dt)
         parts[i].p = add(parts[i].p, mul(parts[i].v, dt));
     }
     if (dmgFlash > 0) dmgFlash -= dt;
+    for (i = 0; i < HURT_MARKS; i++) if (hurtMark[i].t > 0) hurtMark[i].t -= dt;
     if (hitMark > 0) hitMark -= dt;
     if (msgT > 0) msgT -= dt;
     if (flashT > 0) flashT -= dt;

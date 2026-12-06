@@ -166,7 +166,7 @@ static void meleeHurt(int from, int victim, int dmg, const wchar_t *how, int wal
     if (victim == PLAYER) {
         V3 src = posOf(from);
         dmgFlash = 0.4f;
-        hitFromYaw = atan2f(src.x - ppos.x, -(src.z - ppos.z));
+        hurtFrom(src, (float)dmg, from);
         play(S_HURT, 0.7f);
         play(S_THUD, 1.0f);
     } else soundAt(at, S_THUD, 1.0f, VOICE_RANGE);

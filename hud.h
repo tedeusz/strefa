@@ -793,6 +793,42 @@ static void drawScoreboard(void)
 
 #include "listy.h"
 
+/* kat zrodla ciosu wzgledem patrzenia: 0 przed Toba, +pi/2 z prawej. Liczony na biezaco, wiec przy
+ * obrocie luk wedruje i trafia na gore wtedy, gdy patrzysz w strone strzelca. */
+static float hurtAngle(V3 from) { return atan2f(from.x - ppos.x, -(from.z - ppos.z)) - yaw; }
+
+static void drawHurt(float cx, float cy)
+{
+    int i, k, pass;
+    for (i = 0; i < HURT_MARKS; i++) {
+        float ang, fade, r0, wide, span = 0.52f;
+        if (hurtMark[i].t <= 0) continue;
+        ang = hurtAngle(hurtMark[i].from);
+        fade = clampf(hurtMark[i].t / 0.7f, 0, 1);
+        r0 = winH * 0.17f;
+        wide = winH * (0.020f + 0.022f * hurtMark[i].power);          /* mocniejsze trafienie: grubszy */
+        for (pass = 0; pass < 2; pass++) {                            /* ciemna obwodka, potem czerwien */
+            float edge = pass ? 0 : winH * 0.004f;
+            if (pass) glColor4f(1.0f, 0.07f, 0.05f, 0.92f * fade); else glColor4f(0.1f, 0, 0, 0.7f * fade);
+            glBegin(GL_QUADS);
+            for (k = -8; k < 8; k++) {
+                float u0 = k / 8.0f, u1 = (k + 1) / 8.0f, a0 = ang + u0 * span, a1 = ang + u1 * span;
+                float w0 = wide * (1 - u0 * u0) + 1 + edge, w1 = wide * (1 - u1 * u1) + 1 + edge, in = r0 - edge;
+                glVertex2f(cx + sinf(a0) * in, cy - cosf(a0) * in);
+                glVertex2f(cx + sinf(a0) * (r0 + w0), cy - cosf(a0) * (r0 + w0));
+                glVertex2f(cx + sinf(a1) * (r0 + w1), cy - cosf(a1) * (r0 + w1));
+                glVertex2f(cx + sinf(a1) * in, cy - cosf(a1) * in);
+            }
+            glEnd();
+            glBegin(GL_TRIANGLES);                                    /* grot w srodku luku: dokladny kierunek */
+            glVertex2f(cx + sinf(ang - 0.11f - edge / r0) * (r0 + wide), cy - cosf(ang - 0.11f - edge / r0) * (r0 + wide));
+            glVertex2f(cx + sinf(ang) * (r0 + wide * 2.1f + edge * 2), cy - cosf(ang) * (r0 + wide * 2.1f + edge * 2));
+            glVertex2f(cx + sinf(ang + 0.11f + edge / r0) * (r0 + wide), cy - cosf(ang + 0.11f + edge / r0) * (r0 + wide));
+            glEnd();
+        }
+    }
+}
+
 static void drawHud(void)
 {
     float cx = winW / 2.0f, cy = winH / 2.0f;
@@ -847,10 +883,9 @@ static void drawHud(void)
     if (zoom) drawScope();
     if (whiteT > 0) rect(0, 0, (float)winW, (float)winH, 1, 1, 1, clampf(whiteT / 1.4f, 0, 1));
     if (nukeT > 0) rect(0, 0, (float)winW, (float)winH, 1.0f, 0.8f, 0.45f, clampf((nukeT - 0.9f) * 1.2f, 0, 0.85f));
-    if (dmgFlash > 0 && !pdead) {
-        float ang = hitFromYaw - yaw;
-        rect(0, 0, (float)winW, (float)winH, 0.8f, 0, 0, dmgFlash * 0.7f);
-        rect(cx + sinf(ang) * 90 - 8, cy - cosf(ang) * 90 - 8, 16, 16, 1, 0.1f, 0.1f, 0.95f);
+    if (!pdead) {
+        if (dmgFlash > 0) rect(0, 0, (float)winW, (float)winH, 0.8f, 0, 0, dmgFlash * 0.4f);   /* slabiej, zeby luk byl wyrazny */
+        drawHurt(cx, cy);
     }
     if (!pdead && (weapon != W_BOMB || itemOut) && defuser != PLAYER && !stunned(PLAYER)) {   /* celownik */
         int aim = aimedAt(), foe = aim >= 0 && bots[aim].side != playerSide, mate = aim >= 0 && !foe;

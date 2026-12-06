@@ -268,7 +268,7 @@ static void explodeHE(V3 at)
             }
             if (dmg >= 1) {
                 dmgFlash = 0.4f;
-                hitFromYaw = atan2f(o.x - ppos.x, -(o.z - ppos.z));
+                hurtFrom(o, dmg, -1);
                 play(S_HURT, 0.7f);
                 woundBlast(PLAYER, o, dmg);
                 applyDamage(PLAYER, floorf(dmg), -1, W_HE, 0);

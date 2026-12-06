@@ -157,7 +157,7 @@ static void explodeBomb(void)
         dmg = blastDamage(len(sub(posOf(id), bombPos)), *arm > 0);
         if (dmg < 1) continue;
         if (*arm > 0) *arm = clampf(*arm - dmg * 0.4f, 0, 100);
-        if (id == PLAYER) { blastTaken = (int)dmg; dmgFlash = 0.5f; hitFromYaw = atan2f(bombPos.x - ppos.x, -(bombPos.z - ppos.z)); }
+        if (id == PLAYER) { blastTaken = (int)dmg; dmgFlash = 0.5f; hurtFrom(bombPos, dmg, -1); }
         woundBlast(id, add(bombPos, v3(0, 0.4f, 0)), dmg);
         applyDamage(id, dmg, -1, W_BOMB, 0);
     }
@@ -248,6 +248,7 @@ static void startRound(void)
     yaw = playerSide == SIDE_DARK ? 0 : PI;
     pitch = 0; pvy = 0; php = 100; eye = EYE_STAND; onGround = 1; airDuck = airSlow = 0; duckT = 0;
     recoil = shootCool = reloadT = dmgFlash = hitMark = 0;
+    memset(hurtMark, 0, sizeof(hurtMark));
     recoilReset();
     flashT = whiteT = popT = hitT = throwT = boomT = roundT = nukeT = 0;
     buyMenu = BM_CLOSED; zoom = rezoom = 0; nadeArm = 0;

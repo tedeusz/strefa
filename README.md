@@ -6,6 +6,17 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 1.12
+
+**Widać, skąd dostałeś.** Przy celowniku pojawia się czerwony łuk z grotem po stronie, z której przyszło obrażenie — jak w CS.
+
+- Góra łuku to przód, dół to plecy, boki to lewo i prawo.
+- Łuk obraca się razem z Tobą: obróć się tak, żeby grot był u góry, i patrzysz w miejsce, z którego strzelano (flick).
+- Pokazuje miejsce, z którego padł cios. Nie śledzi przeciwnika, który potem odszedł.
+- Kilku napastników naraz to kilka łuków (do 4). Mocniejsze trafienie to grubszy łuk. Znika po niecałych 2 s.
+- Działa dla kul, granatów, rzucanych przedmiotów, ciosów i wybuchu bomby, także gdy trafi Cię ktoś ze swoich.
+- Czerwony błysk całego ekranu jest teraz słabszy, żeby łuk było dobrze widać.
+
 ## Nowości w 1.11
 
 **Dźwięk przestrzenny — graj w słuchawkach.** Gra miksuje teraz w stereo i słychać, skąd dochodzą kroki, strzały, okrzyki, krzyki bólu i śmierci, ciosy, przeładowania, rzuty, granaty, kody przy bombie, pikanie i wybuch.
@@ -340,7 +351,7 @@ Z bliska: **bez pancerza / z pancerzem**. Z odległością obrażenia maleją. K
 
 ## Uruchomienie
 
-1. Pobierz [Strefa-1.11.exe](Strefa-1.11.exe) (przycisk „Download raw file”).
+1. Pobierz [Strefa-1.12.exe](Strefa-1.12.exe) (przycisk „Download raw file”).
 2. Uruchom. Instalacja nie jest potrzebna.
 
 Plik nie ma podpisu cyfrowego, więc Windows może pokazać ostrzeżenie „Windows ochronił ten komputer”.
@@ -421,7 +432,7 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `wyniki.h` – statystyki meczu
 - `mapy.h` – układy 40 map
 - `swiat.h` – tekstury map, przedmioty, niebo i otoczenie
-- `Strefa-1.11.exe` – gotowy program (64-bit)
+- `Strefa-1.12.exe` – gotowy program (64-bit)
 - `WERSJA` – numer wersji, trafia do nazw plików exe i APK
 - `build.sh` – kompilacja
 - `Strefa-1.8.apk` – gotowa aplikacja na Androida
