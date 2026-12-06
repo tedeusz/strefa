@@ -406,15 +406,15 @@ static void miniMap(float ox, float oy, float s, int id)
 {
     const MapDef *m = &mapSet[id];
     int x, z, k;
-    rect(ox, oy, s * MW, s * MH, m->fa[0] / 255.0f, m->fa[1] / 255.0f, m->fa[2] / 255.0f, 1);
-    for (z = 0; z < MH; z++)
-        for (x = 0; x < MW; x++) {
+    rect(ox, oy, s * m->w, s * m->h, m->fa[0] / 255.0f, m->fa[1] / 255.0f, m->fa[2] / 255.0f, 1);
+    for (z = 0; z < m->h; z++)
+        for (x = 0; x < m->w; x++) {
             char c = m->row[z][x];
             if (c == '#') rect(ox + x * s, oy + z * s, s, s, m->wa[0] / 330.0f, m->wa[1] / 330.0f, m->wa[2] / 330.0f, 1);
             else if (c == '+' || isProp(c)) rect(ox + x * s, oy + z * s, s, s, 0.20f, 0.14f, 0.10f, 0.85f);
             else if (c == 'T' || c == 'J') rect(ox + x * s, oy + z * s, s, s, SIDE_COL[c == 'J'][0], SIDE_COL[c == 'J'][1], SIDE_COL[c == 'J'][2], 1);
             if (m->lvl && c != '#') {
-                const Lvl *l = &m->lvl[z * MW + x];
+                const Lvl *l = &m->lvl[z * m->w + x];
                 float up = (l->h + l->rise * 0.5f) * LU;
                 if (up > 0) rect(ox + x * s, oy + z * s, s, s, 1, 1, 1, clampf(up * 0.11f, 0, 0.5f));
                 if (l->deck) { rect(ox + x * s, oy + z * s, s, s, 0.25f, 0.55f, 0.95f, 0.45f); }
@@ -439,11 +439,11 @@ static void mapView(int x, int y, int w, int h)
     glEnable(GL_DEPTH_TEST);
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
-    glFrustum(-half * w / h, half * w / h, -half, half, 0.1, 300);
+    glFrustum(-half * w / h, half * w / h, -half, half, 0.1, 700);
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
     glRotatef(46, 1, 0, 0);
-    glTranslatef(0, -61, -57);
+    { float k = MH * CELL / 76.0f > 1 ? MH * CELL / 76.0f : 1; glTranslatef(0, -61 * k, -57 * k); }
     glRotatef(a * 180 / PI, 0, 1, 0);
     glTranslatef(-MW * CELL / 2, 0, -MH * CELL / 2);
     drawWorld(0);
@@ -464,9 +464,9 @@ static void drawMapSelect(void)
         mapCell(i, &x, &y, &w, &h);
         if (i == curMap) rect((float)x + 1, (float)y + 1, (float)w - 2, (float)h - 2, 1.0f, 0.65f, 0.15f, 0.95f);
         rect((float)x + 3, (float)y + 3, (float)w - 6, (float)h - 6, 0.15f, 0.19f, 0.26f, 1);
-        s = (float)(h - 44) / MH;
-        if (s * MW > w - 12) s = (float)(w - 12) / MW;
-        miniMap(x + (w - s * MW) / 2, (float)y + 6, s, i);
+        s = (float)(h - 44) / mapSet[i].h;
+        if (s * mapSet[i].w > w - 12) s = (float)(w - 12) / mapSet[i].w;
+        miniMap(x + (w - s * mapSet[i].w) / 2, (float)y + 6, s, i);
         textFit(x + w / 2.0f, (float)(y + h - 8), (float)w - 6, 1, 1, 1, mapSet[i].name);
     }
     x = (int)(winW * 0.725f); w = (int)(winW * 0.262f);
@@ -623,9 +623,17 @@ static void drawScope(void)
 }
 
 /* ---------------------------------------------------------------- informacje w grze */
+static float radarScale(void)      /* piksele na pole: duze mapy dostaja mniejsza skale, radar zostaje w rogu */
+{
+    float s = 5, a = 215.0f / MH, b = 250.0f / MW;
+    if (a < s) s = a;
+    if (b < s) s = b;
+    return s;
+}
+
 static void drawRadar(void)
 {
-    float s = 5, ox = 16, oy = 16;
+    float s = radarScale(), ox = 16, oy = 16;
     int x, z, i, k;
     rect(ox - 4, oy - 4, MW * s + 8, MH * s + 8, 0, 0, 0, 0.55f);
     for (k = 0; k < 2; k++) {
@@ -982,7 +990,7 @@ static void drawHud(void)
 #ifndef STREFA_ANDROID                          /* na telefonie listy zaslanialyby dotyk: osobny uklad przy nastepnym APK */
     if (state == ST_PLAY && !buyMenu && !keys[VK_TAB]) drawTeamLists();
 #endif
-    text(2, 16, MH * 5 + 42.0f, 0, 0.9f, 0.9f, 0.9f, mapSet[curMap].name);
+    text(2, 16, MH * radarScale() + 42.0f, 0, 0.9f, 0.9f, 0.9f, mapSet[curMap].name);
 
     if (!pdead) {
         /* wybrana postac przy krawedzi ekranu */

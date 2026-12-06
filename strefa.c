@@ -20,11 +20,13 @@
 #endif
 
 #define PI 3.14159265f
-#define MW 32
-#define MH 38
+#define MWMAX 64                /* najwieksza mapa: pola */
+#define MHMAX 80
+#define MW (mapSet[curMap].w)   /* rozmiar biezacej mapy; tryb szybki 32 x 38, klasyczny wiekszy */
+#define MH (mapSet[curMap].h)
 #define CELL 2.0f
 #define WALL_H 3.6f
-#define MAX_BOX (MW*MH)
+#define MAX_BOX (MWMAX*MHMAX)
 #define MAX_BOTS 10                /* normalnie 9 botow + gracz */
 #define PLAYER MAX_BOTS            /* numer gracza wsrod uczestnikow */
 #define SIDE_DARK 0
@@ -762,7 +764,7 @@ static int visible(V3 a, V3 b)
 /* BFS po wezlach (pole, poziom): wpisuje do out najwyzej max kolejnych wezlow drogi z s do g; zwraca ile */
 static int pathAhead(int s, int g, int *out, int max)
 {
-    static int prev[NNODE], q[NNODE];
+    static int prev[NNODEMAX], q[NNODEMAX];
     int head = 0, tail = 0, i, c, n = 0;
     if (s == g) { out[0] = g; return 1; }
     for (i = 0; i < NNODE; i++) prev[i] = -1;
@@ -2574,7 +2576,8 @@ static void render(void)
 
     if (menuCam) {         /* krazaca kamera w tle menu */
         float a = (float)(GetTickCount() % 60000) / 60000.0f * 2 * PI;
-        cam = v3(MW * CELL / 2 + sinf(a) * 27, 23, MH * CELL / 2 + cosf(a) * 27);
+        float k = MH * CELL / 76.0f > 1 ? MH * CELL / 76.0f : 1;
+        cam = v3(MW * CELL / 2 + sinf(a) * 27 * k, 23 * k, MH * CELL / 2 + cosf(a) * 27 * k);
         camYaw = -a;
         camPitch = -0.7f;
     } else if (!pdead) {   /* odrzut podnosi i odchyla widok */
@@ -2619,7 +2622,7 @@ static void render(void)
         drawMarkers(cam, camYaw);
         glMatrixMode(GL_PROJECTION);          /* bron zawsze w zwyklym kacie widzenia */
         glLoadIdentity();
-        glFrustum(-0.05f * tanf(37.0f * PI / 180) * aspect, 0.05f * tanf(37.0f * PI / 180) * aspect, -0.05f * tanf(37.0f * PI / 180), 0.05f * tanf(37.0f * PI / 180), 0.05, 200);
+        glFrustum(-0.05f * tanf(37.0f * PI / 180) * aspect, 0.05f * tanf(37.0f * PI / 180) * aspect, -0.05f * tanf(37.0f * PI / 180), 0.05f * tanf(37.0f * PI / 180), 0.05, 420);
         glMatrixMode(GL_MODELVIEW);
         drawWeapon();
     }

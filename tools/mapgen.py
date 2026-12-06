@@ -688,9 +688,9 @@ def emit(path):
           '    Slot slot[5];', '    unsigned char site[2][4];        /* bombsite A i B: x0, z0, x1, z1 */',
           '    unsigned char way[2][2][2];      /* [A/B][dluga/lacznik]: punkt po drodze */',
           '    unsigned char entry[2][2][2];    /* [A/B][dluga/lacznik]: wejscie na bombsite */',
-          '    unsigned char mid[2];', '    unsigned char hold[2][6][2];', '    unsigned char midhold[6][2];', '    const char *row[%d];' % H,
+          '    unsigned char mid[2];', '    unsigned char hold[2][6][2];', '    unsigned char midhold[6][2];', '    const char *row[MHMAX];',
           '    const Lvl *lvl;                  /* NULL: mapa plaska */', '    const wchar_t *base;             /* uklad, na ktorym sie wzoruje (tryb klasyczny) */',
-          '    unsigned char siteUp[2];         /* bombsite na pomoscie */', '} MapDef;', 'static const MapDef MAPS[NMAPS] = {']
+          '    unsigned char siteUp[2];         /* bombsite na pomoscie */', '    int w, h;                        /* rozmiar mapy w polach */', '} MapDef;', 'static const MapDef MAPS[NMAPS] = {']
     c = lambda t: '{%d,%d,%d}' % t
     pt = lambda p: '{%d,%d}' % tuple(p)
     for i, m in enumerate(MAPS):
@@ -705,7 +705,7 @@ def emit(path):
         o.append('   %s,' % pt(z['mid']))
         o.append('   { %s },' % ', '.join('{%s}' % ','.join(pt(p) for p in z['holds'][k]) for k in (0, 1)))
         o.append('   { %s },' % ', '.join(pt(p) for p in z['mids']))
-        o.append('   {' + ',\n    '.join('"%s"' % r for r in m['rows']) + '} },')
+        o.append('   {' + ',\n    '.join('"%s"' % r for r in m['rows']) + '}, 0, 0, {0,0}, %d, %d },' % (len(m['rows'][0]), len(m['rows'])))
     o.append('};')
     o += classic_lines(MAPS)
     open(path, 'w', encoding='utf-8').write('\n'.join(o) + '\n')

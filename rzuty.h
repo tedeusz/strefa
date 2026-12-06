@@ -103,12 +103,12 @@ static void updateStuns(float dt)
 }
 
 /* ------------------------------------------------------------ rozmieszczenie na runde */
-static short itemSteps[2][NNODE];           /* ile krokow drogi do kazdego wezla od startu: 0 Ciemni, 1 Jasni */
-static unsigned char itemUsed[NNODE];       /* okolica miejsc z poprzedniej rundy */
+static short itemSteps[2][NNODEMAX];           /* ile krokow drogi do kazdego wezla od startu: 0 Ciemni, 1 Jasni */
+static unsigned char itemUsed[NNODEMAX];       /* okolica miejsc z poprzedniej rundy */
 
 static void spawnSteps(char from, short *d)
 {
-    static int q[NNODE];
+    static int q[NNODEMAX];
     int head = 0, tail = 0, i;
     for (i = 0; i < NNODE; i++) {
         d[i] = -1;
@@ -153,9 +153,9 @@ static void itemPlace(int kind, int c, V3 p)
    tak daleko od Jasnych jak pierwszy od Ciemnych (i odwrotnie), wiec zadna druzyna nie ma blizej. */
 static void itemsScatter(int want)
 {
-    static const struct { int tol; float gap; int fresh_; } PASS[5] = { { 1, 30, 1 }, { 2, 30, 1 }, { 3, 30, 0 }, { 6, 16, 0 }, { NNODE, 1, 0 } };
-    static int cand[NNODE];
-    unsigned char prev[NNODE];
+    static const struct { int tol; float gap; int fresh_; } PASS[5] = { { 1, 30, 1 }, { 2, 30, 1 }, { 3, 30, 0 }, { 6, 16, 0 }, { NNODEMAX, 1, 0 } };
+    static int cand[NNODEMAX];
+    unsigned char prev[NNODEMAX];
     int n = 0, i, j, pass, pairs = want / 2, odd = want & 1, kind = rand() % ITEM_KINDS;
     const short *a = itemSteps[0], *b = itemSteps[1];
     memcpy(prev, itemUsed, sizeof(prev));

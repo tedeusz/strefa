@@ -147,8 +147,8 @@ static float raySolid(V3 o, V3 d, const Solid *s, float best, V3 *n)
 
 /* ---------------------------------------------------------------- siatka po polach mapy
  * Dla kazdego pola lista bryl, ktore na nie zachodza: pocisk sprawdza tylko bryly po drodze. */
-#define MAX_CELLREF 200000
-static int cellStart[MW * MH + 1], cellRef[MAX_CELLREF], capMap = -1;   /* capMap: dla ktorej mapy jest siatka */
+#define MAX_CELLREF 800000
+static int cellStart[MWMAX * MHMAX + 1], cellRef[MAX_CELLREF], capMap = -1;   /* capMap: dla ktorej mapy jest siatka */
 static unsigned solidSeen[MAX_SOLID], seenNow;
 
 static int cellClamp(float v, int n)
@@ -159,7 +159,7 @@ static int cellClamp(float v, int n)
 
 static void capIndex(int map)
 {
-    static int fill[MW * MH];
+    static int fill[MWMAX * MHMAX];
     int pass, i, x, z, total = 0;
     capMap = -1;
     if (capDropped) return;                          /* geometria niepelna: zostaja pudelka kolizji */

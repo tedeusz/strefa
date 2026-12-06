@@ -4,7 +4,7 @@ import random
 from collections import deque
 from klasyk import LAYOUTS, ASSIGN
 
-W, H = 32, 38
+W, H = 32, 38                  # rozmiar biezacego ukladu (ustawia setsize)
 LU = 0.25
 DIRS = ((1, 0), (-1, 0), (0, 1), (0, -1))
 CODE = {'+x': 1, '-x': 2, '+z': 3, '-z': 4}
@@ -19,8 +19,13 @@ def units(m):
     assert abs(u * LU - m) < 1e-6, m
     return u
 
+def setsize(L):
+    global W, H
+    W, H = L['w'], L['h']
+
 class Level:
     def __init__(s, L):
+        setsize(L)
         s.L = L
         s.g = [['#'] * W for _ in range(H)]
         s.v = [[[0, 0, 0, 0] for _ in range(W)] for _ in range(H)]      # h, ramp, rise, deck
@@ -290,7 +295,7 @@ def classic_lines(themes):
     for k, L in enumerate(LAYOUTS):
         lv, errs, m = build(L)
         if errs: bad.append((L['name'], errs))
-        o.append('static const Lvl LVL_%d[%d] = {   /* %s */' % (k, W * H, L['name']))
+        o.append('static const Lvl LVL_%d[%d] = {   /* %s */' % (k, L['w'] * L['h'], L['name']))
         for row in lv.v: o.append(' ' + ''.join('{%d,%d,%d,%d},' % tuple(c) for c in row))
         o.append('};')
         print('  klasyczna %-12s %s' % (L['name'], ' '.join('%s %d' % kv for kv in m.items())))
@@ -303,6 +308,7 @@ def classic_lines(themes):
     for i, th in enumerate(themes):
         k, L = byName[of[i]]
         lv, _, _ = build(L)
+        setsize(L)
         used = dress(lv, th, th['props'], 7000 + i)
         least = min(least, used)
         T = [(x, z, 0) for z in range(H) for x in range(W) if lv.g[z][x] == 'T']
@@ -310,7 +316,7 @@ def classic_lines(themes):
         errs, _ = check(lv, T, J)
         assert not errs, (i, L['name'], errs)
         dt, dj = lv.dist(T), lv.dist(J)
-        for z in range(14, 27):                          # pas na srodku
+        for z in range(H * 3 // 8, H * 7 // 10):          # pas na srodku
             x = L['mid'][0]
             if lv.g[z][x] == '.' and not lv.v[z][x][1] and not lv.v[z][x][3]: lv.g[z][x] = ','
         o.append(' { /* %d */ L"%s",' % (i, th['name']))
@@ -324,7 +330,7 @@ def classic_lines(themes):
         o.append('   { %s },' % ', '.join('{%s}' % ','.join(pt(p) for p in holds(lv, s, dj)) for s in (0, 1)))
         o.append('   { %s },' % ', '.join(pt(p) for p in midholds(lv, dt, dj)))
         o.append('   {' + ',\n    '.join('"%s"' % ''.join(r) for r in lv.g) + '},')
-        o.append('   LVL_%d, L"%s", {%d,%d} },' % (k, L['name'], L['au'], L['bu']))
+        o.append('   LVL_%d, L"%s", {%d,%d}, %d, %d },' % (k, L['name'], L['au'], L['bu'], W, H))
     o.append('};')
     print('  klasyczne: %d map z %d ukladow, przedmioty min %d' % (len(themes), len(LAYOUTS), least))
     return o

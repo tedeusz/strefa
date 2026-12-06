@@ -1074,23 +1074,24 @@ static void drawDecals(const MapDef *m)
 /* to, co widac poza murami */
 static void drawBackdrop(const MapDef *m)
 {
-    float c = MW * CELL / 2, y = (m->flags & MF_SEA) ? -1.6f : -0.06f;
+    float cx = MW * CELL / 2, cz = MH * CELL / 2, ext = (MW > MH ? MW : MH) * CELL / 2, y = (m->flags & MF_SEA) ? -1.6f : -0.06f;
+    float kx = ext / 38.0f > 1 ? ext / 38.0f : 1;       /* wieksze mapy: dalsze tlo */
     RGB8 g = (m->flags & MF_SEA) ? rgb(30, 90, 140) : tint(col3(m->fa), 0.62f);
     int i;
     if (m->flags & MF_CITY) { y = -9.0f; g = rgb(60, 52, 60); }
     glBegin(GL_QUADS);
     colorLit(g, 0.9f);
-    glVertex3f(c - 140, y, c - 140); glVertex3f(c - 140, y, c + 140); glVertex3f(c + 140, y, c + 140); glVertex3f(c + 140, y, c - 140);
+    glVertex3f(cx - 140 * kx, y, cz - 140 * kx); glVertex3f(cx - 140 * kx, y, cz + 140 * kx); glVertex3f(cx + 140 * kx, y, cz + 140 * kx); glVertex3f(cx + 140 * kx, y, cz - 140 * kx);
     glEnd();
     if (m->flags & MF_SEA)
         for (i = 0; i < 260; i++) {
-            float x = c + (hashf(i, 201) - 0.5f) * 180, z = c + (hashf(i, 202) - 0.5f) * 180;
+            float x = cx + (hashf(i, 201) - 0.5f) * 180 * kx, z = cz + (hashf(i, 202) - 0.5f) * 180 * kx;
             if (x > -3 && x < MW * CELL + 3 && z > -3 && z < MH * CELL + 3) continue;
             sbox(x, -1.55f, z, 2.2f, 0.06f, 0.3f, rgb(190, 220, 240));
         }
     if (m->flags & (MF_CITY | MF_STARS) || m->wallKind == WL_TREELINE || m->wallKind == WL_TENEMENT)
         for (i = 0; i < 72; i++) {                    /* pierscien budynkow, drzew albo skal */
-            float a = i * PI / 36, r = 50 + hashf(i, 205) * 22, x = c + sinf(a) * r, z = c + cosf(a) * r, h = hashf(i, 206);
+            float a = i * PI / 36, r = ext + 12 + hashf(i, 205) * 22, x = cx + sinf(a) * r, z = cz + cosf(a) * r, h = hashf(i, 206);
             if (m->flags & MF_STARS) ellipsoid(x, 0, z, 3 + h * 4, 1 + h * 4, 3 + h * 3, rgb(96, 96, 102));
             else if (m->wallKind == WL_TREELINE) tube(v3(x, 0, z), v3(x, 7 + h * 6, z), 2.6f, 0.2f, rgb(30, 70 + (int)(h * 30), 40), 8);
             else {
@@ -1105,15 +1106,15 @@ static void drawBackdrop(const MapDef *m)
     if (m->flags & MF_STARS) {
         glBegin(GL_QUADS);
         for (i = 0; i < 500; i++) {
-            float a = hashf(i, 221) * 2 * PI, e = 0.06f + hashf(i, 222) * 1.3f, r = 100, s = 0.12f + hashf(i, 223) * 0.2f, l = 0.5f + hashf(i, 224) * 0.5f;
-            float x = c + cosf(e) * sinf(a) * r, yy = sinf(e) * r, z = c + cosf(e) * cosf(a) * r;
+            float a = hashf(i, 221) * 2 * PI, e = 0.06f + hashf(i, 222) * 1.3f, r = 100 * kx, s = (0.12f + hashf(i, 223) * 0.2f) * kx, l = 0.5f + hashf(i, 224) * 0.5f;
+            float x = cx + cosf(e) * sinf(a) * r, yy = sinf(e) * r, z = cz + cosf(e) * cosf(a) * r;
             glColor3f(l, l, l);
             glVertex3f(x - s, yy, z); glVertex3f(x, yy - s, z); glVertex3f(x + s, yy, z); glVertex3f(x, yy + s, z);
         }
         glEnd();
-        ellipsoid(c - 30, 38, c - 70, 9, 9, 9, rgb(50, 110, 210));                 /* Ziemia */
-        ellipsoid(c - 31, 40, c - 62.5f, 4, 3, 2, rgb(70, 160, 80));
-        ellipsoid(c - 27, 35, c - 62, 3, 2, 1.5f, rgb(240, 244, 250));
+        ellipsoid(cx - 30 * kx, 38 * kx, cz - 70 * kx, 9 * kx, 9 * kx, 9 * kx, rgb(50, 110, 210));                 /* Ziemia */
+        ellipsoid(cx - 31 * kx, 40 * kx, cz - 62.5f * kx, 4 * kx, 3 * kx, 2 * kx, rgb(70, 160, 80));
+        ellipsoid(cx - 27 * kx, 35 * kx, cz - 62 * kx, 3 * kx, 2 * kx, 1.5f * kx, rgb(240, 244, 250));
     }
 }
 

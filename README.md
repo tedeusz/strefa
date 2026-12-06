@@ -1,4 +1,4 @@
-# Strefa 1.13
+# Strefa 1.13.1
 
 Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
 
@@ -6,39 +6,38 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 1.13.1
+
+**Tryb klasyczny ma duże mapy o układach z prawdziwych map CS.** Siatka map nie jest już stała: tryb szybki zostaje 32 × 38 pól, a mapy klasyczne mają od 56 × 64 do 60 × 70 pól po 2 m, czyli 112–120 m na 128–140 m. Radar, miniatury w menu, kamera menu, niebo i otoczenie skalują się do rozmiaru mapy.
+
+Układy 1.13 (20 uproszczonych, zrobionych z pamięci) zastąpiło 11 nowych, rozpisanych od zera według topologii map: Mirage, Dust II, Inferno, Nuke, Cobblestone, Santorini (de_santorini, w CS2 Thera), Cache, Vertigo, Ancient, Anubis i Overpass. Trzymają się układu dróg tych map: skąd idzie się na A i na B, długie i krótkie wejścia, tunele, środek z oknem lub drzwiami, rampy i schody, wysokości, dwa piętra w Nuke (A nad B), obwarzanek w Ancient, most nad kanałem w Anubis, spawny i wejścia na bombsite'y. Każdy układ przechodzi sprawdzenie: wszystko osiągalne, Jaśni dochodzą na oba bombsite'y szybciej niż Ciemni, spawny się nie widzą.
+
+**To przybliżenie, nie kopia.** Nie miałem plików ani radarów tych map, tylko opisy miejsc i tras, więc współrzędne, kąty i proporcje ustawiłem sam na siatce 2 m. Układ dróg i wysokości są wzorowane na oryginałach, ale metry się nie zgadzają, a część szczegółów (nazwane skrzynki, kąty ścian, ukośne korytarze) jest uproszczona do prostokątów. Strona lewa/prawa może być odbita względem radaru. Nic z gier Valve nie zostało skopiowane.
+
+Każda z 40 map postaci dostała losowo jedną z tych geometrii (losowanie jest stałe, ziarno 2137, każdy układ ma 3–4 mapy). Wygląd, motyw i przedmioty mapy zostają jej własne, zmienia się tylko geometria:
+
+| Geometria | Mapy |
+|---|---|
+| Mirage | Przychodnia, Dachy kamienic, Serwerownia, Korty tenisowe |
+| Dust II | Statek, Wypadek na drodze, Kopalnia, Plac budowy |
+| Inferno | Bazylika, Rozdzielnia, Open space, Zbrojownia |
+| Nuke | Ogrody pałacowe, Rynek miejski, Sąd, Domowa elektrownia |
+| Cobblestone | Cyrk, Piekarnia, Pasieka, Dojo |
+| Santorini | Komisariat, Sortownia pocztowa, Klasztor, Osiedle |
+| Cache | Baza wojskowa, Gospodarstwo, Dzielnica neonów, Bar z kebabem |
+| Vertigo | Zamek królewski, Kuchnia restauracji, Kuźnia |
+| Ancient | Remiza strażacka, Lotnisko, Warsztat samochodowy |
+| Anubis | Katedra, Las, Kamienica w remoncie |
+| Overpass | Szpital, Baza księżycowa, Wioska Mikołaja |
+
 ## Nowości w 1.13
 
 **Dwa tryby gry**, wybierane w menu klawiszem 1 lub 2 (albo myszą):
 
 - **Tryb szybki** – dotychczasowe 40 płaskich map, bez zmian.
-- **Tryb klasyczny** – 40 map z piętrami. Układy dróg to własne, uproszczone wersje 20 popularnych map z CS (bez kopiowania ich danych i grafik), w wyglądzie map poszczególnych postaci.
+- **Tryb klasyczny** – 40 map z piętrami, w wyglądzie map poszczególnych postaci. Układy dróg: w 1.13 własne, uproszczone wersje 20 popularnych map z CS, od 1.13.1 duże mapy o 11 geometriach wzorowanych na prawdziwych (patrz wyżej).
 
 **Silnik ma teraz poziomy:** schody, podwyższenia, pomosty, mosty i dwa piętra jedno nad drugim (w układzie Nuke bombsite A jest nad B). Strzały, wzrok, granaty, dym, przedmioty, upuszczona broń i boty uwzględniają wysokość, a stropy zatrzymują kule. Na radarze wyżej położone miejsca są jaśniejsze, a pomosty niebieskie. Przy wyborze mapy widać, na jakim układzie się wzoruje.
-
-| Układ w stylu | Mapy |
-|---|---|
-| Mirage | Bazylika, Klasztor, Sąd, Zamek królewski |
-| Dust II | Baza wojskowa, Plac budowy, Cyrk, Kamienica w remoncie |
-| Inferno | Rynek miejski, Kuźnia, Piekarnia, Bar z kebabem |
-| Nuke | Rozdzielnia, Serwerownia, Baza księżycowa |
-| Overpass | Wypadek na drodze, Osiedle, Pasieka |
-| Train | Sortownia pocztowa, Lotnisko, Warsztat samochodowy |
-| Cache | Domowa elektrownia, Komisariat |
-| Ancient | Ogrody pałacowe, Las |
-| Anubis | Statek |
-| Vertigo | Dachy kamienic, Dzielnica neonów |
-| Cobblestone | Zbrojownia |
-| Dust | Kopalnia |
-| Aztec | Katedra |
-| Office | Szpital, Przychodnia, Open space |
-| Italy | Kuchnia restauracji |
-| Canals | Wioska Mikołaja |
-| Tuscan | Korty tenisowe |
-| Season | Dojo |
-| Assault | Remiza strażacka |
-| Militia | Gospodarstwo |
-
-W meczach samych botów na mapach klasycznych (po 3 rundy na mapę) Ciemni wygrali 71 ze 120 rund. Balans tych map nie był jeszcze strojony.
 
 ## Nowości w 1.12.1
 
@@ -393,7 +392,7 @@ Z bliska: **bez pancerza / z pancerzem**. Z odległością obrażenia maleją. K
 
 ## Uruchomienie
 
-1. Pobierz [Strefa-1.13.exe](Strefa-1.13.exe) (przycisk „Download raw file”).
+1. Pobierz [Strefa-1.13.1.exe](Strefa-1.13.1.exe) (przycisk „Download raw file”).
 2. Uruchom. Instalacja nie jest potrzebna.
 
 Plik nie ma podpisu cyfrowego, więc Windows może pokazać ostrzeżenie „Windows ochronił ten komputer”.
@@ -475,14 +474,14 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `mapy.h` – układy map obu trybów
 - `poziomy.h` – wysokości: chodzenie po schodach i pomostach, strzały przez piętra, ścieżki botów
 - `swiat.h` – tekstury map, przedmioty, niebo i otoczenie
-- `Strefa-1.13.exe` – gotowy program (64-bit)
+- `Strefa-1.13.1.exe` – gotowy program (64-bit)
 - `WERSJA` – numer wersji, trafia do nazw plików exe i APK
 - `build.sh` – kompilacja
 - `Strefa-1.8.apk` – gotowa aplikacja na Androida
 - `android/` – wszystko tylko dla Androida: dotyk (`dotyk.h`), zamiennik OpenGL (`glshim.h`), dźwięk, czcionka (DejaVu, [licencja](android/CZCIONKA-LICENCJA.txt)), start programu, budowanie i test
 - `tools/czcionka.py` – atlas czcionki dla Androida
 - `tools/mapgen.py` – generator `mapy.h` (`python3 tools/mapgen.py mapy.h`)
-- `tools/klasyk.py`, `tools/klasykgen.py` – układy trybu klasycznego i ich sprawdzanie
+- `tools/klasyk.py`, `tools/klasykgen.py`, `tools/ukladlib.py`, `tools/uklady/` – układy trybu klasycznego (po jednym pliku na geometrię), losowy przydział do map i sprawdzanie
 - `tools/okrzyki.py` – generator okrzyków (`python3 tools/okrzyki.py KATALOG_Z_MODELAMI`, wymaga piper-tts, ffmpeg i modeli głosów, których nie ma w repozytorium)
 - `tools/bole.py` – generator krzyków bólu (te same wymagania co `okrzyki.py`)
 - `tools/zgony.py` – generator odgłosów śmierci (te same wymagania co `okrzyki.py`)

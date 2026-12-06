@@ -9,9 +9,10 @@
 #define STEP_UP 0.55f                /* na tyle wchodzi sie bez skoku (schody, rampa) */
 #define NC (MW * MH)
 #define NNODE (2 * NC)
+#define NNODEMAX (2 * MWMAX * MHMAX)
 
-static short navLink[NNODE][4];      /* sasiad w strone +x, -x, +z, -z albo -1 */
-static unsigned char navFree[NNODE];
+static short navLink[NNODEMAX][4];      /* sasiad w strone +x, -x, +z, -z albo -1 */
+static unsigned char navFree[NNODEMAX];
 static float lvlTop;                 /* najwyzsza powierzchnia na mapie */
 
 static const Lvl *lvlNow(void) { return mapSet[curMap].lvl; }
