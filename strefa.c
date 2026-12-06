@@ -205,12 +205,14 @@ enum { S_HIT, S_HURT, S_RELOAD, S_FOOT, S_JUMP = S_FOOT + 4, S_LAND, S_KILL, S_E
        S_GUN, S_END = S_GUN + 23, S_PRAISE, S_BRAVO, S_COUNT };          /* S_GUN + (bron - W_GLOCK): wlasny odglos kazdej broni */
 static short *snd[S_COUNT];
 static int sndLen[S_COUNT];
-static struct { int id, pos; float vol; } voice[NVOICE];
+#include "przestrzen.h"
+/* world: dzwiek z miejsca at (slychac z ktorej strony); bez tego gra "w glowie", po rowno */
+static struct { int id, pos; float vol; int world; V3 at; Spat sp; } voice[NVOICE];
 #ifndef STREFA_ANDROID
 static HWAVEOUT wo;
 static WAVEHDR hdr[NBUF];
 #endif
-static short wbuf[NBUF][BUFS];
+static short wbuf[NBUF][BUFS * 2];          /* stereo: lewy, prawy, na zmiane */
 static int audioOk = 0;
 
 #include "dzwieki.h"
@@ -231,7 +233,7 @@ __asm__(".section .rodata\n"
         ".balign 4\n.globl komData\nkomData:\n.incbin \"komunikaty.bin\"\n.text\n");
 extern const unsigned char tauntData[], painData[], deathData[], komData[];
 
-typedef struct { const unsigned char *data; int on, at, left, pred, idx; float cur, next, frac, vol; } Talk;
+typedef struct { const unsigned char *data; int on, at, left, pred, idx; float cur, next, frac, vol; int world; Spat sp; } Talk;
 static Talk talk, own, cry[NCRY];            /* talk: okrzyk bota, own: okrzyk gracza (E), cry: bol i smierc */
 static Talk thanks, sky;                      /* podziekowanie; glos "z nieba" o bombie */
 static short *music;                                  /* petla muzyki biezacej mapy */
@@ -291,6 +293,31 @@ static float talkSample(Talk *t)
     v = (t->cur + (t->next - t->cur) * t->frac) * 1.5f;
     if (t->left <= 0) t->on = 0;
     return 30000.0f * tanhf(v / 30000.0f) * t->vol;
+}
+
+static void hearing(V3 at, float *az, float *dist, int *wall);   /* ponizej, przy rozgrywce */
+static int speakerAt(int slot, V3 *at);
+
+/* ustawia kierunek wszystkiego, co teraz gra w swiecie: obrot glowy i ruch zrodel slychac na biezaco */
+static void spatialUpdate(void)
+{
+    int v;
+    float az, dist;
+    int wall;
+    for (v = 0; v < NVOICE; v++) {
+        if (voice[v].id < 0 || !voice[v].world) continue;
+        hearing(voice[v].at, &az, &dist, &wall);
+        spatAim(&voice[v].sp, az, dist, wall);
+    }
+    for (v = -1; v < NCRY; v++) {                     /* okrzyk bota, potem bol i smierc */
+        Talk *t = v < 0 ? &talk : &cry[v];
+        V3 at;
+        if (!t->on) continue;
+        if (!speakerAt(v, &at)) continue;             /* wlasny glos zostaje po rowno; konczacy sie - gdzie byl */
+        t->world = 1;
+        hearing(at, &az, &dist, &wall);
+        spatAim(&t->sp, az, dist, wall);
+    }
 }
 
 /* muzyka powstaje dla mapy, ktora jest wybrana przez chwile (przewijanie w menu nie zacina) */
@@ -392,7 +419,7 @@ static int slOpen(void);
 static void initAudio(void)
 {
 #ifndef STREFA_ANDROID
-    WAVEFORMATEX wf = { WAVE_FORMAT_PCM, 1, RATE, RATE * 2, 2, 16, 0 };
+    WAVEFORMATEX wf = { WAVE_FORMAT_PCM, 2, RATE, RATE * 4, 4, 16, 0 };
 #endif
     int i;
     makeSound(S_HIT, 0.06f, 0.1f, 0.7f, 1400, 1100, 3);
@@ -421,7 +448,7 @@ static void initAudio(void)
     if (waveOutOpen(&wo, WAVE_MAPPER, &wf, 0, 0, CALLBACK_NULL) != MMSYSERR_NOERROR) return;
     for (i = 0; i < NBUF; i++) {
         hdr[i].lpData = (LPSTR)wbuf[i];
-        hdr[i].dwBufferLength = BUFS * sizeof(short);
+        hdr[i].dwBufferLength = BUFS * 2 * sizeof(short);
         waveOutPrepareHeader(wo, &hdr[i], sizeof(WAVEHDR));
         hdr[i].dwFlags |= WHDR_DONE;
     }
@@ -429,7 +456,7 @@ static void initAudio(void)
     audioOk = 1;
 }
 
-static void play(int id, float vol)
+static int startVoice(int id, float vol)
 {
     int i, best = 0;
     for (i = 0; i < NVOICE; i++) {
@@ -439,27 +466,48 @@ static void play(int id, float vol)
     voice[best].id = id;
     voice[best].pos = 0;
     voice[best].vol = vol;
+    voice[best].world = 0;
+    memset(&voice[best].sp, 0, sizeof(voice[best].sp));
+    return best;
 }
 
-/* jedna probka miksu: odglosy, glos i cicha muzyka (duzo ciszej, gdy ktos mowi) */
-static float mixSample(void)
+/* wlasne odglosy i interfejs: w obu uszach tak samo */
+static void play(int id, float vol) { startVoice(id, vol); }
+
+/* odglos z miejsca na mapie */
+static void playAt(V3 at, int id, float vol)
+{
+    int v = startVoice(id, vol);
+    voice[v].world = 1;
+    voice[v].at = at;
+}
+
+/* czy gra akurat akcent albo melodia, na ktore nie nalezy wchodzic z mowieniem */
+static int musicCue(void) { return stingOn || dramaOn || (jin && jinPos >= 0 && musicOn); }
+
+/* jedna probka miksu (lewa i prawa): odglosy, glos i cicha muzyka (duzo ciszej, gdy ktos mowi) */
+static void mixSample(float *left, float *right)
 {
     static float duck = 1.0f;
-    float s = 0;
+    float s = 0, l = 0, r = 0;                    /* s: po rowno w obu uszach */
     int v;
     for (v = 0; v < NVOICE; v++) {
+        float x;
         if (voice[v].id < 0) continue;
-        s += snd[voice[v].id][voice[v].pos++] * voice[v].vol;
+        x = snd[voice[v].id][voice[v].pos++] * voice[v].vol;
+        if (voice[v].world) spatRun(&voice[v].sp, x, &l, &r); else s += x;
         if (voice[v].pos >= sndLen[voice[v].id]) voice[v].id = -1;
     }
     s *= 0.6f;
+    l *= 0.6f;
+    r *= 0.6f;
     {
         int speaking = 0;
         for (v = -4; v < NCRY; v++) {
             Talk *t = v == -4 ? &sky : v == -3 ? &thanks : v == -2 ? &talk : v == -1 ? &own : &cry[v];
             if (!t->on) continue;
             if (t->vol > 0.02f) speaking = 1;
-            s += talkSample(t);
+            if (t->world) spatRun(&t->sp, talkSample(t), &l, &r); else s += talkSample(t);
         }
         duck += ((speaking ? 0.28f : 1.0f) - duck) * 0.0004f;
     }
@@ -486,7 +534,15 @@ static float mixSample(void)
         s += stingBuf[stingPos] * 0.55f * (0.5f + 0.5f * duck);
         if (++stingPos >= stingLen) stingOn = 0;
     }
-    return s;
+    *left = s + l;
+    *right = s + r;
+}
+
+/* miekkie obciecie przy wielu strzalach naraz */
+static short mixClip(float s)
+{
+    if (fabsf(s) > 24000.0f) s = (s > 0 ? 1.0f : -1.0f) * (24000.0f + 8000.0f * tanhf((fabsf(s) - 24000.0f) / 8000.0f));
+    return (short)clampf(s, -32000, 32000);
 }
 
 #ifdef STREFA_ANDROID
@@ -498,13 +554,14 @@ static void pumpAudio(void)
     if (!audioOk) return;
     updateFootSounds();
     updateMusic();
+    spatialUpdate();
     for (b = 0; b < NBUF; b++) {
         if (!(hdr[b].dwFlags & WHDR_DONE)) continue;
         for (i = 0; i < BUFS; i++) {
-            float s = mixSample();
-            if (fabsf(s) > 24000.0f)                      /* miekkie obciecie przy wielu strzalach naraz */
-                s = (s > 0 ? 1.0f : -1.0f) * (24000.0f + 8000.0f * tanhf((fabsf(s) - 24000.0f) / 8000.0f));
-            wbuf[b][i] = (short)clampf(s, -32000, 32000);
+            float l, r;
+            mixSample(&l, &r);
+            wbuf[b][2 * i] = mixClip(l);
+            wbuf[b][2 * i + 1] = mixClip(r);
         }
         hdr[b].dwFlags &= ~WHDR_DONE;
         waveOutWrite(wo, &hdr[b], sizeof(WAVEHDR));
@@ -704,6 +761,7 @@ static V3 listener(void) { return pdead && spectate >= 0 && spectate < nbots ? b
 static float flatDist(V3 a, V3 b);
 #define VOICE_RANGE 21.0f                   /* kroki, skoki, okrzyki, klawisze, rozbrajanie: jak kroki w CS (ok. 1100 jednostek) */
 #define GUN_RANGE 140.0f                    /* strzal slychac na calej mapie, jak w CS */
+#define SMOKE_RANGE 45.0f                   /* syk granatu dymnego */
 static float jumpLoud;                      /* skok slychac zawsze, takze przy cichym chodzie */
 static int footCount;
 
@@ -721,7 +779,7 @@ static float loudness(V3 at, float range)
 static void soundAt(V3 at, int id, float vol, float range)
 {
     float k = loudness(at, range);
-    if (k > 0) play(id, vol * k);
+    if (k > 0) playAt(at, id, vol * k);
 }
 
 /* krok, skok albo ladowanie innej postaci */
@@ -1241,6 +1299,29 @@ static void specUpdate(float dt)
     specCam = add(head, mul(specBack(specYaw), specDist));
 }
 
+/* gdzie wzgledem glowy sluchacza jest miejsce at: kat od kierunku patrzenia, odleglosc, czy za sciana */
+static void hearing(V3 at, float *az, float *dist, int *wall)
+{
+    V3 ear = listener();
+    float dx = at.x - ear.x, dz = at.z - ear.z;
+    float face = !pdead ? yaw : specId >= 0 && specId == spectate ? specYaw : 0;    /* jak kamera w render() */
+    float a = atan2f(dx, -dz) - face;
+    while (a > PI) a -= 2 * PI;
+    while (a < -PI) a += 2 * PI;
+    *az = a;
+    *dist = sqrtf(dx * dx + dz * dz);
+    *wall = *dist > 1.0f && !visible(add(ear, v3(0, 1.6f, 0)), add(at, v3(0, 1.0f, 0)));
+}
+
+/* skad mowi glos: -1 okrzyk bota, 0..NCRY-1 bol i smierc; 0, gdy to gracz (wlasny glos gra po rowno) */
+static int speakerAt(int slot, V3 *at)
+{
+    int who = slot < 0 ? (tauntT > 0 ? tauntWho : -1) : (pain[slot].t > 0 ? pain[slot].who : -1);
+    if (who < 0 || who == PLAYER || who >= nbots) return 0;
+    *at = posOf(who);
+    return 1;
+}
+
 /* postac, w ktorej siedzialaby kamera, nie jest rysowana */
 static int hiddenByCam(int i)
 {
@@ -1428,7 +1509,9 @@ static void updatePlayer(float dt)
         /* E: podniesienie broni albo przedmiotu, o ile nie sluzy akurat do bomby */
         if (pressed['E'] && !used && !planting && !defusing) reachFor(&grabGun, &grab);
         /* bez niczego w zasiegu (albo gdy lezysz) E to okrzyk */
-        if (pressed['E'] && !used && !planting && !defusing && ((grab < 0 && grabGun < 0) || down)) playerShout();
+        if (pressed['E'] && !used && !planting && !defusing && ((grab < 0 && grabGun < 0) || down)) {
+            if (!down && kitRefused()) sayKitRefused(); else playerShout();
+        }
     }
     if (planting || defusing || down || melee[PLAYER].act == ML_LUNGE || melee[PLAYER].act == ML_KICK) frozen = 1;
     if (down) crouch = 0;
@@ -2151,7 +2234,7 @@ static void drawDrops(void)
         glPopMatrix();
         }
         dist = flatDist(d->p, ppos);
-        if (!pdead && d->t >= DROP_FLY && dist < 11.0f)
+        if (!pdead && d->t >= DROP_FLY && dist < 11.0f && (d->w != DROP_KIT || wantsDrop(PLAYER, DROP_KIT)))
             drawRing(d->p, i == aim ? 0.46f : 0.34f,
                      (i == aim ? 0.80f : 0.28f * clampf((11.0f - dist) / 4.0f, 0, 1)) * (0.75f + 0.25f * sinf(t * 4 + i)), 0.35f, 0.75f, 1.0f);
     }

@@ -87,7 +87,7 @@ static void dropLoot(int id)
         bots[id].smoke = 0;
     }
     if (hands[id].held >= 0) {
-        itemToGround(hands[id].held, lootSpot(c, body, start + 3.6f));
+        itemLay(hands[id].held, lootSpot(c, body, start + 3.6f));
         hands[id].held = -1;
     }
     if (id == PLAYER ? pkit : bots[id].kit) {
@@ -223,6 +223,33 @@ static int gunNear(void)
         best = i; bd = d;
     }
     return best;
+}
+
+/* zestaw w zasiegu reki, ktorego ten gracz nie moze wziac (Ciemny albo ma juz wlasny) */
+static int kitRefused(void)
+{
+    int i;
+    if (pdead || stunned(PLAYER) || wantsDrop(PLAYER, DROP_KIT) || defuser == PLAYER) return 0;
+    for (i = 0; i < MAX_DROPS; i++) {
+        float dx, dz, d, ang;
+        if (!drops[i].on || drops[i].w != DROP_KIT || drops[i].t < DROP_FLY || fabsf(drops[i].p.y - ppos.y) > 1.3f) continue;
+        dx = drops[i].p.x - ppos.x; dz = drops[i].p.z - ppos.z; d = sqrtf(dx * dx + dz * dz);
+        if (d >= 1.7f) continue;
+        ang = atan2f(dx, -dz) - yaw;
+        while (ang > PI) ang -= 2 * PI;
+        while (ang < -PI) ang += 2 * PI;
+        if (d > 0.9f && fabsf(ang) > 1.1f) continue;
+        return 1;
+    }
+    return 0;
+}
+
+static void sayKitRefused(void)
+{
+    wchar_t t[96];
+    if (playerSide == SIDE_LIGHT) swprintf(t, 96, L"Masz już zestaw do rozbrajania");
+    else swprintf(t, 96, L"%ls: zestaw do rozbrajania, tylko dla Jasnych", BOMBS[curMap].kit);
+    say(t);
 }
 
 /* co wezmie E: bron albo przedmiot, to co blizej */

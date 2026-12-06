@@ -1,10 +1,29 @@
-# Strefa 1.10.1
+# Strefa 1.11
 
 Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
 
 Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8).
 
 ![Podgląd gry](docs/podglad14.png)
+
+## Nowości w 1.11
+
+**Dźwięk przestrzenny — graj w słuchawkach.** Gra miksuje teraz w stereo i słychać, skąd dochodzą kroki, strzały, okrzyki, krzyki bólu i śmierci, ciosy, przeładowania, rzuty, granaty, kody przy bombie, pikanie i wybuch.
+
+- **Lewo i prawo:** do dalszego ucha dźwięk dociera chwilę później, ciszej i bez wysokich tonów.
+- **Przód i tył:** to, co przed Tobą, brzmi jaśniej; to, co za plecami, głucho. To trudniej rozróżnić niż strony — lekki ruch myszą od razu rozstrzyga, bo kierunek zmienia się na bieżąco.
+- **Za ścianą:** jak dotąd o 33% ciszej, a teraz także przytłumione.
+- **Z daleka:** ciszej i z mniejszą ilością wysokich tonów.
+- Własne kroki i strzały, muzyka, głos z nieba, podziękowania i dźwięki interfejsu brzmią po równo w obu uszach.
+- Wybuch granatu, błysk, syk dymu i odbicia nie są już słyszane tak samo z każdego miejsca: cichną z odległością.
+
+Dźwięk jest przygotowany pod słuchawki. W Windows wyłącz dodatkowe efekty przestrzenne (np. Windows Sonic), żeby nie nakładały się na te z gry. Nie jest to pełny pomiar głowy (HRTF), a wysokość źródła (wyżej, niżej) nie jest oddawana.
+
+Poza dźwiękiem:
+
+- **Podziękowanie za pomstę** czeka, aż ucichną inne głosy, melodie i strzały (najwcześniej po 1,2 s). Pod koniec rundy melodia po rundzie rusza dopiero po nim. Gdy cisza nie nadejdzie przez 12 s, zostaje sam napis.
+- **Przedmioty do rzucania** nigdy nie leżą jeden na drugim. Gdy coś trzymasz i podnosisz inny przedmiot, stary odkładasz za siebie, a nie w miejsce podniesionego.
+- **Zestaw do rozbrajania** (niebieski krąg) ma krąg tylko dla Jasnego, który może go wziąć. Pozostałym E mówi, co to jest i dlaczego nie można.
 
 ## Nowości w 1.10.1
 
@@ -321,7 +340,7 @@ Z bliska: **bez pancerza / z pancerzem**. Z odległością obrażenia maleją. K
 
 ## Uruchomienie
 
-1. Pobierz [Strefa-1.10.1.exe](Strefa-1.10.1.exe) (przycisk „Download raw file”).
+1. Pobierz [Strefa-1.11.exe](Strefa-1.11.exe) (przycisk „Download raw file”).
 2. Uruchom. Instalacja nie jest potrzebna.
 
 Plik nie ma podpisu cyfrowego, więc Windows może pokazać ostrzeżenie „Windows ochronił ten komputer”.
@@ -373,6 +392,7 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `kroki.h` – kroki, skok i lądowanie
 - `muzyka.h` – muzyka map
 - `fanfary.h` – muzyka startu rundy i melodie po rundzie
+- `przestrzen.h` – dźwięk przestrzenny: z której strony słychać
 - `glosy.h` – kto i kiedy mówi, lista wypowiedzi
 - `komunikaty.h`, `komunikaty.bin` – podziękowania postaci i głos z nieba (wbudowane w exe)
 - `napiecie.h` – ostatnie 10 sekund i akcent na punkt meczowy
@@ -401,7 +421,7 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `wyniki.h` – statystyki meczu
 - `mapy.h` – układy 40 map
 - `swiat.h` – tekstury map, przedmioty, niebo i otoczenie
-- `Strefa-1.10.1.exe` – gotowy program (64-bit)
+- `Strefa-1.11.exe` – gotowy program (64-bit)
 - `WERSJA` – numer wersji, trafia do nazw plików exe i APK
 - `build.sh` – kompilacja
 - `Strefa-1.8.apk` – gotowa aplikacja na Androida

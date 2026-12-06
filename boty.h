@@ -158,6 +158,7 @@ static int siteQuiet(int s) { return !siteCount(s) && siteNoise[s] <= 0; }
 static void noise(V3 at, int side)
 {
     int i;
+    shotAgo = 0;
     siteSound(at);
     for (i = 0; i < nbots; i++) {
         Bot *b = &bots[i];

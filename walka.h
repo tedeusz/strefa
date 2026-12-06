@@ -244,7 +244,7 @@ static void explodeHE(V3 at)
     int i;
     boomPos = o;
     boomT = 0.25f;
-    play(S_BOOM, 1.0f);
+    soundAt(o, S_BOOM, 1.0f, GUN_RANGE);
     for (i = 0; i < 4; i++) spawnParts(o, 1.0f, 0.55f + i * 0.1f, 0.15f, 14);
     for (i = 0; i < nbots && state == ST_PLAY; i++) {
         Bot *b = &bots[i];
@@ -282,7 +282,7 @@ static void popFlash(V3 at)
 {
     V3 o = add(at, v3(0, 0.2f, 0)), me = add(ppos, v3(0, eye, 0));
     int i;
-    play(S_BANG, 0.9f);
+    soundAt(o, S_BANG, 0.9f, GUN_RANGE);
     spawnParts(o, 1, 1, 1, 20);
     for (i = 0; i < nbots; i++) {
         Bot *b = &bots[i];
@@ -322,7 +322,7 @@ static void updateNades(float dt)
             if (solidAt(p)) n->v.z *= -0.45f; else n->p.z = p.z;
             p = n->p; p.y += n->v.y * h;
             if (p.y < 0.06f || solidAt(p)) {
-                if (n->v.y < -2.0f) play(S_CLICK, 0.35f);
+                if (n->v.y < -2.0f) soundAt(n->p, S_CLICK, 0.5f, VOICE_RANGE);
                 n->v.y *= -0.40f;
                 n->v.x *= 0.82f; n->v.z *= 0.82f;
             } else n->p.y = p.y;
@@ -339,7 +339,7 @@ static void updateNades(float dt)
             clouds[k].p = v3(n->p.x, 0, n->p.z);
             clouds[k].t = SMOKE_TIME;
             clouds[k].id = ++cloudSerial;
-            play(S_SMOKE, 0.8f);
+            soundAt(clouds[k].p, S_SMOKE, 0.8f, SMOKE_RANGE);
         }
     }
     for (i = 0; i < MAX_CLOUDS; i++)

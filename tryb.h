@@ -106,7 +106,7 @@ static void plantBomb(int who)
         swprintf(t, 96, L"Bomba (%ls) podłożona na %lc!", BOMBS[curMap].bomb, bombSite ? L'B' : L'A');
         say(t);
     }
-    play(S_BANG, 0.35f);
+    playAt(bombPos, S_BANG, 0.35f);
     playSky(SKY_PLANTED);
     if (who == PLAYER) { selectWeapon(bestGun()); lastWeapon = W_KNIFE; }
 }
@@ -147,7 +147,7 @@ static void explodeBomb(void)
     mvpHero = planter;
     endRound(SIDE_DARK, L"Bomba wybuchła", 1);
     nukeT = 1.6f;
-    play(S_NUKE, 1.0f);
+    playAt(bombPos, S_NUKE, 1.0f);              /* slychac wszedzie, ale wiadomo skad */
     for (k = 0; k < 10; k++) spawnParts(add(bombPos, v3(frand() * 3 - 1.5f, 0.4f + frand() * 2, frand() * 3 - 1.5f)), 1.0f, 0.45f + frand() * 0.4f, 0.1f, 20);
     for (i = 0; i <= nbots; i++) {
         int id = i == nbots ? PLAYER : i;
@@ -435,7 +435,7 @@ static void updateRound(float dt)
         beepT -= dt;
         if (beepT <= 0 && bombT > 0) {
             beepT = beepGap = 0.12f + 0.9f * clampf(bombT / BOMB_TIME, 0, 1);
-            play(S_BEEP, clampf(9.0f / (flatDist(listener(), bombPos) + 1.0f), 0.18f, 0.8f));
+            playAt(bombPos, S_BEEP, clampf(9.0f / (flatDist(listener(), bombPos) + 1.0f), 0.18f, 0.8f));
         }
         if (before > 10 && bombT <= 10) say(L"10 sekund!");
         if (bombT <= 0) explodeBomb();

@@ -208,6 +208,35 @@ static void itemsReset(int carried)
     itemsScatter(carried < ITEMS_PER_ROUND ? ITEMS_PER_ROUND - carried : 0);
 }
 
+/* nigdy dwoch przedmiotow w jednym miejscu: spadajacy, rzucony czy odlozony laduje obok lezacego */
+#define ITEM_APART 0.9f
+static int itemThere(V3 p)
+{
+    int k;
+    for (k = 0; k < MAX_ITEMS; k++)
+        if (ground[k].on && fabsf(ground[k].p.y - p.y) < 1.0f &&
+            (ground[k].p.x - p.x) * (ground[k].p.x - p.x) + (ground[k].p.z - p.z) * (ground[k].p.z - p.z) < ITEM_APART * ITEM_APART) return 1;
+    return 0;
+}
+
+static void itemLay(int kind, V3 p)
+{
+    float r;
+    int a;
+    if (itemThere(p))
+        for (r = ITEM_APART; r <= 8.0f; r += 0.45f)
+            for (a = 0; a < 12; a++) {
+                float an = a * PI / 6 + r;
+                V3 q = v3(p.x + sinf(an) * r, p.y, p.z + cosf(an) * r);
+                if (q.x < 0 || q.z < 0 || q.x > MW * CELL || q.z > MH * CELL) continue;
+                if (q.y > 0.05f && !solidAt(v3(q.x, q.y - 0.1f, q.z))) q.y = 0;       /* obok skrzyni: na ziemie */
+                if (overlaps(q, 0.4f) || itemThere(q) || !visible(add(p, v3(0, 0.5f, 0)), add(q, v3(0, 0.5f, 0)))) continue;
+                itemToGround(kind, q);
+                return;
+            }
+    itemToGround(kind, p);
+}
+
 /* ------------------------------------------------------------ rzut i lot */
 static float throwSpeed(int kind)
 {
@@ -219,7 +248,7 @@ static void launch(int kind, int from, V3 start, V3 vel)
 {
     int i;
     for (i = 0; i < MAX_ITEMS; i++) if (!thrown[i].live) break;
-    if (i == MAX_ITEMS) { itemToGround(kind, v3(start.x, 0, start.z)); return; }
+    if (i == MAX_ITEMS) { itemLay(kind, v3(start.x, 0, start.z)); return; }
     thrown[i].live = 1; thrown[i].hot = 1;
     thrown[i].kind = kind; thrown[i].from = from;
     thrown[i].p = start; thrown[i].v = vel;
@@ -313,9 +342,9 @@ static void updateItems(float dt)
                 }
             }
             p = it->p; p.x += it->v.x * h;
-            if (solidAt(p)) { it->v.x *= -0.30f; play(S_CLICK, loudness(it->p, VOICE_RANGE) * 0.5f); } else it->p.x = p.x;
+            if (solidAt(p)) { it->v.x *= -0.30f; soundAt(it->p, S_CLICK, 0.5f, VOICE_RANGE); } else it->p.x = p.x;
             p = it->p; p.z += it->v.z * h;
-            if (solidAt(p)) { it->v.z *= -0.30f; play(S_CLICK, loudness(it->p, VOICE_RANGE) * 0.5f); } else it->p.z = p.z;
+            if (solidAt(p)) { it->v.z *= -0.30f; soundAt(it->p, S_CLICK, 0.5f, VOICE_RANGE); } else it->p.z = p.z;
             p = it->p; p.y += it->v.y * h;
             if (p.y < 0.08f || solidAt(p)) {
                 if (it->v.y < -2.5f) soundAt(it->p, S_THUD, 0.35f, VOICE_RANGE);
@@ -331,7 +360,7 @@ static void updateItems(float dt)
             p.y -= 0.08f;
             if (p.y < 0 || !solidAt(v3(p.x, p.y - 0.05f, p.z))) p.y = 0;
             it->live = 0;
-            itemToGround(it->kind, p);
+            itemLay(it->kind, p);
         }
     }
 }
@@ -379,11 +408,14 @@ static void putAwayItem(void)
 
 static void playerPickup(int g)
 {
-    int old = hands[PLAYER].held;
-    V3 at = ground[g].p;
-    hands[PLAYER].held = ground[g].kind;
+    int old = hands[PLAYER].held, kind = ground[g].kind;
+    if (old >= 0) {                                 /* rece sa jedne: poprzedni odkladasz za siebie */
+        V3 q = v3(ppos.x - sinf(yaw) * 0.9f, ppos.y, ppos.z + cosf(yaw) * 0.9f);
+        if (overlaps(q, 0.4f)) q = ppos;
+        itemLay(old, q);                            /* podnoszony jeszcze lezy, wiec nie trafi na jego miejsce */
+    }
+    hands[PLAYER].held = kind;
     ground[g].on = 0;
-    if (old >= 0) itemToGround(old, at);            /* rece sa jedne: poprzedni zostaje na ziemi */
     itemOut = 0;
     takeOutItem();
     pickT = PICK_ANIM;
@@ -397,7 +429,7 @@ static void playerDropItem(void)
     V3 q = v3(ppos.x + sinf(yaw) * 0.9f, ppos.y, ppos.z - cosf(yaw) * 0.9f);
     if (hands[PLAYER].held < 0) return;
     if (overlaps(q, 0.4f)) q = ppos;
-    itemToGround(hands[PLAYER].held, q);
+    itemLay(hands[PLAYER].held, q);
     hands[PLAYER].held = -1;
     putAwayItem();
     play(S_CLICK, 0.5f);

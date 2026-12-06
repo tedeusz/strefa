@@ -55,13 +55,23 @@ static void chatTick(float dt)
     chatN = k;
 }
 
-/* podziekowanie: ktos zginal, w ciagu 5 s kolega zalatwil jego zabojce i poleglemu przypadla za to asysta */
+/* podziekowanie: ktos zginal, w ciagu 5 s kolega zalatwil jego zabojce i poleglemu przypadla za to asysta.
+ * Czeka, az ucichna inne glosy, akcenty i strzaly, zeby na nic nie wchodzilo. */
+#define THX_MIN 1.2f                            /* najwczesniej tyle po pomszczeniu */
+#define THX_QUIET 0.6f                          /* tyle musi byc cicho */
+#define THX_SHOTS 0.8f                          /* tyle bez wystrzalow i wybuchow... */
+#define THX_SHOTS_MAX 6.0f                      /* ...ale po tym czasie strzaly juz nie wstrzymuja */
+#define THX_PATIENCE 12.0f                      /* dluzej nie czeka: zostaje sam napis */
 #define AVENGE_TIME 5.0f
 static struct { int by; float t; } slain[MAX_BOTS + 1];      /* kto go zabil i ile jeszcze czasu na pomszczenie */
 static int thxWho = -1, thxTo;                               /* czekajace podziekowanie: kto komu */
 static float thxWait, thxT;
 
-static void thanksQueue(int who, int to) { thxWho = who; thxTo = to; thxWait = 0; }
+static float thxQuiet, shotAgo = 10.0f;                      /* od kiedy cicho; ile temu padl strzal */
+static int thxLine, thxHeld;                                 /* ktore zdanie; czy melodia po rundzie juz przesunieta */
+static void roundTailAfter(float s);
+
+static void thanksQueue(int who, int to) { thxWho = who; thxTo = to; thxWait = thxQuiet = 0; thxLine = rand() % THANKS; thxHeld = 0; }
 
 static void thanksReset(void)
 {
@@ -128,6 +138,7 @@ static void shout(int id, int force)
     int ch, k;
     float vol;
     if (!tauntsOn || tauntT > 0 || (!force && tauntCd > 0) || !aliveOf(id) || crying(id)) return;
+    if (thxWho >= 0 || thxT > 0) return;                      /* nikt nie wchodzi w podziekowanie */
     vol = voiceOf(id);
     if (vol <= 0) return;                                     /* poza zasiegiem sluchu */
     ch = id == PLAYER ? playerChar : bots[id].ch;
@@ -147,7 +158,7 @@ static int crying(int id);
 static void playerShout(void)
 {
     int k;
-    if (!tauntsOn || !aliveOf(PLAYER) || ownT > 0 || ownCd > 0 || crying(PLAYER)) return;
+    if (!tauntsOn || !aliveOf(PLAYER) || ownT > 0 || ownCd > 0 || crying(PLAYER) || thxT > 0) return;
     k = nextTaunt(playerChar);
     ownText = TAUNT[playerChar][k].text;
     ownT = (float)TAUNT[playerChar][k].n / TAUNT_RATE;
@@ -223,22 +234,40 @@ static void cryOut(int id)
     chatAdd(id, pain[slot].text, -1);
 }
 
-/* podziekowanie slyszy tylko druzyna dziekujacego (jak radio), po tym jak skonczy sie jego pozegnanie */
+/* czy teraz mowi albo gra cos, na co podziekowanie by weszlo */
+static int thanksBlocked(void)
+{
+    return tauntT > 0 || ownT > 0 || crying(-1) || sky.on || musicCue() ||
+           (shotAgo < THX_SHOTS && thxWait < THX_SHOTS_MAX && phase != PH_OVER);
+}
+
+/* podziekowanie slyszy tylko druzyna dziekujacego (jak radio) */
 static void updateThanks(float dt)
 {
-    int i, ch, k;
+    int i, ch;
+    float len_;
     for (i = 0; i <= MAX_BOTS; i++) if (slain[i].t > 0) slain[i].t -= dt;
+    if (shotAgo < 10.0f) shotAgo += dt;
     if (thxT > 0) { thxT -= dt; return; }
     if (thxWho < 0) return;
-    thxWait += dt;
-    if (thxWait < 0.5f || (crying(thxWho) && thxWait < 4.0f)) return;
-    if (tauntsOn && sideOf(thxWho) == playerSide) {
-        ch = thxWho == PLAYER ? playerChar : bots[thxWho].ch;
-        k = rand() % THANKS;
-        playThanks(ch, k, 0.95f);
-        thxT = (float)THANK[ch][k].n / TAUNT_RATE + 0.3f;
-        chatAdd(thxWho, THANK[ch][k].text, thxTo);
+    if (!tauntsOn || sideOf(thxWho) != playerSide) { thxWho = -1; return; }
+    ch = thxWho == PLAYER ? playerChar : bots[thxWho].ch;
+    len_ = (float)THANK[ch][thxLine].n / TAUNT_RATE;
+    if (phase == PH_OVER && !thxHeld) {                      /* koniec rundy: melodia poczeka, az padnie "dziekuje" */
+        float busy = THX_MIN;
+        for (i = 0; i < NCRY; i++) if (pain[i].t > busy) busy = pain[i].t;
+        if (sky.on && busy < 2.8f) busy = 2.8f;
+        if (tauntT > busy) busy = tauntT;
+        roundTailAfter(busy + THX_QUIET + len_ + 0.3f);
+        thxHeld = 1;
     }
+    thxWait += dt;
+    thxQuiet = thanksBlocked() ? 0 : thxQuiet + dt;
+    if (thxWait >= THX_MIN && thxQuiet >= THX_QUIET) {
+        playThanks(ch, thxLine, 0.95f);
+        thxT = len_ + 0.3f;
+    } else if (thxWait < THX_PATIENCE) return;
+    chatAdd(thxWho, THANK[ch][thxLine].text, thxTo);
     thxWho = -1;
 }
 
