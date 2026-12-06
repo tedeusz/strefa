@@ -789,16 +789,126 @@ static void drawFeed(void)
     }
 }
 
+/* ---------------------------------------------------------------- przebieg meczu (pod tabela) */
+#define STRIP_H 112.0f
+static void gfan(float cx, float cy, float rx, float ry, int n, float r, float g, float b, float a)
+{
+    int i;
+    glColor4f(r, g, b, a);
+    glBegin(GL_TRIANGLE_FAN);
+    glVertex2f(cx, cy);
+    for (i = 0; i <= n; i++) glVertex2f(cx + cosf(i * 2 * PI / n) * rx, cy + sinf(i * 2 * PI / n) * ry);
+    glEnd();
+}
+static void gbar(float x0, float y0, float x1, float y1, float wd, float r, float g, float b)
+{
+    float dx = x1 - x0, dy = y1 - y0, l = sqrtf(dx * dx + dy * dy), nx, ny;
+    if (l < 0.01f) return;
+    nx = -dy / l * wd / 2; ny = dx / l * wd / 2;
+    glColor4f(r, g, b, 1);
+    glBegin(GL_QUADS);
+    glVertex2f(x0 + nx, y0 + ny); glVertex2f(x1 + nx, y1 + ny); glVertex2f(x1 - nx, y1 - ny); glVertex2f(x0 - nx, y0 - ny);
+    glEnd();
+}
+
+/* ikona sposobu wygrania rundy, srodek w (cx, cy), rozmiar ok. 20 px */
+static void roundIcon(int kind, float cx, float cy)
+{
+    int i;
+    if (kind == RW_BLAST) {                              /* wybuch: gwiazda z plomieni */
+        glColor4f(1.0f, 0.55f, 0.1f, 1);
+        glBegin(GL_TRIANGLE_FAN);
+        glVertex2f(cx, cy);
+        for (i = 0; i <= 16; i++) { float r = i % 2 ? 4.6f : 10.0f; glVertex2f(cx + cosf(i * PI / 8) * r, cy + sinf(i * PI / 8) * r); }
+        glEnd();
+        gfan(cx, cy, 4.2f, 4.2f, 12, 1.0f, 0.9f, 0.35f, 1);
+    } else if (kind == RW_DEFUSE) {                      /* rozbrojenie: obcegi tnace przewod */
+        gbar(cx - 7, cy - 7, cx + 7, cy + 7, 2.6f, 0.75f, 0.9f, 1.0f);
+        gbar(cx - 7, cy + 7, cx + 7, cy - 7, 2.6f, 0.75f, 0.9f, 1.0f);
+        gfan(cx - 7, cy - 7, 2.8f, 2.8f, 10, 0.25f, 0.85f, 0.4f, 1);
+        gfan(cx - 7, cy + 7, 2.8f, 2.8f, 10, 0.25f, 0.85f, 0.4f, 1);
+        gbar(cx + 9, cy - 3, cx + 9, cy + 3, 2.2f, 0.25f, 0.85f, 0.4f);
+    } else if (kind == RW_TIME) {                        /* koniec czasu: zegar */
+        gfan(cx, cy, 9, 9, 20, 0.95f, 0.85f, 0.35f, 1);
+        gfan(cx, cy, 6.8f, 6.8f, 20, 0.12f, 0.13f, 0.18f, 1);
+        gbar(cx, cy, cx, cy - 5.2f, 1.8f, 0.95f, 0.85f, 0.35f);
+        gbar(cx, cy, cx + 3.8f, cy + 1.5f, 1.8f, 0.95f, 0.85f, 0.35f);
+    } else {                                             /* eliminacja: czaszka */
+        gfan(cx, cy - 1.5f, 8, 7.5f, 18, 0.93f, 0.93f, 0.93f, 1);
+        rect(cx - 4.5f, cy + 3, 9, 6, 0.93f, 0.93f, 0.93f, 1);
+        gfan(cx - 3, cy - 1.5f, 2.3f, 2.5f, 10, 0.1f, 0.1f, 0.12f, 1);
+        gfan(cx + 3, cy - 1.5f, 2.3f, 2.5f, 10, 0.1f, 0.1f, 0.12f, 1);
+        rect(cx - 0.7f, cy + 3.6f, 1.4f, 4.4f, 0.2f, 0.2f, 0.22f, 1);
+    }
+}
+
+/* dwa rzedy (Jasni, Ciemni): w rzedzie zwyciezcy ikona, jak runda sie skonczyla; pod spodem MVP rundy; ile rund zostalo */
+static void drawRoundStrip(float x, float y, float w)
+{
+    static const int KIND_ORDER[4] = { RW_BLAST, RW_DEFUSE, RW_ELIM, RW_TIME };
+    static const wchar_t *KIND_NAME[4] = { L"wybuch bomby", L"rozbrojenie", L"eliminacja", L"koniec czasu" };
+    const float cw = 34.0f, x0 = x + 112.0f;
+    int i, k, nr = 2 * HALF_ROUNDS, cur = (state == ST_PLAY || state == ST_PAUSE) ? roundNo - 1 : -1, tL, tD, left;
+    float lx = x + 20.0f;
+    wchar_t t[160];
+    rect(x + 10, y + 2, w - 20, 1, 0.3f, 0.34f, 0.42f, 0.9f);
+    text(2, lx, y + 22, 0, 0.85f, 0.88f, 0.95f, L"Przebieg meczu");
+    for (k = 0; k < 4; k++) {                            /* legenda ikon */
+        float ix = x + 205.0f + k * 138.0f;
+        roundIcon(KIND_ORDER[k], ix, y + 17);
+        text(2, ix + 14, y + 22, 0, 0.7f, 0.72f, 0.78f, KIND_NAME[k]);
+    }
+    tL = teamOfSide(SIDE_LIGHT); tD = teamOfSide(SIDE_DARK);
+    left = nr - roundHistN;
+    swprintf(t, 160, L"rozegrano %d z %d, zostało max %d", roundHistN, nr, left);
+    text(2, x + w - 20, y + 22, 2, 0.75f, 0.78f, 0.85f, t);
+    swprintf(t, 160, L"brakuje %d", WIN_ROUNDS - score[tL] > 0 ? WIN_ROUNDS - score[tL] : 0);
+    text(2, x + w - 20, y + 49, 2, SIDE_COL[SIDE_LIGHT][0], SIDE_COL[SIDE_LIGHT][1], SIDE_COL[SIDE_LIGHT][2], t);
+    swprintf(t, 160, L"brakuje %d", WIN_ROUNDS - score[tD] > 0 ? WIN_ROUNDS - score[tD] : 0);
+    text(2, x + w - 20, y + 75, 2, SIDE_COL[SIDE_DARK][0], SIDE_COL[SIDE_DARK][1], SIDE_COL[SIDE_DARK][2], t);
+    text(2, lx, y + 49, 0, SIDE_COL[SIDE_LIGHT][0], SIDE_COL[SIDE_LIGHT][1], SIDE_COL[SIDE_LIGHT][2], SIDE_NAME[SIDE_LIGHT]);
+    text(2, lx, y + 75, 0, SIDE_COL[SIDE_DARK][0], SIDE_COL[SIDE_DARK][1], SIDE_COL[SIDE_DARK][2], SIDE_NAME[SIDE_DARK]);
+    text(2, lx, y + 104, 0, 1.0f, 0.85f, 0.35f, L"MVP rundy");
+    for (i = 0; i < nr; i++) {
+        float cx = x0 + i * cw + (i >= HALF_ROUNDS ? 12.0f : 0), ry[2] = { y + 32.0f, y + 58.0f };
+        int played = i < roundHistN, row;
+        for (row = 0; row < 2; row++) {
+            int side = row == 0 ? SIDE_LIGHT : SIDE_DARK, won = played && roundHist[i].side == side;
+            if (won) rect(cx, ry[row], cw - 3, 24, SIDE_COL[side][0] * 0.45f, SIDE_COL[side][1] * 0.45f, SIDE_COL[side][2] * 0.45f, 0.95f);
+            else rect(cx, ry[row], cw - 3, 24, 0.12f, 0.13f, 0.17f, played ? 0.8f : 0.5f);
+            if (won) roundIcon(roundHist[i].kind, cx + (cw - 3) / 2, ry[row] + 12);
+            else if (!played) { swprintf(t, 16, L"%d", i + 1); text(2, cx + (cw - 3) / 2, ry[row] + 16, 1, 0.35f, 0.37f, 0.42f, t); }
+        }
+        if (i == cur && !played) {                       /* trwa teraz */
+            for (row = 0; row < 2; row++) {
+                rect(cx - 1, ry[row] - 1, cw - 1, 2, 1, 0.85f, 0.3f, 1);
+                rect(cx - 1, ry[row] + 23, cw - 1, 2, 1, 0.85f, 0.3f, 1);
+                rect(cx - 1, ry[row] - 1, 2, 26, 1, 0.85f, 0.3f, 1);
+                rect(cx + cw - 4, ry[row] - 1, 2, 26, 1, 0.85f, 0.3f, 1);
+            }
+        }
+        if (played && roundHist[i].mvpCh >= 0) {         /* ikona MVP: popiersie postaci w ramce kolorem druzyny */
+            float px = cx, py = y + 86.0f;
+            int side = roundHist[i].side;
+            rect(px, py, cw - 3, 26, SIDE_COL[side][0], SIDE_COL[side][1], SIDE_COL[side][2], 1);
+            rect(px + 2, py + 2, cw - 7, 22, 0.30f, 0.42f, 0.58f, 1);
+            portrait((int)px + 2, (int)py + 2, (int)cw - 7, 22, roundHist[i].mvpCh, 0, 0);
+        } else rect(cx, y + 86.0f, cw - 3, 26, 0.12f, 0.13f, 0.17f, played ? 0.8f : 0.4f);
+    }
+    rect(x0 + HALF_ROUNDS * cw - 3, y + 30, 12, 84, 0.04f, 0.05f, 0.08f, 1);      /* przerwa: zmiana stron */
+}
+
 /* tabela jak w CS2: w kazdej druzynie najlepszy (najwiecej obrazen) na gorze */
 static void drawScoreboard(void)
 {
     static const wchar_t *COL[10] = { L"pieniądze", L"K", L"D", L"A", L"HS%", L"DMG", L"ADR", L"UD", L"EF", L"MVP" };
     static const float AT[10] = { 450, 520, 575, 630, 705, 780, 845, 905, 955, 1030 };   /* prawa krawedz kolumny */
-    float w = 1050, x = winW / 2.0f - w / 2, y = state == ST_END ? 155.0f : winH / 2.0f - 245;
+    float w = 1050, x = winW / 2.0f - w / 2, y = state == ST_END ? 105.0f : winH / 2.0f - 300;
     int s, i, k, rounds = score[0] + score[1] + (phase == PH_LIVE && state != ST_END);
     wchar_t t[96];
     if (rounds < 1) rounds = 1;
-    rect(x, y, w, 490, 0.04f, 0.05f, 0.08f, 0.93f);
+    if (y < 4) y = 4;
+    rect(x, y, w, 490 + STRIP_H, 0.04f, 0.05f, 0.08f, 0.93f);
     swprintf(t, 96, L"%ls   -   runda %d,  gra do %d wygranych", mapSet[curMap].name, roundNo, WIN_ROUNDS);
     text(0, x + w / 2, y + 30, 1, 1, 1, 1, t);
     for (s = 0; s < 2; s++) {
@@ -848,6 +958,7 @@ static void drawScoreboard(void)
     }
     text(2, x + w / 2, y + 478, 1, 0.65f, 0.68f, 0.75f,
          L"K zabicia  D zgony  A asysty  HS% w głowę  DMG obrażenia  ADR na rundę  UD granatami  EF oślepieni  MVP najlepszy w rundzie");
+    drawRoundStrip(x, y + 490, w);
 }
 
 #include "listy.h"
@@ -939,12 +1050,12 @@ static void drawHud(void)
     if (state == ST_END) {
         int won = score[0] > score[1], draw = score[0] == score[1];
         rect(0, 0, (float)winW, (float)winH, 0.03f, 0.04f, 0.06f, 0.85f);
-        text(1, cx, 80, 1, draw ? 1.0f : won ? 0.4f : 1.0f, draw ? 0.85f : won ? 1.0f : 0.35f, draw ? 0.3f : won ? 0.5f : 0.3f, draw ? L"REMIS" : won ? L"WYGRANY MECZ" : L"PRZEGRANY MECZ");
+        text(1, cx, 40, 1, draw ? 1.0f : won ? 0.4f : 1.0f, draw ? 0.85f : won ? 1.0f : 0.35f, draw ? 0.3f : won ? 0.5f : 0.3f, draw ? L"REMIS" : won ? L"WYGRANY MECZ" : L"PRZEGRANY MECZ");
         swprintf(t, 160, L"%d : %d", score[0], score[1]);
-        text(1, cx, 130, 1, 1, 1, 1, t);
+        text(1, cx, 84, 1, 1, 1, 1, t);
         drawScoreboard();
 #ifndef STREFA_ANDROID
-        text(0, cx, winH - 30.0f, 1, 0.4f, 1.0f, 0.5f, L"Enter - menu");
+        text(0, winW - 30.0f, 40.0f, 2, 0.4f, 1.0f, 0.5f, L"Enter - menu");
 #endif
         return;
     }

@@ -34,6 +34,15 @@ static void endRound(int winSide, const wchar_t *why, int objective)
         star = best;
         mvpHero = -1;
     }
+    {   /* zapis do przebiegu meczu (Tab) */
+        int ri = roundNo - 1;
+        if (ri >= 0 && ri < 2 * HALF_ROUNDS) {
+            roundHist[ri].side = (signed char)winSide;
+            roundHist[ri].kind = objective ? (winSide == SIDE_LIGHT ? RW_DEFUSE : RW_BLAST) : (timeOut && winSide == SIDE_LIGHT ? RW_TIME : RW_ELIM);
+            roundHist[ri].mvpCh = star >= 0 ? (short)(star == PLAYER ? playerChar : bots[star].ch) : -1;
+            if (roundNo > roundHistN) roundHistN = roundNo;
+        }
+    }
     winnerSide = winSide;
     wcsncpy(winWhy, why, 95);
     bonus = 1400 + 500 * lossN[lose];

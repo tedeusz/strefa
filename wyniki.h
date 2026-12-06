@@ -16,7 +16,13 @@ static int flashedBy[MAX_BOTS + 1];
 static int planter = -1, mvpHero = -1;             /* kto podlozyl; bohater rozstrzygniecia */
 static int playerStar;                              /* gracz byl MVP skonczonej rundy */
 
-static void statsReset(void) { memset(stats, 0, sizeof(stats)); }
+/* przebieg meczu: jak rozstrzygnieto kazda runde i kto byl w niej MVP (tabela pod Tab) */
+enum { RW_ELIM, RW_BLAST, RW_DEFUSE, RW_TIME };      /* eliminacja, wybuch bomby, rozbrojenie, koniec czasu */
+typedef struct { signed char side, kind; short mvpCh; } RoundRec;     /* side: kto wygral (SIDE_*), -1: jeszcze nie rozegrana; mvpCh: postac MVP albo -1 */
+static RoundRec roundHist[2 * HALF_ROUNDS + 1];
+static int roundHistN;                                  /* ile rund juz zapisano (numer ostatniej) */
+
+static void statsReset(void) { memset(stats, 0, sizeof(stats)); memset(roundHist, 0, sizeof(roundHist)); roundHistN = 0; }
 
 static void statsRound(void)
 {
