@@ -107,7 +107,16 @@ static void plantBomb(int who)
         say(t);
     }
     play(S_BANG, 0.35f);
+    playSky(SKY_PLANTED);
     if (who == PLAYER) { selectWeapon(bestGun()); lastWeapon = W_KNIFE; }
+}
+
+/* przesuwa melodie po rundzie (i tyle samo wydluza przerwe), gdy cos innego ma najpierw wybrzmiec */
+static void roundTailAfter(float s)
+{
+    if (phase != PH_OVER) return;
+    phaseT = OVER_TIME + s;
+    if (jinKind == JIN_END) jinPos = -(int)((JIN_DELAY + s) * RATE);
 }
 
 static void defuseDone(int who)
@@ -118,6 +127,8 @@ static void defuseDone(int who)
     say(L"Bomba rozbrojona!");
     mvpHero = who;
     endRound(SIDE_LIGHT, L"Bomba rozbrojona", 1);
+    playSky(SKY_DEFUSED);
+    roundTailAfter(2.5f);                   /* melodia po rundzie dopiero po glosie */
 }
 
 /* obrazenia maleja z odlegloscia (krzywa Gaussa); mury ich nie zatrzymuja, kamizelka polowi */
@@ -203,6 +214,8 @@ static int spawnCells(int side, V3 *out, int max)
     return n;
 }
 
+static int matchPoint;                            /* komus brakuje jednego punktu: czeka dramatyczny odglos */
+
 static void startRound(void)
 {
     V3 sp[2][8];
@@ -275,6 +288,8 @@ static void startRound(void)
     phase = PH_FREEZE;
     phaseT = freezeT = FREEZE_TIME;
     playStart(curMap);
+    matchPoint = score[0] == WIN_ROUNDS - 1 || score[1] == WIN_ROUNDS - 1;
+    dramaStop();
     for (i = 0; i < nbots; i++) botBuy(&bots[i]);
     botPlanRound();
 #ifdef STREFA_ANDROID
@@ -338,6 +353,7 @@ static void newGame(void)
     statsReset();
     score[0] = score[1] = 0;
     roundNo = 1;
+    chatClear();
     startHalf();
 }
 
@@ -371,10 +387,14 @@ static void updateRound(float dt)
     updateItems(dt);
     updateMelee(dt);
     updateDrops(dt);
+    /* ostatnie sekundy czasu na podlozenie: dramatyczna muzyka dla Ciemnych, uderzenie w chwili zero */
+    dramaSync(phase == PH_LIVE && bombState != BOMB_PLANTED && playerSide == SIDE_DARK && !playerOut && phaseT <= DRAMA_FROM && phaseT > 0,
+              phase == PH_OVER && timeOut, phaseT);
     if (phase == PH_FREEZE) {
         phaseT -= dt;
         freezeT = phaseT;
         syncStart(phaseT > 0 ? phaseT : 0);
+        if (matchPoint && FREEZE_TIME - phaseT >= 1.0f) { matchPoint = 0; playSting(curMap); }     /* w 1. sekundzie rundy */
         if (phaseT <= 0) { phase = PH_LIVE; phaseT = ROUND_TIME; freezeT = 0; roundT = 0; }
         return;
     }
@@ -424,7 +444,7 @@ static void updateRound(float dt)
         phaseT -= dt;
         if (alive[SIDE_DARK] == 0) endRound(SIDE_LIGHT, L"Wszyscy ciemni wyeliminowani", 0);
         else if (alive[SIDE_LIGHT] == 0) endRound(SIDE_DARK, L"Wszyscy jaśni wyeliminowani", 0);
-        else if (phaseT <= 0) { phaseT = 0; timeOut = 1; endRound(SIDE_LIGHT, L"Czas minął", 0); }
+        else if (phaseT <= 0) { phaseT = 0; timeOut = 1; endRound(SIDE_LIGHT, L"Czas minął", 0); if (dramaOn) roundTailAfter(1.8f); }
     }
     /* cyfry kodu przy podkladaniu i rozbrajaniu */
     {

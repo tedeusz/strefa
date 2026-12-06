@@ -1,5 +1,6 @@
 /* glosy.h - okrzyki bojowe, krzyki bolu i odglosy smierci: kto i kiedy krzyczy. Odtwarzanie jest w czesci dzwiekowej strefa.c.
- * Okrzyki i krzyki bolu to tylko zywi; gdy ktos zginie w pol zdania, glos milknie i slychac odglos smierci. */
+ * Okrzyki i krzyki bolu to tylko zywi; gdy ktos zginie w pol zdania, glos milknie i slychac odglos smierci.
+ * Kazda uslyszana kwestia trafia na liste na ekranie (jak czat w CS). Tu tez podziekowania za pomszczenie. */
 
 static void playTaunt(int ch, int line, float vol);
 static void stopTaunt(void);
@@ -10,6 +11,8 @@ static void playCry(int slot, int ch, int line, float vol);
 static void playDeath(int slot, int ch, int line, float vol);
 static void stopCry(int slot);
 static void cryVolume(int slot, float vol);
+static void playThanks(int ch, int line, float vol);
+static void stopThanks(void);
 
 static int tauntsOn = 1, tauntWho = -1;
 static float tauntT, tauntCd, tauntIdle = 6.0f;
@@ -21,10 +24,52 @@ static unsigned short tauntUsed[NCHAR];          /* zeby kazda postac najpierw p
 static float ownT, ownCd;                         /* trwa okrzyk gracza / ile jeszcze czekac */
 static const wchar_t *ownText;
 
-#define CAPTION_HOLD 5.0f                         /* tyle napis zostaje po tym, jak glos ucichnie */
-static float holdT;
-static int holdWho;
-static const wchar_t *holdText;
+/* lista wypowiedzi: nowa nie nadpisuje poprzednich, tylko dochodzi na dole (0: najstarsza) */
+#define CHAT_MAX 7
+#define CHAT_TIME 12.0f                           /* tyle linia wisi na ekranie */
+static struct { wchar_t name[32], text[128]; int side, who; const wchar_t *line; float t; } chat[CHAT_MAX];
+static int chatN;
+
+static void chatClear(void) { chatN = 0; }
+
+static void chatAdd(int who, const wchar_t *line, int to)      /* to >= 0: do kogo (podziekowanie) */
+{
+    if (chatN == CHAT_MAX) { memmove(&chat[0], &chat[1], sizeof(chat[0]) * (CHAT_MAX - 1)); chatN--; }
+    wcsncpy(chat[chatN].name, nameOf(who), 31); chat[chatN].name[31] = 0;
+    if (to >= 0) swprintf(chat[chatN].text, 128, L"%ls  (dla: %ls)", line, nameOf(to));
+    else { wcsncpy(chat[chatN].text, line, 127); chat[chatN].text[127] = 0; }
+    chat[chatN].side = sideOf(who);
+    chat[chatN].who = who;
+    chat[chatN].line = line;
+    chat[chatN].t = CHAT_TIME;
+    chatN++;
+}
+
+static void chatTick(float dt)
+{
+    int i, k = 0;
+    for (i = 0; i < chatN; i++) {
+        chat[i].t -= dt;
+        if (chat[i].t > 0) { if (k != i) chat[k] = chat[i]; k++; }
+    }
+    chatN = k;
+}
+
+/* podziekowanie: ktos zginal, w ciagu 5 s kolega zalatwil jego zabojce i poleglemu przypadla za to asysta */
+#define AVENGE_TIME 5.0f
+static struct { int by; float t; } slain[MAX_BOTS + 1];      /* kto go zabil i ile jeszcze czasu na pomszczenie */
+static int thxWho = -1, thxTo;                               /* czekajace podziekowanie: kto komu */
+static float thxWait, thxT;
+
+static void thanksQueue(int who, int to) { thxWho = who; thxTo = to; thxWait = 0; }
+
+static void thanksReset(void)
+{
+    stopThanks();
+    thxWho = -1;
+    thxT = 0;
+    memset(slain, 0, sizeof(slain));
+}
 
 /* przerwany okrzyk gracza (bol, smierc): przerwa liczy sie tak samo */
 static void hushOwn(void)
@@ -66,7 +111,7 @@ static void hushTaunts(void)
     stopOwn();
     ownT = ownCd = 0;
     tauntT = tauntCd = 0;
-    holdT = 0;
+    thanksReset();
     tauntWho = -1;
     tauntIdle = 3.0f + frand() * 4.0f;
 }
@@ -93,6 +138,7 @@ static void shout(int id, int force)
     tauntCd = tauntT + 2.0f + frand() * 3.0f;
     tauntHeard = vol;
     playTaunt(ch, k, vol);
+    chatAdd(id, tauntText, -1);
 }
 
 static int crying(int id);
@@ -106,6 +152,7 @@ static void playerShout(void)
     ownText = TAUNT[playerChar][k].text;
     ownT = (float)TAUNT[playerChar][k].n / TAUNT_RATE;
     playOwn(playerChar, k, voiceOf(PLAYER));
+    chatAdd(PLAYER, ownText, -1);
 }
 
 /* wolne miejsce na glos, a gdy wszystkie zajete - najslabiej slyszalny (wlasnej smierci nic nie zagluszy) */
@@ -149,6 +196,7 @@ static void deathCry(int id)
     pain[slot].t = (float)DEATH[ch][k].n / TAUNT_RATE + 0.3f;
     pain[slot].heard = vol;
     playDeath(slot, ch, k, vol);
+    chatAdd(id, pain[slot].text, -1);
 }
 
 /* krzyk po trafieniu przedmiotem; slychac tak samo jak okrzyki. Tylko zywy. */
@@ -172,42 +220,33 @@ static void cryOut(int id)
     pain[slot].t = (float)PAIN[ch][k].n / TAUNT_RATE + 0.3f;
     pain[slot].heard = vol;
     playCry(slot, ch, k, vol);
+    chatAdd(id, pain[slot].text, -1);
 }
 
-/* czyj napis pokazac: najswiezszy slyszalny krzyk, a gdy nikt nie krzyczy - okrzyk bojowy */
-static const wchar_t *voiceCaption(int *who)
+/* podziekowanie slyszy tylko druzyna dziekujacego (jak radio), po tym jak skonczy sie jego pozegnanie */
+static void updateThanks(float dt)
 {
-    int i, best = -1;
-    if (ownT > 0 && aliveOf(PLAYER)) { *who = PLAYER; return ownText; }
-    for (i = 0; i < NCRY; i++)
-        if (pain[i].t > 0.3f && pain[i].heard > 0 && (pain[i].dead || aliveOf(pain[i].who)) && (best < 0 || pain[i].t > pain[best].t)) best = i;
-    if (best >= 0) { *who = pain[best].who; return pain[best].text; }
-    if (tauntT > 0.3f && tauntHeard > 0 && tauntText && aliveOf(tauntWho)) { *who = tauntWho; return tauntText; }
-    return NULL;
-}
-
-/* napis na ekranie: trwajacy glos, a po nim ostatni jeszcze przez CAPTION_HOLD; nowy zastepuje go od razu */
-static const wchar_t *shownCaption(int *who)
-{
-    const wchar_t *now = voiceCaption(who);
-    if (now) return now;
-    if (holdT <= 0) return NULL;
-    *who = holdWho;
-    return holdText;
-}
-
-static void keepCaption(float dt)
-{
-    int who = 0;
-    const wchar_t *now = voiceCaption(&who);
-    if (now) { holdText = now; holdWho = who; holdT = CAPTION_HOLD; }
-    else if (holdT > 0) holdT -= dt;
+    int i, ch, k;
+    for (i = 0; i <= MAX_BOTS; i++) if (slain[i].t > 0) slain[i].t -= dt;
+    if (thxT > 0) { thxT -= dt; return; }
+    if (thxWho < 0) return;
+    thxWait += dt;
+    if (thxWait < 0.5f || (crying(thxWho) && thxWait < 4.0f)) return;
+    if (tauntsOn && sideOf(thxWho) == playerSide) {
+        ch = thxWho == PLAYER ? playerChar : bots[thxWho].ch;
+        k = rand() % THANKS;
+        playThanks(ch, k, 0.95f);
+        thxT = (float)THANK[ch][k].n / TAUNT_RATE + 0.3f;
+        chatAdd(thxWho, THANK[ch][k].text, thxTo);
+    }
+    thxWho = -1;
 }
 
 static void updateTaunts(float dt, int live)
 {
     int c;
-    keepCaption(dt);
+    chatTick(dt);
+    updateThanks(dt);
     if (ownT > 0) {
         ownT -= dt;
         if (ownT <= 0 || !aliveOf(PLAYER)) { ownT = 0.001f; hushOwn(); }

@@ -683,6 +683,30 @@ static void drawCodeWindow(float cx, float y, const wchar_t *title, int entered,
     rect(x + 20, y + 197, (w - 40) * clampf(frac, 0, 1), 7, 0.4f, 1.0f, 0.5f, 1);
 }
 
+/* wypowiedzi postaci: lista jak czat w CS, nowe na dole, imie w kolorze druzyny */
+static void drawChat(void)
+{
+    int i;
+    wchar_t name[40];
+    for (i = 0; i < chatN; i++) {
+        const float *c = SIDE_COL[chat[i].side];
+        float a = clampf(chat[i].t, 0, 1), y, x, wn, wt;
+        swprintf(name, 40, L"%ls: ", chat[i].name);
+        wn = (float)textWidth(fontTiny, 17, FW_SEMIBOLD, name);
+        wt = (float)textWidth(fontTiny, 17, FW_SEMIBOLD, chat[i].text);
+#ifdef STREFA_ANDROID
+        x = winW / 2.0f - (wn + wt) / 2;
+        y = winH - 108.0f - (chatN - 1 - i) * 22.0f;
+#else
+        x = 232.0f;
+        y = winH - 44.0f - (chatN - 1 - i) * 22.0f;
+#endif
+        rect(x - 6, y - 16, wn + wt + 12, 21, 0, 0, 0, 0.45f * a);
+        text(2, x, y, 0, c[0] * a, c[1] * a, c[2] * a, name);
+        text(2, x + wn, y, 0, 0.95f * a, 0.95f * a, 0.95f * a, chat[i].text);
+    }
+}
+
 static void drawFeed(void)
 {
     int i;
@@ -696,7 +720,13 @@ static void drawFeed(void)
         text(2, x, y, 2, SIDE_COL[f->bSide][0], SIDE_COL[f->bSide][1], SIDE_COL[f->bSide][2], f->b);
         swprintf(t, 96, L"  [%ls]  ", f->w);
         text(2, x - wb, y, 2, f->mine ? 1.0f : 0.85f, f->mine ? 0.4f : 0.85f, f->mine ? 0.35f : 0.85f, t);
-        text(2, x - wb - textWidth(fontTiny, 17, FW_SEMIBOLD, t), y, 2, SIDE_COL[f->aSide][0], SIDE_COL[f->aSide][1], SIDE_COL[f->aSide][2], f->a);
+        wb += textWidth(fontTiny, 17, FW_SEMIBOLD, t);
+        if (f->h[0]) {                                  /* jak w CS: zabojca + asystent */
+            swprintf(t, 96, L" + %ls", f->h);
+            text(2, x - wb, y, 2, SIDE_COL[f->aSide][0], SIDE_COL[f->aSide][1], SIDE_COL[f->aSide][2], t);
+            wb += textWidth(fontTiny, 17, FW_SEMIBOLD, t);
+        }
+        text(2, x - wb, y, 2, SIDE_COL[f->aSide][0], SIDE_COL[f->aSide][1], SIDE_COL[f->aSide][2], f->a);
     }
 }
 
@@ -774,7 +804,7 @@ static void drawHud(void)
     if (state == ST_MAP) { drawMapSelect(); return; }
     if (state == ST_MENU) {
         rect(0, 0, (float)winW, (float)winH, 0.03f, 0.04f, 0.06f, 0.82f);
-        text(1, cx, cy - 215, 1, 1.0f, 0.65f, 0.15f, L"STREFA 1.10");
+        text(1, cx, cy - 215, 1, 1.0f, 0.65f, 0.15f, L"STREFA 1.10.1");
         text(0, cx, cy - 175, 1, 0.9f, 0.9f, 0.9f, L"5 na 5: Ciemni podkładają bombę na A lub B, Jaśni bronią i rozbrajają.");
         text(0, cx, cy - 145, 1, 0.9f, 0.9f, 0.9f, L"Mecz do 13 wygranych rund, zmiana stron po 12.");
 #ifdef STREFA_ANDROID
@@ -1053,26 +1083,7 @@ static void drawHud(void)
 #endif
     }
 
-    /* napis do okrzyku albo krzyku bolu */
-    {
-      int who = 0;
-      const wchar_t *said = shownCaption(&who);
-      if (said && !buyMenu) {
-        int side = sideOf(who);
-        wchar_t line[200];
-        swprintf(line, 200, L"%ls: %ls", nameOf(who), said);
-        {
-            float w = (float)textWidth(fontSmall, 22, FW_SEMIBOLD, line), maxw = winW - 470.0f;
-            if (w <= maxw) {
-                rect(cx - w / 2 - 10, winH - 128.0f, w + 20, 28, 0, 0, 0, 0.60f);
-                text(0, cx, winH - 108.0f, 1, SIDE_COL[side][0], SIDE_COL[side][1], SIDE_COL[side][2], line);
-            } else {                                      /* waskie okno: dwa mniejsze wiersze */
-                rect(cx - maxw / 2 - 6, winH - 140.0f, maxw + 12, 40, 0, 0, 0, 0.60f);
-                textFit(cx, winH - 108.0f, maxw, SIDE_COL[side][0], SIDE_COL[side][1], SIDE_COL[side][2], line);
-            }
-        }
-    }
-    }
+    if (!buyMenu) drawChat();
 
     if (buyMenu && state == ST_PLAY) drawBuyMenu();
 

@@ -1,10 +1,19 @@
-# Strefa 1.10
+# Strefa 1.10.1
 
 Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
 
 Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8).
 
 ![Podgląd gry](docs/podglad14.png)
+
+## Nowości w 1.10.1
+
+- **Asysty jak w CS:** przy zabójstwie widać „zabójca + asystent”. Asystę ma ten, kto zadał ofierze co najmniej 41 obrażeń, a gdy nikt taki nie był — ten, kto ją oślepił.
+- **Podziękowanie za pomstę:** gdy przeciwnik Cię zabije, a w ciągu 5 s ktoś z Twojej drużyny załatwi właśnie jego i należy Ci się za to asysta, dziękujesz koledze głosem w stylu swojego zawodu. Słyszy to tylko Twoja drużyna. Boty robią tak samo.
+- **Głos z nieba:** „Bomba została podłożona” i „Bomba została rozbrojona” niskim głosem z pogłosem. Słyszą wszyscy, także przy wyłączonych okrzykach (F6).
+- **Ostatnie 10 sekund** (gdy grasz po Ciemnej stronie i bomby jeszcze nie podłożono): muzyka przyspiesza, dochodzi narastające bicie serca, tykanie i werbel, a na zero uderzenie. F5 wyłącza to razem z muzyką.
+- **Punkt meczowy:** gdy któraś drużyna jest o jedną rundę od wygranej, w pierwszej sekundzie nowej rundy słychać mocny akcent w stylu mapy.
+- **Lista wypowiedzi:** zdania postaci nie nadpisują się, tylko układają w listę do 7 linii (po 12 s), z imieniem w kolorze drużyny.
 
 ## Nowości w 1.10
 
@@ -312,7 +321,7 @@ Z bliska: **bez pancerza / z pancerzem**. Z odległością obrażenia maleją. K
 
 ## Uruchomienie
 
-1. Pobierz [Strefa-1.10.exe](Strefa-1.10.exe) (przycisk „Download raw file”).
+1. Pobierz [Strefa-1.10.1.exe](Strefa-1.10.1.exe) (przycisk „Download raw file”).
 2. Uruchom. Instalacja nie jest potrzebna.
 
 Plik nie ma podpisu cyfrowego, więc Windows może pokazać ostrzeżenie „Windows ochronił ten komputer”.
@@ -364,7 +373,9 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `kroki.h` – kroki, skok i lądowanie
 - `muzyka.h` – muzyka map
 - `fanfary.h` – muzyka startu rundy i melodie po rundzie
-- `glosy.h` – kto i kiedy krzyczy
+- `glosy.h` – kto i kiedy mówi, lista wypowiedzi
+- `komunikaty.h`, `komunikaty.bin` – podziękowania postaci i głos z nieba (wbudowane w exe)
+- `napiecie.h` – ostatnie 10 sekund i akcent na punkt meczowy
 - `okrzyki.h`, `okrzyki.bin` – teksty i nagrania okrzyków (wbudowane w exe)
 - `bole.h`, `bole.bin` – teksty i nagrania krzyków bólu (wbudowane w exe)
 - `zgony.h`, `zgony.bin` – napisy i nagrania odgłosów śmierci (wbudowane w exe)
@@ -390,7 +401,7 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `wyniki.h` – statystyki meczu
 - `mapy.h` – układy 40 map
 - `swiat.h` – tekstury map, przedmioty, niebo i otoczenie
-- `Strefa-1.10.exe` – gotowy program (64-bit)
+- `Strefa-1.10.1.exe` – gotowy program (64-bit)
 - `WERSJA` – numer wersji, trafia do nazw plików exe i APK
 - `build.sh` – kompilacja
 - `Strefa-1.8.apk` – gotowa aplikacja na Androida
@@ -400,6 +411,7 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `tools/okrzyki.py` – generator okrzyków (`python3 tools/okrzyki.py KATALOG_Z_MODELAMI`, wymaga piper-tts, ffmpeg i modeli głosów, których nie ma w repozytorium)
 - `tools/bole.py` – generator krzyków bólu (te same wymagania co `okrzyki.py`)
 - `tools/zgony.py` – generator odgłosów śmierci (te same wymagania co `okrzyki.py`)
+- `tools/komunikaty.py` – generator podziękowań i głosu z nieba (te same wymagania co `okrzyki.py`)
 - `docs/` – obrazki i film
 
 ## Głosy: źródła

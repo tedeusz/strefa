@@ -185,12 +185,13 @@ static int darkSite, cloudSerial;
 /* co wiedza Jasni o bombsite'ach: ile jeszcze "slychac" walke przy A i B oraz ktorych ciemnych widac na radarze */
 static float siteNoise[2], spotT[MAX_BOTS + 1], smokedEntry[2][2], playerFought;
 static int spotSite[MAX_BOTS + 1];
-typedef struct { wchar_t a[24], b[24], w[24]; float t; int aSide, bSide, mine; } Feed;
+typedef struct { wchar_t a[24], b[24], w[24], h[24]; float t; int aSide, bSide, mine; } Feed;     /* h: asystent */
 static Feed feed[5];
 
 #include "okrzyki.h"                          /* teksty i polozenie okrzykow w okrzyki.bin */
 #include "bole.h"                             /* krzyki po trafieniu przedmiotem, w bole.bin */
 #include "zgony.h"                            /* odglosy smierci, w zgony.bin */
+#include "komunikaty.h"                       /* podziekowania i komunikaty o bombie, w komunikaty.bin */
 #define NCRY 6                                 /* tyle osob moze naraz krzyczec z bolu albo umierac */
 static int musicOn = 1;
 
@@ -216,6 +217,7 @@ static int audioOk = 0;
 #include "muzyka.h"
 #include "kroki.h"
 #include "fanfary.h"
+#include "napiecie.h"
 
 /* glos z okrzyki.bin (IMA ADPCM), wbudowany w exe */
 #ifdef _WIN32
@@ -225,11 +227,13 @@ __asm__(".section .rodata\n"
 #endif
         ".balign 4\n.globl tauntData\ntauntData:\n.incbin \"okrzyki.bin\"\n"
         ".balign 4\n.globl painData\npainData:\n.incbin \"bole.bin\"\n"
-        ".balign 4\n.globl deathData\ndeathData:\n.incbin \"zgony.bin\"\n.text\n");
-extern const unsigned char tauntData[], painData[], deathData[];
+        ".balign 4\n.globl deathData\ndeathData:\n.incbin \"zgony.bin\"\n"
+        ".balign 4\n.globl komData\nkomData:\n.incbin \"komunikaty.bin\"\n.text\n");
+extern const unsigned char tauntData[], painData[], deathData[], komData[];
 
 typedef struct { const unsigned char *data; int on, at, left, pred, idx; float cur, next, frac, vol; } Talk;
 static Talk talk, own, cry[NCRY];            /* talk: okrzyk bota, own: okrzyk gracza (E), cry: bol i smierc */
+static Talk thanks, sky;                      /* podziekowanie; glos "z nieba" o bombie */
 static short *music;                                  /* petla muzyki biezacej mapy */
 static int musicLen, musicPos, musicMap = -1, musicSettle;
 
@@ -273,6 +277,9 @@ static void tauntVolume(float vol) { talk.vol = vol; }
 static void playCry(int slot, int ch, int line, float vol) { startTalk(&cry[slot], painData, &PAIN[ch][line], vol); }
 static void playDeath(int slot, int ch, int line, float vol) { startTalk(&cry[slot], deathData, &DEATH[ch][line], vol); }
 static void stopCry(int slot) { cry[slot].on = 0; }
+static void playThanks(int ch, int line, float vol) { startTalk(&thanks, komData, &THANK[ch][line], vol); }
+static void stopThanks(void) { thanks.on = 0; }
+static void playSky(int k) { startTalk(&sky, komData, &SKY_LINE[k], 0.95f); }     /* slysza wszyscy, takze przy wylaczonych okrzykach */
 static void cryVolume(int slot, float vol) { cry[slot].vol = vol; }
 
 /* nastepna probka glosu: mocno podbita, szczyty miekko przyciete */
@@ -448,8 +455,8 @@ static float mixSample(void)
     s *= 0.6f;
     {
         int speaking = 0;
-        for (v = -2; v < NCRY; v++) {
-            Talk *t = v == -2 ? &talk : v == -1 ? &own : &cry[v];
+        for (v = -4; v < NCRY; v++) {
+            Talk *t = v == -4 ? &sky : v == -3 ? &thanks : v == -2 ? &talk : v == -1 ? &own : &cry[v];
             if (!t->on) continue;
             if (t->vol > 0.02f) speaking = 1;
             s += talkSample(t);
@@ -458,15 +465,26 @@ static float mixSample(void)
     }
     {
         static float under = 1.0f;                  /* muzyka mapy cichnie, gdy gra start albo fanfara */
-        under += ((jin ? 0.0f : 1.0f) - under) * 0.0006f;
+        under += ((jin || stingOn ? 0.0f : 1.0f) - under) * 0.0006f;
         if (music && musicOn) {
-            s += music[musicPos] * 0.12f * duck * under;
-            if (++musicPos >= musicLen) musicPos = 0;
+            static float step;
+            float push = dramaPush();                   /* ostatnie sekundy: szybciej i glosniej */
+            s += music[musicPos] * 0.12f * (1.0f + 0.8f * push) * duck * under;
+            step += 1.0f + 0.9f * push;
+            while (step >= 1.0f) { step -= 1.0f; if (++musicPos >= musicLen) musicPos = 0; }
         }
     }
     if (jin && state != ST_PAUSE) {                 /* pauza zatrzymuje, bo odliczanie tez stoi */
-        if (musicOn && jinPos >= 0) s += jin[jinPos] * (jinKind == JIN_START ? 0.34f : 0.28f) * (0.45f + 0.55f * duck);
+        if (musicOn && jinPos >= 0) s += jin[jinPos] * (jinKind == JIN_START ? 0.34f : 0.28f) * (0.45f + 0.55f * duck) * (stingOn ? 0.3f : 1.0f);
         if (++jinPos >= jinLen) stopJingle();
+    }
+    if (dramaOn && state != ST_PAUSE) {
+        if (musicOn) s += dramaBuf[dramaPos] * 0.42f * (0.5f + 0.5f * duck);
+        if (++dramaPos >= dramaLen) dramaOn = 0;
+    }
+    if (stingOn && state != ST_PAUSE) {
+        s += stingBuf[stingPos] * 0.55f * (0.5f + 0.5f * duck);
+        if (++stingPos >= stingLen) stingOn = 0;
     }
     return s;
 }
@@ -859,6 +877,7 @@ static void dropLoot(int id);
 
 static void killActor(int id, int from, int w, int head)
 {
+    int helper = -1;                                        /* kto dostal asyste */
     int i;
     hands[id].wind = hands[id].pick = 0;
     melee[id].act = ML_NONE;
@@ -888,7 +907,11 @@ static void killActor(int id, int from, int w, int head)
         int enemy = sideOf(from) != sideOf(id);
         if (enemy && from != PLAYER && frand() < 0.55f) shout(from, 1);   /* gracz krzyczy sam, pod E */
         int frag = enemy ? 1 : -1;                                  /* zabicie swojego odejmuje fraga */
-        if (enemy) statsKill(from, id, head, id == PLAYER ? whiteT > 0 : bots[id].blind > 0);
+        if (enemy) {
+            helper = statsKill(from, id, head, id == PLAYER ? whiteT > 0 : bots[id].blind > 0);
+            slain[id].by = from; slain[id].t = AVENGE_TIME;
+            if (helper >= 0 && !aliveOf(helper) && slain[helper].t > 0 && slain[helper].by == id) thanksQueue(helper, from);
+        }
         if (from == PLAYER) { pkills += frag; kills += frag; if (head && enemy) headshots++; } else bots[from].kills += frag;
         if (enemy) giveMoney(from, w == W_THROWN ? 300 : WEAP[w].award);
         if (from == PLAYER && !enemy) {
@@ -909,6 +932,7 @@ static void killActor(int id, int from, int w, int head)
         memmove(&feed[1], &feed[0], sizeof(Feed) * 4);
         wcsncpy(f->a, from >= 0 && from != id ? nameOf(from) : L"", 23); f->a[23] = 0;
         wcsncpy(f->b, nameOf(id), 23); f->b[23] = 0;
+        wcsncpy(f->h, helper >= 0 ? nameOf(helper) : L"", 23); f->h[23] = 0;
         wcsncpy(f->w, w == W_THROWN ? thrownName : w == W_BOMB ? L"wybuch" : head ? L"głowa" : w == W_HE ? L"granat" : w == W_KNIFE ? (from >= 0 ? handDef(from)->name : L"broń ręczna") : WEAP[w].name, 23); f->w[23] = 0;
         if (id == PLAYER && from >= 0 && from != PLAYER) {          /* 3 sekundy szydercy na srodku ekranu */
             deadCamT = DEADCAM_TIME;
@@ -921,7 +945,7 @@ static void killActor(int id, int from, int w, int head)
             wcsncpy(deadCamWith, w == W_THROWN ? thrownName : w == W_KNIFE ? handDef(from)->name : w == W_HE ? L"granat" : WEAP[w].name, 47); deadCamWith[47] = 0;
         }
         f->aSide = from >= 0 ? sideOf(from) : 0; f->bSide = sideOf(id);
-        f->mine = from == PLAYER || id == PLAYER;
+        f->mine = from == PLAYER || id == PLAYER || helper == PLAYER;
         f->t = 6.0f;
     }
 }
@@ -2524,8 +2548,8 @@ static void handleKeys(void)
         say(tauntsOn ? L"Okrzyki włączone (F6)" : L"Okrzyki wyłączone (F6)");
 #endif
     }
-    if (state != ST_PLAY && state != ST_PAUSE && (tauntT > 0 || ownT > 0 || holdT > 0 || crying(-1))) hushTaunts();
-    if (state != ST_PLAY && state != ST_PAUSE && state != ST_END) stopJingle();
+    if (state != ST_PLAY && state != ST_PAUSE && (tauntT > 0 || ownT > 0 || chatN > 0 || thxT > 0 || crying(-1))) { hushTaunts(); chatClear(); }
+    if (state != ST_PLAY && state != ST_PAUSE && state != ST_END) { stopJingle(); dramaStop(); sky.on = 0; }
     if (pressed[VK_OEM_4]) sens = clampf(sens - 0.0002f, 0.0004f, 0.008f);
     if (pressed[VK_OEM_6]) sens = clampf(sens + 0.0002f, 0.0004f, 0.008f);
     switch (state) {
