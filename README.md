@@ -6,6 +6,14 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 1.12.1
+
+**Przedmioty do walki wręcz da się rozpoznać.** Ponad 60 rzeczy dostało własne modele zamiast tego samego kształtu w innym kolorze: kadzielnica, kropidło, berło, wachlarz, latarka, lizak, gaśnica, defibrylator, tasak, kielnia, miernik, waga, tort, gumowy kurczak, klawiatura, laptop i inne. Księgi mają grzbiet, kartki i zakładkę. Obrażenia liczą się jak dotąd.
+
+- **Pezet** ma nowy zestaw: pierdząca poduszka, przepychacz do kibla, luneta snajperska, puchar „Szef roku” i gilotyna do papieru.
+- **Tede** to teraz domowy majsterkowicz-elektryk: nowy strój i gest, nowe kwestie, anemometr, bańka oleju, lutownica, oscyloskop i panel fotowoltaiczny. Zamiast studia nagrań ma mapę **Domowa elektrownia** (ten sam układ) z falownikiem do podłożenia i szczypcami izolowanymi do rozbrajania.
+- **Prostytutka** ma strój roboczy (gorset, spódniczka mini, kabaretki, kozaki na platformie, futerko), nowe, bardziej rubaszne kwestie i boa z piór zamiast parasolki.
+
 ## Nowości w 1.12
 
 **Widać, skąd dostałeś.** Przy celowniku pojawia się czerwony łuk z grotem po stronie, z której przyszło obrażenie — jak w CS.
@@ -284,7 +292,7 @@ Ekonomia jak w CS: start $800, wygrana runda $3250 (wybuch lub rozbrojenie $3500
 | Dojo | Bęben taiko | Bambusowy miecz |
 | Korty tenisowe | Torba tenisowa | Rakieta |
 | Open space | Ekspres do kawy | Odkamieniacz |
-| Studio nagrań | Konsola mikserska | Nożyce do kabli |
+| Domowa elektrownia | Falownik | Szczypce izolowane |
 | Bar z kebabem | Rożen z kebabem | Nóż do kebaba |
 | Osiedle | Boombox | Młotek |
 | Zbrojownia | Hełm rycerski | Otwieracz do konserw |
@@ -351,7 +359,7 @@ Z bliska: **bez pancerza / z pancerzem**. Z odległością obrażenia maleją. K
 
 ## Uruchomienie
 
-1. Pobierz [Strefa-1.12.exe](Strefa-1.12.exe) (przycisk „Download raw file”).
+1. Pobierz [Strefa-1.12.1.exe](Strefa-1.12.1.exe) (przycisk „Download raw file”).
 2. Uruchom. Instalacja nie jest potrzebna.
 
 Plik nie ma podpisu cyfrowego, więc Windows może pokazać ostrzeżenie „Windows ochronił ten komputer”.
@@ -432,7 +440,7 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `wyniki.h` – statystyki meczu
 - `mapy.h` – układy 40 map
 - `swiat.h` – tekstury map, przedmioty, niebo i otoczenie
-- `Strefa-1.12.exe` – gotowy program (64-bit)
+- `Strefa-1.12.1.exe` – gotowy program (64-bit)
 - `WERSJA` – numer wersji, trafia do nazw plików exe i APK
 - `build.sh` – kompilacja
 - `Strefa-1.8.apk` – gotowa aplikacja na Androida

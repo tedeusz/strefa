@@ -32,7 +32,7 @@ static void arm(int id, int side, V3 hand)
 {
     const CharDef *c = &CHARS[id];
     RGB8 skin = c->extra == 2 ? rgb(244, 242, 238) : c->torso == T_SPACE ? rgb(150, 155, 165) : c->torso == T_QUEEN ? rgb(244, 242, 238) : c->skin;
-    int shortSleeve = c->torso == T_KEBAB || c->torso == T_TEE || c->torso == T_PAULDRON || c->torso == T_SHIRT || c->torso == T_SNIPER;
+    int shortSleeve = c->torso == T_KEBAB || c->torso == T_TEE || c->torso == T_PAULDRON || c->torso == T_SHIRT || c->torso == T_SNIPER || c->torso == T_DIY;
     V3 sh = v3(side * 0.275f, 1.37f, 0), el;
     el = v3((sh.x + hand.x) * 0.5f + side * 0.09f, (hand.y < sh.y ? hand.y : sh.y) - 0.11f, (sh.z + hand.z) * 0.5f + 0.03f);
     tube(sh, el, 0.068f, 0.054f, c->top, 8);
@@ -492,18 +492,20 @@ static void gesture(int id, float t, Pose *po)
         boxAt(add(e, v3(0, -0.015f, -0.020f)), 0.055f, 0.012f, 0.004f, rgb(30, 150, 60));
         po->nod = -3 + sinf(t * 4.0f) * 5 * up; po->tilt = 5;
         break; }
-    case 35: {                                  /* Tede: reka na sluchawce, kiwa do bitu, wskazuje */
-        float beat = fabsf(sinf(t * PI * 1.55f)), point = pulse(cyc(t, 5.0f), 0.55f, 0.65f, 0.85f, 0.95f);
-        R = v3(0.205f, 1.67f - beat * 0.025f, -0.07f);
-        L = lerp3(v3(-0.28f, 1.20f, -0.20f), v3(-0.14f, 1.46f, -0.50f), point);
-        if (point > 0.5f) rodc(L, add(L, v3(0.025f, 0.012f, -0.085f)), 0.016f, CHARS[id].skin);
-        po->nod = beat * 9 * (1 - point); po->tilt = sinf(t * PI * 0.775f) * 4; po->turn = -8 * point;
-        for (i = 0; i < 3; i++) {                       /* nutki */
-            float p = cyc(t * 0.6f + i / 3.0f, 1.0f);
-            V3 n = v3(-0.26f - p * 0.14f, 1.66f + p * 0.30f + i * 0.02f, -0.05f);
-            ellipsoid(n.x, n.y, n.z, 0.020f, 0.015f, 0.008f, blue);
-            rodc(add(n, v3(0.017f, 0, 0)), add(n, v3(0.017f, 0.065f, 0)), 0.004f, blue);
-        }
+    case 35: {                                  /* Tede: mierzy multimetrem, zielony wynik, zadowolony kiwa glowa */
+        float meas = pulse(cyc(t, 4.2f), 0.08f, 0.24f, 0.70f, 0.86f), ok = cyc(t, 4.2f) > 0.34f && cyc(t, 4.2f) < 0.80f ? 1.0f : 0.0f;
+        V3 m, tip;
+        L = v3(-0.22f, 1.27f + 0.10f * meas, -0.34f);
+        R = lerp3(v3(0.30f, 1.12f, -0.20f), v3(0.10f, 1.30f, -0.38f), meas);
+        m = add(L, v3(0.01f, 0.085f, -0.03f));
+        boxAt(m, 0.13f, 0.18f, 0.045f, rgb(236, 190, 30));
+        boxAt(add(m, v3(0, 0.040f, -0.025f)), 0.095f, 0.052f, 0.005f, ok > 0 ? rgb(90, 240, 120) : rgb(150, 175, 160));
+        dot(add(m, v3(0, -0.030f, -0.024f)), 0.026f, black);
+        tip = add(R, v3(-0.075f, 0.085f, -0.01f));
+        rodc(R, add(R, v3(-0.045f, 0.052f, -0.005f)), 0.016f, red); rodc(add(R, v3(-0.045f, 0.052f, -0.005f)), tip, 0.005f, steel);
+        rodc(add(m, v3(0.035f, -0.09f, 0)), add(R, v3(0.03f, -0.13f, 0)), 0.006f, red); rodc(add(R, v3(0.03f, -0.13f, 0)), R, 0.006f, red);
+        if (ok > 0) dot(tip, 0.012f + 0.008f * fabsf(sinf(t * 11)), rgb(255, 225, 60));
+        po->nod = 7 * meas + (ok > 0 ? fabsf(sinf(t * 6)) * 6 : 0); po->tilt = -5 * meas;
         break; }
     case 36: {                                  /* Prince: je kebaba */
         float p = cyc(t, 3.4f), up = pulse(p, 0.12f, 0.28f, 0.48f, 0.62f);

@@ -13,7 +13,7 @@ enum { H_NONE, H_ZUCCHETTO, H_MITRE, H_CROWN, H_TIARA, H_POLICE, H_FIRE, H_ARMY,
 enum { T_CASSOCK, T_BISHOP, T_KING, T_QUEEN, T_POLICE, T_FIRE, T_CAMO, T_GUARD, T_SAILOR, T_PILOT, T_COAT, T_SCRUBS,
        T_MEDIC, T_CHEF, T_MINER, T_HIVIS, T_ELECTRIC, T_PLAID, T_POSTMAN, T_TOGA, T_NUN, T_SPACE, T_CLOWN, T_SWEEP, T_FOREST,
        T_HOODIE, T_LEATHER, T_PARTY, T_SANTA, T_BAKER, T_BEE, T_PAINTER, T_GI, T_TENNIS,
-       T_SHIRT, T_KEBAB, T_TEE, T_PAULDRON, T_OVERALL, T_SUIT, T_SNIPER };
+       T_SHIRT, T_KEBAB, T_TEE, T_PAULDRON, T_OVERALL, T_SUIT, T_SNIPER, T_DIY };
 enum { HS_BALD, HS_SHORT, HS_LONG, HS_SIDES, HS_CROWN };      /* HS_CROWN: lysina na czubku */
 enum { BE_NONE, BE_STUBBLE, BE_MOUSTACHE, BE_FULL, BE_LONG, BE_SHORT };   /* BE_SHORT: krotka przystrzyzona broda z wasami */
 
@@ -59,7 +59,7 @@ static const CharDef CHARS[NCHAR] = {
  { L"Leśnik",       SK1, {120,75,40},   {70,110,70},  {60,95,55},    {75,70,45},    {200,170,90},  HS_SHORT, BE_LONG,     0,0,1, H_FOREST,    T_FOREST,  0,0 },
  { L"Programista",  SK3, {110,76,44},   {80,110,130}, {38,40,48},    {55,68,100},   {80,220,130},  HS_SHORT, BE_STUBBLE,  1,0,0, H_HEADPHONES,T_HOODIE,  0,0 },
  { L"Thomas Blacksmither", SK2, {18,15,14}, {80,100,115}, {26,26,31},  {24,24,28},   {150,18,30},   HS_BALD,  BE_FULL,     0,0,1, H_NONE,      T_SUIT,    0,0 },
- { L"Prostytutka",  SK1, {235,200,115}, {80,130,160}, {240,150,190}, {230,225,235}, {250,250,250}, HS_LONG,  BE_NONE,     0,1,0, H_NONE,      T_PARTY,   0,3 },
+ { L"Prostytutka",  SK1, {235,200,115}, {80,130,160}, {245,120,180}, {204,24,60},   {250,250,250}, HS_LONG,  BE_NONE,     0,1,1, H_NONE,      T_PARTY,   0,3 },
  { L"Święty Mikołaj", SK3, {238,236,232}, {70,120,170}, {196,28,36}, {170,22,30},   {245,244,240}, HS_LONG,  BE_LONG,     1,0,2, H_SANTA,     T_SANTA,   0,0 },
  { L"Piekarz",      SK1, {170,110,60},  {90,80,60},   {232,214,180}, {205,200,190}, {248,246,238}, HS_SHORT, BE_MOUSTACHE,0,0,1, H_BAKER,     T_BAKER,   0,0 },
  { L"Pszczelarz",   SK2, {120,90,60},   {80,110,90},  {236,232,205}, {226,220,192}, {230,180,40},  HS_SHORT, BE_STUBBLE,  0,0,1, H_BEEVEIL,   T_BEE,     0,0 },
@@ -67,7 +67,7 @@ static const CharDef CHARS[NCHAR] = {
  { L"Karateka",     SK1, {32,24,20},    {60,40,28},   {244,242,236}, {240,238,232}, {200,40,40},   HS_SHORT, BE_NONE,     0,0,0, H_HEADBAND,  T_GI,      0,0 },
  { L"Tenisistka",   SK2, {120,66,34},   {80,120,90},  {244,246,248}, {238,240,244}, {60,180,120},  HS_LONG,  BE_NONE,     0,1,0, H_VISOR,     T_TENNIS,  0,0 },
  { L"Michael Goat", SK3, {60,42,28},    {80,110,130}, {32,52,46},    {34,36,44},    {120,230,160}, HS_SHORT, BE_STUBBLE,  1,0,0, H_NONE,      T_HOODIE,  0,0, 1 },
- { L"Tede",         SK1, {70,50,34},    {96,130,160}, {140,195,235}, {26,26,30},    {30,100,225},  HS_SHORT, BE_STUBBLE,  0,0,1, H_HEADSET,   T_SHIRT,   0,4, 2 },
+ { L"Tede",         SK1, {70,50,34},    {96,130,160}, {222,230,236}, {150,138,104}, {244,176,36},  HS_SHORT, BE_STUBBLE,  0,0,1, H_NONE,      T_DIY,     0,0, 2 },
  { L"Prince",       SK2, {34,26,20},    {80,55,35},   {244,244,240}, {92,124,172},  {200,120,40},  HS_SHORT, BE_NONE,     0,0,0, H_NONE,      T_KEBAB,   0,0, 0 },
  { L"Pezet",        SK1, {44,31,22},    {90,80,60},   {28,28,34},    {40,50,76},    {226,176,60},  HS_SHORT, BE_SHORT,    0,0,1, H_NONE,      T_SNIPER,  0,0, 1 },
  { L"Stefan",       SK2, {130,110,90},  {80,100,120}, {234,230,218}, {200,196,184}, {212,175,55},  HS_SHORT, BE_MOUSTACHE,0,0,2, H_MITRE,     T_PAULDRON,0,0, 0 },
@@ -520,6 +520,15 @@ static void paintTorso(const CharDef *c)
         cvBand(98, 9, rgb(90, 80, 60)); cvRect(54, 96, 74, 110, gold, 1);
         for (i = 0; i < 40; i++) cvEll(14 + (float)(i % 8) * 1.2f + (i / 8) * 1.0f, 20.0f + i * 2, 5, 5, black, 1, 0.3f);  /* zwinieta lina */
         break;
+    case T_DIY:                                                 /* koszulka majsterkowicza: slonce z piorunem, kieszen z narzedziami */
+        cvCurve(46, 0, 64, 18, 82, 0, 4, d, 1);
+        for (i = 0; i < 8; i++) { float u = i * PI / 4; cvCurve(64 + cosf(u) * 22, 48 + sinf(u) * 22, 64 + cosf(u) * 26, 48 + sinf(u) * 26, 64 + cosf(u) * 31, 48 + sinf(u) * 31, 3.5f, a, 1); }
+        cvEll(64, 48, 18, 18, a, 1, 0.05f);
+        cvCurve(69, 32, 64, 40, 58, 49, 4, black, 1); cvCurve(58, 49, 64, 49, 70, 48, 4, black, 1); cvCurve(70, 48, 64, 57, 58, 66, 3, black, 1);   /* piorun */
+        cvRect(82, 72, 108, 100, tint(c->top, 0.84f), 1); cvRect(82, 72, 108, 74, d, 1);
+        cvRect(87, 62, 90, 74, rgb(214, 40, 40), 1); cvRect(94, 58, 97, 74, rgb(40, 90, 200), 1); cvRect(101, 65, 104, 74, black, 1);   /* wkretaki */
+        cvBand(108, 11, rgb(110, 74, 40)); cvRect(58, 107, 70, 120, silver, 1); cvRect(22, 104, 42, 126, rgb(92, 62, 34), 1);          /* pas z sakwa */
+        break;
     case T_SHIRT:                                               /* koszula z kolnierzykiem */
         cvEll(64, 0, 13, 14, skin, 1, 0.05f);
         cvCurve(46, 0, 50, 20, 63, 17, 5, l, 1); cvCurve(82, 0, 78, 20, 65, 17, 5, l, 1);
@@ -598,15 +607,19 @@ static void paintTorso(const CharDef *c)
         cvCurve(30, 86, 40, 82, 50, 78, 1.4f, a, 1); cvCurve(98, 86, 88, 82, 78, 78, 1.4f, a, 1);
         cvBand(108, 10, black); cvRect(56, 107, 72, 119, a, 1); cvRect(60, 110, 68, 116, black, 1);
         break;
-    case T_PARTY:                                               /* rozowe futerko, bialy top */
-        cvRect(46, 14, 82, 128, c->legs, 1);
-        cvEll(64, 4, 18, 16, skin, 1, 0.05f);
-        for (i = 0; i < 260; i++) {
-            float fx = (i & 1 ? 8 : 82) + hashf(i, 41) * 38, fy = hashf(i, 42) * 128;
+    case T_PARTY:                                               /* stroj roboczy: gorset sznurowany, gola talia, rozpiete futerko, obroza */
+        cvRect(40, 0, 88, 128, skin, 1);
+        cvRect(42, 30, 86, 98, rgb(26, 20, 26), 1);                                              /* gorset */
+        cvEll(53, 31, 11, 7, rgb(26, 20, 26), 1, 0.05f); cvEll(75, 31, 11, 7, rgb(26, 20, 26), 1, 0.05f);
+        for (i = 0; i < 6; i++) { cvCurve(57, 42 + i * 9, 64, 47 + i * 9, 71, 51 + i * 9, 1.8f, rgb(228, 36, 66), 1); cvCurve(71, 42 + i * 9, 64, 47 + i * 9, 57, 51 + i * 9, 1.8f, rgb(228, 36, 66), 1); }
+        cvRect(42, 96, 86, 99, rgb(228, 36, 66), 1);
+        cvEll(64, 110, 2.6f, 2.6f, gold, 1, 0.1f);                                               /* kolczyk w pepku */
+        for (i = 0; i < 300; i++) {
+            float fx = (i & 1 ? 2 : 90) + hashf(i, 41) * 36, fy = hashf(i, 42) * 92;
             cvEll(fx, fy, 4, 4, tint(c->top, 0.85f + 0.35f * hashf(i, 43)), 0.9f, 0.6f);
         }
-        for (i = 0; i <= 10; i++) cvEll(48 + i * 3.2f, 20 + 14 * sinf(PI * i / 10.0f), 2.4f, 2.4f, gold, 1, 0.2f);
-        cvBand(100, 8, rgb(200, 60, 130)); cvRect(58, 98, 70, 110, silver, 1);
+        cvRect(50, 0, 78, 4, rgb(26, 20, 26), 1); cvEll(64, 6, 2.6f, 3.4f, gold, 1, 0.1f);       /* obroza */
+        cvBand(117, 8, gold);
         break;
     case T_SANTA:
         cvRect(56, 0, 72, 128, a, 1); cvBand(0, 12, a); cvBand(116, 12, a);
@@ -1036,6 +1049,18 @@ static void drawExtras(int id)
     const CharDef *c = &CHARS[id];
     RGB8 steel = rgb(168, 176, 190), gold = rgb(228, 188, 55);
     int i;
+    if (c->torso == T_PARTY) {                          /* puchaty kolnierz futerka i kolczyki kola */
+        for (i = 0; i < 18; i++) {
+            float t = i * 2 * PI / 18;
+            if (sinf(t) < -0.62f) continue;             /* z przodu rozpiete */
+            ellipsoid(cosf(t) * 0.215f, 1.415f - 0.015f * (i & 1), sinf(t) * 0.140f, 0.062f, 0.050f, 0.056f, tint(c->top, 0.95f + 0.2f * (i & 1)));
+        }
+        for (i = 0; i < 20; i++) {
+            float t = i * 2 * PI / 10; int side = i < 10 ? -1 : 1;
+            ellipsoid(side * 0.150f, 1.585f + sinf(t) * 0.032f, -0.015f + cosf(t) * 0.032f, 0.007f, 0.007f, 0.007f, gold);
+        }
+        return;
+    }
     if (c->torso != T_PAULDRON) return;
     ellipsoid(-0.272f, 1.395f, 0, 0.125f, 0.088f, 0.140f, steel);
     for (i = 0; i < 2; i++) ellipsoid(-0.298f - i * 0.012f, 1.335f - i * 0.052f, 0, 0.098f, 0.045f, 0.118f, tint(steel, 0.9f - i * 0.08f));
@@ -1134,6 +1159,29 @@ static void mockFingers(int s, V3 hd, RGB8 skin)
         }
 }
 
+/* nogi w stroju roboczym: kabaretki do polowy uda i lakierowane kozaki na platformie */
+static void partyLeg(const CharDef *c, V3 hip, V3 knee, V3 foot)
+{
+    RGB8 net = rgb(58, 34, 38), boot = rgb(34, 24, 32), shine = rgb(150, 120, 150);
+    V3 top = add(knee, mul(sub(hip, knee), 0.30f));
+    int i;
+    tube(hip, top, 0.100f, 0.090f, c->skin, 10);
+    for (i = 0; i < 4; i++) {                                    /* oczka siatki: na ukos w obie strony */
+        V3 u = add(hip, mul(sub(top, hip), i / 4.0f)), v = add(hip, mul(sub(top, hip), (i + 1) / 4.0f));
+        float r = 0.102f - i * 0.003f;
+        int k;
+        for (k = 0; k < 8; k++) {
+            float t = k * 0.7854f, e = t + 0.7854f;
+            tube(add(u, v3(cosf(t) * r, 0, sinf(t) * r)), add(v, v3(cosf(e) * r, 0, sinf(e) * r)), 0.004f, 0.004f, net, 3);
+            tube(add(u, v3(cosf(e) * r, 0, sinf(e) * r)), add(v, v3(cosf(t) * r, 0, sinf(t) * r)), 0.004f, 0.004f, net, 3);
+        }
+    }
+    tube(top, knee, 0.098f, 0.086f, boot, 10);
+    tube(knee, foot, 0.086f, 0.066f, boot, 10);
+    tube(top, add(top, mul(sub(knee, top), 0.10f)), 0.104f, 0.102f, rgb(228, 36, 66), 10);
+    tube(add(knee, v3(0.03f, 0, -0.084f)), add(foot, v3(0.02f, 0.05f, -0.064f)), 0.008f, 0.006f, shine, 5);
+}
+
 static void drawCharacter(int id, float walk, int armsForward)
 {
     const CharDef *c = &CHARS[id];
@@ -1150,20 +1198,31 @@ static void drawCharacter(int id, float walk, int armsForward)
         if (kickLeg > 0 && s > 0) {                     /* kopniak prawa noga */
             V3 knee = add(mul(v3(0.135f, 0.46f, f * 0.45f), 1 - kickLeg), mul(v3(0.13f, 0.66f, -0.42f), kickLeg));
             V3 foot = add(mul(v3(0.14f, 0.09f, f), 1 - kickLeg), mul(v3(0.12f, 0.42f, -0.86f), kickLeg));
-            tube(v3(s * 0.12f, 0.86f, 0), knee, 0.105f, 0.080f, c->legs, 10);
-            tube(knee, foot, 0.080f, 0.062f, c->legs, 10);
+            if (c->torso == T_PARTY) partyLeg(c, v3(s * 0.12f, 0.86f, 0), knee, foot);
+            else { tube(v3(s * 0.12f, 0.86f, 0), knee, 0.105f, 0.080f, c->legs, 10); tube(knee, foot, 0.080f, 0.062f, c->legs, 10); }
             woundsOnLimb(c, WP_THIGH_R, v3(s * 0.12f, 0.86f, 0), knee, 0.105f, 0.080f);
             woundsOnLimb(c, WP_SHIN_R, knee, foot, 0.080f, 0.062f);
             ellipsoid(foot.x, foot.y, foot.z - 0.04f, 0.075f, 0.075f, 0.12f, shoe);
             continue;
         }
         if (!c->robe) {
-            tube(v3(s * 0.12f, 0.86f, 0), v3(s * 0.135f, 0.46f, f * 0.45f), 0.105f, 0.080f, c->legs, 10);
-            tube(v3(s * 0.135f, 0.46f, f * 0.45f), v3(s * 0.14f, 0.09f, f), 0.080f, 0.062f, c->legs, 10);
+            if (c->torso == T_PARTY) partyLeg(c, v3(s * 0.12f, 0.86f, 0), v3(s * 0.135f, 0.46f, f * 0.45f), v3(s * 0.14f, 0.09f, f));
+            else {
+                tube(v3(s * 0.12f, 0.86f, 0), v3(s * 0.135f, 0.46f, f * 0.45f), 0.105f, 0.080f, c->legs, 10);
+                tube(v3(s * 0.135f, 0.46f, f * 0.45f), v3(s * 0.14f, 0.09f, f), 0.080f, 0.062f, c->legs, 10);
+            }
             woundsOnLimb(c, s > 0 ? WP_THIGH_R : WP_THIGH_L, v3(s * 0.12f, 0.86f, 0), v3(s * 0.135f, 0.46f, f * 0.45f), 0.105f, 0.080f);
             woundsOnLimb(c, s > 0 ? WP_SHIN_R : WP_SHIN_L, v3(s * 0.135f, 0.46f, f * 0.45f), v3(s * 0.14f, 0.09f, f), 0.080f, 0.062f);
         }
         ellipsoid(s * 0.14f, 0.055f, (c->robe ? f * 0.6f - 0.10f : f - 0.045f), 0.075f, 0.058f, 0.13f, shoe);
+        if (c->torso == T_PARTY) {                       /* platforma i szpila */
+            sbox(s * 0.14f, 0.012f, f - 0.11f, 0.12f, 0.05f, 0.11f, rgb(228, 36, 66));
+            sbox(s * 0.14f, 0.012f, f + 0.065f, 0.030f, 0.065f, 0.030f, rgb(228, 36, 66));
+        }
+    }
+    if (c->torso == T_PARTY) {                           /* krotka spodniczka ze zlotym paskiem */
+        tube(v3(0, 0.93f, 0), v3(0, 0.70f, 0), 0.195f, 0.232f, c->legs, 16);
+        tube(v3(0, 0.935f, 0), v3(0, 0.900f, 0), 0.200f, 0.202f, rgb(228, 188, 55), 16);
     }
     if (c->robe) {
         float flare = c->torso == T_QUEEN || c->torso == T_KING ? 0.37f : 0.29f;
@@ -1211,7 +1270,7 @@ static void drawCharacter(int id, float walk, int armsForward)
         if (mockPose >= 0) { mockArm(s, &el, &hd); mockFingers(s, hd, hand); }
         ellipsoid(sh.x, sh.y, sh.z, 0.082f, 0.082f, 0.095f, c->top);
         tube(sh, el, 0.075f, 0.062f, c->top, 8);
-        tube(el, hd, 0.062f, 0.046f, c->torso == T_KEBAB || c->torso == T_TEE || c->torso == T_PAULDRON || c->torso == T_SNIPER ? hand : c->top, 8);   /* krotki rekaw */
+        tube(el, hd, 0.062f, 0.046f, c->torso == T_KEBAB || c->torso == T_TEE || c->torso == T_PAULDRON || c->torso == T_SNIPER || c->torso == T_DIY ? hand : c->top, 8);   /* krotki rekaw */
         ellipsoid(hd.x, hd.y, hd.z, 0.048f, 0.048f, 0.055f, c->torso == T_SPACE ? rgb(150, 155, 165) : hand);
         woundsOnLimb(c, s > 0 ? WP_UPARM_R : WP_UPARM_L, sh, el, 0.075f, 0.062f);
         woundsOnLimb(c, s > 0 ? WP_FORE_R : WP_FORE_L, el, hd, 0.062f, 0.046f);

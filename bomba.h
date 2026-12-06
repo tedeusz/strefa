@@ -50,7 +50,7 @@ static const BombDef BOMBS[NMAPS] = {
  { L"Bęben taiko",             L"Bambusowy miecz",       KT_SWORD,    {200,170,100} },
  { L"Torba tenisowa",          L"Rakieta",               KT_RACKET,   {40,120,220} },
  { L"Ekspres do kawy",         L"Odkamieniacz",          KT_BOTTLE,   {110,200,120} },
- { L"Konsola mikserska",       L"Nożyce do kabli",       KT_SHEARS,   {40,110,220} },
+ { L"Falownik",                L"Szczypce izolowane",    KT_SHEARS,   {244,176,36} },
  { L"Rożen z kebabem",         L"Nóż do kebaba",         KT_KNIFE,    {40,40,46} },
  { L"Boombox",                 L"Młotek",                KT_HAMMER,   {150,156,168} },
  { L"Hełm rycerski",           L"Otwieracz do konserw",  KT_SHEARS,   {200,40,40} },
@@ -289,10 +289,14 @@ static void bombBody(int id)
         CY(0, 0.30f, 0.05f, 0.025f, 0.020f, 0.05f, 190, 194, 204); CY(0, 0.05f, 0.05f, 0.055f, 0.065f, 0.10f, 240, 240, 236); CY(0, 0.14f, 0.05f, 0.055f, 0.055f, 0.012f, 86, 50, 28);
         for (i = -1; i <= 1; i++) EL(i * 0.08f, 0.41f, 0.101f, 0.022f, 0.022f, 0.012f, i ? 200 : 220, i ? 204 : 50, i ? 210 : 40);
         break;
-    case 35: /* konsola mikserska */
-        BX(0, 0, 0, 0.54f, 0.14f, 0.34f, 46, 48, 58); BX(0, 0.14f, 0, 0.50f, 0.012f, 0.30f, 90, 94, 108);
-        for (i = 0; i < 7; i++) { float x = -0.21f + i * 0.07f; CY(x, 0.15f, -0.09f, 0.020f, 0.016f, 0.03f, 220, 222, 228); CY(x, 0.15f, -0.03f, 0.016f, 0.012f, 0.025f, 60, 150, 230);
-            BX(x, 0.152f, 0.07f, 0.008f, 0.004f, 0.12f, 20, 20, 24); BX(x, 0.155f, 0.03f + (i * 37 % 8) * 0.012f, 0.032f, 0.025f, 0.022f, 230, 60, 50); }
+    case 35: /* falownik: obudowa z wyswietlaczem, diodami, radiatorem i przewodami */
+        BX(0, 0, 0, 0.44f, 0.34f, 0.18f, 226, 230, 236); BX(0, 0.34f, 0, 0.44f, 0.05f, 0.18f, 244, 176, 36);
+        BX(0, 0.19f, 0.092f, 0.22f, 0.10f, 0.006f, 24, 34, 50); BX(-0.02f, 0.23f, 0.096f, 0.12f, 0.016f, 0.002f, 110, 230, 255);
+        BX(-0.045f, 0.205f, 0.096f, 0.07f, 0.012f, 0.002f, 110, 230, 255);
+        for (i = -1; i <= 1; i++) EL(i * 0.05f, 0.13f, 0.092f, 0.015f, 0.015f, 0.008f, i < 0 ? 60 : i ? 220 : 240, i < 0 ? 220 : i ? 50 : 190, i < 0 ? 90 : 40);
+        for (i = 0; i < 6; i++) BX(-0.25f, 0.04f + i * 0.05f, 0, 0.06f, 0.022f, 0.16f, 120, 124, 134);
+        CY(-0.10f, -0.05f, 0.04f, 0.022f, 0.022f, 0.05f, 40, 40, 46); CY(0.10f, -0.05f, 0.04f, 0.022f, 0.022f, 0.05f, 200, 40, 36);
+        ROD(-0.10f, -0.05f, 0.04f, -0.24f, 0.0f, 0.12f, 0.012f, 30, 30, 34); ROD(0.10f, -0.05f, 0.04f, 0.24f, 0.0f, 0.12f, 0.012f, 200, 40, 36);
         break;
     case 36: /* rozen z kebabem */
         BX(0, 0, 0, 0.40f, 0.05f, 0.30f, 150, 156, 168); ROD(0, 0.05f, -0.02f, 0, 0.56f, -0.02f, 0.012f, 200, 204, 214);

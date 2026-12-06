@@ -39,7 +39,7 @@ static const FootDef FOOT[40] = {
  { SF_STONE, 50 }, { SF_DUST, 5 }, { SF_SAND, 0 }, { SF_METAL, 0 }, { SF_LEAVES, 0 },             /* Klasztor .. Las */
  { SF_METAL, 15 }, { SF_STONE, 25 }, { SF_WET, 8 }, { SF_SNOW, 0 }, { SF_WOOD, 14 },              /* Serwerownia .. Piekarnia */
  { SF_GRASS, 0 }, { SF_WOOD, 32 }, { SF_CARPET, 20 }, { SF_SAND, 0 }, { SF_CARPET, 6 },           /* Pasieka .. Open space */
- { SF_CARPET, 0 }, { SF_TILE, 10 }, { SF_CONCRETE, 6 }, { SF_STONE, 45 }, { SF_CONCRETE, 28 },    /* Studio .. Warsztat */
+ { SF_CONCRETE, 8 }, { SF_TILE, 10 }, { SF_CONCRETE, 6 }, { SF_STONE, 45 }, { SF_CONCRETE, 28 },    /* Studio .. Warsztat */
 };
 
 #define FOOT_STEPS 4                      /* warianty kroku; po nich skok (4) i ladowanie (5) */

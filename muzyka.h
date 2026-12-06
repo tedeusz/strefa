@@ -52,7 +52,7 @@ static const Music MUSIC[NMUSIC] = {
  { 50, SC_JAP,  66, { 0, 3, 0, 1 }, IN_SOFT,    IN_PLUCK,   0, DR_TAIKO,  AM_WIND,     38 },  /* Dojo */
  { 57, SC_DUR, 112, { 0, 4, 5, 3 }, IN_SOFT,    IN_MARIMBA, 1, DR_SHAKER, AM_CROWD,    50 },  /* Korty tenisowe */
  { 53, SC_LID,  86, { 0, 1, 5, 4 }, IN_SOFT,    IN_BOX,     1, DR_BRUSH,  AM_KEYS,     35 },  /* Open space */
- { 46, SC_DOR,  88, { 0, 3, 6, 4 }, IN_SOFT,    IN_BELL,    1, DR_BEAT,   AM_NONE,     30 },  /* Studio nagran */
+ { 50, SC_DUR,  80, { 0, 3, 4, 0 }, IN_SOFT,    IN_PLUCK,   0, DR_BRUSH,  AM_BIRDS,    32 },  /* Domowa elektrownia */
  { 52, SC_ARAB, 96, { 0, 1, 0, 6 }, IN_SOFT,    IN_PLUCK,   1, DR_SHAKER, AM_FIRE,     62 },  /* Bar z kebabem */
  { 45, SC_PMOLL,86, { 0, 2, 3, 1 }, IN_STRINGS, IN_PLUCK,   1, DR_BEAT,   AM_TRAFFIC,  32 },  /* Osiedle */
  { 41, SC_DOR,  72, { 0, 6, 3, 4 }, IN_STRINGS, IN_BRASS,   0, DR_TAIKO,  AM_NONE,     28 },  /* Zbrojownia */

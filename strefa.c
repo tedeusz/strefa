@@ -1758,6 +1758,11 @@ static float handGrip(int shape)
     case O_SWORD: case O_PAN: case O_SHEARS: return -0.12f;
     case O_WRENCH: case O_KNIFE: case O_SYRINGE: case O_DRILL: case O_PEN: return -0.08f;
     case O_NUNCHAKU: return -0.17f;
+    case O_STOP: case O_PROP: case O_LEVEL: case O_FLAG: case O_PEEL: case O_PLUNGER: return -0.19f;
+    case O_SCEPTRE: case O_ASPERGIL: case O_ROLLPIN: case O_ROLLER: case O_CANDELABRA: case O_BOARD: case O_WHISK: case O_BAGUETTE: return -0.16f;
+    case O_MIRROR: case O_FAN: case O_CHICKEN: case O_STOCK: case O_CLEAVER: case O_TROWEL: case O_SCREWD: case O_REFLEX: case O_OTOSCOPE: case O_SOLDER: case O_ANEMO: case O_TORCH: case O_YOKE: case O_KEYBOARD: case O_PANEL: case O_GUILLOTINE: case O_BOA: return -0.13f;
+    case O_TASER: case O_EXTING: case O_NOZZLE: case O_CYL: case O_CHURN: case O_SCOPE: case O_WHOOPEE: case O_SMOKER: case O_TUBE: case O_BINOC: case O_DEFIB: case O_METER: case O_LAPTOP: return -0.07f;
+    case O_CENSER: case O_BELL: case O_OILJUG: case O_MAILBAG: case O_SACK: case O_SCALES: return 0.13f;
     case O_STETHO: case O_ROSARY: return -0.12f;
     case O_BOTTLE: case O_CUP: case O_CAN: case O_BUCKET: case O_LANTERN: case O_CHAIN: return -0.07f;
     default: return -0.10f;                                /* ksiazki, pudla, kule: podtrzymane od spodu */
