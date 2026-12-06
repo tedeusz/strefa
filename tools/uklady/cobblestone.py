@@ -1,11 +1,17 @@
-# Cobblestone: zamek. A na wale po prawej (wysoko, dojscie dluga rampa), B na dziedzincu po lewej, srodek bramami do holu CT.
+# Cobblestone (opisy: dlugi A z drzwiami, podziemie (underpass) i pokoj Drop do B, B long z zadaszonym tunelem i Broken Wall, polaczenie srodka;
+# smoki: drzwi dlugiej A, Drop, B long). Zamek: waskie bramy. Wlasne wspolrzedne, siatka 2 m.
 from ukladlib import *
-LAYOUT = U(name='Cobblestone', w=58, h=68,
-  t=(14,58,30,64), j=(24,3,36,8), a=(40,6,53,18), b=(5,6,17,18), au=0, bu=0,
-  dig=[(6,60,13,62),(5,29,9,62),(6,19,10,28),                          # zachodnia droga na B
-       (24,36,30,57),(20,26,34,35),(26,19,29,25),(13,9,40,12),         # srodek, brama, hala CT
-       (31,59,48,62),(44,19,49,58),(35,29,43,32),                      # wschodnia droga na A, laczenie ze srodka
-       (11,29,19,32)],                                                 # srodek na B
-  wall=[(22,31,23,32),(29,41,29,42),(46,40,47,41),(9,40,9,41),(44,12,45,13),(14,9,15,10),(20,60,21,61),(46,50,47,52),(31,31,32,32)],
-  lv=[H((40,6,53,18),3), R((44,19,49,27),0,3,'-z'), R((37,9,39,12),0,3,'+x')],
-  A=[((46,45),(46,18)), ((40,30),(45,18))], B=[((7,45),(8,20)), ((15,31),(9,19))], mid=(27,30))
+LAYOUT = U(name='Cobblestone', w=50, h=62,
+  t=(19,52,28,56), j=(22,3,31,8), a=(5,12,14,20), b=(36,10,46,18), au=0, bu=0,
+  dig=flat(
+    road([(18,54),(8,54),(8,46),(12,46),(12,22)],3),               # dluga A ze zdaszona brama
+    road([(24,51),(24,38)],3), room(20,30,30,37),                  # srodek (dziedziniec)
+    road([(19,33),(17,33),(17,16),(15,16)],2),                     # underpass do A
+    road([(31,33),(38,33),(38,19)],2),                             # Drop do B
+    road([(29,54),(44,54),(44,42)],3), road([(44,41),(44,34)],2), road([(44,33),(44,19)],3),   # B long z tunelem
+    road([(21,6),(10,6),(10,11)],2),                               # CT -> A
+    road([(32,6),(40,6),(40,9)],2),                                # CT -> B
+    road([(27,9),(27,13),(30,13),(30,29)],2)),                     # CT -> dziedziniec
+  wall=[(13,33,13,36),(8,14,9,15),(44,12,45,13)],
+  lv=[R((44,24,45,26),0,1,'-z'), H((44,22,45,23),1), R((44,19,45,21),1,0,'-z')],
+  A=[((12,44),(12,20)), ((17,28),(14,16))], B=[((44,38),(44,18)), ((34,33),(38,18))], mid=(24,44))

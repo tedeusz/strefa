@@ -297,7 +297,7 @@ static void startRound(void)
     bombCarrier = nc ? carriers[rand() % nc] : -1;
     bombSite = -1; bombPlanted = 0; timeOut = 0;
     plantT = defuseT = 0; defuser = -1; codeShown = 0;
-    blastTaken = 0; roundIncome = 0; spectate = 0;
+    blastTaken = 0; roundIncome = 0; spectate = 0; specAuto = 1;
 
     phase = PH_FREEZE;
     phaseT = freezeT = FREEZE_TIME;
@@ -435,6 +435,7 @@ static void updateRound(float dt)
             if (id == PLAYER) say(L"Masz bombę (klawisz 5)");
 #endif
             else { bots[id].stage = 0; botNewHold(&bots[id]); }
+            bombSay(id, BMB_PICK);
             break;
         }
     }

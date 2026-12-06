@@ -669,6 +669,7 @@ static void drawRadar(void)
     }
     if (!pdead) {
         float px = ox + ppos.x / CELL * s, pz = oy + ppos.z / CELL * s;
+        if (bombState == BOMB_CARRIED && bombCarrier == PLAYER) rect(px - 5, pz - 5, 10, 10, 1.0f, 0.55f, 0.05f, 0.55f + 0.4f * sinf(phaseT * 4.0f));   /* nosisz bombe */
         rect(px - 3, pz - 3, 6, 6, 0.3f, 1, 0.4f, 1);
         glColor3f(0.3f, 1, 0.4f);
         glBegin(GL_LINES);
@@ -676,6 +677,29 @@ static void drawRadar(void)
         glVertex2f(px + sinf(yaw) * 12, pz - cosf(yaw) * 12);
         glEnd();
     }
+}
+
+/* nosisz bombe (jak ikona C4 w CS): kosc z lampka i lontem; miga, gdy stoisz na bombsite'cie i mozna podlozyc */
+static void drawBombBadge(float x, float y)
+{
+    int site = siteAt(ppos) >= 0 && phase == PH_LIVE;
+    float pulse = 0.5f + 0.5f * sinf(phaseT * (site ? 9.0f : 3.0f)), led = ((int)(phaseT * 2.0f) & 1) ? 1.0f : 0.35f;
+    wchar_t t[64];
+    rect(x - 2, y - 2, 124, 40, 1.0f, 0.55f, 0.1f, 0.35f + 0.5f * pulse);       /* ramka */
+    rect(x, y, 120, 36, 0.06f, 0.06f, 0.08f, 0.85f);
+    rect(x + 8, y + 11, 30, 18, 0.32f, 0.34f, 0.3f, 1);                             /* korpus */
+    rect(x + 8, y + 11, 30, 4, 0.5f, 0.52f, 0.46f, 1);
+    rect(x + 12, y + 18, 10, 6, 0.1f, 0.1f, 0.1f, 1);                               /* wyswietlacz */
+    rect(x + 29, y + 17, 5, 5, led, 0.05f, 0.05f, 1);                               /* lampka */
+    rect(x + 20, y + 7, 3, 4, 0.7f, 0.7f, 0.7f, 1);                                 /* lont */
+    glColor3f(1.0f, 0.85f, 0.2f);
+    glBegin(GL_LINES);
+    glVertex2f(x + 21.5f, y + 7); glVertex2f(x + 26, y + 3);
+    glVertex2f(x + 26, y + 3); glVertex2f(x + 30, y + 5);
+    glEnd();
+    text(0, x + 46, y + 14, 0, 1.0f, 0.6f + 0.3f * pulse, 0.2f, L"BOMBA");
+    swprintf(t, 64, site ? L"podłóż: 5" : L"klawisz 5");
+    text(2, x + 46, y + 31, 0, 0.85f, 0.85f, 0.85f, t);
 }
 
 /* gora ekranu: wynik, czas i zywi w obu druzynach */
@@ -1146,6 +1170,7 @@ static void drawHud(void)
             swprintf(t, 160, L"Zestaw: %ls", BOMBS[curMap].kit);
             text(2, HX(228), HBOT - 26.0f, 0, 0.55f, 0.8f, 1.0f, t);
         }
+        if (bombState == BOMB_CARRIED && bombCarrier == PLAYER && (phase == PH_FREEZE || phase == PH_LIVE)) drawBombBadge(HX(228), HBOT - 76.0f);
         if (owns(W_BOMB) && weapon != W_BOMB) {
 #ifdef STREFA_ANDROID
             swprintf(t, 160, L"Masz bombę: %ls", BOMBS[curMap].bomb);
@@ -1200,11 +1225,16 @@ static void drawHud(void)
             text(0, cx, cy + 70, 1, 1, 0.4f, 0.3f, L"Brak amunicji: zmień broń");
     } else {
         if (spectate >= 0 && spectate < nbots && bots[spectate].alive) {
+            const wchar_t *why = L"";
+            wchar_t tail[64];
+            if (specAuto) specScore(spectate, &why);
 #ifdef STREFA_ANDROID
-            swprintf(t, 160, L"Obserwujesz: %ls   (zdrowie %d)      dotknij - następny", nameOf(spectate), (int)ceilf(bots[spectate].hp));
+            swprintf(tail, 64, specAuto ? L"dotknij - ręcznie" : L"dotknij - następny");
 #else
-            swprintf(t, 160, L"Obserwujesz: %ls   (zdrowie %d)      klik - następny", nameOf(spectate), (int)ceilf(bots[spectate].hp));
+            swprintf(tail, 64, specAuto ? L"klik - ręcznie" : L"klik - następny");
 #endif
+            if (specAuto) swprintf(t, 160, L"Kamera automatyczna: %ls%ls%ls   (zdrowie %d)      %ls", nameOf(spectate), *why ? L" - " : L"", why, (int)ceilf(bots[spectate].hp), tail);
+            else swprintf(t, 160, L"Obserwujesz: %ls   (zdrowie %d)      %ls (po ostatnim: automat)", nameOf(spectate), (int)ceilf(bots[spectate].hp), tail);
             text(0, cx, winH - 40.0f, 1, 0.9f, 0.95f, 1.0f, t);
         } else text(0, cx, winH - 40.0f, 1, 0.9f, 0.95f, 1.0f, L"Cała twoja drużyna wyeliminowana");
         text(0, cx, winH - 72.0f, 1, 1.0f, 0.4f, 0.35f, L"ZGINĄŁEŚ - wracasz w następnej rundzie");

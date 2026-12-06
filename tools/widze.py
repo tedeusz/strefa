@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Okrzyk "widze bombe" (3 na postac: bez miejsca, na A, na B), glosem postaci. Tworzy widze.h i widze.bin.
+"""Okrzyki o bombie, glosem postaci (6 na postac): widze bombe (bez miejsca, na A, na B), podnioslem, wyrzucilem, zginalem (bomba lezy). Tworzy widze.h i widze.bin.
 
 Uzycie:  python3 tools/widze.py KATALOG_Z_MODELAMI      (w katalogu gry; wymagania jak w tools/okrzyki.py)
 Glosy i kolejnosc postaci sa brane z okrzyki.py. Pozostalych nagran ten skrypt nie rusza.
@@ -52,6 +52,135 @@ SEE = {
  'Mechanik': 'Widzę bombę! Zaraz sprawdzę, czego jej brakuje.',
 }
 
+PICK = {
+ 'Papież': 'Błogosławię ten ciężar. Mam bombę.',
+ 'Biskup': 'Mam bombę, bracia. Niech Bóg mnie prowadzi.',
+ 'Król': 'Bomba w mych rękach! Naprzód, rycerze!',
+ 'Królowa': 'Bomba należy teraz do mnie.',
+ 'Policjant': 'Mam bombę. Dowód w sprawie zabezpieczony.',
+ 'Strażak': 'Mam bombę, brachu! Zaraz ją ugasimy.',
+ 'Żołnierz': 'Mam bombę! Osłaniać mnie, kompania!',
+ 'Strażniczka': 'Mam bombę. Pilnuję jej jak oka w głowie.',
+ 'Marynarz': 'Mam bombę na pokładzie! Pełną parą!',
+ 'Pilot': 'Mam bombę na pokładzie, kurs na cel.',
+ 'Lekarka': 'Mam bombę. Wynoszę pacjenta na stół.',
+ 'Pielęgniarka': 'Mam bombę, kochani. Ostrożnie z nią.',
+ 'Ratownik': 'Mam bombę! Ruszamy, osłaniajcie mnie!',
+ 'Kucharz': 'Mam bombę! Gorąca jak patelnia.',
+ 'Górnik': 'Mam bombę, kamraci! Szczęść Boże!',
+ 'Budowlaniec': 'Szefie, mam bombę! Zaraz coś rozbierzemy.',
+ 'Elektryk': 'Mam bombę! Trzymam pod napięciem.',
+ 'Rolnik': 'Mam bombę! Ciężka jak worek ziemniaków.',
+ 'Listonosz': 'Mam przesyłkę! Bomba do doręczenia.',
+ 'Sędzia': 'Mam bombę. Dowód przyjęty do akt.',
+ 'Zakonnica': 'Mam bombę. Zmiłuj się, Panie.',
+ 'Astronautka': 'Houston, mam bombę na pokładzie.',
+ 'Klaun': 'Hi hi, mam bombę! Będzie huk!',
+ 'Kominiarz': 'Mam bombę! To na szczęście.',
+ 'Leśnik': 'Mam bombę. Idę cicho jak po lesie.',
+ 'Programista': 'Mam bombę. Zaraz wdrożę na produkcję.',
+ 'Thomas Blacksmither': 'Świetnie, to ja mam bombę. Jak zwykle.',
+ 'Prostytutka': 'Mam bombę, skarbie. Gorący towar.',
+ 'Święty Mikołaj': 'Ho ho ho, mam bombę! Prezent dla Jasnych.',
+ 'Piekarz': 'Mam bombę! Gorąca jak świeży chleb.',
+ 'Pszczelarz': 'Mam bombę! Niosę ją jak ul, z szacunkiem.',
+ 'Malarz': 'Mam bombę. To będzie mój szczyt sztuki.',
+ 'Karateka': 'Mam bombę. Spokój i skupienie.',
+ 'Tenisistka': 'Mam bombę! Serwis w moich rękach.',
+ 'Michael Goat': 'Zespół, mam bombę. Biorę to na siebie.',
+ 'Tede': 'Mam bombę! Dźwigam to na plecach.',
+ 'Prince': 'Mam bombę! Kebab poczeka.',
+ 'Pezet': 'Mam bombę. Ciężar na barkach, jak zawsze.',
+ 'Stefan': 'Mam bombę! Przynajmniej się kompiluje.',
+ 'Mechanik': 'Mam bombę! Zaraz zajrzę pod maskę.',
+}
+
+THROW = {
+ 'Papież': 'Porzucam ten ciężar. Bomba leży.',
+ 'Biskup': 'Wyrzuciłem bombę, bracia. Niech ktoś ją weźmie.',
+ 'Król': 'Precz z bombą! Niech ją podniosą moi ludzie.',
+ 'Królowa': 'Wyrzuciłam bombę. Niech ją ktoś posprząta.',
+ 'Policjant': 'Bomba odłożona. Zabezpieczcie ją.',
+ 'Strażak': 'Rzucam bombę, brachu! Podnoście ją!',
+ 'Żołnierz': 'Bomba na ziemi! Ktoś ją bierze!',
+ 'Strażniczka': 'Rzuciłam bombę. Nie ruszać bez mojej zgody.',
+ 'Marynarz': 'Bomba za burtę! Znaczy na ziemię!',
+ 'Pilot': 'Zrzuciłem bombę. Podnieść ją, załoga.',
+ 'Lekarka': 'Odkładam bombę. Ktoś przejmie pacjenta.',
+ 'Pielęgniarka': 'Odłożyłam bombę, kochani. Zabierzcie ją.',
+ 'Ratownik': 'Bomba leży! Niech ktoś ją podniesie!',
+ 'Kucharz': 'Odkładam bombę, za gorąca! Bierzcie ją.',
+ 'Górnik': 'Zostawiłem bombę, kamraci! Podnieście ją!',
+ 'Budowlaniec': 'Szefie, rzuciłem bombę! Ktoś ją weźmie.',
+ 'Elektryk': 'Odłączyłem się od bomby. Leży na ziemi.',
+ 'Rolnik': 'Rzuciłem bombę na ziemię. Ktoś ją zbierze.',
+ 'Listonosz': 'Przesyłka na ziemi! Odbierzcie bombę!',
+ 'Sędzia': 'Bomba odłożona do akt. Niech ją ktoś weźmie.',
+ 'Zakonnica': 'Odkładam bombę. Niech ją ktoś weźmie, Panie.',
+ 'Astronautka': 'Houston, bomba odłączona. Leży na ziemi.',
+ 'Klaun': 'Hi hi, rzuciłem bombę! Kto złapie?',
+ 'Kominiarz': 'Bomba na ziemi! Ktoś ją podnosi?',
+ 'Leśnik': 'Zostawiłem bombę na ściółce. Zabierzcie ją.',
+ 'Programista': 'Zrobiłem rollback. Bomba leży, ktoś ją weźmie.',
+ 'Thomas Blacksmither': 'No dobra, rzucam bombę. Niech ktoś inny dźwiga.',
+ 'Prostytutka': 'Rzuciłam bombę, skarbie. Niech ktoś ją weźmie.',
+ 'Święty Mikołaj': 'Ho ho ho, prezent na ziemi! Zabierzcie bombę.',
+ 'Piekarz': 'Odłożyłem bombę. Niech ktoś ją weźmie z pieca.',
+ 'Pszczelarz': 'Zostawiłem bombę. Podnieście ją ostrożnie.',
+ 'Malarz': 'Rzuciłem bombę na płótno ziemi. Weźcie ją.',
+ 'Karateka': 'Odkładam bombę. Niech ją ktoś podniesie.',
+ 'Tenisistka': 'Podaję bombę! Leży na ziemi, bierzcie.',
+ 'Michael Goat': 'Zespół, bomba leży. Ktoś ją przejmuje.',
+ 'Tede': 'Odkładam bombę, ziomki. Ktoś ją podnosi?',
+ 'Prince': 'Rzuciłem bombę! Ktoś ją weźmie, kebab czeka.',
+ 'Pezet': 'Odkładam bombę. Niech ktoś wreszcie ją weźmie.',
+ 'Stefan': 'Bomba leży. To nie błąd, tak miało być.',
+ 'Mechanik': 'Odłożyłem bombę na warsztat. Zabierzcie ją.',
+}
+
+LOST = {
+ 'Papież': 'Odchodzę do Pana! Bomba leży, podnieście ją!',
+ 'Biskup': 'Zginąłem, bracia! Bomba leży na ziemi!',
+ 'Król': 'Król nie żyje! Bomba leży, podnieście ją!',
+ 'Królowa': 'Padłam! Bomba leży, nie zmarnujcie jej.',
+ 'Policjant': 'Padłem! Bomba leży, zabezpieczyć teren.',
+ 'Strażak': 'Padłem, brachu! Bomba leży, bierzcie ją!',
+ 'Żołnierz': 'Zginąłem! Bomba leży, ktoś ją bierze!',
+ 'Strażniczka': 'Padłam. Bomba leży, pilnujcie jej.',
+ 'Marynarz': 'Tonę! Bomba leży na ziemi, załoga!',
+ 'Pilot': 'Zostałem zestrzelony! Bomba leży.',
+ 'Lekarka': 'Pacjent nie żyje, to ja. Bomba leży.',
+ 'Pielęgniarka': 'Padłam, kochani! Bomba leży, podnieście ją!',
+ 'Ratownik': 'Oberwałem! Bomba leży, ratujcie ją!',
+ 'Kucharz': 'Przypaliłem się! Bomba leży, bierzcie ją!',
+ 'Górnik': 'Zasypało mnie, kamraci! Bomba leży!',
+ 'Budowlaniec': 'Szefie, zginąłem! Bomba leży na budowie!',
+ 'Elektryk': 'Prąd mnie trafił! Bomba leży, bierzcie ją!',
+ 'Rolnik': 'Padłem w polu! Bomba leży, zbierzcie ją!',
+ 'Listonosz': 'Nie dowiozłem! Bomba leży, odbierzcie przesyłkę!',
+ 'Sędzia': 'Wyrok wykonany na mnie! Bomba leży.',
+ 'Zakonnica': 'Zmiłuj się! Padłam, bomba leży!',
+ 'Astronautka': 'Houston, mamy problem! Bomba leży.',
+ 'Klaun': 'Hi hi, padłem! Bomba leży, kto łapie?',
+ 'Kominiarz': 'Spadłem z komina! Bomba leży, bierzcie ją!',
+ 'Leśnik': 'Padłem w lesie! Bomba leży na ściółce.',
+ 'Programista': 'Crash! Bomba leży, zróbcie restart.',
+ 'Thomas Blacksmither': 'No pięknie, zginąłem. Bomba leży, weźcie ją.',
+ 'Prostytutka': 'Padłam, skarbie! Bomba leży, bierzcie ją.',
+ 'Święty Mikołaj': 'Ho ho ho, padłem! Bomba leży, bierzcie ją!',
+ 'Piekarz': 'Wypadłem z pieca! Bomba leży, bierzcie ją!',
+ 'Pszczelarz': 'Użądlili mnie! Bomba leży, ostrożnie!',
+ 'Malarz': 'Moje dzieło skończone! Bomba leży.',
+ 'Karateka': 'Padłem w walce. Bomba leży, podnieście ją.',
+ 'Tenisistka': 'Piłka meczowa dla nich! Bomba leży!',
+ 'Michael Goat': 'Zespół, jestem martwy. Bomba leży, przejmijcie ją.',
+ 'Tede': 'Zginąłem, ziomki! Bomba leży, bierzcie ją!',
+ 'Prince': 'Padłem! Bomba leży, kebab później!',
+ 'Pezet': 'No to koniec. Bomba leży, weźcie ją.',
+ 'Stefan': 'Zginąłem, to nie błąd! Bomba leży.',
+ 'Mechanik': 'Silnik stanął! Bomba leży, bierzcie ją.',
+}
+
 
 # wersje z miejscem: "widze bombe na A / na B"; Marynarz i Pilot maja inny szyk
 OV = {'Marynarz': 'Bomba na {X}! Widzę ją, załoga!', 'Pilot': 'Bomba na {X}, widzę cel.'}
@@ -72,12 +201,12 @@ def main():
         sys.exit(__doc__)
     models, voices = sys.argv[1], {}
     check_names()
-    assert list(SEE) == [c[0] for c in CHARS], 'kolejnosc postaci inna niz w okrzyki.py'
+    assert list(SEE) == [c[0] for c in CHARS] == list(PICK) == list(THROW) == list(LOST), 'kolejnosc postaci inna niz w okrzyki.py'
     blob, rows = bytearray(), []
     with tempfile.TemporaryDirectory() as tmp:
         for name, model, pitch, tempo, fx, _ in CHARS:
             row = []
-            for text in (SEE[name], variant(name, 'A'), variant(name, 'B')):
+            for text in (SEE[name], variant(name, 'A'), variant(name, 'B'), PICK[name], THROW[name], LOST[name]):
                 assert all(ord(ch) < 384 for ch in text), text          # tyle znakow ma czcionka gry
                 s = synth(model, pitch, tempo, fx, spoken(text), voices, models, tmp)
                 assert 0.4 * RATE < len(s) < 7.0 * RATE, (name, text, len(s) / RATE)
@@ -88,7 +217,7 @@ def main():
         f.write(blob)
     with open('widze.h', 'w', encoding='utf-8') as f:
         f.write('/* wygenerowane przez tools/widze.py - nie edytowac recznie */\n')
-        f.write('enum { SEE_ANY, SEE_A, SEE_B, SEE_KINDS };\n')
+        f.write('enum { SEE_ANY, SEE_A, SEE_B, BMB_PICK, BMB_THROW, BMB_LOST, SEE_KINDS };\n')
         f.write('static const Taunt SEEBOMB[%d][SEE_KINDS] = {      /* at: bajt w widze.bin */\n' % len(rows))
         for name, row in rows:
             f.write(' { /* %s */\n' % name)
@@ -96,7 +225,7 @@ def main():
                 f.write('  { L"%s", %d, %d },\n' % (text, at, n))
             f.write(' },\n')
         f.write('};\n')
-    print('widze: %d nagran, %.1f MB, najdluzsze %.2f s' % (len(rows) * 3, len(blob) / 1e6, max(n for _, r in rows for *_, n in r) / RATE))
+    print('widze: %d nagran, %.1f MB, najdluzsze %.2f s' % (len(rows) * 6, len(blob) / 1e6, max(n for _, r in rows for *_, n in r) / RATE))
 
 
 if __name__ == '__main__':

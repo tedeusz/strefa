@@ -16,6 +16,7 @@ static void stopThanks(void);
 static void playWarn(int ch, int kind, float vol);
 static void stopWarn(void);
 static void warnVolume(float vol);
+static float deathVoiceLeft(int id);
 
 static int tauntsOn = 1, tauntWho = -1;
 static float tauntT, tauntCd, tauntIdle = 6.0f;
@@ -138,10 +139,11 @@ static float voiceOf(int id)
 /* okrzyk "widze bombe": Jasny bot zobaczyl nosiciela albo lezaca bombe. Jeden limit czasu na cala druzyne:
  * nastepny okrzyk najwczesniej po BOMB_CALL_GAP s. Lezaca bombe oglasza sie tylko raz (do podniesienia). */
 #define BOMB_CALL_GAP 30.0f
-static int warnWho = -1, warnPend = -1, warnKind, bombCalledDrop;
+#define WARN_RADIO_VOL 0.85f
+static int warnWho = -1, warnPend = -1, warnKind, bombCalledDrop, warnDead;
 static float warnT, warnWait, bombCallCd;
 
-static void bombCallReset(void) { warnWho = warnPend = -1; warnT = warnWait = bombCallCd = 0; bombCalledDrop = 0; stopWarn(); }
+static void bombCallReset(void) { warnWho = warnPend = -1; warnT = warnWait = bombCallCd = 0; bombCalledDrop = warnDead = 0; stopWarn(); }
 
 static int warnBusy(void)
 {
@@ -150,12 +152,13 @@ static int warnBusy(void)
 
 static void warnPlay(int id, int kind)
 {
-    int ch = id == PLAYER ? playerChar : bots[id].ch;
+    int ch = id == PLAYER ? playerChar : bots[id].ch, lost = kind == BMB_LOST;     /* BMB_LOST mowi juz martwy: "bomba lezy" */
     float vol;
-    if (!tauntsOn || !aliveOf(id) || crying(id)) return;
-    vol = voiceOf(id);
-    if (vol <= 0) return;                                      /* poza zasiegiem sluchu */
+    if (!tauntsOn || (!lost && (!aliveOf(id) || crying(id)))) return;
+    if (sideOf(id) != playerSide) return;                      /* radio druzyny: przeciwnik tego nie slyszy */
+    vol = WARN_RADIO_VOL;                                      /* radio: tak samo glosno wszedzie, bez odleglosci i scian */
     warnWho = id;
+    warnDead = lost;
     warnT = (float)SEEBOMB[ch][kind].n / TAUNT_RATE + 0.3f;
     playWarn(ch, kind, vol);
     chatAdd(id, SEEBOMB[ch][kind].text, -1);
@@ -165,10 +168,19 @@ static void warnPlay(int id, int kind)
 static int bombCall(int id, int kind)
 {
     if (bombCallCd > 0 || (bombState == BOMB_DROPPED && bombCalledDrop)) return 0;
+    if (warnPend >= 0 && warnKind == BMB_LOST) return 0;       /* "bomba lezy" po smierci jest wazniejsze */
     bombCallCd = BOMB_CALL_GAP;
     if (bombState == BOMB_DROPPED) bombCalledDrop = 1;
     if (warnBusy()) { warnPend = id; warnKind = kind; warnWait = 0; } else warnPlay(id, kind);
     return 1;
+}
+
+/* okrzyk o wlasnej bombie: BMB_PICK podniosl lezaca, BMB_THROW wyrzucil, BMB_LOST zginal z nia (mowi po swoim okrzyku smierci) */
+static void bombSay(int id, int kind)
+{
+    if (kind != BMB_LOST && warnPend >= 0 && warnKind == BMB_LOST) return;
+    if (kind == BMB_LOST || warnBusy()) { warnPend = id; warnKind = kind; warnWait = 0; }
+    else warnPlay(id, kind);
 }
 
 static void updateWarn(float dt)
@@ -177,13 +189,13 @@ static void updateWarn(float dt)
     if (bombState != BOMB_DROPPED) bombCalledDrop = 0;      /* podniesiona: nastepny upadek znow sie liczy */
     if (warnT > 0) {
         warnT -= dt;
-        if (warnWho < 0 || !aliveOf(warnWho)) { stopWarn(); warnT = 0; }
-        else warnVolume(voiceOf(warnWho));
+        if (warnWho < 0 || (!warnDead && !aliveOf(warnWho))) { stopWarn(); warnT = 0; }
+        else warnVolume(WARN_RADIO_VOL);
     }
     if (warnPend >= 0) {                                     /* poczekal, az ktos skonczy mowic */
         warnWait += dt;
-        if (!aliveOf(warnPend) || warnWait > 3.0f) warnPend = -1;
-        else if (!warnBusy()) { warnPlay(warnPend, warnKind); warnPend = -1; }
+        if ((warnKind != BMB_LOST && !aliveOf(warnPend)) || warnWait > (warnKind == BMB_LOST ? 7.0f : 3.0f)) warnPend = -1;
+        else if (!warnBusy() && (warnKind != BMB_LOST || deathVoiceLeft(warnPend) <= 0)) { warnPlay(warnPend, warnKind); warnPend = -1; }
     }
 }
 

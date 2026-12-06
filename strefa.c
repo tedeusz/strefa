@@ -218,6 +218,7 @@ static Cloud clouds[MAX_CLOUDS];
 static V3 boomPos;
 
 /* ------------------------------------------------------------ stan meczu */
+static int specAuto = 1;      /* obserwowanie: kamera sama idzie za najbardziej zaangazowanym (reczne przelaczenie wylacza) */
 static int playerSide, pdead, pkit, pkills, pdeaths, halftime, spectate, playerOut;   /* playerOut: tylko boty (testy) */
 static int score[2], lossN[2];              /* 0: druzyna gracza, 1: przeciwna */
 static int phase, winnerSide, roundIncome, blastTaken, timeOut;
@@ -281,7 +282,7 @@ __asm__(".section .rodata\n"
         ".balign 4\n.globl widzeData\nwidzeData:\n.incbin \"widze.bin\"\n.text\n");
 extern const unsigned char tauntData[], painData[], deathData[], komData[], widzeData[];
 
-typedef struct { const unsigned char *data; int on, at, left, pred, idx; float cur, next, frac, vol; int world; Spat sp; } Talk;
+typedef struct { const unsigned char *data; int on, at, left, pred, idx; float cur, next, frac, vol; int world; Spat sp; int radio, age; float hp, lp1, lp2; } Talk;
 static Talk talk, own, cry[NCRY];            /* talk: okrzyk bota, own: okrzyk gracza (E), cry: bol i smierc */
 static Talk thanks, sky, warn;                /* podziekowanie; glos "z nieba" o bombie; okrzyk "widze bombe" */
 static short *music;                                  /* petla muzyki biezacej mapy */
@@ -329,7 +330,7 @@ static void playDeath(int slot, int ch, int line, float vol) { startTalk(&cry[sl
 static void stopCry(int slot) { cry[slot].on = 0; }
 static void playThanks(int ch, int line, float vol) { startTalk(&thanks, komData, &THANK[ch][line], vol); }
 static void stopThanks(void) { thanks.on = 0; }
-static void playWarn(int ch, int kind, float vol) { startTalk(&warn, widzeData, &SEEBOMB[ch][kind], vol); }
+static void playWarn(int ch, int kind, float vol) { startTalk(&warn, widzeData, &SEEBOMB[ch][kind], vol); warn.radio = 1; }   /* zawsze przez radio */
 static void stopWarn(void) { warn.on = 0; }
 static void warnVolume(float vol) { warn.vol = vol; }
 static void playSky(int k) { startTalk(&sky, komData, &SKY_LINE[k], 0.95f); }     /* slysza wszyscy, takze przy wylaczonych okrzykach */
@@ -343,6 +344,19 @@ static float talkSample(Talk *t)
     while (t->frac >= 1.0f) { t->frac -= 1.0f; t->cur = t->next; t->next = (float)talkDecode(t); }
     v = (t->cur + (t->next - t->cur) * t->frac) * 1.5f;
     if (t->left <= 0) t->on = 0;
+    if (t->radio) {                                   /* lekko radiowo: pasmo ok. 350-3200 Hz, delikatne przesterowanie, szum i trzask nadawania */
+        static unsigned rnd = 12345u;
+        float hiss, band;
+        rnd = rnd * 1664525u + 1013904223u;
+        hiss = ((int)(rnd >> 16) - 32768) * (1.0f / 32768.0f);
+        t->hp += (v - t->hp) * 0.045f;                /* dolnoprzepust sledzacy wolne skladowe, odjety = gorny przepust */
+        band = v - t->hp;
+        t->lp1 += (band - t->lp1) * 0.30f;
+        t->lp2 += (t->lp1 - t->lp2) * 0.30f;
+        v = 30000.0f * tanhf(t->lp2 * 1.7f / 30000.0f) * 0.9f;
+        v += hiss * (t->age < 3000 ? 2600.0f * (1.0f - t->age / 3000.0f) : 0.0f) + hiss * 260.0f;
+        t->age++;
+    }
     return 30000.0f * tanhf(v / 30000.0f) * t->vol;
 }
 
@@ -795,6 +809,7 @@ static float throughArmor(Bot *b, int w, float raw, int group)
 }
 
 static void dropBomb(V3 at);
+static void bombSay(int id, int kind);
 static void giveMoney(int id, int n);
 
 /* punkt albo kierunek ze swiata do ukladu stojacej postaci: odwraca przeksztalcenia z drawBots po kolei */
@@ -894,7 +909,7 @@ static void dropLoot(int id);
 static void killActor(int id, int from, int w, int head)
 {
     int helper = -1;                                        /* kto dostal asyste */
-    int i;
+    int i, lostBomb;
     hands[id].wind = hands[id].pick = 0;
     melee[id].act = ML_NONE;
     stun[id].corpse = lieness(id) > 0.4f;                  /* lezacy zostaje tak, jak upadl */
@@ -903,16 +918,18 @@ static void killActor(int id, int from, int w, int head)
         itemOut = itemArm = 0;
         php = 0; pdead = 1; pdeaths++;
         buyMenu = BM_CLOSED; zoom = rezoom = 0; reloadT = 0;
-        spectate = -1;
+        spectate = -1; specAuto = 1;
         for (i = 0; i < nbots; i++) if (bots[i].alive && bots[i].side == playerSide) { spectate = i; break; }
     } else {
         bots[id].alive = 0; bots[id].dead = 0.001f; bots[id].deaths++; bots[id].hp = 0;
     }
-    if (bombState == BOMB_CARRIED && bombCarrier == id) dropBomb(posOf(id));
+    lostBomb = bombState == BOMB_CARRIED && bombCarrier == id;
+    if (lostBomb) dropBomb(posOf(id));
     dropLoot(id);
     if (defuser == id) { defuser = -1; defuseT = 0; }
     if (tauntWho == id && tauntT > 0) { stopTaunt(); tauntT = 0; }     /* martwy milknie */
     if (warnWho == id && warnT > 0) { stopWarn(); warnT = 0; }
+    if (lostBomb) bombSay(id, BMB_LOST);                    /* po okrzyku smierci mowi, ze bomba lezy */
     hushPain(id);
     if (id == PLAYER) hushOwn();
     deathCry(id);                                          /* pozegnanie, jek albo wycie */
@@ -1447,6 +1464,59 @@ static int boxUnder(V3 p, float floor_)
     return 0;
 }
 
+
+/* Automatyczny wybor obserwowanego: kto jest teraz najbardziej w grze. Podklada albo rozbraja bombe > walczy (widzi wroga, strzela) >
+ * zaraz zawalczy (wrog w zasiegu i w polu ostrzalu albo tuz za rogiem, idzie w jego strone) > ktos niesie bombe / broni podlozonej > reszta. */
+#define SPEC_SCAN 0.25f      /* co ile sekund liczy ocene */
+#define SPEC_DWELL 2.5f      /* najkrocej tyle zostaje przy jednej osobie */
+#define SPEC_MARGIN 14.0f    /* o tyle wyzsza ocena, zeby przelaczyc */
+static float specScore(int i, const wchar_t **why)
+{
+    Bot *b = &bots[i];
+    V3 eyeAt = add(b->pos, v3(0, 1.5f, 0));
+    float s = 4.0f + clampf(len(b->vel) * 0.8f, 0, 6.0f), soon = 0;
+    const wchar_t *w = L"";
+    int e;
+    if (defuser == i) { s += 100.0f; w = L"rozbraja bombę"; }
+    else if (bombCarrier == i && plantT > 0) { s += 100.0f; w = L"podkłada bombę"; }
+    else if (b->target >= 0 || b->burst > 0) { s += 70.0f + (b->burst > 0 ? 10.0f : 0.0f); w = L"walczy"; }
+    for (e = 0; e < nbots; e++) {
+        float d, p;
+        V3 toE;
+        if (!bots[e].alive || bots[e].side == b->side || bots[e].blind > 0) continue;
+        toE = sub(bots[e].pos, b->pos);
+        d = flatDist(bots[e].pos, b->pos);
+        if (d > 32.0f || fabsf(toE.y) > 4.0f) continue;
+        if (canShoot(eyeAt, add(bots[e].pos, v3(0, 1.4f, 0))) && !smoked(eyeAt, add(bots[e].pos, v3(0, 1.4f, 0)))) {
+            p = 55.0f - d * 1.2f;                                    /* sa w swoim polu ostrzalu: zaraz sie zacznie */
+            if (bots[e].target == i) p += 25.0f;                     /* wrog tez go widzi */
+        } else p = d < 14.0f ? 26.0f - d : 0;                        /* tuz za rogiem */
+        if (p > 0 && len(b->vel) > 0.5f && (b->vel.x * toE.x + b->vel.z * toE.z) > 0) p += 10.0f;       /* idzie na niego */
+        if (p > soon) soon = p;
+    }
+    if (soon > 0) { s += soon; if (!*w) w = L"zaraz walka"; }
+    if (b->hunt > 0 && soon <= 0) s += 12.0f;                        /* szuka wroga po dzwieku */
+    if (bombCarrier == i && bombState == BOMB_CARRIED) s += 8.0f;
+    if (bombState == BOMB_PLANTED && flatDist(b->pos, bombPos) < 10.0f) s += 18.0f;
+    if (why) *why = w;
+    return s;
+}
+
+static int specBest(void)
+{
+    int i, best = -1;
+    float bs = -1;
+    for (i = 0; i < nbots; i++) {
+        float s;
+        if (!bots[i].alive || bots[i].side != playerSide) continue;
+        s = specScore(i, 0) + (i == spectate ? 3.0f : 0);
+        if (s > bs) { bs = s; best = i; }
+    }
+    return best;
+}
+
+static float specScan, specDwell;
+
 static void updatePlayer(float dt)
 {
     float floorY;
@@ -1459,19 +1529,37 @@ static void updatePlayer(float dt)
     V3 p, before;
 
     if (pdead) {                       /* obserwowanie kolegow */
-        int k, next = mousePressed || spectate < 0;
+        int k, hand = mousePressed, next = hand || spectate < 0;
         if (spectate >= 0 && !bots[spectate].alive) {
             specHold += dt;
             if ((specHold >= SPEC_HOLD && deathVoiceLeft(spectate) <= 0) || specHold >= SPEC_HOLD_MAX) next = 1;     /* czeka, az dokonczy ostatnie slowa */
         } else specHold = 0;
-        if (next) {
-            specHold = 0;
-            int from = spectate < 0 ? nbots - 1 : spectate;
-            spectate = -1;
-            for (k = 1; k <= nbots; k++) {
-                int i = (from + k) % nbots;
-                if (bots[i].alive && bots[i].side == playerSide) { spectate = i; break; }
+        if (specAuto && !next && spectate >= 0) {              /* automat: przelacza na tego, kto jest w centrum wydarzen (takze przed pierwszym strzalem) */
+            specDwell += dt;
+            specScan -= dt;
+            if (specScan <= 0) {
+                int best = specBest();
+                specScan = SPEC_SCAN;
+                if (best >= 0 && best != spectate && specDwell >= SPEC_DWELL &&
+                    specScore(best, 0) > specScore(spectate, 0) + SPEC_MARGIN) { spectate = best; specDwell = 0; }
             }
+        }
+        if (next) {
+            int from = spectate < 0 ? nbots - 1 : spectate, found = -1, wasAuto = specAuto;
+            specHold = 0; specDwell = 0; specScan = 0;
+            if (specAuto && !hand) found = specBest();
+            else {
+                if (hand && specAuto) specAuto = 0;            /* reczne przelaczenie wylacza automat */
+                for (k = 1; k <= nbots; k++) {
+                    int i = (from + k) % nbots;
+                    if (bots[i].alive && bots[i].side == playerSide) {
+                        found = i;
+                        if (hand && !wasAuto && from + k >= nbots && spectate >= 0 && bots[spectate].alive) { specAuto = 1; found = specBest(); }   /* po ostatnim: znow automat */
+                        break;
+                    }
+                }
+            }
+            spectate = found;
         }
         zoom = rezoom = 0;
         nadeArm = 0;
@@ -1624,6 +1712,7 @@ static void updatePlayer(float dt)
     if (pressed['G'] && itemOut) playerDropItem();
     else if (pressed['G'] && weapon == W_BOMB && phase != PH_FREEZE) {
         dropBomb(spotAhead(ppos, yaw));
+        if (bombState == BOMB_DROPPED) bombSay(PLAYER, BMB_THROW);
         dropDelay = 1.5f;
         selectWeapon(bestGun());
         lastWeapon = W_KNIFE;

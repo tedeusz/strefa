@@ -1,4 +1,4 @@
-# Strefa 1.13.1
+# Strefa 1.15
 
 Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
 
@@ -6,13 +6,25 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 1.15
+
+**Nowe układy 11 map klasycznych: wąsko, z drzwiami i schodami.** Poprzednie układy miały za szerokie przejścia i za dużo długich prostych, przez co nie czuło się charakteru map. Przepisałem wszystkie 11 geometrii od zera według opisów miejsc, tras, schodów, drzwi i klasycznych pozycji AWP oraz smoków (które przejścia da się w całości zasłonić dymem). Mapy mają teraz 50 × 58–64 pól po 2 m (100 m na 116–128 m), korytarze po 2–4 pola (4–8 m), drzwi, zakręty i garby schodów (rampa w górę, płaski odcinek, rampa w dół) zamiast szerokich placów. Mierzone na układach: pola w szerokich przejściach (≥ 10 m) z ok. 80% spadły do 40–50%, wąskie (≤ 6 m) wzrosły z kilku do 43–60%, długie proste (≥ 36 m) z ok. 80% do 36–70% (zostały tam, gdzie są w oryginałach: Long A, Cobblestone, Overpass, Vertigo). Nuke znów ma A na piętrze nad B (rampy z Hut i Squeaky oraz od strony CT, B pod spodem od Radia, Maina i Secretu); Vertigo ma piętro +3 m z trzema długimi rampami; Ancient obwarzanek. Wszystko przechodzi te same sprawdzenia co wcześniej (osiągalność, Jaśni szybciej na oba bombsite'y, spawny się nie widzą, wolny środek bombsite'u). To nadal przybliżenie według opisów, nie kopia map Valve (pliki map nie były używane). Narzędzie do podglądu i pomiarów: `python3 tools/podglad.py all`.
+
+**Wskaźnik „mam bombę” (jak w CS).** Gdy niesiesz bombę, w HUD jest ikona C4 z pulsującą ramką i podpisem „BOMBA”, a w rundzie z napisem „podłóż: 5”; na radarze twój znacznik ma pulsującą pomarańczową obwódkę.
+
+**Okrzyki o bombie, każda postać po swojemu (240 nowych nagrań).** Postać mówi, gdy podnosi leżącą bombę, gdy ją wyrzuca (G) i gdy ginie z bombą: po okrzyku śmierci dodaje, że bomba leży, żeby koledzy wiedzieli, gdzie jej szukać.
+
+**Okrzyki bomby jako radio.** „Widzę bombę” i pozostałe okrzyki o bombie słyszy cała drużyna tak samo głośno, niezależnie od odległości i ścian, głosem postaci lekko przepuszczonym przez filtr radiowy (pasmo telefoniczne, delikatne przesterowanie, szum i trzask nadawania). Przeciwnik ich nie słyszy.
+
+**Kamera po śmierci sama wybiera kolegę.** Po twojej śmierci kamera idzie za tym, kto jest teraz najbardziej w grze: podkłada albo rozbraja bombę, walczy, a w drugiej kolejności za kimś, kto zaraz zawalczy (wróg w polu ostrzału albo tuż za rogiem i kolega idzie w jego stronę), więc przełącza się zanim padnie pierwszy strzał. Min. 2,5 s przy jednej osobie, żeby kamera nie skakała. Kliknięcie (dotknięcie) przełącza ręcznie na następnego i wyłącza automat; po ostatnim koledze kolejne kliknięcie wraca do automatu. W HUD widać „Kamera automatyczna: Imię - walczy”.
+
 ## Nowości w 1.14
 
 **Gra sieciowa (etap 1).** W menu klawisz **N**. Można utworzyć grę (kod hosta, F2) albo dołączyć do cudzej (adres serwera + kod zaproszenia). Poczekalnia z podziałem na drużyny Ciemni i Jaśni (do 10 na stronę), wybór mapy i trybu przez gospodarza, potem deathmatch drużynowy do 50 fragmentów albo 10 minut. Ogień przyjazny działa jak w grze offline (zabicie swojego to −1 fragment). Tabela wyników pod Tab z pingiem.
 
 **Serwer** (`serwer/`, czysty C) jest osobnym programem: słucha tylko na `127.0.0.1` za Apache (wss, twój certyfikat TLS), liczy trafienia, obrażenia i odrodzenia, sprawdza ruch graczy tym samym kodem kolizji co gra (`kolizje.h`) i ma limity połączeń, blokadę po złych kodach i testy (`serwer/testy`). Instrukcja uruchomienia, konfiguracja Apache, kontener/systemd i izolacja od reszty domu: [docs/serwer.md](docs/serwer.md). W repozytorium nie ma żadnej domeny ani kodów.
 
-**Wołanie o bombie (Jaśni: boty i gracz).** Gdy Jasny (bot albo grający człowiek, automatycznie) zobaczy nosiciela bomby albo leżącą bombę, woła „widzę bombę” swoim głosem (40 postaci, każda w swoim stylu). Gdy bomba jest tuż przy bombsite lub na prostej drodze do niego i ma do niego mniej niż połowę drogi od spawnu Ciemnych, głos dodaje „na A” albo „na B”, a boty rotują właśnie na ten bombsite (także pilnujący drugiego). Limit 30 sekund liczy się dla całej drużyny naraz, więc nikt tego nie powtarza w kółko. Leżącą bombę ogłasza się tylko raz, do czasu aż ktoś ją podniesie i upuści; niesioną przy każdym zobaczeniu, ale nie częściej niż co 30 s. Po okrzyku wolni Jasni boty (poza pilnującymi bombsite'u) rotują na bombsite najbliższy bombie; kto akurat walczy lub pomaga koledze, zmienia miejsce dopiero po walce, żeby nie dać się zabić w plecy. Głos słychać z tłumieniem odległości i za ścianą, jak inne okrzyki.
+**Wołanie o bombie (Jaśni: boty i gracz).** Gdy Jasny (bot albo grający człowiek, automatycznie) zobaczy nosiciela bomby albo leżącą bombę, woła „widzę bombę” swoim głosem (40 postaci, każda w swoim stylu). Gdy bomba jest tuż przy bombsite lub na prostej drodze do niego i ma do niego mniej niż połowę drogi od spawnu Ciemnych, głos dodaje „na A” albo „na B”, a boty rotują właśnie na ten bombsite (także pilnujący drugiego). Limit 30 sekund liczy się dla całej drużyny naraz, więc nikt tego nie powtarza w kółko. Leżącą bombę ogłasza się tylko raz, do czasu aż ktoś ją podniesie i upuści; niesioną przy każdym zobaczeniu, ale nie częściej niż co 30 s. Po okrzyku wolni Jasni boty (poza pilnującymi bombsite'u) rotują na bombsite najbliższy bombie; kto akurat walczy lub pomaga koledze, zmienia miejsce dopiero po walce, żeby nie dać się zabić w plecy. Od 1.15 okrzyk idzie przez radio (słyszy go cała drużyna tak samo).
 
 **Przebieg meczu pod Tab (jak w CS:GO).** Pod tabelą wyników jest oś rund: dwa rzędy (Jaśni, Ciemni), a w rzędzie zwycięzcy ikona sposobu wygrania: wybuch bomby, rozbrojenie, eliminacja albo koniec czasu. Pod spodem ikona MVP każdej rundy (popiersie postaci w ramce w kolorze drużyny). Widać przerwę między połowami, trwającą rundę, ile rund rozegrano i zostało oraz ile wygranych brakuje każdej stronie. Ten sam przebieg jest na ekranie końca meczu.
 
@@ -24,7 +36,7 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ## Nowości w 1.13.1
 
-**Tryb klasyczny ma duże mapy o układach z prawdziwych map CS.** Siatka map nie jest już stała: tryb szybki zostaje 32 × 38 pól, a mapy klasyczne mają od 56 × 64 do 60 × 70 pól po 2 m, czyli 112–120 m na 128–140 m. Radar, miniatury w menu, kamera menu, niebo i otoczenie skalują się do rozmiaru mapy.
+**Tryb klasyczny ma duże mapy o układach z prawdziwych map CS.** Siatka map nie jest już stała: tryb szybki zostaje 32 × 38 pól, a mapy klasyczne mają od 56 × 64 do 60 × 70 pól po 2 m, czyli 112–120 m na 128–140 m (od 1.15: 50 × 58–64). Radar, miniatury w menu, kamera menu, niebo i otoczenie skalują się do rozmiaru mapy.
 
 Układy 1.13 (20 uproszczonych, zrobionych z pamięci) zastąpiło 11 nowych, rozpisanych od zera według topologii map: Mirage, Dust II, Inferno, Nuke, Cobblestone, Santorini (de_santorini, w CS2 Thera), Cache, Vertigo, Ancient, Anubis i Overpass. Trzymają się układu dróg tych map: skąd idzie się na A i na B, długie i krótkie wejścia, tunele, środek z oknem lub drzwiami, rampy i schody, wysokości, dwa piętra w Nuke (A nad B), obwarzanek w Ancient, most nad kanałem w Anubis, spawny i wejścia na bombsite'y. Każdy układ przechodzi sprawdzenie: wszystko osiągalne, Jaśni dochodzą na oba bombsite'y szybciej niż Ciemni, spawny się nie widzą.
 
