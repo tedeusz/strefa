@@ -57,7 +57,7 @@ BOLE = {
  'Tomek': ['Ała! Mój serwer!', 'Auć! Awaria bez failovera!', 'Aaa! Wywaliło cały klaster!', 'Oj! Córki mnie nie poznają!', 'Au! Alert, alert!'],
  'Marek': ['Ała! To wbrew rachunkowi!', 'Auć! Mój kryminał!', 'Aaa! Dowód nie wytrzymał!', 'Oj! Moja hipoteza!', 'Au! Sprzeczność!'],
  'Katarzyna': ['Ała! Mój golden by to zjadł!', 'Auć! Bez komentarza!', 'Aaa! Moja kampania!', 'Oj! Skandal medialny!', 'Au! Niech ktoś to nagra!'],
- 'Krzychu': ['Ała! A to zgłoszę jako błąd!', 'Auć! Piwko się rozlało!', 'Aaa! Ale numer!', 'Oj! Moja wątroba!', 'Au! Nie śmieszne, panie!'],
+ 'Krzychu': ['Helena, mam zawał!', 'O kurde-twarz, boli!', 'Ty kanalio, kto to rzucił?!', 'Co ty za pawiana świrujesz?!', 'Nie obrażaj pan, to boli!'],
  'Żona Krzycha': ['Ała! Zawsze przez ciebie!', 'Auć! Wszystko przez was!', 'Aaa! Mój trening!', 'Oj! Ale bałagan!', 'Au! Zapamiętam to sobie!'],
  'PeeDee': ['Ała! Twarde lądowanie!', 'Auć! Moje okulary!', 'Aaa! Spadochron się nie otworzył!', 'Oj! Prosto w kolano!', 'Au! Zgubiłem rytm!'],
  'Michał': ['Ała! Nie tak się to pisze!', 'Auć! Święty Janie Pawle, ratuj!', 'Aaa! Zostawcie mnie w spokoju!', 'Oj! Moja czerwona korekta!', 'Au! Proszę o ciszę!'],

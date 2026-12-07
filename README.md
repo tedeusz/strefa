@@ -6,6 +6,10 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.3.3
+
+- **Krzychu** dostał nowe teksty w kontekście akcji (okrzyki po trafieniu, krzyki bólu, podziękowania, pożegnania, teksty o bombie): swobodnie zmienione, powszechnie znane polskie powiedzonka typu „No jak nie, jak tak”, „Co ty za pawiana świrujesz”, „Helena, mam zawał”, „Pierdykniem, bo odwykniem”, „Jan Sebastian Bach”. **Michał** ma mniej poprawek językowych (zostały te najbardziej złośliwe), a resztę okrzyków dostał z innych cech: introwertyk, który woli ciszę i nie lubi tłumów, wielbiciel Jana Pawła II i Wadowic, ułożony do ostatniego włosa. Zmieniły się tylko nagrania Krzycha i Michała, głosy pozostałych postaci zostały takie same.
+
 ## Nowości w 2.3.2
 
 - **Domyślnie zawsze najwyższa jakość grafiki** zaraz po uruchomieniu, także na kartach zintegrowanych (wcześniej Intel, Radeon Graphics i Vega startowały bez cieni). Jakość zmniejszasz klawiszem F9.

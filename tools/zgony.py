@@ -58,7 +58,7 @@ ZGONY = {
  'Tomek': ['Och... awaria bez żadnego failovera.', 'Córki... same sobie poradzą.', 'Klaster... przejmie beze mnie.', 'Ostatni deploy... na dziś.'],
  'Marek': ['Och... tak miał brzmieć dowód.', 'Nie doczytałem... ostatniego rozdziału.', 'Szkoda... piękna hipoteza.', 'Co należało udowodnić... ja.'],
  'Katarzyna': ['Och... ten reportaż dokończcie bez mnie.', 'Golden... zaopiekuj się domem.', 'Nagłówek jutra... koniec kampanii.', 'Bez glutenu... ale z bólem.'],
- 'Krzychu': ['Och... a taki byłem zabawny.', 'Powiedzcie żonie... że przepraszam.', 'Piwko... niech ktoś dopije.', 'Ostatni żart... i tak nie był śmieszny.'],
+ 'Krzychu': ['Helena... mam zawał... na dobre.', 'O kurde-twarz... to już koniec.', 'Pierdykniem... bo odwykniem... pyk.', 'Powiedzcie żonie... Jan Sebastian Bach...'],
  'Żona Krzycha': ['Och... a w domu nieumyte naczynia.', 'Dzieci... pilnować rozkładu dnia.', 'Biegnę... i już nie wrócę z tego biegu.', 'Powiedzcie mężowi... że miałam rację.'],
  'PeeDee': ['Och... spadochron się nie otworzył.', 'Moje buty... do tańca.', 'Pozwolenie... zostaje w szufladzie.', 'Ostatni... krok tańca.'],
  'Michał': ['Och... zostaw ostatnią poprawkę.', 'Janie Pawle... czekaj na mnie.', 'Nie lubię wychodzić... ale muszę.', 'Przecinek... zabrakło przecinka.'],

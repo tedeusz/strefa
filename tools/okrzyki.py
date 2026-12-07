@@ -506,16 +506,16 @@ CHARS = [
   'Wywiadu udzielę po zwycięstwie.',
   'Poproszę piwo bezglutenowe. Za zwycięstwo.']),
  ('Krzychu', M, 0.97, 0.98, '', [
-  'Ale jaja, nie zdążyłeś nawet wyjść z domu!',
-  'No i co, panie, nie ma bugów, są funkcje!',
-  'Ty to byś i w kapeluszu nie trafił!',
-  'Piwko jest, wynik jest, tylko ciebie nie ma.',
-  'Zgłoś błąd, panie. Błąd to ty.',
-  'Ja tu tylko testuję, a ty już leżysz!',
-  'Dobra, wyjdź, wrócisz po patchu.',
-  'Oj, boli? To nie jest zgłoszone jako błąd.',
-  'Po dwóch głębszych trafiam lepiej niż ty na trzeźwo.',
-  'Z siebie też się śmieję, więc nie masz szans, panie!']),
+  'No jak nie, jak tak! Leżysz, panie!',
+  'Co ty za pawiana tu świrujesz, panie?',
+  'A zasadził ci ktoś laczkiem w kapelusz?',
+  'Ty kanalio! O kurde-twarz, ale pudło!',
+  'Moje ulubione! Przeciwnik na ziemi!',
+  'Nie obrażaj pan, dobre? Celuj lepiej!',
+  'O, w kapelusz węża! Prosto w dziesiątkę!',
+  'Helena, mam rundę!!! Mam wygraną!',
+  'Pierdykniem, bo odwykniem! Bum, panie!',
+  'Jan Sebastian Bach! Ale cię załatwiłem!']),
  ('Żona Krzycha', G, 0.94, 1.05, '', [
   'Tak, wiem, znowu nie sprzątnąłeś po sobie.',
   'Biegam pięć kilometrów, ty ledwo dobiegasz do ściany.',
@@ -539,16 +539,16 @@ CHARS = [
   'Okulary mam, więc widzę każdy twój błąd.',
   'Skok wykonany, cel trafiony.']),
  ('Michał', M, 1.02, 1.12, '', [
-  'Nie poszłem, tylko poszedłem. Powtórz.',
-  'Nie wziąść, tylko wziąć. Ale i tak nie weźmiesz rundy.',
-  'Nie włanczać, tylko włączać. Włącz myślenie.',
-  'Nie napewno, tylko na pewno. Przegrasz na pewno.',
-  'Nie w każdym bądź razie, tylko w każdym razie.',
-  'Nie ilość graczy, tylko liczba graczy.',
-  'Bynajmniej nie znaczy co najmniej. Poprawiam.',
-  'Półtora godziny? Półtorej godziny. Za późno na celowanie.',
-  'Ubrać można dziecko. Kurtkę się wkłada.',
-  'Naprzeciwko piszemy łącznie. Poprawione, możesz przegrać.']),
+  'Nie poszłem, tylko poszedłem. A ty już nigdzie nie pójdziesz.',
+  'Kurtkę się wkłada, a ciebie się odkłada. Do grobu.',
+  'Nie napewno, tylko na pewno. Na pewno przegrałeś.',
+  'Bynajmniej nie znaczy co najmniej. Ty bynajmniej nie wygrasz.',
+  'Mogłem zostać w domu, ale chciałem zobaczyć, jak przegrywasz.',
+  'Wolę ciszę. Dlatego cię uciszyłem.',
+  'Jan Paweł Drugi by ci wybaczył. Ja jeszcze się zastanawiam.',
+  'Nie lubię tłumów. Teraz jest o jednego mniej.',
+  'Wszystko ułożone, każdy włos na miejscu. Ty już nie.',
+  'W Wadowicach są kremówki, a u ciebie klapa.']),
  ('Prezydent', D, 0.97, 1.12, '', [
   'Historia oceni twoją celność. Surowo.',
   'Z przykrością, ale przegrywasz z dziedzictwem.',
@@ -621,8 +621,8 @@ def synth(model, pitch, tempo, fx, text, voices, models, tmp):
     return [int(v) for v in x]
 
 
-START_NEW = 46          # postacie od tego numeru dopisuje tryb --dopisz; wczesniejsze nagrania zostaja bez zmian
-REPLACE = {7: 'Strażniczka'}   # numer -> stara nazwa: nowa postac (Zul) wchodzi w miejsce starej; osierocone bajty usuwa tools/zageszczaj.py
+START_NEW = 48          # postacie od tego numeru dopisuje tryb --dopisz; wczesniejsze nagrania zostaja bez zmian
+REPLACE = {46: 'Michał'}   # numer -> stara nazwa: nowa postac (Zul) wchodzi w miejsce starej; osierocone bajty usuwa tools/zageszczaj.py
 
 
 def args():
