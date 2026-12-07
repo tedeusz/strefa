@@ -15,5 +15,6 @@ LAYOUT = U(name='Anubis', w=50, h=62,
     road([(26,9),(26,16),(28,16),(28,23)],2)),                                          # CT -> srodek
   wall=[(6,12,7,13),(43,11,44,12)],
   lv=[],
+  doors=[(24,35,25,35,'x','G'), (43,34,43,35,'z','G')],                               # uchylone bramy: Mid Doors i brama B
   A=[((9,50),(9,19)), ((16,24),(14,16))], B=[((41,50),(40,19)), ((34,24),(37,19))], mid=(24,47))
 LAYOUT = mirrorx(LAYOUT)     # w oryginale z perspektywy Ciemnych B jest po lewej, A po prawej

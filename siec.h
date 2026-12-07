@@ -327,6 +327,7 @@ static void netBegin(int map, int classic, int secs)
     roundNo = 1;
     chatClear();
     netOn = 1;
+    doorsOffNet();
     money = MAX_MONEY;
     startRound();                                  /* wspolne zerowanie stanu; polozenie i bron i tak ustawi serwer */
     phase = PH_LIVE; phaseT = 99999; freezeT = 0;

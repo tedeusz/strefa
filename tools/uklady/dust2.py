@@ -22,5 +22,6 @@ LAYOUT = U(name='Dust II', w=50, h=60,
     road([(37,4),(42,4),(42,10)],2)),            # CT -> B
   wall=[(12,30,12,32),(43,13,44,14),(7,13,8,14)],
   lv=[H((6,11,16,19),1), R((9,20,12,22),0,1,'-z'), R((15,20,16,22),0,1,'-z'), R((17,12,19,13),0,1,'-x')],
+  doors=[(8,40,8,41,'z','G'), (22,29,23,29,'x','G'), (35,22,35,23,'z','G')],      # uchylone bramy: Long Doors, Mid Doors, B Doors
   A=[((6,46),(10,19)), ((15,30),(16,19))], B=[((42,46),(45,19)), ((31,24),(40,19))], mid=(22,44))
 LAYOUT = mirrorx(LAYOUT)     # w oryginale z perspektywy Ciemnych B jest po lewej, A po prawej

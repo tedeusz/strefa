@@ -271,4 +271,14 @@ static void buildNav(void)
                 break;
             }
         }
+    {                                                  /* drabiny: laczenie pola u dolu z polem u gory (uskok, wiec zwykla droga tam nie wiedzie) */
+        const MapDef *md = &mapSet[curMap];
+        for (k = 0; k < md->nlad; k++) {
+            const LadDef *d = &md->lad[k];
+            int lo = d->z * MW + d->x, up = (d->z + DZ[d->dir]) * MW + d->x + DX[d->dir];
+            if (!navFree[lo] || !navFree[up]) continue;
+            navLink[lo][d->dir] = (short)up;
+            navLink[up][d->dir ^ 1] = (short)lo;
+        }
+    }
 }

@@ -92,6 +92,8 @@ typedef struct {
     float lost, side1;                   /* ile jeszcze celuje tam, gdzie zniknal wrog; w ktora strone byl ostatni krok */
     int rotTo;                           /* bombsite+1, na ktory ma przejsc po okrzyku "widze bombe" (0: nic); czeka na koniec walki */
     float rotWait, seeBomb;              /* ile juz czeka z ta zmiana; ile nieprzerwanie widzi bombe */
+    int lad, ladUp;                      /* drabina+1, na ktorej wisi (0: zadna); w gore? (drabiny.h) */
+    float ladS;                          /* przesuniecie wzdluz drabiny */
 } Bot;
 #ifdef STREFA_ANDROID                  /* siec tylko w Windows (siec.h) */
 #define netOn 0
@@ -129,6 +131,9 @@ static float duckT;         /* jak dlugo kucasz */
 static int airDuck;         /* nogi juz podkurczone (albo skok z pelnego kucniecia) */
 static int airSlow;         /* skok z pelnych kucek jest powolny */
 static int onGround, kills, headshots, roundNo, difficulty = 2;
+static int onLadder = -1;              /* na ktorej drabinie wisi gracz (drabiny.h), -1: na zadnej */
+static float ladCool, ladK, ladPh;     /* po zejsciu chwila bez lapania; wygladzone 0..1 wiszenia; faza wspinania */
+#define LAD_ACC 0.8f                   /* kara celnosci na drabinie: tyle skoku */
 static V3 pMove;                    /* predkosc chodzenia gracza (m/s, plasko) w tej klatce: wplywa na zasieg rzutu */
 
 /* Mnoznik predkosci rzutu: ruch w kierunku rzutu (bieg do +25% zasiegu, chod proporcjonalnie mniej, do tylu skraca, bokiem bez zmiany)
@@ -201,6 +206,7 @@ static int nRoundKills[MAX_BOTS + 1], roundKillCh[MAX_BOTS + 1][MAX_ROUND_KILLS]
 static int bloodLook;                         /* zakrwawiona twarz rysowanej postaci (poziomy jak na miniaturce) */
 static float accSpeed, landPen;               /* predkosc liczona dla celnosci (gasnie jak przy hamowaniu) i kara po ladowaniu */
 static float sprawl, throwArm, pushArm, kickLeg;  /* poza modelu: upadek; reka w zamachu; popchniecie; kopniak */
+static float climbK, climbPh;                        /* poza modelu: wspinaczka po drabinie (0..1) i jej faza */
 static float rayTerrain(V3 o, V3 d, float maxd, V3 *n);      /* w poziomy.h */
 static float lvlTop;
 #if defined(STREFA_R2) && !defined(STREFA_ANDROID)
@@ -282,7 +288,7 @@ static int musicOn = 1;
 #define NBUF 4
 #define BUFS 512
 #define NVOICE 32
-enum { S_HIT, S_HURT, S_RELOAD, S_FOOT, S_JUMP = S_FOOT + 4, S_LAND, S_KILL, S_EMPTY, S_SLASH, S_CLICK,
+enum { S_HIT, S_HURT, S_RELOAD, S_FOOT, S_JUMP = S_FOOT + 4, S_LAND, S_KILL, S_EMPTY, S_SLASH, S_CLICK, S_RUNG, S_DOOR,
        S_BOOM, S_BANG, S_SMOKE, S_BUY, S_BEEP, S_KEY, S_DEFUSE, S_NUKE, S_THUD,
        S_GLASS, S_CRASH, S_POP, S_SPLASH, S_ZAP, S_CLANG,                                    /* zniszczalne przedmioty map (niszcz.h) */
        S_GUN, S_END = S_GUN + 23, S_PRAISE, S_BRAVO, S_COUNT };          /* S_GUN + (bron - W_GLOCK): wlasny odglos kazdej broni */
@@ -490,6 +496,24 @@ static void makeSound(int id, float secs, float noise, float tone, float f0, flo
     }
 }
 
+/* skrzyp zawiasow drzwi: dwa tony z drganiem i szum, narastajace i gasnace */
+static void makeCreak(int id)
+{
+    int n = (int)(0.75f * RATE), i;
+    float ph = 0, ph2 = 0, lp = 0;
+    snd[id] = (short *)malloc(n * sizeof(short));
+    sndLen[id] = n;
+    for (i = 0; i < n; i++) {
+        float t = (float)i / RATE, u = t / 0.75f, e = sinf(clampf(u, 0, 1) * PI), f;
+        e *= e;
+        f = 300 + 130 * sinf(t * 17.0f) + 150 * u + 35 * sinf(t * 53.0f);
+        ph += 2 * PI * f / RATE;
+        ph2 += 2 * PI * f * 1.51f / RATE;
+        lp += ((frand() * 2 - 1) - lp) * 0.22f;
+        snd[id][i] = (short)(clampf((sinf(ph) * 0.45f + sinf(ph2) * 0.2f + lp * 0.35f) * e, -1, 1) * 14000);
+    }
+}
+
 /* brzek tluczonego szkla: szum na poczatku i seria wysokich, szybko gasnacych dzwonkow */
 static void makeTinkle(int id)
 {
@@ -590,6 +614,8 @@ static void initAudio(void)
     makeSound(S_SPLASH, 0.7f, 0.9f, 0.0f, 100, 100, 2.6f);
     makeSound(S_ZAP, 0.4f, 0.9f, 0.5f, 1900, 260, 7);
     makeSound(S_CLANG, 0.55f, 0.18f, 0.9f, 700, 640, 6);
+    makeSound(S_RUNG, 0.13f, 0.30f, 0.9f, 880, 610, 9);
+    makeCreak(S_DOOR);
     makePraise(S_PRAISE, 0);
     makePraise(S_BRAVO, 1);
     for (i = 0; i < 24; i++) snd[S_GUN + i] = makeGun(&GUNSND[i], &sndLen[S_GUN + i]);
@@ -746,7 +772,7 @@ static float rayShot(V3 o, V3 d, float maxd)
     if (capMap != curMap || x < 0 || x >= MW || z < 0 || z >= MH) return rayWorld(o, d, maxd);
     for (i = 0; i < nbox; i++) {
         float t;
-        if (boxes[i].tex != 0) continue;
+        if (boxes[i].tex != 0 && boxes[i].tex < 100) continue;           /* mury i drzwi (tex >= 100) */
         t = rayBox(o, d, boxes[i].mn, boxes[i].mx);
         if (t >= 0 && t < best) best = t;
     }
@@ -1185,6 +1211,14 @@ static void damageBot(int hit, float dmg, int group, V3 at, int w)
 }
 
 static void noise(V3 at, int side);
+static int ladderStep(int s, int t, int *li, int *up);         /* drabiny.h */
+static V3 ladderBase(int li, int up);
+static void botLadderOn(Bot *b, int li, int up);
+static int botClimb(Bot *b, float dt);
+static void doorsUpdate(float dt);
+static void doorsReset(void);
+static V3 doorSnap(V3 p);
+static void doorsOffNet(void);
 static void destBlast(V3 at, float dmg, float sig);        /* niszcz.h */
 
 #include "walka.h"
@@ -1306,7 +1340,7 @@ static void fire(int moving)
     spread = (scoped ? 0.0008f : w->spread) + (w->kind == K_SHOTGUN ? 0 : sprayOf(weapon) ? recoil * 0.025f : recoil * 0.08f);
     (void)moving;
     /* ruch jak w CS: w skoku bardzo niecelnie, w kucki jak stojac, po zatrzymaniu celnosc wraca */
-    cone = !onGround ? MOVEACC[weapon][1] / 1000.0f : eye < 1.3f ? 0 : moveCone(weapon, accSpeed, keys[VK_SHIFT]);
+    cone = onLadder >= 0 ? MOVEACC[weapon][1] / 1000.0f * LAD_ACC : !onGround ? MOVEACC[weapon][1] / 1000.0f : eye < 1.3f ? 0 : moveCone(weapon, accSpeed, keys[VK_SHIFT]);
     if (onGround) cone += landPen;
     if (eye < 1.3f) spread *= w->kind == K_SHOTGUN ? 0.85f : 0.6f;
     for (i = 0; i < MAX_BOTS; i++) where[i] = -1;
@@ -1382,6 +1416,8 @@ static void botsSettle(float dt)
     for (i = 0; i < nbots; i++) {
         Bot *b = &bots[i];
         float f = terrainSupport(b->pos, RADIUS, b->pos.y + 0.05f);
+        if (!b->alive) b->lad = 0;
+        if (b->lad) continue;                              /* wisi na drabinie */
         if (b->pos.y <= f) continue;
         if (b->pos.y - f > STEP_UP) f = b->pos.y - 9.0f * dt > f ? b->pos.y - 9.0f * dt : f;
         b->pos.y = f;
@@ -1392,6 +1428,7 @@ static void botsSettle(float dt)
 #include "ciala.h"
 #include "boty.h"
 #include "tryb.h"
+#include "drabiny.h"
 
 /* ---------------------------------------------------------------- kamera po smierci: plynnie za plecami kolegi */
 #define CAM_GAP   0.25f      /* tyle kamera trzyma sie od scian i przedmiotow */
@@ -1684,7 +1721,7 @@ static void updatePlayer(float dt)
     int wasAir;
     float fall;
     float fx, fz, mx = 0, mz = 0, l, speed, targetEye, height, look = sens * tanf(viewHalf() * PI / 180) / tanf(37.0f * PI / 180);
-    int down = stunned(PLAYER), grab = -1, grabGun = -1, grabBody = -1;      /* przewrocony: nie chodzi, nie strzela */
+    int laddered, down = stunned(PLAYER), grab = -1, grabGun = -1, grabBody = -1;      /* przewrocony: nie chodzi, nie strzela */
     if (netOn) { pressed['E'] = pressed['G'] = pressed['4'] = pressed['5'] = pressed['6'] = 0; keys['E'] = 0; }   /* w sieci: bez bomby, przedmiotow i lupu */
     int crouch = keys[VK_CONTROL] || keys['C'], walk = keys[VK_SHIFT], moving, frozen = freezeT > 0, planting = 0, defusing = 0;
     V3 p, before;
@@ -1762,6 +1799,11 @@ static void updatePlayer(float dt)
         }
         /* E: podniesienie broni albo przedmiotu, o ile nie sluzy akurat do bomby */
         if (pressed['E'] && !used && !planting && !defusing && carryId < 0) reachFor3(&grabGun, &grab, &grabBody);
+        /* E przy drzwiach (gdy nie ma nic do podniesienia): otwiera albo zamyka */
+        if (pressed['E'] && !used && !planting && !defusing && !down && carryId < 0 && grab < 0 && grabGun < 0 && grabBody < 0) {
+            int dr = doorReach();
+            if (dr >= 0) { doorToggle(dr); used = 1; }
+        }
         /* bez niczego w zasiegu (albo gdy lezysz) E to okrzyk */
         if (pressed['E'] && !used && !planting && !defusing && ((grab < 0 && grabGun < 0 && grabBody < 0) || down)) {
             if (!down && kitRefused()) sayKitRefused(); else playerShout();
@@ -1810,6 +1852,10 @@ static void updatePlayer(float dt)
     if (zoom && WEAP[weapon].kind == K_SNIPER && speed > 2.6f) speed = 2.6f;
     if (carryId >= 0) speed *= 0.62f;                 /* ciało jest ciężkie */
     pMove = moving && !frozen ? v3(mx / l * speed, 0, mz / l * speed) : v3(0, 0, 0);
+    laddered = ladderPlayer(dt, !frozen && !down && carryId < 0, keys[VK_SPACE] || keys[VK_LMENU]);
+    if (laddered) crouch = 0;
+    ladderTick(dt);
+    if (!laddered) {
     if (moving) {
         p = ppos; p.x += mx / l * speed * dt;
         if (onGround) stepUp(&p);
@@ -1840,6 +1886,7 @@ static void updatePlayer(float dt)
         }
         pvy = 0;
     } else { ppos.y = p.y; onGround = 0; }
+    }
     if (ppos.y + eye > ceilingY() - 0.08f) eye = ceilingY() - 0.08f - ppos.y;      /* oczy nigdy za sufitem */
     if (wasAir && onGround && fall - 14.0f * dt < -3.5f) { play(S_LAND, 0.55f); jumpLoud = 0.4f; landPen = MOVEACC[weapon][2] / 1000.0f; }
     {
@@ -1982,6 +2029,8 @@ static void loadMap(int i)
     curMap = i;
     ndest = 0;
     buildMap();
+    doorsBuild();
+    ladInit();
     clearHoles();
     loadMapGraphics();
 }
@@ -2063,12 +2112,13 @@ static void drawBots(void)
             }
         }
         throwArm = b->alive && hands[i].wind > 0 ? 1.0f : swing;
+        if (b->alive && b->lad) { climbK = 1.0f; climbPh = b->walk; }
         bloodLook = b->alive ? hurtLevel(b->hp) : 3;
         woundOf = i;
         drawCharacter(b->ch, b->walk, 1);
         woundOf = -1;
         bloodLook = 0;
-        sprawl = throwArm = pushArm = kickLeg = 0;
+        sprawl = throwArm = pushArm = kickLeg = climbK = 0;
         if (b->alive && !stunned(i)) {              /* bron reczna zawodu: w uderzeniu w dloni, a tak przy prawym biodrze */
             const ItemDef *d = handDef(i);
             glPushMatrix();
@@ -2261,7 +2311,8 @@ static void drawWeapon(void)
     }
     glClear(GL_DEPTH_BUFFER_BIT);
     glLoadIdentity();
-    glTranslatef(bx, -by - deploy * 0.25f - dip * 0.07f, kick * 0.6f);
+    glTranslatef(bx + 0.025f * ladK * sinf(ladPh), -by - deploy * 0.25f - dip * 0.07f - 0.11f * ladK, kick * 0.6f);
+    if (ladK > 0.01f) glRotatef(-9.0f * ladK, 1, 0, 0);           /* na drabinie bron opuszczona */
 
     if (melee[PLAYER].act) {
         drawMeleeView();
@@ -2805,6 +2856,8 @@ static void scenePass(int shadow)
     if (sceneMenuCam) return;
     if (!shadow) drawHoles();
     drawBots();
+    drawLadders();
+    drawDoors();
 #ifdef R2_BUILD
     if (gltfHook) gltfHook();
 #endif
@@ -2876,6 +2929,7 @@ static void render(void)
         camYaw += viewKickYaw();
         camPitch += viewKickPitch();
         viewShake(&camYaw, &camPitch, &camRoll);
+        ladderView(&camYaw, &camPitch, &camRoll);
         if (stunned(PLAYER)) downCamera(&cam, &camYaw, &camPitch, &camRoll);
     } else if (pdead) {    /* zza plecow kolegi albo z gory nad miejscem smierci / bomba */
         if (specId >= 0 && specId == spectate) {

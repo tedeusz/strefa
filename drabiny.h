@@ -1,0 +1,445 @@
+/* drabiny.h - drabiny i drzwi trybu klasycznego.
+ *
+ * Drabina stoi na krawedzi uskoku miedzy polem nizszym (stad sie wchodzi) i wyzszym (tam sie wychodzi); dane z mapy: LadDef.
+ * Wchodzi sie, idac na nia (W), a z gory - patrzac w dol i idac w jej strone. Idziesz w gore, gdy patrzysz prosto albo w gore,
+ * w dol, gdy patrzysz w dol (jak w CS); spacja albo lewy Alt odskakuje od drabiny. Na drabinie celnosc jest jak w skoku (x LAD_ACC).
+ * Boty znaja drabine jako zwykle polaczenie siatki (poziomy.h) i wspinaja sie same.
+ *
+ * Drzwi (DoorDef): skrzydla w poprzek przejscia. Rodzaj 0: E otwiera i zamyka (boty otwieraja same, a potem zamykaja);
+ * rodzaj 1: uchylona brama, stale w polowie otwarta, mozna przejsc bokiem. Skrzydlo to kilka pudelek w boxes[] (tex 100 + 16 * numer + odcinek),
+ * przesuwanych razem z animacja; otwarte do konca nie przeszkadza. Nadproze (tex 0) zamyka szczeline nad drzwiami do sufitu muru.
+ * W grze sieciowej drzwi nie ma (serwer ich nie zna). */
+
+#define MAXLAD 4
+#define MAXDOOR 4
+#define LAD_SPEED 3.4f                 /* m/s po drabinie */
+#define LAD_GAP (RADIUS + 0.05f)       /* odleglosc srodka postaci od sciany uskoku */
+#define LAD_RUNG 0.55f                 /* co tyle metrow stuk szczebla */
+#define DOOR_T 0.12f
+#define DOOR_TIME 0.55f
+#define GATE_ANG 0.96f                 /* rad: o tyle uchylone skrzydla bramy */
+#define DOOR_SEG 6                     /* pudelek na skrzydlo */
+
+typedef struct { float cx, cz, nx, nz, tx, tz, y0, y1; int lowN, upN; } LadR;
+static LadR lad[MAXLAD];
+static int nlad;
+static float ladRung, ladS;
+
+typedef struct {
+    float cx, cz, y, len, h;           /* srodek, wysokosc podlogi, dlugosc w poprzek przejscia, wysokosc skrzydel */
+    float ux, uz, nx, nz;              /* wzdluz drzwi i grubosc */
+    int kind, nleaf;
+    float ang, tgt;                    /* 0 zamkniete .. 1 otwarte; cel */
+    float swing;                       /* +1 / -1: ktora strona (wzdluz n) skrzydla sie odchylaja */
+    float autoT;                       /* >0: otworzyl bot, zamknie sie sam po tylu sekundach bez nikogo */
+    int sound;
+} DoorR;
+static DoorR door[MAXDOOR];
+static int ndoor;
+
+static void drawBox(V3 a, V3 b, float r, float g, float bl, int textured, float vscale);    /* strefa.c */
+static void soundAt(V3 at, int id, float vol, float range);
+static void play(int id, float vol);
+
+static int ladDx(int d) { return d == 0 ? 1 : d == 1 ? -1 : 0; }
+static int ladDz(int d) { return d == 2 ? 1 : d == 3 ? -1 : 0; }
+
+static void ladInit(void)
+{
+    const MapDef *m = &mapSet[curMap];
+    int i;
+    nlad = 0;
+    onLadder = -1; ladK = climbK = 0;
+    if (!m->lvl) return;
+    for (i = 0; i < m->nlad && nlad < MAXLAD; i++) {
+        const LadDef *d = &m->lad[i];
+        LadR *L = &lad[nlad++];
+        int dx = ladDx(d->dir), dz = ladDz(d->dir);
+        L->cx = (d->x + 0.5f + dx * 0.5f) * CELL;
+        L->cz = (d->z + 0.5f + dz * 0.5f) * CELL;
+        L->nx = (float)-dx; L->nz = (float)-dz;          /* od sciany w strone wspinajacego sie */
+        L->tx = (float)dz; L->tz = (float)dx;
+        L->y0 = d->y0 * LU; L->y1 = d->y1 * LU;
+        L->lowN = d->z * MW + d->x;
+        L->upN = (d->z + dz) * MW + d->x + dx;
+    }
+}
+
+/* ---------------------------------------------------------------- gracz na drabinie */
+/* zwraca 1, gdy gracz wisi na drabinie w tej klatce (wtedy zwykly ruch i grawitacja sa pominiete) */
+static int ladderPlayer(float dt, int can, int jump)
+{
+    float fwd = (keys['W'] ? 1.0f : 0.0f) - (keys['S'] ? 1.0f : 0.0f), fx = sinf(yaw), fz = -cosf(yaw);
+    int i;
+    if (ladCool > 0) ladCool -= dt;
+    if (!can) { if (onLadder >= 0) { onLadder = -1; ladCool = 0.3f; } return 0; }
+    if (onLadder < 0) {
+        if (ladCool > 0 || fwd <= 0) return 0;
+        for (i = 0; i < nlad; i++) {
+            const LadR *L = &lad[i];
+            float rx = ppos.x - L->cx, rz = ppos.z - L->cz, dn = rx * L->nx + rz * L->nz, ds = rx * L->tx + rz * L->tz;
+            float face = fx * L->nx + fz * L->nz;            /* < 0: patrzy na sciane */
+            if (fabsf(ds) > 0.62f) continue;
+            if (dn > 0.05f && dn < 0.95f && face < -0.35f && ppos.y > L->y0 - 0.25f && ppos.y < L->y1 - 0.40f) {
+                onLadder = i; ladS = clampf(ds, -0.45f, 0.45f);
+            } else if (dn < 0.0f && dn > -0.85f && face > 0.35f && pitch < -0.1f && fabsf(ppos.y - L->y1) < 0.30f) {
+                onLadder = i; ladS = clampf(ds, -0.45f, 0.45f);
+                ppos.y = L->y1 - 0.65f;
+            }
+            if (onLadder >= 0) {
+                onGround = 0; pvy = 0; ladRung = 0;
+                play(S_RUNG, 0.45f);
+                return 1;
+            }
+        }
+        return 0;
+    }
+    {
+        const LadR *L = &lad[onLadder];
+        float mv = fwd * (pitch < -0.12f ? -1.0f : 1.0f);
+        if (jump) {                                          /* odskok od drabiny */
+            ppos.x += L->nx * 0.15f; ppos.z += L->nz * 0.15f;
+            onLadder = -1; ladCool = 0.45f; onGround = 0; pvy = JUMP_SPEED * 0.65f;
+            play(S_JUMP, 0.45f);
+            return 0;
+        }
+        ppos.y += mv * LAD_SPEED * dt;
+        if (mv > 0 && ppos.y >= L->y1 - 0.02f) {              /* wyjscie na gore: o krok od krawedzi na wyzszym polu */
+            V3 q = v3(L->cx - L->nx * 0.55f + L->tx * ladS, L->y1, L->cz - L->nz * 0.55f + L->tz * ladS);
+            if (!overlaps(q, 1.8f)) {
+                ppos = q; onLadder = -1; ladCool = 0.3f; onGround = 1; pvy = 0;
+                return 0;
+            }
+            ppos.y = L->y1 - 0.02f;
+        }
+        if (mv < 0 && ppos.y <= L->y0) {                     /* zejscie na dol */
+            ppos.y = L->y0; onLadder = -1; ladCool = 0.3f; onGround = 1; pvy = 0;
+            return 0;
+        }
+        ppos.x = L->cx + L->nx * LAD_GAP + L->tx * ladS;
+        ppos.z = L->cz + L->nz * LAD_GAP + L->tz * ladS;
+        onGround = 0; pvy = 0;
+        ladPh += mv * dt * 7.5f;
+        ladRung += fabsf(mv) * LAD_SPEED * dt;
+        if (ladRung >= LAD_RUNG) {
+            ladRung -= LAD_RUNG;
+            play(S_RUNG, 0.35f);
+            if (!keys[VK_SHIFT]) noise(ppos, playerSide);
+        }
+        return 1;
+    }
+}
+
+static void ladderTick(float dt)
+{
+    ladK += ((onLadder >= 0 ? 1.0f : 0.0f) - ladK) * clampf(dt * 9.0f, 0, 1);
+}
+
+/* kamera i bron: kolysanie przy wspinaniu */
+static void ladderView(float *camYaw, float *camPitch, float *camRoll)
+{
+    if (ladK < 0.01f) return;
+    *camRoll += 1.1f * ladK * sinf(ladPh);
+    *camYaw += 0.006f * ladK * sinf(ladPh * 0.5f);
+    *camPitch += 0.008f * ladK * fabsf(cosf(ladPh));
+}
+
+/* ---------------------------------------------------------------- boty na drabinie */
+/* czy krok s -> t to drabina; zwraca numer i kierunek (1 w gore) */
+static int ladderStep(int s, int t, int *li, int *up)
+{
+    int i;
+    for (i = 0; i < nlad; i++) {
+        if (s == lad[i].lowN && t == lad[i].upN) { *li = i; *up = 1; return 1; }
+        if (s == lad[i].upN && t == lad[i].lowN) { *li = i; *up = 0; return 1; }
+    }
+    return 0;
+}
+
+/* punkt u stop drabiny (na dole) albo przy jej krawedzi (na gorze), do ktorego bot ma podejsc */
+static V3 ladderBase(int li, int up)
+{
+    const LadR *L = &lad[li];
+    return up ? v3(L->cx + L->nx * LAD_GAP, L->y0, L->cz + L->nz * LAD_GAP) : v3(L->cx - L->nx * 0.45f, L->y1, L->cz - L->nz * 0.45f);
+}
+
+static void botLadderOn(Bot *b, int li, int up)
+{
+    const LadR *L = &lad[li];
+    b->lad = li + 1; b->ladUp = up; b->ladS = clampf((b->pos.x - L->cx) * L->tx + (b->pos.z - L->cz) * L->tz, -0.4f, 0.4f);
+    b->vel = v3(0, 0, 0);
+}
+
+/* jedna klatka wspinaczki bota; zwraca 1, gdy bot jest nadal na drabinie */
+static int botClimb(Bot *b, float dt)
+{
+    const LadR *L = &lad[b->lad - 1];
+    float prev = b->pos.y;
+    b->pos.y += (b->ladUp ? 1.0f : -1.0f) * LAD_SPEED * dt;
+    b->aimYaw = atan2f(-L->nx, L->nz);
+    b->yaw = b->aimYaw;
+    b->walk += dt * 7.5f * (b->ladUp ? 1.0f : -1.0f);
+    b->stride += fabsf(b->pos.y - prev);
+    if (b->stride >= LAD_RUNG) { b->stride = 0; footAt(b->pos, S_RUNG, 0.8f); }
+    if (b->ladUp && b->pos.y >= L->y1) {
+        b->pos = v3(L->cx - L->nx * 0.55f + L->tx * b->ladS, L->y1, L->cz - L->nz * 0.55f + L->tz * b->ladS);
+        b->lad = 0;
+        return 0;
+    }
+    if (!b->ladUp && b->pos.y <= L->y0) {
+        b->pos = v3(L->cx + L->nx * 0.45f + L->tx * b->ladS, L->y0, L->cz + L->nz * 0.45f + L->tz * b->ladS);
+        b->lad = 0;
+        return 0;
+    }
+    b->pos.x = L->cx + L->nx * LAD_GAP + L->tx * b->ladS;
+    b->pos.z = L->cz + L->nz * LAD_GAP + L->tz * b->ladS;
+    return 1;
+}
+
+/* ---------------------------------------------------------------- drzwi: dane i pudelka */
+static float doorLeafLen(const DoorR *d) { return d->nleaf == 2 ? d->len * 0.5f : d->len; }
+static float doorTheta(const DoorR *d) { return d->kind ? GATE_ANG : d->ang * (PI * 0.5f); }
+
+/* zawias, kierunek skrzydla k (przy kacie theta) */
+static void doorLeaf(const DoorR *d, int k, V3 *hinge, V3 *dir)
+{
+    float th = doorTheta(d), c = cosf(th), s = sinf(th) * d->swing, sg = k ? -1.0f : 1.0f;
+    hinge->x = d->cx - sg * d->ux * d->len * 0.5f; hinge->z = d->cz - sg * d->uz * d->len * 0.5f; hinge->y = d->y;
+    dir->x = sg * d->ux * c + d->nx * s; dir->z = sg * d->uz * c + d->nz * s; dir->y = 0;
+}
+
+static void doorBoxes(int i)
+{
+    DoorR *d = &door[i];
+    int k, s, n;
+    float L = doorLeafLen(d);
+    int off = d->kind == 0 && d->ang > 0.8f;               /* otwarte: pudelka znikaja (skrzydlo wzdluz sciany) */
+    for (n = 0; n < nbox; n++) {
+        int code = boxes[n].tex - 100 - i * 16;
+        V3 h, dv;
+        if (boxes[n].tex < 100 || code < 0 || code >= DOOR_SEG * 2) continue;
+        k = code / DOOR_SEG; s = code % DOOR_SEG;
+        if (off || k >= d->nleaf) { boxes[n].mn = v3(-100, -100, -100); boxes[n].mx = v3(-99, -99, -99); continue; }
+        doorLeaf(d, k, &h, &dv);
+        {
+            float x0 = h.x + dv.x * L * s / DOOR_SEG, x1 = h.x + dv.x * L * (s + 1) / DOOR_SEG;
+            float z0 = h.z + dv.z * L * s / DOOR_SEG, z1 = h.z + dv.z * L * (s + 1) / DOOR_SEG, p = DOOR_T * 0.5f;
+            boxes[n].mn = v3(fminf(x0, x1) - p, d->y, fminf(z0, z1) - p);
+            boxes[n].mx = v3(fmaxf(x0, x1) + p, d->y + d->h, fmaxf(z0, z1) + p);
+        }
+    }
+}
+
+/* po buildMap(), przed grafika mapy (nadproze to zwykly mur) */
+static void doorsBuild(void)
+{
+    const MapDef *m = &mapSet[curMap];
+    int i, k;
+    ndoor = 0;
+    if (netOn || !m->lvl) return;
+    for (i = 0; i < m->ndoor && ndoor < MAXDOOR; i++) {
+        const DoorDef *e = &m->door[i];
+        DoorR *d = &door[ndoor];
+        float x0 = e->x0 * CELL, z0 = e->z0 * CELL, x1 = (e->x1 + 1) * CELL, z1 = (e->z1 + 1) * CELL, wall, base;
+        memset(d, 0, sizeof(*d));
+        d->cx = (x0 + x1) * 0.5f; d->cz = (z0 + z1) * 0.5f;
+        d->ux = e->axis == 0 ? 1.0f : 0.0f; d->uz = e->axis == 0 ? 0.0f : 1.0f;
+        d->nx = d->uz; d->nz = d->ux;
+        d->len = e->axis == 0 ? x1 - x0 : z1 - z0;
+        d->kind = e->kind; d->nleaf = d->len > 3.0f ? 2 : 1;
+        d->y = groundAt(e->x0, e->z0, d->cx, d->cz);
+        d->swing = 1.0f;
+        d->ang = d->tgt = 0;
+        wall = m->wallH + d->y;
+        d->h = wall < 3.4f ? wall : 3.4f;
+        base = d->y + d->h;
+        if (wall > base + 0.05f && nbox < MAX_BOX - 2 * DOOR_SEG - 2) {            /* nadproze */
+            Box *b = &boxes[nbox++];
+            b->mn = v3(x0, base, z0); b->mx = v3(x1, wall, z1); b->tex = 0;
+        }
+        for (k = 0; k < DOOR_SEG * 2 && nbox < MAX_BOX; k++) {
+            Box *b = &boxes[nbox++];
+            b->mn = v3(-100, -100, -100); b->mx = v3(-99, -99, -99);
+            b->tex = 100 + ndoor * 16 + k;
+        }
+        if (d->kind) d->ang = d->tgt = GATE_ANG / (PI * 0.5f);
+        doorBoxes(ndoor);
+        ndoor++;
+    }
+}
+
+/* nowa runda: otwierane drzwi zamkniete, bramy zostaja */
+static void doorsReset(void)
+{
+    int i;
+    for (i = 0; i < ndoor; i++) {
+        if (door[i].kind) continue;
+        door[i].ang = door[i].tgt = 0; door[i].autoT = 0;
+        doorBoxes(i);
+    }
+}
+
+/* kto stoi w drzwiach albo na drodze skrzydla: cwiartka kola wokol kazdego zawiasu po stronie odchylenia */
+static int doorBlocked(const DoorR *d)
+{
+    int i, k;
+    float L = doorLeafLen(d);
+    for (i = 0; i <= nbots; i++) {
+        V3 p;
+        int id = i == nbots ? PLAYER : i;
+        if (!aliveOf(id)) continue;
+        p = posOf(id);
+        if (fabsf(p.y - d->y) > 2.0f) continue;
+        for (k = 0; k < d->nleaf; k++) {
+            float sg = k ? -1.0f : 1.0f;
+            float hx = d->cx - sg * d->ux * d->len * 0.5f, hz = d->cz - sg * d->uz * d->len * 0.5f;
+            float a = (p.x - hx) * sg * d->ux + (p.z - hz) * sg * d->uz, b = ((p.x - hx) * d->nx + (p.z - hz) * d->nz) * d->swing;
+            if (a > -0.4f && a < L + 0.4f && b > -0.55f && sqrtf(fmaxf(a, 0) * fmaxf(a, 0) + fmaxf(b, 0) * fmaxf(b, 0)) < L + 0.35f) return 1;
+        }
+    }
+    return 0;
+}
+
+static void doorSet(int i, int open, V3 from, int bySound)
+{
+    DoorR *d = &door[i];
+    float dn = (from.x - d->cx) * d->nx + (from.z - d->cz) * d->nz;
+    if (d->kind) return;
+    if (open) { d->swing = dn >= 0 ? -1.0f : 1.0f; }
+    d->tgt = open ? 1.0f : 0.0f;
+    d->sound = 1;
+    soundAt(v3(d->cx, d->y + 1.2f, d->cz), S_DOOR, 0.85f, 26.0f);
+    if (bySound) noise(v3(d->cx, d->y, d->cz), playerSide);
+}
+
+/* gra sieciowa: serwer nie zna drzwi, wiec nie ma ich w ogole (przejscia otwarte) */
+static void doorsOffNet(void)
+{
+    int i;
+    for (i = 0; i < ndoor; i++) { door[i].kind = 0; door[i].ang = door[i].tgt = 1.0f; doorBoxes(i); }
+    ndoor = 0;
+}
+
+static void doorsUpdate(float dt)
+{
+    int i, j;
+    if (netOn) { doorsOffNet(); return; }
+    for (i = 0; i < ndoor; i++) {
+        DoorR *d = &door[i];
+        float step = dt / DOOR_TIME, was = d->ang;
+        if (d->kind) continue;
+        for (j = 0; j < nbots; j++) {                          /* bot przy drzwiach otwiera je sam */
+            V3 p = bots[j].pos;
+            float rx, rz, dn, dt2;
+            if (!bots[j].alive) continue;
+            rx = p.x - d->cx; rz = p.z - d->cz;
+            dn = rx * d->nx + rz * d->nz; dt2 = rx * d->ux + rz * d->uz;
+            if (fabsf(dn) > 2.3f || fabsf(dt2) > d->len * 0.5f + 0.3f || fabsf(p.y - d->y) > 1.5f) continue;
+            if (d->tgt < 0.5f) { doorSet(i, 1, p, 0); d->autoT = 4.0f; }
+            else if (d->autoT > 0) d->autoT = 4.0f;
+        }
+        if (d->autoT > 0 && d->tgt > 0.5f) {
+            d->autoT -= dt;
+            if (d->autoT <= 0) { if (doorBlocked(d)) d->autoT = 1.0f; else doorSet(i, 0, v3(d->cx, 0, d->cz), 0); }
+        }
+        if (d->ang < d->tgt) d->ang = fminf(d->tgt, d->ang + step);
+        else if (d->ang > d->tgt) d->ang = fmaxf(d->tgt, d->ang - step);
+        if (d->ang != was) doorBoxes(i);
+        if (d->sound && d->ang == d->tgt) {
+            d->sound = 0;
+            if (d->tgt == 0) soundAt(v3(d->cx, d->y + 1.2f, d->cz), S_THUD, 0.35f, 20.0f);
+        }
+    }
+}
+
+/* drzwi w zasiegu E przed graczem (-1: brak) */
+/* uchylona brama ma szczeline na srodku: boty prowadzone sa jej osia (wzdluz bramy), w polu bramy i w polach tuz przed i za nia */
+static V3 doorSnap(V3 p)
+{
+    int i;
+    for (i = 0; i < ndoor; i++) {
+        const DoorR *d = &door[i];
+        float along = (p.x - d->cx) * d->ux + (p.z - d->cz) * d->uz, across = (p.x - d->cx) * d->nx + (p.z - d->cz) * d->nz;
+        if (d->kind != 1 || fabsf(across) > CELL * 1.5f || fabsf(along) > d->len * 0.5f + 0.01f) continue;
+        p.x += -along * d->ux; p.z += -along * d->uz;
+    }
+    return p;
+}
+
+static int doorReach(void)
+{
+    int i, best = -1;
+    float bd = 1e9f, fx = sinf(yaw), fz = -cosf(yaw);
+    if (netOn || pdead) return -1;
+    for (i = 0; i < ndoor; i++) {
+        const DoorR *d = &door[i];
+        float rx = ppos.x - d->cx, rz = ppos.z - d->cz, dn = rx * d->nx + rz * d->nz, dt = rx * d->ux + rz * d->uz;
+        float cdt = clampf(dt, -d->len * 0.5f, d->len * 0.5f), px, pz, l;
+        if (d->kind || fabsf(ppos.y - d->y) > 1.6f || fabsf(dn) > 2.2f || fabsf(dt) > d->len * 0.5f + 0.4f) continue;
+        px = d->cx + d->ux * cdt - ppos.x; pz = d->cz + d->uz * cdt - ppos.z;     /* najblizszy punkt drzwi */
+        l = sqrtf(px * px + pz * pz);
+        if (l > 0.3f && (px * fx + pz * fz) / l < 0.45f) continue;
+        if (l < bd) { bd = l; best = i; }
+    }
+    return best;
+}
+
+static void doorToggle(int i)
+{
+    DoorR *d = &door[i];
+    int open = d->tgt < 0.5f;
+    if (!open && doorBlocked(d)) { say(L"Ktoś stoi w drzwiach"); return; }
+    d->autoT = 0;
+    doorSet(i, open, ppos, 1);
+}
+
+/* ---------------------------------------------------------------- rysowanie */
+static void drawLadders(void)
+{
+    int i, k;
+    for (i = 0; i < nlad; i++) {
+        const LadR *L = &lad[i];
+        float h = L->y1 - L->y0, off = 0.045f;
+        float px = L->cx + L->nx * off, pz = L->cz + L->nz * off;
+        for (k = -1; k <= 1; k += 2) {                   /* dwa dzwigary */
+            float sx = px + L->tx * 0.34f * k, sz = pz + L->tz * 0.34f * k;
+            drawBox(v3(sx - 0.035f - fabsf(L->nx) * 0.02f, L->y0, sz - 0.035f - fabsf(L->nz) * 0.02f),
+                    v3(sx + 0.035f + fabsf(L->nx) * 0.02f, L->y1 + 0.55f, sz + 0.035f + fabsf(L->nz) * 0.02f), 0.58f, 0.60f, 0.64f, 0, 1);
+        }
+        for (k = 0; k * 0.30f + 0.2f < h + 0.5f; k++) {   /* szczeble */
+            float y = L->y0 + 0.2f + k * 0.30f;
+            float ax = fabsf(L->tx) * 0.34f + fabsf(L->nx) * 0.025f, az = fabsf(L->tz) * 0.34f + fabsf(L->nz) * 0.025f;
+            drawBox(v3(px - ax, y - 0.02f, pz - az), v3(px + ax, y + 0.02f, pz + az), 0.50f, 0.50f, 0.54f, 0, 1);
+        }
+    }
+}
+
+static void drawDoors(void)
+{
+    int i, k;
+    for (i = 0; i < ndoor; i++) {
+        const DoorR *d = &door[i];
+        float L = doorLeafLen(d), H = d->h, T = DOOR_T;
+        float r = d->kind ? 0.34f : 0.43f, g = d->kind ? 0.38f : 0.29f, b = d->kind ? 0.36f : 0.17f;
+        for (k = 0; k < d->nleaf; k++) {
+            V3 h, dv;
+            float a;
+            doorLeaf(d, k, &h, &dv);
+            a = atan2f(-dv.z, dv.x) * 180.0f / PI;
+            glPushMatrix();
+            glTranslatef(h.x, h.y, h.z);
+            glRotatef(a, 0, 1, 0);
+            drawBox(v3(0, 0, -T * 0.5f), v3(L, H, T * 0.5f), r, g, b, 0, 1);
+            drawBox(v3(0.10f, 0.18f, -T * 0.5f - 0.012f), v3(L - 0.10f, H * 0.47f, T * 0.5f + 0.012f), r * 0.78f, g * 0.78f, b * 0.78f, 0, 1);
+            drawBox(v3(0.10f, H * 0.53f, -T * 0.5f - 0.012f), v3(L - 0.10f, H - 0.18f, T * 0.5f + 0.012f), r * 0.78f, g * 0.78f, b * 0.78f, 0, 1);
+            if (!d->kind) drawBox(v3(L - 0.30f, 1.0f, -T * 0.5f - 0.05f), v3(L - 0.12f, 1.12f, T * 0.5f + 0.05f), 0.72f, 0.66f, 0.30f, 0, 1);
+            glPopMatrix();
+        }
+    }
+}
+
+/* dwie linie podpowiedzi przy drzwiach (E) */
+static const wchar_t *doorHint(int i)
+{
+    return door[i].tgt > 0.5f ? L"E - zamknij drzwi" : L"E - otwórz drzwi";
+}

@@ -200,6 +200,15 @@ static int destReserved(int x, int z)
         }
     }
     for (e = 0; e < 6; e++) if (x == m->midhold[e][0] && z == m->midhold[e][1]) return 1;
+    for (e = 0; e < m->nlad; e++) {                     /* drabiny i drzwi: wolne pole wokol */
+        const LadDef *d = &m->lad[e];
+        int ux = d->x + (d->dir == 0) - (d->dir == 1), uz = d->z + (d->dir == 2) - (d->dir == 3);
+        if ((abs(x - d->x) <= 1 && abs(z - d->z) <= 1) || (abs(x - ux) <= 1 && abs(z - uz) <= 1)) return 1;
+    }
+    for (e = 0; e < m->ndoor; e++) {
+        const DoorDef *d = &m->door[e];
+        if (x >= d->x0 - 1 && x <= d->x1 + 1 && z >= d->z0 - 1 && z <= d->z1 + 1) return 1;
+    }
     return 0;
 }
 

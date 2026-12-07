@@ -14,5 +14,6 @@ LAYOUT = U(name='Inferno', w=50, h=58,
     road([(28,9),(28,14),(20,14),(20,28)],2)),                                          # CT -> srodek
   wall=[(43,12,44,13),(6,12,7,13)],
   lv=[R((8,32,9,34),0,1,'-z'), H((8,30,9,31),1), R((8,26,9,29),1,0,'-z')],
+  doors=[(5,24,6,24,'x','D'), (15,7,15,8,'z','D')],                                    # drzwi apartamentow i biblioteki
   A=[((4,44),(5,18)), ((16,26),(14,16))], B=[((40,42),(39,17)), ((27,28),(35,17))], mid=(15,43))
 LAYOUT = mirrorx(LAYOUT)     # w oryginale z perspektywy Ciemnych B jest po lewej, A po prawej

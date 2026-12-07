@@ -1511,6 +1511,10 @@ static void drawHud(void)
 #endif
             text(0, cx, cy + 145, 1, 1.0f, 0.9f, 0.5f, t);
         }
+        if (!act && bodyI < 0 && gun < 0 && g < 0 && carryId < 0 && plantT <= 0 && defuser != PLAYER) {      /* drzwi w zasiegu */
+            int dr = doorReach();
+            if (dr >= 0) text(0, cx, cy + 145, 1, 0.80f, 0.92f, 1.0f, doorHint(dr));
+        }
         drawPickNote();
 #ifndef STREFA_ANDROID
         if (!pdead && tauntsOn && ownT <= 0 && ownCd > 0) {            /* przerwa miedzy okrzykami */

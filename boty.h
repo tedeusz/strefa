@@ -346,8 +346,8 @@ static int straightWay(V3 a, V3 c)
     for (t = 0.3f; t <= l; t += 0.3f) {
         V3 p = v3(a.x + dx * t, 0, a.z + dz * t);
         if (lvlNow()) {                                  /* bez skakania z krawedzi i przez sciane stopnia */
-            float f = terrainSupport(p, RADIUS, y + STEP_UP);
-            if (fabsf(f - y) > STEP_UP) return 0;
+            float f = terrainSupport(p, RADIUS, y + STEP_UP), f0 = terrainSupport(p, 0.02f, y + STEP_UP);
+            if (fabsf(f - y) > STEP_UP || fabsf(f0 - y) > STEP_UP) return 0;       /* srodek stopy nie moze wisiec nad urwiskiem */
             y = p.y = f;
         }
         for (o = -0.45f; o <= 0.45f; o += 0.45f)
@@ -376,13 +376,19 @@ static int botWalk(Bot *b, V3 goal, float speed, float dt)
         if (d < 0.35f) return 1;
         if (speed > 1.0f + d * 4.0f) speed = 1.0f + d * 4.0f;              /* dochodzi spokojnie */
     } else {
-        int path[LOOK_AHEAD], k, n = pathAhead(s, g, path, LOOK_AHEAD);
+        int path[LOOK_AHEAD], k, n = pathAhead(s, g, path, LOOK_AHEAD), li, up;
         if (!n) return 1;
-        p = add(nodePos(path[0]), b->off);
-        for (k = 1; k < n; k++) {                          /* bez zygzakow po siatce */
-            V3 far1 = path[k] == g ? goal : add(nodePos(path[k]), b->off);
-            if (!straightWay(b->pos, far1)) break;
-            p = far1;
+        if (ladderStep(s, path[0], &li, &up)) {            /* nastepny krok to drabina: podejdz do jej stop (albo krawedzi) i wejdz */
+            V3 base = ladderBase(li, up);
+            if (flatDist(b->pos, base) < 0.28f && fabsf(b->pos.y - base.y) < 0.7f) { botLadderOn(b, li, up); return 0; }
+            p = base;
+        } else {
+            p = doorSnap(add(nodePos(path[0]), b->off));
+            for (k = 1; k < n; k++) {                      /* bez zygzakow po siatce */
+                V3 far1 = doorSnap(path[k] == g ? goal : add(nodePos(path[k]), b->off));
+                if (!straightWay(b->pos, far1)) break;
+                p = far1;
+            }
         }
         dx = p.x - b->pos.x; dz = p.z - b->pos.z;
     }
@@ -1059,6 +1065,7 @@ static void updateBots(float dt)
     earPrev = ppos;
     if (jumpLoud > 0 && !pdead) playerRunning = 1;
     botsSettle(dt);
+    doorsUpdate(dt);
     for (i = 0; i < nbots; i++) from[i] = bots[i].pos;
     for (i = 0; i < nbots; i++) {
         Bot *b = &bots[i];
@@ -1067,7 +1074,8 @@ static void updateBots(float dt)
         if (b->seen > 0) b->seen -= dt;
         if (!b->alive) { if (b->dead < 1) b->dead += dt * 3; continue; }
         if (phase == PH_FREEZE) continue;
-        if (stunned(i)) { b->target = -1; b->react = 0; b->running = 0; b->still = 0; continue; }     /* przewrocony: nic nie robi */
+        if (stunned(i)) { b->lad = 0; b->target = -1; b->react = 0; b->running = 0; b->still = 0; continue; }     /* przewrocony: nic nie robi */
+        if (b->lad) { botClimb(b, dt); b->running = 0; b->still = 0; b->vel = v3(0, 0, 0); continue; }        /* wisi na drabinie */
         if (b->cool > 0) b->cool -= dt;
         if (b->hunt > 0) b->hunt -= dt;
         if (b->blind > 0) { b->blind -= dt; b->target = -1; b->react = 0; continue; }       /* oslepiony stoi */

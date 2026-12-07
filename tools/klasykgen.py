@@ -51,6 +51,22 @@ class Level:
                     a = units(h0) + total * i // n
                     b = units(h0) + total * (i + 1) // n
                     s.v[z][x][:3] = [min(a, b), code if total > 0 else BACK[code], abs(b - a)]
+        s.ladders, s.ladlinks, s.doors = [], {}, []
+        for x, z, d in L.get('ladders', []):                      # drabina: z pola u dolu na uskok do wyzszego pola
+            dx, dz = DIRS[{'+x': 0, '-x': 1, '+z': 2, '-z': 3}[d]]
+            ux, uz = x + dx, z + dz
+            for c in ((x, z), (ux, uz)):
+                assert s.g[c[1]][c[0]] == '.' and s.v[c[1]][c[0]][1] == 0 and s.v[c[1]][c[0]][3] == 0, (L['name'], 'drabina', c)
+            y0, y1 = s.v[z][x][0], s.v[uz][ux][0]
+            assert 4 <= y1 - y0 <= 40, (L['name'], 'drabina: uskok', (x, z), y0, y1)
+            s.ladders.append((x, z, {'+x': 0, '-x': 1, '+z': 2, '-z': 3}[d], y0, y1))
+            s.ladlinks.setdefault((x, z, 0), []).append((ux, uz, 0))
+            s.ladlinks.setdefault((ux, uz, 0), []).append((x, z, 0))
+        for x0, z0, x1, z1, axis, kind in L.get('doors', []):
+            assert (x0 == x1 or z0 == z1) and axis in 'xz' and kind in 'DG', (L['name'], 'drzwi', (x0, z0, x1, z1))
+            for x, z in cells((x0, z0, x1, z1)):
+                assert s.g[z][x] == '.' and s.v[z][x][1] == 0 and s.v[z][x][3] == 0, (L['name'], 'drzwi na polu', (x, z))
+            s.doors.append((x0, z0, x1, z1, 0 if axis == 'x' else 1, 0 if kind == 'D' else 1))
 
     # ---- to samo co w grze (poziomy.h)
     def walk(s, x, z): return 0 <= x < W and 0 <= z < H and s.g[z][x] in '.,TJ'
@@ -86,6 +102,7 @@ class Level:
                 if abs(s.edge(n, d) - s.edge(m, d ^ 1)) > 0.3: continue
                 yield m
                 break
+        yield from s.ladlinks.get(n, ())
     def nodes(s): return [(x, z, k) for k in (0, 1) for z in range(H) for x in range(W) if s.free((x, z, k))]
     def dist(s, src, blocked=()):
         d = {n: 0 for n in src}
@@ -172,6 +189,8 @@ def dress(lv, theme, props, seed):
     for key in 'AB':
         for way, entry in lv.L[key]: keep |= {tuple(way[:2]), tuple(entry[:2])}
     keep |= {centre(lv, 0)[:2], centre(lv, 1)[:2]}
+    for x, z, d, y0, y1 in lv.ladders: keep |= {(x, z), (x + DIRS[d][0], z + DIRS[d][1])}
+    for x0, z0, x1, z1, a, k in lv.doors: keep |= set(cells((x0, z0, x1, z1)))
     keep = {(x + i, z + j) for x, z in keep for i in (-1, 0, 1) for j in (-1, 0, 1)}
     base = [lv.dist(T), lv.dist(J)]
     goals = [centre(lv, 0), centre(lv, 1)]
@@ -298,7 +317,9 @@ def classic_lines(themes):
         o.append('static const Lvl LVL_%d[%d] = {   /* %s */' % (k, L['w'] * L['h'], L['name']))
         for row in lv.v: o.append(' ' + ''.join('{%d,%d,%d,%d},' % tuple(c) for c in row))
         o.append('};')
-        print('  klasyczna %-12s %s' % (L['name'], ' '.join('%s %d' % kv for kv in m.items())))
+        if lv.ladders: o.append('static const LadDef LAD_%d[%d] = { %s };' % (k, len(lv.ladders), ', '.join('{%d,%d,%d,%d,%d}' % t for t in lv.ladders)))
+        if lv.doors: o.append('static const DoorDef DOOR_%d[%d] = { %s };' % (k, len(lv.doors), ', '.join('{%d,%d,%d,%d,%d,%d}' % t for t in lv.doors)))
+        print('  klasyczna %-12s %s  drabiny %d drzwi %d' % (L['name'], ' '.join('%s %d' % kv for kv in m.items()), len(lv.ladders), len(lv.doors)))
     if bad:
         for name, errs in bad: print('BLAD', name, errs)
         raise SystemExit('uklady klasyczne nie przechodza sprawdzenia')
@@ -330,7 +351,8 @@ def classic_lines(themes):
         o.append('   { %s },' % ', '.join('{%s}' % ','.join(pt(p) for p in holds(lv, s, dj)) for s in (0, 1)))
         o.append('   { %s },' % ', '.join(pt(p) for p in midholds(lv, dt, dj)))
         o.append('   {' + ',\n    '.join('"%s"' % ''.join(r) for r in lv.g) + '},')
-        o.append('   LVL_%d, L"%s", {%d,%d}, %d, %d },' % (k, L['name'], L['au'], L['bu'], W, H))
+        o.append('   LVL_%d, L"%s", {%d,%d}, %d, %d, %s, %d, %s, %d },' % (k, L['name'], L['au'], L['bu'], W, H,
+                 'LAD_%d' % k if lv.ladders else '0', len(lv.ladders), 'DOOR_%d' % k if lv.doors else '0', len(lv.doors)))
     o.append('};')
     print('  klasyczne: %d map z %d ukladow, przedmioty min %d' % (len(themes), len(LAYOUTS), least))
     return o

@@ -1399,6 +1399,16 @@ static void drawCharacter(int id, float walk, int armsForward)
     glScalef(bx, by, bz);
     for (s = -1; s <= 1; s += 2) {
         float f = swing * s + sprawl * (s > 0 ? -0.22f : 0.18f);
+        if (climbK > 0 && !c->robe) {                    /* wspinaczka: nogi na zmiane unosza sie na szczebel */
+            float lift = fmaxf(0.0f, sinf(climbPh + (s > 0 ? 0.0f : PI))) * climbK;
+            V3 knee = v3(s * 0.135f, 0.50f + 0.12f * lift, -0.10f - 0.30f * lift), foot = v3(s * 0.14f, 0.09f + 0.34f * lift, -0.16f - 0.20f * lift);
+            if (c->torso == T_PARTY) partyLeg(c, v3(s * 0.12f, 0.86f, 0), knee, foot);
+            else { tube(v3(s * 0.12f, 0.86f, 0), knee, 0.105f, 0.080f, c->legs, 10); tube(knee, foot, 0.080f, 0.062f, c->legs, 10); }
+            woundsOnLimb(c, s > 0 ? WP_THIGH_R : WP_THIGH_L, v3(s * 0.12f, 0.86f, 0), knee, 0.105f, 0.080f);
+            woundsOnLimb(c, s > 0 ? WP_SHIN_R : WP_SHIN_L, knee, foot, 0.080f, 0.062f);
+            ellipsoid(foot.x, foot.y, foot.z - 0.04f, 0.075f, 0.058f, 0.13f, shoe);
+            continue;
+        }
         if (kickLeg > 0 && s > 0) {                     /* kopniak prawa noga */
             V3 knee = add(mul(v3(0.135f, 0.46f, f * 0.45f), 1 - kickLeg), mul(v3(0.13f, 0.66f, -0.42f), kickLeg));
             V3 foot = add(mul(v3(0.14f, 0.09f, f), 1 - kickLeg), mul(v3(0.12f, 0.42f, -0.86f), kickLeg));
@@ -1467,6 +1477,11 @@ static void drawCharacter(int id, float walk, int armsForward)
         if (throwArm > 0 && s > 0) {                    /* reka w zamachu nad barkiem */
             el = add(mul(el, 1 - throwArm), mul(v3(0.40f, 1.55f, 0.08f), throwArm));
             hd = add(mul(hd, 1 - throwArm), mul(v3(0.36f, 1.82f, 0.16f), throwArm));
+        }
+        if (climbK > 0) {                               /* rece na szczeblach: na zmiane wyzej i nizej */
+            float up = 0.5f + 0.5f * sinf(climbPh + (s > 0 ? PI : 0.0f));
+            el = add(mul(el, 1 - climbK), mul(v3(s * 0.30f, 1.45f + 0.08f * up, -0.16f), climbK));
+            hd = add(mul(hd, 1 - climbK), mul(v3(s * 0.20f, 1.66f + 0.20f * up, -0.34f), climbK));
         }
         if (pushArm > 0) {                              /* obie rece pchaja przed siebie */
             el = add(mul(el, 1 - pushArm), mul(v3(s * 0.24f, 1.30f, -0.28f), pushArm));

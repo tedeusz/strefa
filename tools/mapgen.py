@@ -708,6 +708,10 @@ def emit(path):
          '#define MF_CEILING 1\n#define MF_STARS 2\n#define MF_SEA 4\n#define MF_CITY 8',
          '/* wysokosci pola w jednostkach 0,25 m: grunt, kierunek skosu (1 +x, 2 -x, 3 +z, 4 -z), przyrost skosu, pomost */',
          'typedef struct { unsigned char h, ramp, rise, deck; } Lvl;',
+         '/* drabina: pole u dolu, kierunek do wyzszego pola (0 +x, 1 -x, 2 +z, 3 -z), wysokosc dolu i gory (0,25 m) */',
+         'typedef struct { unsigned char x, z, dir, y0, y1; } LadDef;',
+         '/* drzwi: prostokat pol w poprzek przejscia, os skrzydel (0 wzdluz x, 1 wzdluz z), rodzaj (0 otwierane, 1 uchylona brama) */',
+         'typedef struct { unsigned char x0, z0, x1, z1, axis, kind; } DoorDef;',
          'typedef struct { float inset, h; } PropDef;',
          'static const PropDef PROPDEF[PR_COUNT] = {']
     for k in names: o.append('    { %.2ff, %.2ff },   /* %s */' % (PROPS[k][0], PROPS[k][1], k))
@@ -719,7 +723,8 @@ def emit(path):
           '    unsigned char entry[2][2][2];    /* [A/B][dluga/lacznik]: wejscie na bombsite */',
           '    unsigned char mid[2];', '    unsigned char hold[2][6][2];', '    unsigned char midhold[6][2];', '    const char *row[MHMAX];',
           '    const Lvl *lvl;                  /* NULL: mapa plaska */', '    const wchar_t *base;             /* uklad, na ktorym sie wzoruje (tryb klasyczny) */',
-          '    unsigned char siteUp[2];         /* bombsite na pomoscie */', '    int w, h;                        /* rozmiar mapy w polach */', '} MapDef;', 'static const MapDef MAPS[NMAPS] = {']
+          '    unsigned char siteUp[2];         /* bombsite na pomoscie */', '    int w, h;                        /* rozmiar mapy w polach */',
+          '    const LadDef *lad; int nlad;     /* drabiny (tryb klasyczny) */', '    const DoorDef *door; int ndoor;  /* drzwi i bramy */', '} MapDef;', 'static const MapDef MAPS[NMAPS] = {']
     c = lambda t: '{%d,%d,%d}' % t
     pt = lambda p: '{%d,%d}' % tuple(p)
     for i, m in enumerate(MAPS):

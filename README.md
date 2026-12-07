@@ -6,6 +6,19 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.8.0
+
+- **Drabiny** (tryb klasyczny) tam, gdzie mają je mapy z CS: Mirage (Ladder Room, 2 drabiny na wspólną półkę), Nuke (drabina z korytarza do B na półkę nad rampą A), Overpass (górne i dolne tunele, fontanna), Vertigo (dolna półka z windy i Top Ladder nad A). Układy to moje przybliżenie z opisów miejsc, nie kopia plików gry, więc położenie jest orientacyjne. Na pozostałych mapach z CS drabin nie znalazłem.
+- **Fizyka drabiny jak w CS:** wchodzisz, idąc na drabinę (W); z góry patrzysz w dół i idziesz w jej stronę. W górę idziesz, gdy patrzysz prosto lub w górę, w dół, gdy patrzysz w dół; spacja albo lewy Alt odskakuje. Nie podkładasz bomby ani nie rozbrajasz, a broń jest opuszczona.
+- **Kara celności na drabinie:** rozrzut jak w skoku (80% skoku), także z lunetą.
+- **Animacje:** widok kołysze się przy wspinaniu, a postacie (boty) pokazują wspinaczkę (ręce i nogi naprzemiennie, twarzą do drabiny); szczeble stukają i bot to słyszy, jeśli nie skradasz się (Shift).
+- **Boty używają drabin:** są zwykłym połączeniem siatki ścieżek, więc same podchodzą, wspinają się i schodzą (podczas wspinaczki nie strzelają).
+- **Uchylone bramy** jak w CS, można przejść bokiem przez szczelinę (ok. 1,7 m): Dust II (Long Doors, Mid Doors, B Doors), Anubis (Mid Doors, brama B), Ancient (drzwi B). Skrzydła są prawdziwymi przeszkodami dla ruchu, strzałów i wzroku.
+- **Drzwi otwierane klawiszem E** z animacją (skrzydło obraca się wokół zawiasu, skrzyp zawiasów, głuchy stuk przy zamknięciu): Nuke (Squeaky i podwójne drzwi do B), Overpass (drzwi łącznika), Inferno (drzwi apartamentów i biblioteki; miejsca orientacyjne). Skrzydła odchylają się od otwierającego, nie zamkniesz drzwi, gdy ktoś stoi w drzwiach albo na drodze skrzydła. Boty otwierają drzwi same, a potem je zamykają; drzwi otwarte przez ciebie zostają otwarte. Co rundę drzwi są zamknięte.
+- Boty przechodzą przez uchylone bramy środkiem szczeliny i nie ścinają zakrętów nad urwiskiem (wcześniej mogły zawisnąć na krawędzi półki).
+- W grze sieciowej drzwi i bram nie ma (serwer ich nie zna), drabiny działają.
+- Generator map (`tools/mapgen.py`) dostał pola `ladders` i `doors` w układach (`tools/uklady`), z odbiciem lustrzanym i sprawdzaniem poprawności; nowe pola `MapDef`: `lad`, `door`.
+
 ## Nowości w 2.7.2
 
 - **Dwa radary jak w CS, klawisz F7:** „cała mapa” (stały, północ u góry, widać całą planszę) albo „wokół gracza” (obracany, twój kierunek zawsze u góry, powiększony wycinek okolicy; bomba poza wycinkiem jest przypięta przy brzegu radaru). Napis na ekranie mówi, który jest włączony. Domyślnie cała mapa.
