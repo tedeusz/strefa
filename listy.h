@@ -17,15 +17,19 @@ static int LTX = 2;
 static int listTextW(const wchar_t *s) { return textWidth(LTX == 3 ? fontList : fontTiny, LTX == 3 ? 26 : 17, FW_SEMIBOLD, s); }
 
 static GLuint iconLists;
-static unsigned char iconMade[NCHAR * MINI_LEVELS];
+static unsigned char iconMade[2 * NCHAR * MINI_LEVELS];            /* druga polowa: portrety z glowa 2.0 */
 
 /* glowa postaci w okienku; hurt: krew jak na miniaturce. Model liczony raz, potem z listy wyswietlania */
 static void charIcon(int x, int y, int w, int h, int ch, int hurt)
 {
-    int k = ch * MINI_LEVELS + hurt;
+    int k = ch * MINI_LEVELS + hurt, hd = 0;
     float half = 0.0170f;
     if (w < 4 || h < 4 || ch < 0 || ch >= NCHAR) return;
-    if (!iconLists) iconLists = glGenLists(NCHAR * MINI_LEVELS);
+#ifdef R2_BUILD
+    hd = r2Ok && r2On;
+    if (hd) { tzEnsure(ch); k += NCHAR * MINI_LEVELS; }
+#endif
+    if (!iconLists) iconLists = glGenLists(2 * NCHAR * MINI_LEVELS);
     begin3d(x, y, w, h);
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
@@ -34,6 +38,9 @@ static void charIcon(int x, int y, int w, int h, int ch, int hurt)
     glLoadIdentity();
     glTranslatef(0, -1.66f, -1.6f);
     glRotatef(180 + 12, 0, 1, 0);
+#ifdef R2_BUILD
+    if (hd) r2PortraitBegin();
+#endif
     if (!iconMade[k]) {
         glNewList(iconLists + k, GL_COMPILE);
         bloodLook = hurt;
@@ -43,6 +50,9 @@ static void charIcon(int x, int y, int w, int h, int ch, int hurt)
         iconMade[k] = 1;
     }
     glCallList(iconLists + k);
+#ifdef R2_BUILD
+    if (hd) r2PortraitEnd();
+#endif
     setOrtho();
 }
 

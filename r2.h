@@ -99,7 +99,7 @@ static const char *R2_FS_LIT =
 "uniform sampler2D uTex; uniform sampler2D uShadow;\n"
 "uniform mat4 uInvView, uLightVP;\n"
 "uniform vec3 uSunDir, uSunCol, uSkyCol, uGroundCol, uCam, uFogCol;\n"
-"uniform float uShadowOn, uFogDen, uTexel;\n"
+"uniform float uShadowOn, uFogDen, uTexel, uLdr;\n"
 "in vec3 vView; in vec3 vWorld; in vec4 vCol; in vec2 vUV; in vec3 vNrm; in vec3 vNO; in vec3 vObj;\n"
 "out vec4 oCol;\n"
 "vec3 toLin(vec3 c) { return pow(c, vec3(2.2)); }\n"
@@ -192,7 +192,7 @@ static const char *R2_FS_LIT =
 "  }\n"
 "  return col;\n"
 "}\n"
-"void main() {\n"
+"void shade() {\n"
 "  int mode = int(gl_FrontMaterial.specular.b + 0.5);\n"
 "  bool texOn = gl_FrontMaterial.shininess > 0.5;\n"
 "  float unlit = gl_FrontMaterial.emission.r;\n"
@@ -226,6 +226,14 @@ static const char *R2_FS_LIT =
 "  vec3 col = alb * (1.0 - metal) * (amb + uSunCol * ndl * sh) + f0 * uSunCol * spec * sh + f0 * amb * 0.25;\n"
 "  float fog = 1.0 - exp(-uFogDen * V);\n"
 "  oCol = vec4(mix(col, uFogCol, clamp(fog, 0.0, 0.9)), c.a);\n"
+"}\n"
+"void main() {\n"                                                 /* uLdr: portrety w interfejsie rysuja sie od razu na ekran, wiec tonemapping robi ten shader */
+"  shade();\n"
+"  if (uLdr > 0.5) {\n"
+"    vec3 x = oCol.rgb * 0.85;\n"
+"    x = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);\n"
+"    oCol.rgb = pow(clamp(x, 0.0, 1.0), vec3(1.0 / 2.2));\n"
+"  }\n"
 "}\n";
 
 static const char *R2_VS_DEPTH =
@@ -656,4 +664,33 @@ static void r2Frame(V3 cam, float near_, float far_, void (*sceneFn)(int pass), 
     glClear(GL_DEPTH_BUFFER_BIT);
     glEnable(GL_DEPTH_TEST);
     (void)r2Det3;
+}
+
+/* ---------------------------------------------------------------- portrety w interfejsie (listy graczy, lista zabojstw, miniatury)
+ * Rysowane po koncowym obrazie, wiec bez cienia mapy i mgly: swiatlo studyjne ze stalego kierunku w ukladzie kamery portretu, ten sam shader co postacie w swiecie. */
+static void r2PortraitBegin(void)
+{
+    static const float I[16] = { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 };
+    float L[3] = { -0.45f, 0.55f, 0.70f }, l = sqrtf(L[0] * L[0] + L[1] * L[1] + L[2] * L[2]);
+    r2UseProgram(r2pLit);
+    r2Uniform1i(R2U(r2pLit, "uTex"), 0); r2Uniform1i(R2U(r2pLit, "uShadow"), 1);
+    r2UniformMatrix4fv(R2U(r2pLit, "uInvView"), 1, 0, I);
+    r2UniformMatrix4fv(R2U(r2pLit, "uLightVP"), 1, 0, I);
+    r2Uniform3f(R2U(r2pLit, "uSunDir"), L[0] / l, L[1] / l, L[2] / l);
+    r2Uniform3f(R2U(r2pLit, "uSunCol"), 2.6f, 2.4f, 2.15f);
+    r2Uniform3f(R2U(r2pLit, "uSkyCol"), 0.62f, 0.68f, 0.82f);
+    r2Uniform3f(R2U(r2pLit, "uGroundCol"), 0.30f, 0.26f, 0.22f);
+    r2Uniform3f(R2U(r2pLit, "uFogCol"), 0, 0, 0);
+    r2Uniform3f(R2U(r2pLit, "uCam"), 0, 0, 0);
+    r2Uniform1f(R2U(r2pLit, "uShadowOn"), 0.0f);
+    r2Uniform1f(R2U(r2pLit, "uFogDen"), 0.0f);
+    r2Uniform1f(R2U(r2pLit, "uLdr"), 1.0f);
+    r2KindCur = 0; r2Hd = 1;
+    r2Mat(1.0f, 0.0f, 0); r2TexFlag(0);
+}
+static void r2PortraitEnd(void)
+{
+    r2Uniform1f(R2U(r2pLit, "uLdr"), 0.0f);
+    r2UseProgram(0); r2Hd = 0; r2KindCur = 0;
+    r2Mat(1.0f, 0.0f, 0); r2TexFlag(0);
 }

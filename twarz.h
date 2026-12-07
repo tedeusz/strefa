@@ -77,7 +77,7 @@ static float tzDisp(const FaceP *p, float nx, float ny, float nz)
     d *= fw;
     /* otwor oka: migdalowy, z ostrymi kacikami */
     dx = (ax - 0.289f) / 0.115f; dy = ny - 0.070f;
-    hh = (dy > 0 ? 0.048f * p->squint : 0.030f);
+    hh = (dy > 0 ? 0.040f * p->squint : 0.026f);
     taper = powf(fmaxf(1 - dx * dx, 0.03f), 0.55f);
     e = dx * dx + (dy / (hh * taper)) * (dy / (hh * taper));
     open = (1 - tzSm(0.55f, 1.0f, e)) * fw;
@@ -214,6 +214,47 @@ static void tzEye(float cx, float cy, float cz, float r, RGB8 iris)
     }
 }
 
+/* obrecz okularow (os z): torus o promieniu R i grubosci r */
+static void tzTorus(float cx, float cy, float cz, float R, float r, RGB8 col)
+{
+    int i, j, k;
+    for (i = 0; i < 40; i++) {
+        glBegin(GL_QUAD_STRIP);
+        for (j = 0; j <= 8; j++)
+            for (k = 0; k < 2; k++) {
+                float u = 2 * PI * (i + k) / 40.0f, v = 2 * PI * j / 8.0f, cu = cosf(u), su = sinf(u), cv = cosf(v), sv = sinf(v);
+                glColor3f(col.r / 255.0f, col.g / 255.0f, col.b / 255.0f);
+                glNormal3f(cv * cu, cv * su, sv);
+                glVertex3f(cx + (R + r * cv) * cu, cy + (R + r * cv) * su, cz + r * sv);
+            }
+        glEnd();
+    }
+}
+
+/* patyk z gladkimi bokami (zauszniki i mostek okularow) */
+static void tzRod(V3 a, V3 b, float r, RGB8 col)
+{
+    V3 d = sub(b, a), u, w;
+    float l = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+    int i;
+    if (l < 1e-6f) return;
+    d = mul(d, 1 / l);
+    u = fabsf(d.y) < 0.9f ? v3(0, 1, 0) : v3(1, 0, 0);
+    w = v3(d.y * u.z - d.z * u.y, d.z * u.x - d.x * u.z, d.x * u.y - d.y * u.x);
+    l = sqrtf(w.x * w.x + w.y * w.y + w.z * w.z); w = mul(w, 1 / l);
+    u = v3(w.y * d.z - w.z * d.y, w.z * d.x - w.x * d.z, w.x * d.y - w.y * d.x);
+    glBegin(GL_QUAD_STRIP);
+    for (i = 0; i <= 8; i++) {
+        float t = 2 * PI * i / 8.0f, c = cosf(t), sn = sinf(t);
+        V3 n = add(mul(u, c), mul(w, sn));
+        glColor3f(col.r / 255.0f, col.g / 255.0f, col.b / 255.0f);
+        glNormal3f(n.x, n.y, n.z);
+        glVertex3f(a.x + n.x * r, a.y + n.y * r, a.z + n.z * r);
+        glVertex3f(b.x + n.x * r, b.y + n.y * r, b.z + n.z * r);
+    }
+    glEnd();
+}
+
 /* powloka wlosow albo zarostu nad skora: maska wybiera, gdzie rosna, grubosc zalezy od maski i szumu */
 static void tzShell(const CharDef *c, int beard, RGB8 col)
 {
@@ -280,6 +321,16 @@ static void tzBuild(int id)
         float nx = 0.289f, ny = 0.0703f, nz = -sqrtf(1 - nx * nx - ny * ny), jaw = 1.0f;
         tzEye(ex * nx * 0.145f * jaw, HEAD_Y + ny * 0.19f, nz * 0.155f * jaw + eyeR - 0.0008f, eyeR, c->extra == 2 ? rgb(60, 110, 200) : c->eyes);
     }
+    if (c->glasses) {                                                /* okulary: dwie obreczki, mostek i zauszniki */
+        RGB8 fr = rgb(30, 30, 34);
+        float ey = HEAD_Y + 0.0134f, zc = -0.182f, R = 0.029f;
+        r2KindCur = 1; r2Mat(0.35f, 0.25f, 0);
+        for (ex = -1; ex <= 1; ex += 2) {
+            tzTorus(ex * 0.0419f, ey, zc, R, 0.0016f, fr);
+            tzRod(v3(ex * (0.0419f + R), ey + 0.002f, zc), v3(ex * 0.1425f, HEAD_Y + 0.006f, -0.03f), 0.0013f, fr);
+        }
+        tzRod(v3(-0.0419f + R, ey + 0.006f, zc), v3(0.0419f - R, ey + 0.006f, zc), 0.0014f, fr);
+    }
     r2KindCur = 3; r2Mat(0.5f, 0, 0);                                /* wlosy i zarost */
     if (c->hairStyle != HS_BALD) tzShell(c, 0, c->hair);
     if (c->beard >= BE_MOUSTACHE) tzShell(c, 1, tint(c->hair, 0.95f));
@@ -300,3 +351,5 @@ static int drawFaceHD(int id)
     glCallList(tzList[id]);
     return 1;
 }
+
+static void tzEnsure(int id) { if (id >= 0 && id < NCHAR && !tzList[id]) tzBuild(id); }     /* przed kompilacja listy, w ktorej glowa ma byc wywolana (listy nie zagniezdzaja budowy) */

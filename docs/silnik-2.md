@@ -35,11 +35,12 @@ Serwer jest niezależny od wersji grafiki: gra toczy się tak samo w 1.x i 2.x, 
 - Oczy: osobne kule z twardówką, tęczówką z włókienkami, źrenicą i rogówką (odbicie nieba i słońca); otwór oka z ostrymi kącikami jest częścią siatki, a linia rzęs i brwi z pojedynczych włosów są na teksturze dopasowanej do tego otworu.
 - Skóra (shader, rodzaj materiału 2): mikrorzeźba porów, rozpraszanie pod powierzchnią (czerwień na granicy cienia), dwa połyski z mocniejszym na nosie, czole i ustach, meszek na brzegach.
 - Włosy i zarost (rodzaj 3): osobna powłoka nad skórą z maską linii włosów, brzeg wycinany w shaderze z dokładnością do piksela, pasma i połysk Kajiya-Kay w dwóch warstwach.
-- Portrety w HUD i listach graczy są nadal rysowane klasycznie (to HUD po końcowym obrazie); głowy 2.0 widać na postaciach w świecie.
+- Okulary: obwódki (torus), mostek i zauszniki jako geometria, nie malunek.
+- Portrety w HUD (listy graczy, lista zabójstw, miniatura) idą tym samym shaderem w trybie portretowym (`r2PortraitBegin/End` w `r2.h`: światło studyjne w układzie kamery, bez cienia i mgły, tonemapping w shaderze, bo rysuje się już po obrazie końcowym). Listy wyświetlania portretów są osobne dla 1.x i 2.0 (przełączanie F9).
 
 ## Plan (kolejność ustalona z Tede)
 
-1. ~~Twarze~~ (etap 2, zrobione w pierwszej wersji). Dalej: tekstury twarzy 512 i 1024, nozdrza i łzawniki, zęby i wnętrze ust, uszy z małżowiną, mimika, portrety w HUD rysowane głową 2.0.
+1. ~~Twarze~~ (etap 2, zrobione w pierwszej wersji). Dalej: tekstury twarzy 512 i 1024, nozdrza i łzawniki, zęby i wnętrze ust, uszy z małżowiną, mimika.
 2. **Materiały**: chropowatość i metaliczność per obiekt (broń, metal, kafelki, drewno), mapy normalnych generowane procedurą (cegła, kostka, deski), wilgotne i błyszczące podłogi, odbicia w ekranie (SSR) na gładkich podłogach; ubrania (tkaniny, skóra, metal guzików).
 3. **Animacja szkieletowa**: siatki ciała zamiast brył, szkielet ze skinningiem, blendowanie ruchów, IK stóp i celowania, dynamika drugorzędna (ubranie, włosy, ekwipunek), mimika (blendshape'y, usta zsynchronizowane z głosem postaci).
 4. **Na końcu: lifting map i światło**: tabela pór dnia i barw (świt, południe, zachód, noc), lampy punktowe z cieniem dla map wnętrzowych, emisja okien i lamp, bloom od źródeł światła, mapy normalnych i detale powierzchni, efekty (dym, ogień, promienie światła).

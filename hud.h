@@ -127,10 +127,16 @@ static void portrait(int x, int y, int w, int h, int id, int full, float turn)
     glLoadIdentity();
     glTranslatef(0, -mid, -dist);
     glRotatef(180 + turn, 0, 1, 0);
+#ifdef R2_BUILD
+    if (r2Ok && r2On) { tzEnsure(id); r2PortraitBegin(); }
+#endif
     if (miniLive) { woundOf = PLAYER; drawMiniature(id, hurtLevel(php), miniT, miniFlinch); woundOf = -1; }
     else if (full) drawCharacter(id, 0, 0);
     else drawBust(id);
     if (wornKit && !miniLive) drawBackKit(curMap, id);
+#ifdef R2_BUILD
+    if (r2Ok && r2On) r2PortraitEnd();
+#endif
     setOrtho();
 }
 

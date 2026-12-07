@@ -304,7 +304,7 @@ static void paintFace(const CharDef *c)
         cvCurve(82, 180, 128, 232, 174, 180, 9, red, 0.95f);
         cvCurve(94, 188, 128, 214, 162, 188, 3, white, 0.95f);
     }
-    if (c->glasses) {
+    if (c->glasses && !paintHD) {                /* w glowie 2.0 okulary to geometria (twarz.h) */
         RGB8 frame = rgb(30, 30, 34);
         for (side = -1; side <= 1; side += 2) {
             float ex = 128 + side * 37.0f;
@@ -324,7 +324,7 @@ static void paintFace(const CharDef *c)
 static void paintEyeHD(const CharDef *c, int side, float ex)
 {
     RGB8 black = rgb(28, 18, 14), dark = tint(c->skin, 0.62f), brow = tint(c->hair, 0.7f), lash = c->female ? black : tint(c->hair, 0.45f);
-    float hh = (c->extra == 4 ? 0.55f : 1.0f) * 6.1f * 0.9f, a = 14.7f * 0.9f, hl = 3.8f * 0.9f, px = 0, py = 0;
+    float hh = (c->extra == 4 ? 0.55f : 1.0f) * 5.1f * 0.9f, a = 14.7f * 0.9f, hl = 3.3f * 0.9f, px = 0, py = 0;
     float p0x = ex - side * 21.0f, p0y = 101, p1x = ex + side * 2.0f, p1y = c->female ? 86.0f : 91.0f, p2x = ex + side * 22.0f, p2y = c->female ? 99.0f : 100.0f;
     int k, n = c->female ? 34 : 64;
     for (k = 0; k <= 18; k++) {                                       /* gorna krawedz */

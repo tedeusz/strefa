@@ -6,6 +6,10 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.0.2
+
+**Portrety z głowami 2.0.** Okienka z postaciami w listach graczy, na liście zabójstw i miniatura gracza rysują się teraz tą samą głową co w świecie (rzeźbiona twarz, oczy, włosy), ze stałym światłem studyjnym. **Okulary są prawdziwą geometrią** (obwódki, mostek, zauszniki) zamiast namalowanych kresek, a powieki są nieco niższe, żeby oczy nie wyglądały na przestraszone.
+
 ## Nowości w 2.0.1
 
 **Twarze 2.0.** Postacie w świecie mają nowe głowy: rzeźbiony nos, usta, brwi, powieki i kości policzkowe (inne proporcje u każdej postaci), oczy z tęczówką, źrenicą i połyskiem rogówki, skórę z porami i rozpraszaniem światła oraz włosy i zarost jako osobną warstwę z pasmami i połyskiem. Wymiary głowy i trafienia bez zmian, więc rozgrywka jest identyczna jak w 1.x. **Serwer jest niezależny od wersji grafiki**: w jednym pokoju mogą grać razem gracze 1.x i 2.x. Portrety w interfejsie na razie rysują się po staremu. Plan dalszych etapów (materiały, animacje szkieletowe, na końcu mapy i światło): [docs/silnik-2.md](docs/silnik-2.md).
