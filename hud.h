@@ -841,56 +841,64 @@ static void gfan(float cx, float cy, float rx, float ry, int n, float r, float g
 static void roundIcon(int kind, float cx, float cy);
 
 /* lista zabojstw jak w CS: najnowsze na dole; zamiast imion buzki postaci, miedzy nimi bron (lub przedmiot) i znak strzalu w glowe */
-#define FEED_H 28.0f
+#ifdef STREFA_ANDROID
+#define FZ 1.0f
+#define FEED_ROWS 5
+#else
+#define FZ 1.5f                                        /* o polowe wieksze, zeby dalo sie to ogarnac wzrokiem w trakcie gry */
+#define FEED_ROWS 4                                    /* tyle miesci sie nad lista przeciwnikow */
+#endif
+#define FEED_H (28.0f * FZ)
 static void drawFeed(void)
 {
     int i, n = 0;
-    for (i = 0; i < 5; i++) if (feed[i].t > 0) n = i + 1;
+    float z = FZ;
+    for (i = 0; i < FEED_ROWS; i++) if (feed[i].t > 0) n = i + 1;
     for (i = n - 1; i >= 0; i--) {
         const Feed *f = &feed[i];
-        float row = (float)(n - 1 - i), y = FEED_Y - 18.0f + row * (FEED_H + 4), ww = 66, hw = 26, x, w, ih = FEED_H - 4;
+        float row = (float)(n - 1 - i), y = FEED_Y - 18.0f * z + row * (FEED_H + 4 * z), ww = 66 * z, hw = 26 * z, x, w, ih = FEED_H - 4 * z;
         int blast = f->wid == W_BOMB, useW = f->item || blast || (f->wid >= 0 && f->wid < W_COUNT);
-        if (!useW) ww = (float)textWidth(fontTiny, 17, FW_SEMIBOLD, f->w) + 6;
-        else if (f->item || blast) ww = 44;
-        w = 8 + ww + hw + (f->aCh >= 0 ? hw + 4 : 0) + (f->hCh >= 0 ? 8 + 22 + 4 : 0) + (f->head ? 24 : 0);
+        if (!useW) ww = (float)textWidth(fontTiny, 17, FW_SEMIBOLD, f->w) + 6 * z;
+        else if (f->item || blast) ww = 44 * z;
+        w = 8 * z + ww + hw + (f->aCh >= 0 ? hw + 4 * z : 0) + (f->hCh >= 0 ? (8 + 22 + 4) * z : 0) + (f->head ? 24 * z : 0);
         x = winW - 20.0f - w;
         rect(x, y, w, FEED_H, 0.0f, 0.0f, 0.0f, 0.55f);
         if (f->mine) {
             rect(x, y, w, 2, 1.0f, 0.4f, 0.35f, 1); rect(x, y + FEED_H - 2, w, 2, 1.0f, 0.4f, 0.35f, 1);
             rect(x, y, 2, FEED_H, 1.0f, 0.4f, 0.35f, 1); rect(x + w - 2, y, 2, FEED_H, 1.0f, 0.4f, 0.35f, 1);
         }
-        x += 4;
+        x += 4 * z;
         if (f->aCh >= 0) {
-            charIcon((int)x, (int)y + 2, (int)hw, (int)ih, f->aCh, 0);
-            rect(x, y + FEED_H - 5, hw, 3, SIDE_COL[f->aSide][0], SIDE_COL[f->aSide][1], SIDE_COL[f->aSide][2], 1);
-            x += hw + 4;
+            charIcon((int)x, (int)(y + 2 * z), (int)hw, (int)ih, f->aCh, 0);
+            rect(x, y + FEED_H - 5 * z, hw, 3 * z, SIDE_COL[f->aSide][0], SIDE_COL[f->aSide][1], SIDE_COL[f->aSide][2], 1);
+            x += hw + 4 * z;
         }
         if (f->hCh >= 0) {                                      /* asystent: plus i mniejsza buzka */
-            rect(x + 1, y + FEED_H / 2 - 1, 6, 2, 0.9f, 0.9f, 0.9f, 1); rect(x + 3, y + FEED_H / 2 - 3, 2, 6, 0.9f, 0.9f, 0.9f, 1);
-            x += 8;
-            charIcon((int)x, (int)y + 4, 22, (int)ih - 4, f->hCh, 0);
-            x += 22 + 4;
+            rect(x + 1 * z, y + FEED_H / 2 - 1 * z, 6 * z, 2 * z, 0.9f, 0.9f, 0.9f, 1); rect(x + 3 * z, y + FEED_H / 2 - 3 * z, 2 * z, 6 * z, 0.9f, 0.9f, 0.9f, 1);
+            x += 8 * z;
+            charIcon((int)x, (int)(y + 4 * z), (int)(22 * z), (int)(ih - 4 * z), f->hCh, 0);
+            x += 26 * z;
         }
         if (f->item) {
-            rect(x, y + 2, ww, ih, 0.30f, 0.42f, 0.58f, 0.85f);
+            rect(x, y + 2 * z, ww, ih, 0.30f, 0.42f, 0.58f, 0.85f);
             itemZoom = 0.0125f;
-            itemView((int)x, (int)y + 2, (int)ww, (int)ih, (const ItemDef *)f->item, 35.0f);
+            itemView((int)x, (int)(y + 2 * z), (int)ww, (int)ih, (const ItemDef *)f->item, 35.0f);
             itemZoom = 0.022f;
         } else if (blast) {                                      /* wybuch bomby */
-            rect(x, y + 2, ww, ih, 0.30f, 0.42f, 0.58f, 0.85f);
+            rect(x, y + 2 * z, ww, ih, 0.30f, 0.42f, 0.58f, 0.85f);
             roundIcon(RW_BLAST, x + ww / 2, y + FEED_H / 2);
-        } else if (useW) weaponIcon((int)x, (int)y + 2, (int)ww, (int)ih, f->wid);
-        else text(2, x + 3, y + 19, 0, 0.9f, 0.9f, 0.9f, f->w);
+        } else if (useW) weaponIcon((int)x, (int)(y + 2 * z), (int)ww, (int)ih, f->wid);
+        else text(2, x + 3 * z, y + 19 * z, 0, 0.9f, 0.9f, 0.9f, f->w);
         x += ww;
         if (f->head) {                                          /* strzal w glowe: czerwona tarcza z kropka */
-            float cx = x + 12, cy = y + FEED_H / 2;
-            gfan(cx, cy, 9, 9, 16, 0.95f, 0.15f, 0.12f, 1);
-            gfan(cx, cy, 5.5f, 5.5f, 16, 0.08f, 0.02f, 0.02f, 1);
-            gfan(cx, cy, 2.6f, 2.6f, 12, 0.95f, 0.15f, 0.12f, 1);
-            x += 24;
+            float cx = x + 12 * z, cy = y + FEED_H / 2;
+            gfan(cx, cy, 9 * z, 9 * z, 16, 0.95f, 0.15f, 0.12f, 1);
+            gfan(cx, cy, 5.5f * z, 5.5f * z, 16, 0.08f, 0.02f, 0.02f, 1);
+            gfan(cx, cy, 2.6f * z, 2.6f * z, 12, 0.95f, 0.15f, 0.12f, 1);
+            x += 24 * z;
         }
-        charIcon((int)x, (int)y + 2, (int)hw, (int)ih, f->bCh, 3);
-        rect(x, y + FEED_H - 5, hw, 3, SIDE_COL[f->bSide][0], SIDE_COL[f->bSide][1], SIDE_COL[f->bSide][2], 1);
+        charIcon((int)x, (int)(y + 2 * z), (int)hw, (int)ih, f->bCh, 3);
+        rect(x, y + FEED_H - 5 * z, hw, 3 * z, SIDE_COL[f->bSide][0], SIDE_COL[f->bSide][1], SIDE_COL[f->bSide][2], 1);
     }
 }
 

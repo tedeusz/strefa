@@ -1,10 +1,18 @@
-# Strefa 1.16
+# Strefa 1.17
 
 Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
 
 Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8).
 
 ![Podgląd gry](docs/podglad14.png)
+
+## Nowości w 1.17
+
+**Trafienie z broni palnej rusza tobą.** Celownik lekko schodzi i obraz chwilę drży. Kierunek wynika z tego, skąd naprawdę padł strzał: z prawej pcha w lewo, z lewej w prawo, z przodu odchyla głowę w górę, z tyłu w dół (plus odrobina przypadku). Siła zależy od obrażeń broni (pistolet około 1°, mocne karabiny do 2,4°), więc da się dalej celować, ale trafiony traci pewność ręki.
+
+**Granat HE: znacznie mocniejsze szarpnięcie** (do kilku stopni i długie drżenie obrazu). Gdy obrażenia wybuchu przekroczą 1/3 maksymalnych obrażeń granatu (ok. 3 m od środka), włącza się **ogłuszenie**: przewrócenie bez dodatkowych obrażeń, tak jak po uderzeniu przedmiotem (napis, losowy czas leżenia, w tym czasie można oberwać). Dotyczy też botów. W czasie ogłuszenia **dźwięk jest stłumiony** (dolnoprzepust i ściszenie) i wraca płynnie, aż do wstania plus jeszcze chwilę, tym dłuższą, im mocniejszy był wybuch.
+
+**Większa lista zabójstw i listy graczy (×1,5, Windows).** Ikony i czcionka lewego panelu (swoi, ze szczegółami) i prawego (przeciwnicy) oraz oznaczenia „kto kogo zabił” są o połowę większe, żeby dało się je ogarniać wzrokiem w trakcie gry. Lista zabójstw pokazuje do 4 ostatnich wpisów. Panele schodzą poniżej nazwy mapy pod radarem (wcześniej na dużych mapach nachodziła na pierwszy wiersz). Wersja na Androida bez zmian rozmiaru.
 
 ## Nowości w 1.16
 

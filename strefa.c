@@ -170,7 +170,7 @@ static wchar_t typed[32];                 /* wpisane znaki (WM_CHAR) w oknach gr
 static int ntyped;
 static float sens = 0.0004f;
 
-static GLuint fontSmall, fontBig, fontTiny;
+static GLuint fontSmall, fontBig, fontTiny, fontList;     /* fontList: wieksza mala czcionka list druzyn (tylko Windows) */
 
 /* ---------------------------------------------------------------- matematyka */
 static float clampf(float v, float a, float b) { return v < a ? a : (v > b ? b : v); }
@@ -229,6 +229,7 @@ static V3 boomPos;
 /* ------------------------------------------------------------ stan meczu */
 static int specAuto = 1;      /* obserwowanie: kamera sama idzie za najbardziej zaangazowanym (reczne przelaczenie wylacza) */
 static int playerSide, pdead, pkit, pkills, pdeaths, halftime, spectate, playerOut;   /* playerOut: tylko boty (testy) */
+#include "wstrzas.h"
 static int score[2], lossN[2];              /* 0: druzyna gracza, 1: przeciwna */
 static int phase, winnerSide, roundIncome, blastTaken, timeOut;
 static float phaseT, nukeT;
@@ -608,8 +609,19 @@ static void mixSample(float *left, float *right)
         s += stingBuf[stingPos] * 0.55f * (0.5f + 0.5f * duck);
         if (++stingPos >= stingLen) stingOn = 0;
     }
-    *left = s + l;
-    *right = s + r;
+    {
+        static float f1[2], f2[2];                        /* ogluszenie: dzwiek stlumiony dolnoprzepustem, wraca plynnie, gdy m maleje do 0 */
+        float m = deafLevel(), a = 1.0f - 0.90f * m, x[2];
+        int c;
+        x[0] = s + l; x[1] = s + r;
+        for (c = 0; c < 2; c++) {
+            f1[c] += (x[c] - f1[c]) * a;
+            f2[c] += (f1[c] - f2[c]) * a;
+            x[c] = f2[c] * (1.0f - 0.25f * m);
+        }
+        *left = x[0];
+        *right = x[1];
+    }
 }
 
 /* miekkie obciecie przy wielu strzalach naraz */
@@ -1075,6 +1087,7 @@ static void hurtActor(int id, float raw, int group, int from, int w)
     if (id == PLAYER) {
         dmgFlash = 0.4f;
         hurtFrom(bots[from].pos, d, from);
+        if (w != W_KNIFE) gunShake(bots[from].pos, d);
         play(S_HURT, 0.7f);
     }
     applyDamage(id, d, from, w, group == HG_HEAD);
@@ -1414,6 +1427,7 @@ static void updateEffects(float dt)
         parts[i].p = add(parts[i].p, mul(parts[i].v, dt));
     }
     if (dmgFlash > 0) dmgFlash -= dt;
+    updateShake(dt);
     for (i = 0; i < HURT_MARKS; i++) if (hurtMark[i].t > 0) hurtMark[i].t -= dt;
     if (hitMark > 0) hitMark -= dt;
     if (msgT > 0) msgT -= dt;
@@ -2659,6 +2673,7 @@ static void render(void)
     } else if (!pdead) {   /* odrzut podnosi i odchyla widok */
         camYaw += viewKickYaw();
         camPitch += viewKickPitch();
+        viewShake(&camYaw, &camPitch, &camRoll);
         if (stunned(PLAYER)) downCamera(&cam, &camYaw, &camPitch, &camRoll);
     } else if (pdead) {    /* zza plecow kolegi albo z gory nad miejscem smierci / bomba */
         if (specId >= 0 && specId == spectate) {
@@ -2941,6 +2956,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prevInst, PWSTR cmd, int show)
     srand((unsigned)GetTickCount());
     fontSmall = makeFont(22, FW_SEMIBOLD);
     fontTiny = makeFont(17, FW_SEMIBOLD);
+    fontList = makeFont(26, FW_SEMIBOLD);
     fontBig = makeFont(44, FW_BOLD);
     initWeaponTextures();
     initCharacters();

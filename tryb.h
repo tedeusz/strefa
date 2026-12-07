@@ -261,6 +261,7 @@ static void startRound(void)
     yaw = playerSide == SIDE_DARK ? 0 : PI;
     pitch = 0; pvy = 0; php = 100; eye = EYE_STAND; onGround = 1; airDuck = airSlow = 0; duckT = 0;
     recoil = shootCool = reloadT = dmgFlash = hitMark = 0;
+    aimPendYaw = aimPendPitch = shakeT = deafT = 0;
     memset(hurtMark, 0, sizeof(hurtMark));
     recoilReset();
     flashT = whiteT = popT = hitT = throwT = boomT = roundT = nukeT = 0;

@@ -344,6 +344,7 @@ static void netRespawn(V3 p, float y)
     ppos = p; yaw = y; pitch = 0; pvy = 0; php = 100; pdead = 0;
     eye = EYE_STAND; onGround = 1; airDuck = airSlow = 0; duckT = 0;
     recoil = shootCool = reloadT = dmgFlash = hitMark = 0;
+    aimPendYaw = aimPendPitch = shakeT = deafT = 0;
     recoilReset();
     memset(hurtMark, 0, sizeof hurtMark);
     memset(&stun[PLAYER], 0, sizeof stun[PLAYER]);
@@ -515,6 +516,7 @@ static void netHandle(char *msg)
         int from = ival(a[1]), bi = netBotOf(from), d = ival(a[2]);
         dmgFlash = 0.4f;
         hurtFrom(bi >= 0 ? bots[bi].pos : ppos, (float)d, bi >= 0 ? bi : -1);
+        if (bi >= 0) gunShake(bots[bi].pos, (float)d);
         play(S_HURT, 0.7f);
     } else if (!strcmp(a[0], "KL") && n >= 5) netOnKill(ival(a[1]), ival(a[2]), ival(a[3]), ival(a[4]));
     else if (!strcmp(a[0], "X") && n >= 3) netOnShot(ival(a[1]), ival(a[2]));

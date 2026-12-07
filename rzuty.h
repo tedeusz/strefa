@@ -69,6 +69,24 @@ static void knockDownFrom(int id, int dmg, V3 off, const V3 *toward)
 
 static void knockDown(int id, int dmg) { knockDownFrom(id, dmg, v3(0, 0, 0), NULL); }
 
+/* silny wybuch HE (od 1/3 obrazen granatu) przewraca i oglusza: bez dodatkowych obrazen, tak jak po uderzeniu przedmiotem (tekst, losowy czas,
+ * w tym czasie mozna oberwac); gracz slyszy wszystko stlumione, az wstanie i jeszcze chwile, zaleznie od obrazen */
+static void blastStun(int id, float dmg, V3 o)
+{
+    V3 p = posOf(id), away = v3(p.x - o.x, 0, p.z - o.z);
+    float l = sqrtf(away.x * away.x + away.z * away.z);
+    if (!aliveOf(id) || stunned(id)) return;
+    away = l > 0.05f ? v3(away.x / l, 0, away.z / l) : v3(0, 0, 0);
+    knockDownFrom(id, (int)dmg, v3(0, 0, 0), l > 0.05f ? &away : NULL);
+    if (!stunned(id)) return;
+    stun[id].dur = 1.9f + frand() * 1.5f + dmg * 0.02f;                /* losowy czas, dluzszy przy mocniejszym wybuchu */
+    if (id == PLAYER) {
+        deafDur = stun[id].dur + 0.8f + dmg * 0.03f;
+        deafT = deafDur;
+        say(L"Ogłuszył cię wybuch granatu!");
+    }
+}
+
 /* atakujacy barkiem laduje na boku (w poprzek ataku, zeby nie lezec na ofierze) i musi wstac */
 static void knockDownAside(int id, float downFor)
 {
