@@ -12,6 +12,7 @@ typedef struct { V3 mn, mx; int first, n; } Solid;      /* jedna bryla: zakres t
 static V3 capTris[MAX_CAPTRI][3];
 static Solid solids[MAX_SOLID];
 static int nCapTri, nSolid, capOn, capDropped;
+static int gunDry;       /* 1: bryly sie nie rysuja (drawGun liczy tylko punkty chwytu, patrz bron3d.h) */
 static float capM[12], capSaved[12];                    /* przeksztalcenie 3x4, jak macierz OpenGL */
 
 static void capIdentity(void)

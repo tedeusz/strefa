@@ -326,6 +326,14 @@ __asm__(
         ".section .rodata\n"
 #endif
         ".balign 4\n.globl glowyData\nglowyData:\n.incbin \"glowy.bin\"\n.text\n");
+/* modele broni z Blendera (tools/modele), patrz bron3d.h */
+__asm__(
+#ifdef _WIN32
+        ".section .rdata,\"dr\"\n"
+#else
+        ".section .rodata\n"
+#endif
+        ".balign 4\n.globl bron3dData\nbron3dData:\n.incbin \"bron3d.glb\"\n.globl bron3dEnd\nbron3dEnd:\n.text\n");
 extern const unsigned char glowyData[];
 static const unsigned char *glowyGet(int id, size_t *size)
 {
@@ -1811,7 +1819,7 @@ static void updatePlayer(float dt)
         if (!overlaps(p, height)) { ppos.z = p.z; ppos.y = p.y; }
     }
 
-    if (!frozen && keys[VK_SPACE] && onGround && carryId < 0) { pvy = JUMP_SPEED; onGround = 0; play(S_JUMP, 0.45f); jumpLoud = 0.9f; }
+    if (!frozen && (keys[VK_SPACE] || keys[VK_LMENU]) && onGround && carryId < 0) { pvy = JUMP_SPEED; onGround = 0; play(S_JUMP, 0.45f); jumpLoud = 0.9f; }
     wasAir = !onGround;
     fall = pvy;
     p = ppos;
@@ -2231,6 +2239,11 @@ static void drawMeleeView(void)
     }
 }
 
+/* Kierunek lufy w widoku z pierwszej osoby: os lufy przecina os patrzenia w odleglosci AIM_DIST, wiec linia lufy na ekranie przechodzi
+   przez celownik (krzyzyk). x, y, z: polozenie lufy wzgledem oka (z < 0 przed kamera). */
+#define AIM_DIST 3.2f
+static float viewAimYaw(float x, float z) { return atan2f(x, AIM_DIST + z) * 180.0f / PI; }
+static float viewAimPitch(float x, float y, float z) { return atan2f(-y, AIM_DIST + z) * 180.0f / PI; }
 static void drawWeapon(void)
 {
     const WeaponDef *w = &WEAP[weapon];
@@ -2317,8 +2330,8 @@ static void drawWeapon(void)
             k.x *= side; k.ry *= side; k.rz *= side;
             glPushMatrix();
             glTranslatef(side * (pair ? 0.17f : 0.14f), -0.15f, -0.44f);
-            glRotatef(side * (pair ? 10.0f : 19.0f) + dip * 18, 0, 1, 0);
-            glRotatef((mine ? recoil * 38 : 0) + dip * 18, 1, 0, 0);
+            glRotatef(side * viewAimYaw(pair ? 0.17f : 0.14f, -0.44f) + dip * 18, 0, 1, 0);      /* lufa celuje w srodek ekranu (celownik) */
+            glRotatef(viewAimPitch(pair ? 0.17f : 0.14f, -0.15f + 0.028f, -0.44f) + (mine ? recoil * 38 : 0) + dip * 18, 1, 0, 0);
             glRotatef(side * dip * 30, 0, 0, 1);
             glScalef(1.15f, 1.15f, 1.15f);
             glPushMatrix();
@@ -2351,8 +2364,8 @@ static void drawWeapon(void)
             if (shootCool > 0 && reloadT <= 0 && flashT <= 0 && t > 0.2f && t < 0.8f) action = 0.035f * sinf((t - 0.2f) / 0.6f * PI);
         } else action = fired ? 0.030f : (p > 0.86f && p < 0.95f ? 0.040f : 0);
         glTranslatef(0.17f, -0.145f, -0.47f);
-        glRotatef(13 + dip * 10, 0, 1, 0);
-        glRotatef(recoil * 16, 1, 0, 0);
+        glRotatef(viewAimYaw(0.17f, -0.47f) + dip * 10, 0, 1, 0);       /* lufa celuje w srodek ekranu (celownik) */
+        glRotatef(viewAimPitch(0.17f, -0.145f + 0.010f, -0.47f) + recoil * 16, 1, 0, 0);
         glRotatef(dip * 28, 0, 0, 1);
         {
             float u = lookT > 0 ? 1 - lookT / lookDur : 0;
@@ -2925,10 +2938,14 @@ static LRESULT CALLBACK wndProc(HWND h, UINT m, WPARAM w, LPARAM l)
     case WM_KEYDOWN:
     case WM_SYSKEYDOWN:
         if (m == WM_SYSKEYDOWN && w == VK_F4) break;   /* Alt+F4 */
+        if (w == VK_MENU) { if (!(l & (1 << 24))) keys[VK_LMENU] = 1; return 0; }    /* lewy Alt = skok (prawy/AltGr nie) */
         if (w < 256) { if (!(l & (1 << 30))) pressed[w] = 1; keys[w] = 1; }
         return 0;
     case WM_KEYUP:
-    case WM_SYSKEYUP: if (w < 256) keys[w] = 0; return 0;
+    case WM_SYSKEYUP:
+        if (w == VK_MENU) { if (!(l & (1 << 24))) keys[VK_LMENU] = 0; return 0; }
+        if (w < 256) keys[w] = 0; return 0;
+    case WM_SYSCHAR: return 0;
     case WM_CHAR:
         if (ntyped < 31) typed[ntyped++] = (wchar_t)w;
         return 0;

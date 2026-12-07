@@ -6,6 +6,15 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.7.0
+
+- **Nowe modele wszystkich broni palnych i granatów** (27 modeli, razem ok. 90 tys. trójkątów), zrobione w Blenderze zamiast z prostopadłościanów: profile rzeczywistych konstrukcji, fazowane krawędzie, szyny, lunety z soczewkami, hamulce wylotowe, żeberka, kolby, chwyty, magazynki, materiały (stal, polimer, drewno, mosiądz). Pistolety, pistolety maszynowe, strzelby, karabiny, snajperki, M249 i trzy granaty (z zawleczką i łyżką).
+- Ruchome części dalej działają: magazynek spada przy przeładowaniu, zamek i rączka przeładowania cofają się, pompka strzelby chodzi, magazynek P90 jest na górze.
+- Modele widać w ręku, na ziemi i w rękach botów (silnik 2.0). W trybach bez shaderów zostają stare modele.
+- **Lufa celuje w celownik**: w widoku z pierwszej osoby oś lufy przecina oś patrzenia, więc linia lufy na ekranie przechodzi przez krzyżyk (wcześniej broń patrzyła w dół, pod celownik).
+- **Skok także na lewym Alt** (jak spacja).
+- Modele powstają w `tools/modele` (`python3 tools/modele/zbuduj.py`, wymaga `pip install bpy`), wynik `bron3d.glb` jest w repozytorium i wbudowany w exe.
+
 ## Nowości w 2.6.1
 
 - **Żona Krzycha**: nowe teksty i głosy (okrzyki, krzyki bólu, podziękowania, zgony, teksty o bombie). Sprzątanie jest teraz jednym z wątków obok biegania i treningów, planu dnia dzieci, docinków do męża i sarkazmu, a nie głównym tematem.
@@ -378,7 +387,7 @@ Wybuch zadaje obrażenia malejące z odległością; kamizelka zmniejsza je o po
 | 6 | wyjęcie przedmiotu z kieszeni (1–5, Q i kółko go chowają) |
 | Tab (przytrzymaj) | tabela wyników |
 | F | oglądanie broni zawodowej |
-| Spacja | skok (Ctrl wciśnięty w locie: wyżej) |
+| Spacja lub lewy Alt | skok (Ctrl wciśnięty w locie: wyżej) |
 | Ctrl lub C | kucanie |
 | Shift | cichy chód (bez odgłosu kroków) |
 | R | przeładowanie |

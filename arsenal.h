@@ -149,6 +149,7 @@ static void gbox(GLuint tex, int r, int g, int b, float cx, float cy, float cz, 
     float x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2, z0 = cz - d / 2, z1 = cz + d / 2;
     float k = 6.0f, uw = w * k, uh = h * k, ud = d * k, o = cz * k;
     float cr = r / 255.0f, cg = g / 255.0f, cb = b / 255.0f;
+    if (gunDry) return;
 #define TV(u, v, x, y, z) glTexCoord2f(u, v); glVertex3f(x, y, z)
 #define SH(s) glColor3f(cr * s, cg * s, cb * s)
     glEnable(GL_TEXTURE_2D);
@@ -264,8 +265,12 @@ static void pistol(float lenm, float h, int sr, int sg, int sb, GLuint ft, int f
     tboxRot(texSteel, 0, -0.032f, -0.020f, 0.008f, 0.028f, 0.008f, -12);
 }
 
+#include "bron3d.h"
 static void grenadeModel(int w)
 {
+#ifdef R2_BUILD
+    if (r2Hd && b3Has(w)) { b3Draw(w, 0, 0); return; }
+#endif
     if (w == W_HE) {
         ellipsoid(0, 0, 0, 0.040f, 0.048f, 0.040f, rgb(84, 104, 52));
         tube(v3(0, 0.040f, 0), v3(0, 0.066f, 0), 0.016f, 0.014f, rgb(150, 154, 160), 10);
@@ -284,8 +289,8 @@ static void grenadeModel(int w)
     tube(v3(-0.012f, 0.070f, 0), v3(0.012f, 0.070f, 0), 0.010f, 0.010f, rgb(210, 180, 80), 8);
 }
 
-/* rysuje bron i podaje, gdzie jest wylot lufy i lewa reka; slide: cofniecie zamka */
-static GunPose drawGun(int w, float magDrop, float slide)
+/* stary model z bryl (tylko gdy brak modelu z Blendera) */
+static GunPose drawGunOld(int w, float magDrop, float slide)
 {
     GunPose p = { 0.004f, -0.50f, 0.37f, -0.050f, -0.235f };
     int i;
@@ -561,4 +566,23 @@ static GunPose drawGun(int w, float magDrop, float slide)
         break;
     }
     return p;
+}
+
+#ifdef R2_BUILD
+static GunPose b3Pose[W_COUNT]; static unsigned char b3PoseOk[W_COUNT];
+#endif
+/* rysuje bron i podaje, gdzie jest wylot lufy i lewa reka; slide: cofniecie zamka */
+static GunPose drawGun(int w, float magDrop, float slide)
+{
+#ifdef R2_BUILD
+    if (r2Hd && b3Has(w)) {
+        GunPose p;
+        if (!b3PoseOk[w]) { gunDry = 1; b3Pose[w] = drawGunOld(w, 0, 0); gunDry = 0; b3PoseOk[w] = 1; }
+        p = b3Pose[w];
+        if (w == W_M3) p.foreZ += slide * 2.2f;
+        b3Draw(w, magDrop, slide);
+        return p;
+    }
+#endif
+    return drawGunOld(w, magDrop, slide);
 }

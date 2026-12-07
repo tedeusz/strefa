@@ -55,6 +55,7 @@ static void tbox(GLuint tex, float cx, float cy, float cz, float w, float h, flo
 {
     float x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2, z0 = cz - d / 2, z1 = cz + d / 2;
     float k = 6.0f, uw = w * k, uh = h * k, ud = d * k, o = cz * k;
+    if (gunDry) return;
 #define TV(u, v, x, y, z) glTexCoord2f(u, v); glVertex3f(x, y, z)
 #define SH(s) glColor3f(s, s, s)
     glEnable(GL_TEXTURE_2D);
