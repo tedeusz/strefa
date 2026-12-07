@@ -1421,7 +1421,7 @@ static void drawHud(void)
 #ifdef STREFA_ANDROID
             swprintf(t, 160, L"Podnieś ciało: %ls", nameOf(bodyI));
 #else
-            swprintf(t, 160, L"E - podnieś ciało: %ls", nameOf(bodyI));
+            swprintf(t, 160, L"E - podnieś ciało: %ls (%.0f kg)", nameOf(bodyI), charKg(bots[bodyI].ch));
 #endif
             text(0, cx, cy + 145, 1, 0.85f, 0.95f, 0.65f, t);
         } else if (carryId >= 0 && body[carryId].st == BD_CARRY) {

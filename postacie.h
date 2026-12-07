@@ -94,6 +94,43 @@ static const char CHAR_SIDE[NCHAR + 1] =
     "cjjcjc"        /* Michael Goat, Tede, Prince, Pezet, Stefan, Mechanik */
     "cjjcjc"        /* Tomek, Marek, Katarzyna, Krzychu, Zona Krzycha, PeeDee */
     "cj";           /* Michal, Prezydent */
+/* Waga postaci (kg). Srednie z danych NFZ o BMI doroslych Polakow (mezczyzni 28,2, kobiety 26,9) przy typowym wzroscie: ok. 89 kg i 73 kg.
+ * Klasa: H = ciezki (fizyczny mezczyzna, gorna czesc rozkladu), L = lekki (umyslowy mezczyzna i kazda kobieta, dolna czesc),
+ * N = normalny (zawod niejednoznaczny, srodek rozkladu). Waga losowana raz, stale dla postaci. */
+static const char CHAR_CLASS[NCHAR + 1] =
+    "LLNLHHHNHL"    /* Papiez, Biskup, Krol, Krolowa, Policjant, Strazak, Zolnierz, Zul, Marynarz, Pilot */
+    "LLHHHHHHHL"    /* Lekarka, Pielegniarka, Ratownik, Kucharz, Gornik, Budowlaniec, Elektryk, Rolnik, Listonosz, Sedzia */
+    "LLNHHLHLHH"    /* Zakonnica, Astronautka, Klaun, Kominiarz, Lesnik, Programista, Thomas, Prostytutka, Mikolaj, Piekarz */
+    "HHHLNNNNNH"    /* Pszczelarz, Malarz, Karateka, Tenisistka, Goat, Tede, Prince, Pezet, Stefan, Mechanik */
+    "NNLNLNNL";     /* Tomek, Marek, Katarzyna, Krzychu, Zona Krzycha, PeeDee, Michal, Prezydent */
+#define KG_LIGHT 55.0f              /* waga, od ktorej (i nizej) obrazenia rzutem sa najmniejsze, a zasieg najwiekszy */
+#define KG_HEAVY 115.0f             /* i od ktorej sa najwieksze obrazenia, a zasieg najmniejszy */
+static float charKg(int ch)
+{
+    static float kg[NCHAR];
+    static int ready;
+    if (!ready) {
+        int i;
+        unsigned seed = 20260207u;
+        ready = 1;
+        for (i = 0; i < NCHAR; i++) {
+            float lo, hi, p, z, mean, sd;
+            int fem = CHARS[i].female;
+            switch (CHAR_CLASS[i]) { case 'H': lo = 0.65f; hi = 0.92f; break; case 'L': lo = 0.12f; hi = 0.38f; break; default: lo = 0.42f; hi = 0.58f; }
+            seed = seed * 1664525u + 1013904223u;
+            p = lo + (hi - lo) * (float)((seed >> 8) & 0xFFFF) / 65535.0f;
+            z = 4.91f * (powf(p, 0.14f) - powf(1.0f - p, 0.14f));        /* przyblizony kwantyl rozkladu normalnego */
+            mean = fem ? 73.0f : 89.0f; sd = fem ? 13.0f : 14.0f;
+            kg[i] = floorf(mean + z * sd + 0.5f);
+            if (kg[i] < 48.0f) kg[i] = 48.0f;
+            if (kg[i] > KG_HEAVY) kg[i] = KG_HEAVY;
+        }
+    }
+    return kg[ch];
+}
+/* 0 = lekki ... 1 = ciezki */
+static float charHeft(int ch) { float f = (charKg(ch) - KG_LIGHT) / (KG_HEAVY - KG_LIGHT); return f < 0 ? 0 : f > 1 ? 1 : f; }
+
 static int isDark(int ch) { return CHAR_SIDE[ch] == 'c'; }
 
 static GLuint faceTex[NCHAR], torsoTex[NCHAR];

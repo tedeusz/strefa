@@ -6,6 +6,14 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.6.0
+
+- **Waga postaci**: każda postać ma stałą wagę (przy podniesieniu ciała widać ją w podpowiedzi, np. „E - podnieś ciało: Strażak (102 kg)”). Podstawa to dane NFZ o BMI dorosłych Polaków (mężczyźni 28,2, kobiety 26,9, czyli ok. 89 i 73 kg). Fizyczni mężczyźni (policjant, strażak, górnik, budowlaniec, Mikołaj...) są w górnej części rozkładu (ok. 96-108 kg), umysłowi mężczyźni (papież, pilot, programista, prezydent) i wszystkie kobiety w dolnej (kobiety ok. 58-69 kg, umysłowi ok. 75-85 kg), a zawód niejednoznaczny (król, klaun, żul i postacie bez zawodu) w środku (ok. 86-91 kg). Waga jest losowana raz, ze stałego ziarna.
+- **Rzut ciałem zależy od wagi**: im cięższe, tym większe obrażenia i krótszy zasięg. Obrażenia od 40 (najlżejsza) do 120 (najcięższa), plus losowe ±8, więc ciężkie ciało (ok. 100-110) może zabrać cały pasek zdrowia gracza. Zasięg najlżejszych jak dotąd (14,5 / 9,1 / 3,9 m mocny / średni / słaby), najcięższych ok. 0,6 tego (np. 8-9 / 5,5 / 2,5 m). Dotyczy też uderzenia w zniszczalne elementy map.
+- **Przedmioty i granaty lecą o 50% dalej** (przedmioty: mocny rzut ok. 18 → 27 m, średni 11 → 17 m, słaby 5 → 7,5 m; granaty tak samo +50%). Ciała według wagi.
+- **Rzut w ruchu**: składowa ruchu w kierunku rzutu zmienia zasięg (dotyczy przedmiotów, granatów i ciał). Bieg do przodu +25%, chód proporcjonalnie mniej (ok. +11%), bieg do tyłu -25%, ruch bokiem bez zmiany; niesienie ciała spowalnia, więc i bonus jest mniejszy.
+- **Jump throw**: rzut w powietrzu (po skoku) +50% zasięgu przedmiotu lub granatu; ze skokiem w biegu dodaje się też ruch (bieg do przodu +75%, do tyłu +25%). Ciała nie da się rzucić ze skoku (nie skaczesz, gdy je niesiesz), działa tylko ruch.
+
 ## Nowości w 2.5.0
 
 - **Zniszczalne elementy map**: na każdej z 48 map (w trybie szybkim i klasycznym) stoi 5 stałych, tematycznych przedmiotów, których nie da się podnieść, tylko rozwalić: szyba w oknie, witraż, cienkie drzwi w wąskim przejściu, fontanna, przywiązany balonik, waza, zbroja, beczka, automat z napojami, akwarium, piniata, ul, tort, serwer, lampa, bałwan i około 90 innych (Bazylika: witraż, świecznik, relikwiarz, drzwi, figura świętego; Statek: iluminator, beczka, skrzynie, latarnia, drzwi grodziowe; Wadowice: stragan, fontanna, okno, lampa, balonik).

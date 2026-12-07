@@ -129,6 +129,19 @@ static float duckT;         /* jak dlugo kucasz */
 static int airDuck;         /* nogi juz podkurczone (albo skok z pelnego kucniecia) */
 static int airSlow;         /* skok z pelnych kucek jest powolny */
 static int onGround, kills, headshots, roundNo, difficulty = 2;
+static V3 pMove;                    /* predkosc chodzenia gracza (m/s, plasko) w tej klatce: wplywa na zasieg rzutu */
+
+/* Mnoznik predkosci rzutu: ruch w kierunku rzutu (bieg do +25% zasiegu, chod proporcjonalnie mniej, do tylu skraca, bokiem bez zmiany)
+ * i skok (jump throw, +50% zasiegu; ciala niesie sie bez skoku). Zasieg rosnie szybciej niz predkosc, wiec mnoznik zasiegu na potege 0,87. */
+#define RUN_SPEED_REF 5.8f
+static float throwBoost(int allowJump)
+{
+    float along = (pMove.x * sinf(yaw) - pMove.z * cosf(yaw)) / RUN_SPEED_REF, range;
+    if (along > 1.0f) along = 1.0f;
+    if (along < -1.0f) along = -1.0f;
+    range = 1.0f + 0.25f * along + (allowJump && !onGround ? 0.5f : 0.0f);
+    return powf(range, 0.87f);
+}
 /* skad dostales: czerwony luk przy celowniku od tej strony (jak w CS), gasnie po chwili */
 #define HURT_MARKS 4
 #define HURT_TIME 1.8f
@@ -1788,6 +1801,7 @@ static void updatePlayer(float dt)
     speed = crouch && (onGround || airSlow) ? 2.2f : (walk ? 2.6f : 5.8f * WEAP[weapon].mobility / 250.0f);
     if (zoom && WEAP[weapon].kind == K_SNIPER && speed > 2.6f) speed = 2.6f;
     if (carryId >= 0) speed *= 0.62f;                 /* ciało jest ciężkie */
+    pMove = moving && !frozen ? v3(mx / l * speed, 0, mz / l * speed) : v3(0, 0, 0);
     if (moving) {
         p = ppos; p.x += mx / l * speed * dt;
         if (onGround) stepUp(&p);

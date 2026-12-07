@@ -22,6 +22,9 @@ typedef struct {
 #define BODY_LAY 0.17f              /* wysokosc osi lezacego ciala nad ziemia */
 #define LIFT_T 1.05f                /* podnoszenie */
 #define BODY_G 14.0f
+#define BODY_DMG_MIN 40.0f          /* obrazenia rzuconym ciałem: najlżejsza postać 40, najcięższa 120 (+- losowo) */
+#define BODY_DMG_MAX 120.0f
+#define BODY_SLOW 0.25f             /* najciezsza postac leci z predkoscia o tyle mniejsza (zasieg ok. 0,56 maksymalnego) */
 #define BODY_HALF 0.50f             /* o tyle krocej leci niz granat na tym samym poziomie (zasieg jest proporcjonalny do kwadratu predkosci) */
 
 static Body body[MAX_BOTS];
@@ -215,6 +218,13 @@ static void bodyDrop(void)
     play(S_SLASH, 0.4f);
 }
 
+/* obrazenia ciala zaleza od wagi postaci: lekka mniej, ciezka wiecej, normalna w srodku, z losowym odchyleniem */
+static int bodyDmg(int ch)
+{
+    float d = BODY_DMG_MIN + (BODY_DMG_MAX - BODY_DMG_MIN) * charHeft(ch) + (float)(rand() % 17 - 8);
+    return (int)(d < 30.0f ? 30.0f : d > BODY_DMG_MAX ? BODY_DMG_MAX : d);
+}
+
 /* rzut: predkosci jak granatu (mocno 24, srednio 16, slabo 7), ale zasieg o polowe mniejszy, wiec predkosc / pierwiastek z 2 */
 static void bodyThrow(int mode)
 {
@@ -225,6 +235,7 @@ static void bodyThrow(int mode)
     float dir = rand() & 1 ? 1.0f : -1.0f;
     if (i < 0 || body[i].st != BD_CARRY) return;
     b = &body[i];
+    sp *= (1.0f - BODY_SLOW * charHeft(bots[i].ch)) * throwBoost(0);
     bodyRelease(i, mul(d, sp), 1, -dir * (420.0f + frand() * 260.0f), dir * (80.0f + frand() * 240.0f), 1);
     b->yawTo = yaw;
     carryId = -1; bodyArm = 0; windK = 0;
@@ -237,7 +248,7 @@ static void bodyThrow(int mode)
 static void bodyHit(int i, int victim, V3 at)
 {
     Body *b = &body[i];
-    int dmg = 50 + rand() % 51, from = b->from, mate;
+    int dmg = bodyDmg(bots[i].ch), from = b->from, mate;
     V3 way = len(b->v) > 0.1f ? norm(b->v) : v3(0, 0, -1);
     if (victim == PLAYER) {
         dmgFlash = 0.5f;
@@ -329,7 +340,7 @@ static void bodyStep(int i, float dt)
         if (b->hot && len(b->v) > 3.0f) {
             int victim = bodyTouches(i);
             if (victim >= 0) bodyHit(i, victim, b->c);
-            else if (destSweep(b->c, norm(b->v), len(b->v) * h + 0.35f, (float)(50 + rand() % 51), b->from, 0) >= 0) {
+            else if (destSweep(b->c, norm(b->v), len(b->v) * h + 0.35f, (float)bodyDmg(bots[i].ch), b->from, 0) >= 0) {
                 b->hot = 0;
                 b->v = v3(b->v.x * -0.25f, 2.0f, b->v.z * -0.25f);
                 b->wth *= 0.6f;

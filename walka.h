@@ -211,6 +211,7 @@ static int smoked(V3 a, V3 b)
     return 0;
 }
 
+#define NADE_THROW_K 1.41f          /* zasieg granatow +50% (zasieg rosnie wolniej niz kwadrat predkosci) */
 static void throwNade(int mode)          /* 1 mocno, 2 slabo, 3 srednio */
 {
     int type = weapon - W_HE, i;
@@ -222,7 +223,7 @@ static void throwNade(int mode)          /* 1 mocno, 2 slabo, 3 srednio */
     flying[i].live = 1;
     flying[i].type = type;
     flying[i].p = add(ppos, v3(0, eye - 0.1f, 0));
-    flying[i].v = mul(d, mode == 2 ? 7.0f : mode == 3 ? 16.0f : 16.0f * THROW_FAR);
+    flying[i].v = mul(d, (mode == 2 ? 7.0f : mode == 3 ? 16.0f : 16.0f * THROW_FAR) * NADE_THROW_K * throwBoost(1));
     flying[i].fuse = type == 2 ? 2.0f : 1.6f;
     flying[i].spin = 0;
     nade[type]--;
