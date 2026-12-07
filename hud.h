@@ -718,6 +718,31 @@ static void rdPt(float wx, float wz, float *sx, float *sy)       /* pole mapy ->
 }
 static int rdIn(float x, float y, float m) { return x > rdOx + m && x < rdOx + rdW - m && y > rdOy + m && y < rdOy + rdH - m; }
 
+/* symbol bomby (czarna kula z lontem i iskra) wycentrowany na (x, y); hot: iskra/obrys swieci; planted: kula czerwienieje */
+static void radarBomb(float x, float y, float r, int hot, int planted)
+{
+    int i;
+    float lr = hot ? 1.0f : 0.6f, lg = hot ? 0.6f : 0.35f;
+    glColor4f(0, 0, 0, 0.9f);                                          /* ciemne tlo dla czytelnosci */
+    glBegin(GL_TRIANGLE_FAN); glVertex2f(x, y);
+    for (i = 0; i <= 16; i++) glVertex2f(x + cosf(i * PI / 8) * (r + 1.5f), y + sinf(i * PI / 8) * (r + 1.5f));
+    glEnd();
+    glColor4f(planted && hot ? 0.55f : 0.14f, 0.10f, 0.10f, 1);       /* korpus */
+    glBegin(GL_TRIANGLE_FAN); glVertex2f(x, y);
+    for (i = 0; i <= 16; i++) glVertex2f(x + cosf(i * PI / 8) * r, y + sinf(i * PI / 8) * r);
+    glEnd();
+    glLineWidth(1.5f); glColor4f(lr, lg, 0.08f, 1);
+    glBegin(GL_LINE_LOOP);
+    for (i = 0; i < 16; i++) glVertex2f(x + cosf(i * PI / 8) * r, y + sinf(i * PI / 8) * r);
+    glEnd();
+    glBegin(GL_LINE_STRIP);                                            /* lont */
+    glVertex2f(x + r * 0.45f, y - r * 0.85f); glVertex2f(x + r * 0.75f, y - r * 1.25f); glVertex2f(x + r * 1.2f, y - r * 1.35f);
+    glEnd();
+    glLineWidth(1.0f);
+    rect(x + r * 1.2f - 1.5f, y - r * 1.35f - 1.5f, 3, 3, 1.0f, hot ? 0.9f : 0.5f, hot ? 0.2f : 0.1f, 1);   /* iskra */
+    rect(x - r * 0.55f, y - r * 0.5f, r * 0.4f, r * 0.4f, 0.8f, 0.8f, 0.85f, 0.7f);                      /* odblysk */
+}
+
 static void drawRadar(void)
 {
     float s = radarScale(), ox = 16, oy = 16, gx, gy, gs;
@@ -784,26 +809,21 @@ static void drawRadar(void)
         if (radarMode && !rdIn(px, pz, 12)) {             /* poza oknem: znacznik przy brzegu, w strone bomby */
             px = clampf(px, rdOx + 12, rdOx + rdW - 12); pz = clampf(pz, rdOy + 12, rdOy + rdH - 12);
         }
-        if (bombState == BOMB_CARRIED) {            /* nosiciel: jego kropka dostaje pulsujaca pomaranczowa obwodke i napis */
-            radarFrame(px, pz, 8.0f + 2.0f * sinf(tt * 6.28f), 1.0f, 0.55f, 0.05f, 1.0f);
-            radarFrame(px, pz, 12.0f + 5.0f * tt, 1.0f, 0.55f, 0.05f, 1.0f - tt);
-            text(2, px + 12, pz - 8, 0, 1.0f, 0.7f, 0.2f, L"C4");
-        } else {                                    /* lezaca / podlozona: duzy znacznik z falujacymi ramkami */
-            radarFrame(px, pz, 11.0f + 12.0f * tt, 1.0f, 0.55f, 0.05f, 1.0f - tt);
-            radarFrame(px, pz, 11.0f + 12.0f * fmodf(tt + 0.5f, 1.0f), 1.0f, 0.55f, 0.05f, 1.0f - fmodf(tt + 0.5f, 1.0f));
-            rect(px - 8, pz - 8, 16, 16, 0, 0, 0, 0.9f);
-            rect(px - 6.5f, pz - 6.5f, 13, 13, blink ? 1.0f : 0.55f, blink ? 0.55f : 0.25f, 0.05f, 1);
-            rect(px - 3, pz - 3, 6, 6, 0.12f, 0.08f, 0.04f, 1);
-            rect(px - 1, pz - 1, 2, 2, bombState == BOMB_PLANTED && blink ? 1.0f : 0.5f, 0.1f, 0.1f, 1);
-            text(2, px + 14, pz - 9, 0, 1.0f, 0.7f, 0.2f, bombState == BOMB_PLANTED ? L"C4 !" : L"C4");
+        if (bombState == BOMB_CARRIED) {            /* nosiciel: bomba dokladnie na jego kropce, z pulsujaca obwodka */
+            radarFrame(px, pz, 9.0f + 6.0f * tt, 1.0f, 0.55f, 0.05f, 1.0f - tt);
+            radarBomb(px, pz, 7.0f, (int)(tt * 2) & 1, 0);
+        } else {                                    /* lezaca / podlozona: symbol bomby w miejscu bomby, falujace ramki */
+            radarFrame(px, pz, 9.0f + 12.0f * tt, 1.0f, 0.55f, 0.05f, 1.0f - tt);
+            radarFrame(px, pz, 9.0f + 12.0f * fmodf(tt + 0.5f, 1.0f), 1.0f, 0.55f, 0.05f, 1.0f - fmodf(tt + 0.5f, 1.0f));
+            radarBomb(px, pz, 8.0f, blink, bombState == BOMB_PLANTED);
         }
     }
     if (!pdead) {
         float px, pz, dx = sinf(yaw), dz = -cosf(yaw);
         rdPt(ppos.x / CELL, ppos.z / CELL, &px, &pz);
         if (radarMode) { dx = 0; dz = -1; }
-        if (bombState == BOMB_CARRIED && bombCarrier == PLAYER) { float tt = (float)(GetTickCount() % 1000) / 1000.0f; rect(px - 6, pz - 6, 12, 12, 1.0f, 0.55f, 0.05f, 0.55f + 0.4f * sinf(phaseT * 4.0f)); radarFrame(px, pz, 10.0f + 6.0f * tt, 1.0f, 0.55f, 0.05f, 1.0f - tt); }   /* nosisz bombe */
-        rect(px - 3, pz - 3, 6, 6, 0.3f, 1, 0.4f, 1);
+        if (bombState == BOMB_CARRIED && bombCarrier == PLAYER) { float tt = (float)(GetTickCount() % 1000) / 1000.0f; radarFrame(px, pz, 9.0f + 6.0f * tt, 1.0f, 0.55f, 0.05f, 1.0f - tt); radarBomb(px, pz, 7.0f, (int)(tt * 2) & 1, 0); }   /* nosisz bombe: symbol bomby na twojej pozycji */
+        else rect(px - 3, pz - 3, 6, 6, 0.3f, 1, 0.4f, 1);
         glColor3f(0.3f, 1, 0.4f);
         glBegin(GL_LINES);
         glVertex2f(px, pz);

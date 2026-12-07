@@ -6,6 +6,10 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.8.1
+
+- **Radar: bomba jako symbol w prawdziwym miejscu.** Zamiast napisu „C4” przesuniętego obok znacznika radar pokazuje symbol bomby (kula z lontem i iskrą) dokładnie tam, gdzie jest nosiciel, leży bomba albo jest podłożona. Ty niosąc bombę widzisz symbol na własnej pozycji (strzałka kierunku zostaje). Falujące ramki i miganie podłożonej bomby bez zmian.
+
 ## Nowości w 2.8.0
 
 - **Drabiny** (tryb klasyczny) tam, gdzie mają je mapy z CS: Mirage (Ladder Room, 2 drabiny na wspólną półkę), Nuke (drabina z korytarza do B na półkę nad rampą A), Overpass (górne i dolne tunele, fontanna), Vertigo (dolna półka z windy i Top Ladder nad A). Układy to moje przybliżenie z opisów miejsc, nie kopia plików gry, więc położenie jest orientacyjne. Na pozostałych mapach z CS drabin nie znalazłem.
