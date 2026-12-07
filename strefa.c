@@ -2685,6 +2685,12 @@ static int tagKind(int i)
     return bots[i].kit ? 2 : 0;
 }
 
+/* bomba lezy na ziemi (widza ja ciemni) albo jest podlozona (widza wszyscy): dostaje slup swiatla i ikone */
+static int bombMarked(void)
+{
+    return !pdead && phase == PH_LIVE && (bombState == BOMB_PLANTED || (bombState == BOMB_DROPPED && playerSide == SIDE_DARK));
+}
+
 static int tagged(int i) { return bots[i].alive && bots[i].side == playerSide && !(pdead && spectate == i) && !hiddenByCam(i); }
 
 /* nad glowa kolegi z druzyny, widoczne takze przez mury: bomba albo zestaw jako przedmiot z mapy, inaczej trojkat */
@@ -2705,8 +2711,38 @@ static void drawMarkers(V3 cam, float camYaw)
         glVertex3f(p.x, p.y, p.z);
     }
     glEnd();
+    if (bombMarked()) {                     /* slup swiatla nad lezaca / podlozona bomba, widoczny przez mury i z daleka */
+        V3 p = bombPos;
+        float dist = len(sub(p, cam)), w = clampf(dist / 30.0f, 0.22f, 1.1f), pulse = 0.55f + 0.25f * sinf(GetTickCount() * 0.008f);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);        /* zwykla przezroczystosc: na jasnym niebie addytywna bylaby niewidoczna */
+        glDepthMask(GL_FALSE);
+        glBegin(GL_QUADS);
+        glColor4f(1.0f, 0.45f, 0.02f, pulse + 0.15f);
+        glVertex3f(p.x - rt.x * w * 4, p.y, p.z - rt.z * w * 4); glVertex3f(p.x + rt.x * w * 4, p.y, p.z + rt.z * w * 4);
+        glColor4f(1.0f, 0.45f, 0.02f, 0.0f);
+        glVertex3f(p.x + rt.x * w * 4, p.y + 60, p.z + rt.z * w * 4); glVertex3f(p.x - rt.x * w * 4, p.y + 60, p.z - rt.z * w * 4);
+        glEnd();
+        glBegin(GL_TRIANGLE_FAN);                           /* kolo na podlodze */
+        glColor4f(1.0f, 0.5f, 0.05f, 0.45f); glVertex3f(p.x, p.y + 0.05f, p.z);
+        glColor4f(1.0f, 0.5f, 0.05f, 0.0f);
+        for (i = 0; i <= 24; i++) glVertex3f(p.x + cosf(i * PI / 12) * 1.6f, p.y + 0.05f, p.z + sinf(i * PI / 12) * 1.6f);
+        glEnd();
+        glDepthMask(GL_TRUE);
+        glDisable(GL_BLEND);
+    }
     glClear(GL_DEPTH_BUFFER_BIT);           /* przedmioty rysowane na wierzchu, ale ze swoim wlasnym przeslanianiem */
     glEnable(GL_DEPTH_TEST);
+    if (bombMarked()) {                     /* obracajaca sie bomba nad miejscem, duza z daleka */
+        V3 p = add(bombPos, v3(0, 1.5f, 0));
+        float far0 = clampf(len(sub(p, cam)) / 9.0f, 1.0f, 2.6f);
+        glPushMatrix();
+        glTranslatef(p.x, p.y, p.z);
+        glRotatef(turn, 0, 1, 0);
+        glScalef(0.9f * far0, 0.9f * far0, 0.9f * far0);
+        drawBombProp(curMap, 0, 0);
+        glPopMatrix();
+    }
     for (i = 0; i < nbots; i++) {
         V3 p;
         float far0;

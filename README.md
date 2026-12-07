@@ -6,6 +6,10 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.7.1
+
+- **Bomba dużo lepiej widoczna.** Na radarze leżąca lub podłożona bomba ma duży pomarańczowy znacznik „C4” z falującymi ramkami, a nosiciel z własnej drużyny pulsującą obwódkę wokół kropki; własna bomba też pulsuje. W terenie upuszczona bomba (dla ciemnych) i podłożona (dla wszystkich) dostaje słup pomarańczowego światła widoczny przez mury i z daleka, koło na podłodze i obracającą się ikonę bomby nad miejscem. Pod wynikiem pojawia się strzałka kierunku i odległość („BOMBA leży, 23 m”).
+
 ## Nowości w 2.7.0
 
 - **Nowe modele wszystkich broni palnych i granatów** (27 modeli, razem ok. 90 tys. trójkątów), zrobione w Blenderze zamiast z prostopadłościanów: profile rzeczywistych konstrukcji, fazowane krawędzie, szyny, lunety z soczewkami, hamulce wylotowe, żeberka, kolby, chwyty, magazynki, materiały (stal, polimer, drewno, mosiądz). Pistolety, pistolety maszynowe, strzelby, karabiny, snajperki, M249 i trzy granaty (z zawleczką i łyżką).
