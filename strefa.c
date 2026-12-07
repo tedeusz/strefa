@@ -200,6 +200,8 @@ static float lvlTop;
 #include "postacie.h"
 #ifdef R2_BUILD
 #include "twarz.h"                               /* glowy postaci 2.0: rzezbiona twarz, oczy, wlosy (docs/silnik-2.md) */
+#include "gltf.h"                                /* modele glTF 2.0: siatki, szkielet, animacje (ext/cgltf.h, ext/stb_image.h) */
+static void (*gltfHook)(void);                   /* haczyk testowy: dodatkowe rysowanie w scenie 3D (tylko testy) */
 #endif
 #include "bron.h"
 static Knife knife;
@@ -2674,6 +2676,9 @@ static void scenePass(int shadow)
     if (sceneMenuCam) return;
     if (!shadow) drawHoles();
     drawBots();
+#ifdef R2_BUILD
+    if (gltfHook) gltfHook();
+#endif
     drawItems();
     drawDrops();
     drawBombWorld(sceneYaw);

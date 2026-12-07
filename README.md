@@ -6,6 +6,10 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.1.0
+
+**Modele glTF w silniku 2.0.** Silnik umie teraz wczytać gotowy model w formacie glTF 2.0 (`.glb`): siatki, tekstury, szkielet ze skinningiem i animacje (chód, bieg, ruchy z bibliotek animacji). Jest to fundament pod realistyczne twarze i postacie z gotowych, licencjonowanych zasobów (MakeHuman, animacje szkieletowe), obok własnych głów 2.0. Samo wczytywanie nie zmienia rozgrywki ani wyglądu postaci w grze: kolejne wersje podepną modele do postaci. Nowe biblioteki w katalogu `ext/`: cgltf (MIT) i stb_image (domena publiczna). Szczegóły w [docs/silnik-2.md](docs/silnik-2.md).
+
 ## Nowości w 2.0.2
 
 **Portrety z głowami 2.0.** Okienka z postaciami w listach graczy, na liście zabójstw i miniatura gracza rysują się teraz tą samą głową co w świecie (rzeźbiona twarz, oczy, włosy), ze stałym światłem studyjnym. **Okulary są prawdziwą geometrią** (obwódki, mostek, zauszniki) zamiast namalowanych kresek, a powieki są nieco niższe, żeby oczy nie wyglądały na przestraszone.

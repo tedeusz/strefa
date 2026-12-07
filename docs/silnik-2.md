@@ -38,13 +38,22 @@ Serwer jest niezależny od wersji grafiki: gra toczy się tak samo w 1.x i 2.x, 
 - Okulary: obwódki (torus), mostek i zauszniki jako geometria, nie malunek.
 - Portrety w HUD (listy graczy, lista zabójstw, miniatura) idą tym samym shaderem w trybie portretowym (`r2PortraitBegin/End` w `r2.h`: światło studyjne w układzie kamery, bez cienia i mgły, tonemapping w shaderze, bo rysuje się już po obrazie końcowym). Listy wyświetlania portretów są osobne dla 1.x i 2.0 (przełączanie F9).
 
+## Co jest zrobione (2.1, modele glTF)
+
+Decyzja: zostajemy przy własnym silniku w czystym C (jeden plik, jeden exe, wspólny kod z 1.x), a twarze i animacje biorą gotowe zasoby przez glTF, zamiast przechodzić na zewnętrzny silnik (Filament, bgfx, Godot) i przepisywać grę.
+
+- `gltf.h` (tylko R2_BUILD): `gltfLoad` czyta `.glb` z pamięci (cgltf + stb_image, tylko PNG i JPEG), `gltfClip` znajduje klip po nazwie, `gltfPose(model, klip, czas)` ustawia pozę (z zapętleniem; interpolacja liniowa, schodkowa i sześcienna), `gltfDraw` liczy skinning na CPU i rysuje trybem natychmiastowym jak reszta gry, `gltfMeasure` podaje wysokość do skalowania. Rodzaj materiału silnika (skóra, włosy, oko) dobierany z nazwy materiału w pliku, więc modele z MakeHuman trafią na właściwy shader.
+- Układ: glTF patrzy w +Z, gra w -Z przy yaw 0, więc wołający obraca model o 180 stopni wokół Y.
+- Zasoby: MakeHuman (eksport w CC0, także komercyjnie), animacje Mixamo (do użycia w grze, bez redystrybucji samych plików). Biblioteki w `ext/` z licencjami.
+- Test: model Khronos CesiumMan (szkielet, 57 kanałów animacji, tekstura) rysuje się w grze z cieniem, SSAO i mgłą. Wczytywanie nie zmienia jeszcze wyglądu postaci w grze.
+
 ## Plan (kolejność ustalona z Tede)
 
 1. ~~Twarze~~ (etap 2, zrobione w pierwszej wersji). Dalej: tekstury twarzy 512 i 1024, nozdrza i łzawniki, zęby i wnętrze ust, uszy z małżowiną, mimika.
 2. **Materiały**: chropowatość i metaliczność per obiekt (broń, metal, kafelki, drewno), mapy normalnych generowane procedurą (cegła, kostka, deski), wilgotne i błyszczące podłogi, odbicia w ekranie (SSR) na gładkich podłogach; ubrania (tkaniny, skóra, metal guzików).
 3. **Animacja szkieletowa**: siatki ciała zamiast brył, szkielet ze skinningiem, blendowanie ruchów, IK stóp i celowania, dynamika drugorzędna (ubranie, włosy, ekwipunek), mimika (blendshape'y, usta zsynchronizowane z głosem postaci).
 4. **Na końcu: lifting map i światło**: tabela pór dnia i barw (świt, południe, zachód, noc), lampy punktowe z cieniem dla map wnętrzowych, emisja okien i lamp, bloom od źródeł światła, mapy normalnych i detale powierzchni, efekty (dym, ogień, promienie światła).
-5. **Zasoby zewnętrzne (opcjonalnie)**: modele i tekstury glTF (cgltf, stb_image), jeśli zdecydujemy się na gotowe, licencjonowane zasoby.
+5. **Zasoby zewnętrzne**: loader glTF jest gotowy (2.1.0). Dalej: twarze i ciała z MakeHuman w glTF podpięte do postaci, animacje szkieletowe z bibliotek.
 
 ## Ryzyka i uwagi
 
