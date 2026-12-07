@@ -3061,10 +3061,6 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prevInst, PWSTR cmd, int show)
 #ifdef R2_BUILD
     tzMhGet = glowyGet;
     r2Init();                                    /* nie udalo sie (stara karta): zostaje grafika klasyczna */
-    if (r2Ok) {                                  /* karta zintegrowana (biurowa): na start bez cieni, pelna jakosc pod F9 */
-        const char *rn = (const char *)glGetString(GL_RENDERER);
-        if (rn && (strstr(rn, "Intel") || strstr(rn, "Radeon(TM) Graphics") || strstr(rn, "Vega") || strstr(rn, "UHD") || strstr(rn, "Iris"))) r2Q = 1;
-    }
 #endif
     initWeaponTextures();
     initCharacters();
