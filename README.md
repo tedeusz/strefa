@@ -6,6 +6,10 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.6.1
+
+- **Żona Krzycha**: nowe teksty i głosy (okrzyki, krzyki bólu, podziękowania, zgony, teksty o bombie). Sprzątanie jest teraz jednym z wątków obok biegania i treningów, planu dnia dzieci, docinków do męża i sarkazmu, a nie głównym tematem.
+
 ## Nowości w 2.6.0
 
 - **Waga postaci**: każda postać ma stałą wagę (przy podniesieniu ciała widać ją w podpowiedzi, np. „E - podnieś ciało: Strażak (102 kg)”). Podstawa to dane NFZ o BMI dorosłych Polaków (mężczyźni 28,2, kobiety 26,9, czyli ok. 89 i 73 kg). Fizyczni mężczyźni (policjant, strażak, górnik, budowlaniec, Mikołaj...) są w górnej części rozkładu (ok. 96-108 kg), umysłowi mężczyźni (papież, pilot, programista, prezydent) i wszystkie kobiety w dolnej (kobiety ok. 58-69 kg, umysłowi ok. 75-85 kg), a zawód niejednoznaczny (król, klaun, żul i postacie bez zawodu) w środku (ok. 86-91 kg). Waga jest losowana raz, ze stałego ziarna.
@@ -54,7 +58,7 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
   - **Marek** (Jaśni): doktor informatyki, kryminały i matematyka, szczupły, ciemny blond; kamizelka z sigmą.
   - **Katarzyna** (Jaśni): marketing i media, reportaż i golden retriever, bez glutenu; żakiet z identyfikatorem prasowym.
   - **Krzychu** (Ciemni): blondyn, tester aplikacji, ciągle z żartem i z piwem; koszulka z biedronką-bugiem. Żarty są własne, bez cytatów z serialu.
-  - **Żona Krzycha** (Jaśni): wymagająca i sarkastyczna, dzieci jak w zegarku, alergia na bałagan, biega; kurtka do biegania z numerem startowym.
+  - **Żona Krzycha** (Jaśni): wymagająca i sarkastyczna, dzieci jak w zegarku, biega (treningi, interwały, maraton), ceni plan i dyscyplinę, docina mężowi i jego żartom, alergia na bałagan to tylko jedna z cech; kurtka do biegania z numerem startowym.
   - **PeeDee** (Ciemni): spadochroniarz i tancerz, pozwolenie na broń, nowinki techniczne i SUV, okulary, szczupły.
   - **Michał** (Ciemni): ułożony introwertyk bez zarostu, nie lubi wychodzić z domu, poprawia cudze błędy językowe (jego okrzyki to poprawki typu „nie poszłem, tylko poszedłem”, „nie napewno, tylko na pewno”, „ubrać można dziecko, kurtkę się wkłada”), wielbiciel Jana Pawła II. **Grając Michałem, widzisz na radarze złote krzyżyki w miejscach kultu** (ołtarze, figury, konfesjonały, kapliczki, świece, organy) na każdej mapie.
   - **Prezydent** (Jaśni): spokojny, w klasycznym garniturze, z wykształcenia historyk; okrzyki z subtelną ironią i odwołaniami do historii.

@@ -517,15 +517,15 @@ CHARS = [
   'Pierdykniem, bo odwykniem! Bum, panie!',
   'Jan Sebastian Bach! Ale cię załatwiłem!']),
  ('Żona Krzycha', G, 0.94, 1.05, '', [
-  'Tak, wiem, znowu nie sprzątnąłeś po sobie.',
-  'Biegam pięć kilometrów, ty ledwo dobiegasz do ściany.',
+  'Kolejny strzał w próżnię. Zapisuję w tabelce.',
+  'Biegam pięć kilometrów przed śniadaniem, ty ledwo dobiegasz do ściany.',
   'Jakie to oryginalne, znowu przegrywasz.',
   'Dzieci o ósmej w łóżku, a ty o ósmej na ziemi.',
   'Bałagan w głowie, bałagan na mapie.',
   'Mąż by się wstydził. A mój już się wstydzi.',
   'Powtarzam po raz setny. Trafiaj, a nie myśl.',
-  'Marsz po miotłę, tu jest brudno.',
-  'Trening, dyscyplina, porządek. Tego ci brakuje.',
+  'Mój mąż żartuje, ty strzelasz. Oboje beznadziejnie.',
+  'Trening, plan, dyscyplina. Tego ci brakuje.',
   'Nie, nie masz racji. Nigdy nie masz racji.']),
  ('PeeDee', D, 1.04, 0.98, '', [
   'Z samolotu skaczę ostrożniej, niż ty celujesz.',
@@ -622,7 +622,7 @@ def synth(model, pitch, tempo, fx, text, voices, models, tmp):
 
 
 START_NEW = 48          # postacie od tego numeru dopisuje tryb --dopisz; wczesniejsze nagrania zostaja bez zmian
-REPLACE = {43: 'Krzychu'}   # numer -> stara nazwa: nowa postac (Zul) wchodzi w miejsce starej; osierocone bajty usuwa tools/zageszczaj.py
+REPLACE = {44: 'Żona Krzycha'}   # numer -> stara nazwa: nowa postac (Zul) wchodzi w miejsce starej; osierocone bajty usuwa tools/zageszczaj.py
 
 
 def args():

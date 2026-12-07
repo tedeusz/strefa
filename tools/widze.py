@@ -54,7 +54,7 @@ SEE = {
  'Marek': 'Widzę bombę. Według moich obliczeń, jest groźna.',
  'Katarzyna': 'Widzę bombę! Zwołuję konferencję prasową.',
  'Krzychu': 'Widzę bombę! Co ty za pawiana tu zostawiłeś?!',
- 'Żona Krzycha': 'Widzę bombę. Ktoś znowu zostawił bałagan.',
+ 'Żona Krzycha': 'Widzę bombę. Zero dyskusji, biegiem po nią!',
  'PeeDee': 'Widzę bombę! Namierzam cel, panowie.',
  'Michał': 'Widzę bombę. Proszę nie panikować i mówić poprawnie.',
  'Prezydent': 'Widzę bombę. Zachowajmy spokój i porządek.'
@@ -156,7 +156,7 @@ THROW = {
  'Marek': 'Odkładam bombę. Niech ją ktoś zbada.',
  'Katarzyna': 'Odkładam bombę. Proszę, bez komentarza.',
  'Krzychu': 'Odkładam bombę, nie obrażaj pan, dobre?',
- 'Żona Krzycha': 'Odkładam bombę. Znów po was sprzątam.',
+ 'Żona Krzycha': 'Odkładam bombę. Teraz wy, ja łapię oddech.',
  'PeeDee': 'Odkładam bombę. Lądowanie zaliczone.',
  'Michał': 'Odkładam bombę. Niech ktoś ją weźmie, ja tego nie lubię.',
  'Prezydent': 'Odkładam bombę. Niech zajmie się nią ktoś zaufany.'
@@ -259,7 +259,7 @@ JOY = {
  'Marek': 'Zza grobu, a trafiłem. Dowód zakończony.',
  'Katarzyna': 'Zza grobu, a trafiłam! Gotowy nagłówek.',
  'Krzychu': 'Zza grobu, a trafiłem! Jan Sebastian Bach!',
- 'Żona Krzycha': 'Zza grobu, a trafiłam. Porządek musi być.',
+ 'Żona Krzycha': 'Zza grobu, a trafiłam. Dyscyplina się opłaca.',
  'PeeDee': 'Zza grobu, a trafiłem. Taniec zwycięstwa!',
  'Michał': 'Zza grobu, a trafiłem. Poprawiłem cię.',
  'Prezydent': 'Zza grobu, a trafiłem. Historia lubi takie zwroty.'

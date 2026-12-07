@@ -57,7 +57,7 @@ DZIEKI = {
  'Marek': ['Dziękuję, to było eleganckie rozwiązanie.', 'Dzięki, masz u mnie kryminał do pożyczenia.', 'Wdzięczność dodatnia, dziękuję.'],
  'Katarzyna': ['Dziękuję, wspomnę o tym w komunikacie.', 'Dzięki, piwo bezglutenowe po mojej stronie.', 'Za to dostaniesz wywiad.'],
  'Krzychu': ['Moje ulubiene! Dzięki, brachu!', 'No jak nie, jak tak, dzięki, panie!', 'Jan Sebastian Bach, dobry z ciebie człowiek!'],
- 'Żona Krzycha': ['No, wreszcie coś zrobione porządnie. Dzięki.', 'Dziękuję. Postaraj się tak zawsze.', 'Zapisuję w rubryce: dobre zachowanie.'],
+ 'Żona Krzycha': ['No, wreszcie coś zrobione porządnie. Dzięki.', 'Dziękuję. Postaraj się tak zawsze.', 'Dziękuję. Plus w dzienniczku, jak dla moich dzieci.'],
  'PeeDee': ['Dzięki, taniec zwycięstwa dla ciebie.', 'Wielkie dzięki, ląduję miękko.', 'Dzięki, kiedyś zabiorę cię na skok.'],
  'Michał': ['Dziękuję bardzo, naprawdę uprzejmie.', 'Dzięki. Bez błędów ortograficznych.', 'Wdzięczny jestem, pomogłeś mi bez słów.'],
  'Prezydent': ['Dziękuję, to godne pochwały.', 'Państwo docenia tę pomoc.', 'Dziękuję, to dobra współpraca.']

@@ -37,9 +37,9 @@ static const Taunt THANK[48][THANKS] = {      /* at: bajt w komunikaty.bin */
   { L"Dzięki, kompania nie zapomni.", 458160, 38366 },
  },
  { /* Żul */
-  { L"Dzięki, szefie, będzie za to flaszka.", 2983529, 66131 },
-  { L"Bóg zapłać, bracie, polecam się.", 3016595, 68680 },
-  { L"Dobry z ciebie człowiek, dzięki.", 3050935, 56384 },
+  { L"Dzięki, szefie, będzie za to flaszka.", 2886539, 66131 },
+  { L"Bóg zapłać, bracie, polecam się.", 2919605, 68680 },
+  { L"Dobry z ciebie człowiek, dzięki.", 2953945, 56384 },
  },
  { /* Marynarz */
   { L"Dzięki za koło ratunkowe!", 477343, 28349 },
@@ -217,29 +217,29 @@ static const Taunt THANK[48][THANKS] = {      /* at: bajt w komunikaty.bin */
   { L"Za to dostaniesz wywiad.", 2791257, 32091 },
  },
  { /* Krzychu */
-  { L"Moje ulubiene! Dzięki, brachu!", 3220580, 38991 },
-  { L"No jak nie, jak tak, dzięki, panie!", 3240076, 36138 },
-  { L"Jan Sebastian Bach, dobry z ciebie człowiek!", 3258145, 52038 },
+  { L"Moje ulubiene! Dzięki, brachu!", 3123590, 38991 },
+  { L"No jak nie, jak tak, dzięki, panie!", 3143086, 36138 },
+  { L"Jan Sebastian Bach, dobry z ciebie człowiek!", 3161155, 52038 },
  },
  { /* Żona Krzycha */
-  { L"No, wreszcie coś zrobione porządnie. Dzięki.", 2807303, 72634 },
-  { L"Dziękuję. Postaraj się tak zawsze.", 2843620, 59222 },
-  { L"Zapisuję w rubryce: dobre zachowanie.", 2873231, 62123 },
+  { L"No, wreszcie coś zrobione porządnie. Dzięki.", 3187174, 69441 },
+  { L"Dziękuję. Postaraj się tak zawsze.", 3221895, 56881 },
+  { L"Dziękuję. Plus w dzienniczku, jak dla moich dzieci.", 3250336, 77762 },
  },
  { /* PeeDee */
-  { L"Dzięki, taniec zwycięstwa dla ciebie.", 2904293, 54206 },
-  { L"Wielkie dzięki, ląduję miękko.", 2931396, 52382 },
-  { L"Dzięki, kiedyś zabiorę cię na skok.", 2957587, 51884 },
+  { L"Dzięki, taniec zwycięstwa dla ciebie.", 2807303, 54206 },
+  { L"Wielkie dzięki, ląduję miękko.", 2834406, 52382 },
+  { L"Dzięki, kiedyś zabiorę cię na skok.", 2860597, 51884 },
  },
  { /* Michał */
-  { L"Dziękuję bardzo, naprawdę uprzejmie.", 3079127, 39755 },
-  { L"Dzięki. Bez błędów ortograficznych.", 3099005, 50580 },
-  { L"Wdzięczny jestem, pomogłeś mi bez słów.", 3124295, 47992 },
+  { L"Dziękuję bardzo, naprawdę uprzejmie.", 2982137, 39755 },
+  { L"Dzięki. Bez błędów ortograficznych.", 3002015, 50580 },
+  { L"Wdzięczny jestem, pomogłeś mi bez słów.", 3027305, 47992 },
  },
  { /* Prezydent */
-  { L"Dziękuję, to godne pochwały.", 3148291, 54532 },
-  { L"Państwo docenia tę pomoc.", 3175557, 40710 },
-  { L"Dziękuję, to dobra współpraca.", 3195912, 49335 },
+  { L"Dziękuję, to godne pochwały.", 3051301, 54532 },
+  { L"Państwo docenia tę pomoc.", 3078567, 40710 },
+  { L"Dziękuję, to dobra współpraca.", 3098922, 49335 },
  },
 };
 enum { SKY_PLANTED, SKY_DEFUSED, SKY_COUNT };
