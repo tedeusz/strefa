@@ -224,6 +224,7 @@ static const char *R2_FS_LIT =
 "  float spec = a2 / (3.14159 * d * d) * 0.25 * ndl;\n"
 "  vec3 f0 = mix(vec3(0.04), alb, metal);\n"
 "  vec3 amb = mix(uGroundCol, uSkyCol, N.y * 0.5 + 0.5);\n"
+"  amb += uSunCol * 0.06 * max(dot(N, -normalize(vec3(uSunDir.x, 0.0, uSunDir.z) + vec3(0.0001))), 0.0);\n"
 "  vec3 col = alb * (1.0 - metal) * (amb + uSunCol * ndl * sh) + f0 * uSunCol * spec * sh + f0 * amb * 0.25;\n"
 "  float fog = 1.0 - exp(-uFogDen * V);\n"
 "  oCol = vec4(mix(col, uFogCol, clamp(fog, 0.0, 0.9)), c.a);\n"
@@ -316,7 +317,7 @@ static const char *R2_FS_GRADE =
 "  c = pow(c, vec3(1.0 / 2.2));\n"
 "  float l = dot(c, vec3(0.299, 0.587, 0.114));\n"
 "  c = mix(vec3(l), c, 1.08);\n"                       /* lekko wyzsze nasycenie */
-"  c *= 1.0 - 0.28 * pow(length(vUV - 0.5) * 1.35, 2.0);\n"
+"  c *= 1.0 - 0.20 * pow(length(vUV - 0.5) * 1.35, 2.0);\n"
 "  oCol = vec4(c, dot(c, vec3(0.299, 0.587, 0.114)));\n"
 "}\n";
 
@@ -509,16 +510,16 @@ static void r2Environment(void)
     if (indoor) { e->sunDir[0] *= 0.35f; e->sunDir[2] *= 0.35f; e->sunDir[1] = 1.0f; r2Norm(e->sunDir); }
     e->sunOn = 1;
     {
-        float k = indoor ? 1.5f : 3.4f;
+        float k = indoor ? 1.5f : 3.0f;
         e->sunCol[0] = k * (indoor ? 1.0f : 1.00f); e->sunCol[1] = k * (indoor ? 0.88f : 0.92f); e->sunCol[2] = k * (indoor ? 0.70f : 0.80f);
     }
     for (i = 0; i < 3; i++) {
-        e->skyCol[i] = (indoor ? 0.30f : 0.55f) * (0.35f + 0.65f * sky[i]) + (indoor ? 0.05f : 0.0f);
-        e->groundCol[i] = e->skyCol[i] * 0.42f;
+        e->skyCol[i] = (indoor ? 0.42f : 0.88f) * (0.40f + 0.60f * sky[i]) + (indoor ? 0.06f : 0.0f);
+        e->groundCol[i] = e->skyCol[i] * 0.66f;
         e->fogCol[i] = sky[i];
     }
     e->fogDen = indoor ? 0.004f : 0.010f;
-    e->exposure = 0.82f;
+    e->exposure = 0.88f;
 }
 
 /* ---------------------------------------------------------------- klatka */
@@ -654,7 +655,7 @@ static void r2Frame(V3 cam, float near_, float far_, void (*sceneFn)(int pass), 
     r2Uniform1i(R2U(r2pGrade, "uBloomA"), 2); r2Uniform1i(R2U(r2pGrade, "uBloomB"), 3);
     r2Uniform2f(R2U(r2pGrade, "uPx"), 1.0f / r2W, 1.0f / r2H);
     r2Uniform4f(R2U(r2pGrade, "uProj"), 1.0f / proj[0], 1.0f / proj[5], near_, far_);
-    r2Uniform1f(R2U(r2pGrade, "uAo"), r2Q >= 2 ? 0.85f : 0.0f);
+    r2Uniform1f(R2U(r2pGrade, "uAo"), r2Q >= 2 ? 0.65f : 0.0f);
     r2Uniform1f(R2U(r2pGrade, "uBloomOn"), r2Q >= 1 ? 1.0f : 0.0f);
     r2Uniform1f(R2U(r2pGrade, "uExposure"), r2Env.exposure);
     r2Quad();

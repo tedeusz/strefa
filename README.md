@@ -6,6 +6,10 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.2.2
+
+- Jaśniejsze cienie w grafice 2.0: mocniejsze światło z nieba i odbite od ziemi, delikatne światło wypełniające od strony przeciwnej do słońca, słabsze SSAO i winieta. Zacienione ściany i podłoga nie są już prawie czarne, a różnica między słońcem a cieniem nadal widoczna.
+
 ## Nowości w 2.2.1
 
 - **Jakość grafiki pod F9:** pełna (cień słońca, SSAO, bloom) → bez cieni i SSAO → prosta (też bez bloomu, obraz w 75% rozdzielczości) → klasyczna. Na kartach zintegrowanych (Intel, Radeon Graphics, Vega) gra startuje w trybie „bez cieni”.
