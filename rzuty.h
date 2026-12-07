@@ -278,7 +278,7 @@ static void itemHit(int victim, ThrownItem *it, V3 at)
     }
     spawnParts(at, 0.95f, 0.85f, 0.4f, 10);
     if (d->sharp >= 2) spawnParts(at, 0.8f, 0.1f, 0.1f, 8);
-    thrownName = d->name;
+    thrownName = d->name; thrownDef = d;
     {
         V3 way = len(it->v) > 0.1f ? norm(it->v) : norm(sub(add(posOf(victim), v3(0, 1.0f, 0)), posOf(from)));
         woundHit(victim, sub(at, mul(way, 0.8f)), way, -1, (float)dmg, d->sharp >= 2 ? WK_CUT : WK_BLUNT);

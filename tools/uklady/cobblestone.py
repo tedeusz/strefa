@@ -15,3 +15,4 @@ LAYOUT = U(name='Cobblestone', w=50, h=62,
   wall=[(13,33,13,36),(8,14,9,15),(44,12,45,13)],
   lv=[R((44,24,45,26),0,1,'-z'), H((44,22,45,23),1), R((44,19,45,21),1,0,'-z')],
   A=[((12,44),(12,20)), ((17,28),(14,16))], B=[((44,38),(44,18)), ((34,33),(38,18))], mid=(24,44))
+LAYOUT = mirrorx(LAYOUT)     # w oryginale z perspektywy Ciemnych B jest po lewej, A po prawej

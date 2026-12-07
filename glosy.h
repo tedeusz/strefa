@@ -140,7 +140,7 @@ static float voiceOf(int id)
  * nastepny okrzyk najwczesniej po BOMB_CALL_GAP s. Lezaca bombe oglasza sie tylko raz (do podniesienia). */
 #define BOMB_CALL_GAP 30.0f
 #define WARN_RADIO_VOL 0.85f
-static int warnWho = -1, warnPend = -1, warnKind, bombCalledDrop, warnDead;
+static int warnWho = -1, warnPend = -1, warnKind, bombCalledDrop, warnDead, warnPlayKind;
 static float warnT, warnWait, bombCallCd;
 
 static void bombCallReset(void) { warnWho = warnPend = -1; warnT = warnWait = bombCallCd = 0; bombCalledDrop = warnDead = 0; stopWarn(); }
@@ -152,13 +152,13 @@ static int warnBusy(void)
 
 static void warnPlay(int id, int kind)
 {
-    int ch = id == PLAYER ? playerChar : bots[id].ch, lost = kind == BMB_LOST;     /* BMB_LOST mowi juz martwy: "bomba lezy" */
+    int ch = id == PLAYER ? playerChar : bots[id].ch, lost = kind == BMB_LOST, joy = kind == BMB_JOY;     /* BMB_LOST mowi juz martwy: "bomba lezy" */
     float vol;
-    if (!tauntsOn || (!lost && (!aliveOf(id) || crying(id)))) return;
+    if (!tauntsOn || (!lost && !joy && (!aliveOf(id) || crying(id)))) return;
     if (sideOf(id) != playerSide) return;                      /* radio druzyny: przeciwnik tego nie slyszy */
-    vol = WARN_RADIO_VOL;                                      /* radio: tak samo glosno wszedzie, bez odleglosci i scian */
+    vol = joy ? 0.95f : WARN_RADIO_VOL;                                      /* radio: tak samo glosno wszedzie, bez odleglosci i scian */
     warnWho = id;
-    warnDead = lost;
+    warnDead = lost || joy; warnPlayKind = kind;
     warnT = (float)SEEBOMB[ch][kind].n / TAUNT_RATE + 0.3f;
     playWarn(ch, kind, vol);
     chatAdd(id, SEEBOMB[ch][kind].text, -1);
@@ -179,7 +179,7 @@ static int bombCall(int id, int kind)
 static void bombSay(int id, int kind)
 {
     if (kind != BMB_LOST && warnPend >= 0 && warnKind == BMB_LOST) return;
-    if (kind == BMB_LOST || warnBusy()) { warnPend = id; warnKind = kind; warnWait = 0; }
+    if (kind == BMB_LOST || kind == BMB_JOY || warnBusy()) { warnPend = id; warnKind = kind; warnWait = 0; }
     else warnPlay(id, kind);
 }
 
@@ -190,12 +190,12 @@ static void updateWarn(float dt)
     if (warnT > 0) {
         warnT -= dt;
         if (warnWho < 0 || (!warnDead && !aliveOf(warnWho))) { stopWarn(); warnT = 0; }
-        else warnVolume(WARN_RADIO_VOL);
+        else warnVolume(warnPlayKind == BMB_JOY ? 0.95f : WARN_RADIO_VOL);
     }
     if (warnPend >= 0) {                                     /* poczekal, az ktos skonczy mowic */
         warnWait += dt;
-        if ((warnKind != BMB_LOST && !aliveOf(warnPend)) || warnWait > (warnKind == BMB_LOST ? 7.0f : 3.0f)) warnPend = -1;
-        else if (!warnBusy() && (warnKind != BMB_LOST || deathVoiceLeft(warnPend) <= 0)) { warnPlay(warnPend, warnKind); warnPend = -1; }
+        if ((warnKind != BMB_LOST && warnKind != BMB_JOY && !aliveOf(warnPend)) || warnWait > (warnKind == BMB_LOST || warnKind == BMB_JOY ? 7.0f : 3.0f)) warnPend = -1;
+        else if (!warnBusy() && ((warnKind != BMB_LOST && warnKind != BMB_JOY) || deathVoiceLeft(warnPend) <= 0)) { warnPlay(warnPend, warnKind); warnPend = -1; }
     }
 }
 

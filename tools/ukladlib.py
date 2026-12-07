@@ -22,3 +22,23 @@ def flat(*parts):
         out += p if isinstance(p, list) else [p]
     return out
 def room(x0, z0, x1, z1): return (x0, z0, x1, z1)
+
+
+# Odbicie ukladu w poziomie (A i B zamieniaja sie stronami, cala geometria razem z nimi): tak mapa wyglada z perspektywy Ciemnych,
+# gdy w oryginale bombsite A jest po prawej, a B po lewej (Inferno, Dust II, Cobblestone, Cache, Anubis).
+def mirrorx(L):
+    W = L['w']
+    mx = lambda x: W - 1 - x
+    def rect(r): return (mx(r[2]), r[1], mx(r[0]), r[3])
+    def pt(p): return (mx(p[0]),) + tuple(p[1:])
+    def op(o):
+        if o[0] == 'R': return ('R', rect(o[1]), o[2], o[3], {'+x': '-x', '-x': '+x'}.get(o[4], o[4]))
+        return (o[0], rect(o[1])) + tuple(o[2:])
+    M = dict(L)
+    for k in ('t', 'j', 'a', 'b'): M[k] = rect(L[k])
+    M['dig'] = [rect(r) for r in L['dig']]
+    M['wall'] = [rect(r) for r in L['wall']]
+    M['lv'] = [op(o) for o in L['lv']]
+    for k in ('A', 'B'): M[k] = [(pt(w), pt(e)) for w, e in L[k]]
+    M['mid'] = pt(L['mid'])
+    return M

@@ -955,6 +955,7 @@ static int itemOut, itemArm, fallLast = -1;      /* gracz: ma przedmiot w dlonia
 static float pickT, tossT, noteT;                /* animacje podniesienia i rzutu; okienko ze statystykami przedmiotu */
 static int noteTook;                             /* okienko po podniesieniu (1) czy po wyjeciu z kieszeni (0) */
 static const wchar_t *thrownName = L"";
+static const ItemDef *thrownDef;                  /* co rzucono (do rysunku na liscie zabojstw); NULL przy ciosie */
 
 #define PRAISE_TIME 2.2f
 static float praiseT;                                     /* okienko pochwaly po celnym rzucie */

@@ -213,6 +213,15 @@ static int deadCamCh, deadCamSide, deadCamMock;
 static float deadCamHp;
 static int deadCamId;
 static wchar_t deadCamName[48], deadCamWith[48];
+static float deadCamAge;                                  /* czas animacji szydercy: biegnie dalej, gdy trafienie wydluza okienko */
+static float deadCamHitT = -1;                            /* >= 0: tyle sekund temu szydzacy dostal */
+static int deadCamPart, deadCamLat, deadCamBack, deadCamFatal, deadCamFall, deadCamBlast;
+static float deadCamDmg;
+static wchar_t deadCamBy[64];
+#define JOY_TIME 3.6f
+static float joyT, joyAge;                                /* super radosc: po smierci gracza jego przedmiot kogos zabil */
+static int joyCh;
+static wchar_t joyVictim[48], joyWith[48];
 static Nade flying[MAX_NADES];
 static Cloud clouds[MAX_CLOUDS];
 static V3 boomPos;
@@ -232,7 +241,7 @@ static int darkSite, cloudSerial;
 /* co wiedza Jasni o bombsite'ach: ile jeszcze "slychac" walke przy A i B oraz ktorych ciemnych widac na radarze */
 static float siteNoise[2], spotT[MAX_BOTS + 1], smokedEntry[2][2], playerFought;
 static int spotSite[MAX_BOTS + 1];
-typedef struct { wchar_t a[24], b[24], w[24], h[24]; float t; int aSide, bSide, mine; } Feed;     /* h: asystent */
+typedef struct { wchar_t a[24], b[24], w[24], h[24]; float t; int aSide, bSide, mine; int aCh, bCh, hCh, wid, head; const void *item; } Feed;     /* h: asystent; *Ch: postacie do rysunkow, wid: bron, item: rzucony/trzymany przedmiot */
 static Feed feed[5];
 
 #include "okrzyki.h"                          /* teksty i polozenie okrzykow w okrzyki.bin */
@@ -330,7 +339,7 @@ static void playDeath(int slot, int ch, int line, float vol) { startTalk(&cry[sl
 static void stopCry(int slot) { cry[slot].on = 0; }
 static void playThanks(int ch, int line, float vol) { startTalk(&thanks, komData, &THANK[ch][line], vol); }
 static void stopThanks(void) { thanks.on = 0; }
-static void playWarn(int ch, int kind, float vol) { startTalk(&warn, widzeData, &SEEBOMB[ch][kind], vol); warn.radio = 1; }   /* zawsze przez radio */
+static void playWarn(int ch, int kind, float vol) { startTalk(&warn, widzeData, &SEEBOMB[ch][kind], vol); warn.radio = kind != BMB_JOY; }   /* okrzyki o bombie: radio; radosc po zgonie: wlasny glos */
 static void stopWarn(void) { warn.on = 0; }
 static void warnVolume(float vol) { warn.vol = vol; }
 static void playSky(int k) { startTalk(&sky, komData, &SKY_LINE[k], 0.95f); }     /* slysza wszyscy, takze przy wylaczonych okrzykach */
@@ -959,6 +968,12 @@ static void killActor(int id, int from, int w, int head)
             play(S_KILL, 0.5f);
             swprintf(popText, 64, L"+%d $", w == W_THROWN ? 300 : WEAP[w].award);
             popT = 1.6f;
+            if (pdead) {                                           /* zabil po wlasnej smierci (rzut, granat w locie): super radosc */
+                joyT = JOY_TIME; joyAge = 0; joyCh = playerChar;
+                wcsncpy(joyVictim, nameOf(id), 47); joyVictim[47] = 0;
+                wcsncpy(joyWith, w == W_THROWN ? thrownName : w == W_HE ? L"granat" : w == W_BOMB ? L"wybuch bomby" : WEAP[w].name, 47); joyWith[47] = 0;
+                bombSay(PLAYER, BMB_JOY);
+            }
         }
     }
     {
@@ -969,7 +984,7 @@ static void killActor(int id, int from, int w, int head)
         wcsncpy(f->h, helper >= 0 ? nameOf(helper) : L"", 23); f->h[23] = 0;
         wcsncpy(f->w, w == W_THROWN ? thrownName : w == W_BOMB ? L"wybuch" : head ? L"głowa" : w == W_HE ? L"granat" : w == W_KNIFE ? (from >= 0 ? handDef(from)->name : L"broń ręczna") : WEAP[w].name, 23); f->w[23] = 0;
         if (id == PLAYER && from >= 0 && from != PLAYER) {          /* 3 sekundy szydercy na srodku ekranu */
-            deadCamT = DEADCAM_TIME;
+            deadCamT = DEADCAM_TIME; deadCamAge = 0; deadCamHitT = -1; deadCamDmg = 0;
             deadCamCh = bots[from].ch;
             deadCamHp = bots[from].hp;
             deadCamId = from;
@@ -979,12 +994,58 @@ static void killActor(int id, int from, int w, int head)
             wcsncpy(deadCamWith, w == W_THROWN ? thrownName : w == W_KNIFE ? handDef(from)->name : w == W_HE ? L"granat" : WEAP[w].name, 47); deadCamWith[47] = 0;
         }
         f->aSide = from >= 0 ? sideOf(from) : 0; f->bSide = sideOf(id);
+        f->aCh = from >= 0 && from != id ? (from == PLAYER ? playerChar : bots[from].ch) : -1;
+        f->bCh = id == PLAYER ? playerChar : bots[id].ch;
+        f->hCh = helper >= 0 ? (helper == PLAYER ? playerChar : bots[helper].ch) : -1;
+        f->wid = w; f->head = head ? 1 : 0;
+        f->item = w == W_THROWN ? (const void *)thrownDef : w == W_KNIFE && from >= 0 ? (const void *)handDef(from) : NULL;
         f->mine = from == PLAYER || id == PLAYER || helper == PLAYER;
         f->t = 6.0f;
     }
 }
 
 /* obrazenia juz po pancerzu */
+
+/* Szydzacy po smierci gracza (okienko deadCam) dostal cokolwiek: od kogokolwiek, czymkolwiek (pocisk, rzucony przedmiot, granat, wybuch bomby).
+ * Radosna poza przechodzi plynnie w uderzenie w dana czesc ciala i, jesli to zgon, w upadek; czas okienka liczy sie od nowa. */
+static const wchar_t *WP_NAME[WP_COUNT] = { L"głowa", L"tułów", L"brzuch", L"szata", L"udo", L"udo", L"goleń", L"goleń", L"ramię", L"ramię", L"przedramię", L"przedramię" };
+static void deadCamStruck(int id, float d, int from, int w, int died)
+{
+    int part = WP_TORSO, face = 0, nw, side = 0;
+    if (!pdead || deadCamT <= 0 || id != deadCamId || id < 0 || id >= nbots) return;
+    nw = nWounds[id];
+    if (nw > 0) {
+        const Wound *k = &wounds[id][nw - 1];
+        if (k->exit && nw > 1) k--;                               /* wlot, nie wylot */
+        part = k->part; face = k->face;
+        if (part == WP_TORSO || part == WP_BELLY || part == WP_HEAD) side = k->u > 0.03f ? 1 : k->u < -0.03f ? -1 : 0;
+    }
+    if (part == WP_THIGH_R || part == WP_SHIN_R || part == WP_UPARM_R || part == WP_FORE_R) side = 1;
+    else if (part == WP_THIGH_L || part == WP_SHIN_L || part == WP_UPARM_L || part == WP_FORE_L) side = -1;
+    deadCamPart = part; deadCamLat = side; deadCamBack = face == 1;
+    deadCamBlast = w == W_BOMB || w == W_HE;
+    deadCamDmg = deadCamHitT >= 0 && !deadCamFatal ? deadCamDmg + d : d;
+    deadCamHp = bots[id].hp;
+    deadCamFatal = died;
+    deadCamHitT = 0;
+    deadCamT = DEADCAM_TIME;                                      /* od tej chwili zmiana pozy trwa tyle, ile normalnie cale okienko */
+    if (died) {
+        if (deadCamBlast) deadCamFall = rand() % 2 ? FALL_FLIP : FALL_SPIN;
+        else if (part >= WP_THIGH_R && part <= WP_SHIN_L) deadCamFall = FALL_KNEES;
+        else if (part >= WP_UPARM_R) deadCamFall = side > 0 ? FALL_LEFT : FALL_RIGHT;
+        else if (deadCamBack) deadCamFall = FALL_FACE;
+        else if (part == WP_HEAD) deadCamFall = FALL_BACK;
+        else deadCamFall = side > 0 ? FALL_LEFT : side < 0 ? FALL_RIGHT : rand() % 2 ? FALL_BACK : FALL_KNEES;
+    }
+    {
+        const wchar_t *what = w == W_THROWN ? thrownName : w == W_BOMB ? L"wybuch bomby" : w == W_HE ? L"granat" :
+                              w == W_KNIFE ? (from >= 0 ? handDef(from)->name : L"broń ręczna") : WEAP[w].name;
+        if (from == PLAYER) swprintf(deadCamBy, 64, L"Ty: %ls", what);
+        else if (from >= 0 && from != id) swprintf(deadCamBy, 64, L"%ls: %ls", nameOf(from), what);
+        else swprintf(deadCamBy, 64, L"%ls", what);
+    }
+}
+
 static void applyDamage(int id, float d, int from, int w, int head)
 {
     float *hp;
@@ -993,6 +1054,7 @@ static void applyDamage(int id, float d, int from, int w, int head)
     if (from >= 0 && from != id && sideOf(from) != sideOf(id)) statsDamage(from, id, d < *hp ? d : *hp, w == W_HE);
     *hp -= d;
     if (id != PLAYER && from >= 0 && sideOf(from) != bots[id].side) { bots[id].hunt = 4.0f; bots[id].last = posOf(from); }
+    deadCamStruck(id, d, from, w, *hp <= 0);
     if (*hp <= 0) killActor(id, from, w, head);
 }
 
@@ -1360,7 +1422,8 @@ static void updateEffects(float dt)
     if (popT > 0) popT -= dt;
     if (hitT > 0) hitT -= dt;
     if (praiseT > 0) praiseT -= dt;
-    if (deadCamT > 0) deadCamT -= dt;
+    if (deadCamT > 0) { deadCamT -= dt; deadCamAge += dt; if (deadCamHitT >= 0) deadCamHitT += dt; }
+    if (joyT > 0) { joyT -= dt; joyAge += dt; }
     for (i = 0; i < 5; i++) if (feed[i].t > 0) feed[i].t -= dt;
     specUpdate(dt);
 }

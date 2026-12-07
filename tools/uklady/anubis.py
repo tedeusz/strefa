@@ -16,3 +16,4 @@ LAYOUT = U(name='Anubis', w=50, h=62,
   wall=[(6,12,7,13),(43,11,44,12)],
   lv=[],
   A=[((9,50),(9,19)), ((16,24),(14,16))], B=[((41,50),(40,19)), ((34,24),(37,19))], mid=(24,47))
+LAYOUT = mirrorx(LAYOUT)     # w oryginale z perspektywy Ciemnych B jest po lewej, A po prawej

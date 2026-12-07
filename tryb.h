@@ -275,7 +275,7 @@ static void startRound(void)
     memset(nRoundKills, 0, sizeof(nRoundKills));
     for (i = 0; i <= MAX_BOTS; i++) hands[i].held = keep[i];
     lootReset();
-    deadCamT = 0;
+    deadCamT = 0; deadCamHitT = -1; joyT = 0;
     memset(parts, 0, sizeof(parts));
     memset(feed, 0, sizeof(feed));
     memcpy(lastBought, bought, sizeof(bought)); nLastBought = nBought; nBought = 0;

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Okrzyki o bombie, glosem postaci (6 na postac): widze bombe (bez miejsca, na A, na B), podnioslem, wyrzucilem, zginalem (bomba lezy). Tworzy widze.h i widze.bin.
+"""Okrzyki o bombie, glosem postaci (7 na postac): widze bombe (bez miejsca, na A, na B), podnioslem, wyrzucilem, zginalem (bomba lezy), super radosc po zabiciu przedmiotem po wlasnej smierci. Tworzy widze.h i widze.bin.
 
 Uzycie:  python3 tools/widze.py KATALOG_Z_MODELAMI      (w katalogu gry; wymagania jak w tools/okrzyki.py)
 Glosy i kolejnosc postaci sa brane z okrzyki.py. Pozostalych nagran ten skrypt nie rusza.
@@ -182,6 +182,50 @@ LOST = {
 }
 
 
+JOY = {
+ 'Papież': 'Cud! Zza grobu, a trafiłem! Alleluja!',
+ 'Biskup': 'Zza światów, a trafiony! Chwała na wysokości!',
+ 'Król': 'Nawet po śmierci królewska ręka nie chybia! Ha!',
+ 'Królowa': 'Zza grobu, a z klasą! Padnij mi do stóp, ha ha!',
+ 'Policjant': 'Trafiony po mojej śmierci! Ha, areszt wieczysty!',
+ 'Strażak': 'Hu ha! Zza grobu, a ugasiłem drania!',
+ 'Żołnierz': 'Zza grobu, a cel zniszczony! Hurra!',
+ 'Strażniczka': 'Nawet z tamtego świata pilnuję porządku! Ha!',
+ 'Marynarz': 'Hej ho! Na dnie, a harpun trafił! Ha ha!',
+ 'Pilot': 'Zestrzelony, a zestrzeliłem! Cel zniszczony, tak jest!',
+ 'Lekarka': 'Zgon stwierdzony, i to nie mój! Brawo ja!',
+ 'Pielęgniarka': 'Zza grobu, kochani! Ale mu dołożyłam!',
+ 'Ratownik': 'Nie żyję, a trafiłem! Akcja ratunkowa odwołana, ha!',
+ 'Kucharz': 'Po śmierci, a smaczny kąsek! Wołam: dokładka!',
+ 'Górnik': 'Zasypało mnie, a ja wam jeszcze dołożyłem! Szczęść Boże!',
+ 'Budowlaniec': 'Szefie, zza grobu, a robota zrobiona! Ha ha!',
+ 'Elektryk': 'Zwarcie po śmierci! Prąd ich trafił, ha!',
+ 'Rolnik': 'Zza grobu, a plon zebrany! Ha ha ha!',
+ 'Listonosz': 'Dostarczone po mojej śmierci! Polecony, ha!',
+ 'Sędzia': 'Wyrok ogłoszony zza grobu! Winny, ha ha!',
+ 'Zakonnica': 'Zmiłuj się nad nim! Ale ja się cieszę, ha ha!',
+ 'Astronautka': 'Houston, trafiłam! Z tamtej strony kosmosu, ha!',
+ 'Klaun': 'Hi hi hi! Trafiłem po śmierci! To dopiero numer!',
+ 'Kominiarz': 'Szczęście! Zza grobu, prosto w sadzę, ha!',
+ 'Leśnik': 'Zza grobu, a trop doprowadził do celu! Ha!',
+ 'Programista': 'Zaliczone po crashu! Deploy zza grobu, ha ha!',
+ 'Thomas Blacksmither': 'Hah, no proszę. Zza grobu, a nadal skuteczny.',
+ 'Prostytutka': 'Zza grobu, skarbie, a trafiłam! Mmm, super!',
+ 'Święty Mikołaj': 'Ho ho ho! Prezent zza grobu doszedł do celu!',
+ 'Piekarz': 'Zza grobu, a chrupiące! Gorący numer, ha!',
+ 'Pszczelarz': 'Zza grobu, a użądliłem! Bzzz, ha ha!',
+ 'Malarz': 'Moje ostatnie dzieło! Mistrzowski pociągnięcie, ha ha!',
+ 'Karateka': 'Nawet po śmierci cios dotarł. Oss!',
+ 'Tenisistka': 'As serwisowy zza grobu! Gem, set i mecz!',
+ 'Michael Goat': 'Zespół, cel osiągnięty zza grobu. Wynik rewelacyjny!',
+ 'Tede': 'Zza grobu, ziomki, a trafiłem! Mocny numer!',
+ 'Prince': 'Zza grobu, a kebab w dłoni! Ale się trafiło!',
+ 'Pezet': 'Zza grobu, a trafione. Punkt dla mnie, ziomek.',
+ 'Stefan': 'Zza grobu, a trafiłem! To nie błąd, to talent!',
+ 'Mechanik': 'Zgasł mi silnik, ale ten też! Naprawa nie będzie potrzebna!',
+}
+
+
 # wersje z miejscem: "widze bombe na A / na B"; Marynarz i Pilot maja inny szyk
 OV = {'Marynarz': 'Bomba na {X}! Widzę ją, załoga!', 'Pilot': 'Bomba na {X}, widzę cel.'}
 
@@ -201,12 +245,12 @@ def main():
         sys.exit(__doc__)
     models, voices = sys.argv[1], {}
     check_names()
-    assert list(SEE) == [c[0] for c in CHARS] == list(PICK) == list(THROW) == list(LOST), 'kolejnosc postaci inna niz w okrzyki.py'
+    assert list(SEE) == [c[0] for c in CHARS] == list(PICK) == list(THROW) == list(LOST) == list(JOY), 'kolejnosc postaci inna niz w okrzyki.py'
     blob, rows = bytearray(), []
     with tempfile.TemporaryDirectory() as tmp:
         for name, model, pitch, tempo, fx, _ in CHARS:
             row = []
-            for text in (SEE[name], variant(name, 'A'), variant(name, 'B'), PICK[name], THROW[name], LOST[name]):
+            for text in (SEE[name], variant(name, 'A'), variant(name, 'B'), PICK[name], THROW[name], LOST[name], JOY[name]):
                 assert all(ord(ch) < 384 for ch in text), text          # tyle znakow ma czcionka gry
                 s = synth(model, pitch, tempo, fx, spoken(text), voices, models, tmp)
                 assert 0.4 * RATE < len(s) < 7.0 * RATE, (name, text, len(s) / RATE)
@@ -217,7 +261,7 @@ def main():
         f.write(blob)
     with open('widze.h', 'w', encoding='utf-8') as f:
         f.write('/* wygenerowane przez tools/widze.py - nie edytowac recznie */\n')
-        f.write('enum { SEE_ANY, SEE_A, SEE_B, BMB_PICK, BMB_THROW, BMB_LOST, SEE_KINDS };\n')
+        f.write('enum { SEE_ANY, SEE_A, SEE_B, BMB_PICK, BMB_THROW, BMB_LOST, BMB_JOY, SEE_KINDS };\n')
         f.write('static const Taunt SEEBOMB[%d][SEE_KINDS] = {      /* at: bajt w widze.bin */\n' % len(rows))
         for name, row in rows:
             f.write(' { /* %s */\n' % name)
@@ -225,7 +269,7 @@ def main():
                 f.write('  { L"%s", %d, %d },\n' % (text, at, n))
             f.write(' },\n')
         f.write('};\n')
-    print('widze: %d nagran, %.1f MB, najdluzsze %.2f s' % (len(rows) * 6, len(blob) / 1e6, max(n for _, r in rows for *_, n in r) / RATE))
+    print('widze: %d nagran, %.1f MB, najdluzsze %.2f s' % (len(rows) * 7, len(blob) / 1e6, max(n for _, r in rows for *_, n in r) / RATE))
 
 
 if __name__ == '__main__':

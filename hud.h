@@ -216,15 +216,23 @@ static void drawPraise(void)
     }
 }
 
-/* trzy sekundy po smierci: zabojca w pelnej okazalosci szydzi z gracza */
+/* trzy sekundy po smierci: zabojca w pelnej okazalosci szydzi z gracza. Gdy w tym czasie cos go trafi (twoj rzucony przedmiot, kolega, granat,
+ * wybuch bomby), poza plynnie przechodzi w uderzenie w dana czesc ciala, a przy zgonie w upadek; czas okienka liczy sie od nowa. */
+
 static void drawDeadCam(void)
 {
     static const wchar_t *JEER[MOCKS] = { L"HA HA HA HA!", L"NA, NA, NA, NA!", L"ALE ŁATWIZNA!", L"PA, PA!" };
-    float age, grow, h, w, x, y, cx = winW / 2.0f, hop;
-    int over = phase == PH_OVER;
+    float age, grow, h, w, x, y, cx = winW / 2.0f, hop, hk = 0, fall = 0, calm, zoomOut = 0;
+    int over = phase == PH_OVER, hurt = deadCamHitT >= 0;
     wchar_t t[128];
     if (deadCamT <= 0 || !pdead || state != ST_PLAY) return;
-    age = DEADCAM_TIME - deadCamT;
+    age = deadCamAge;
+    if (hurt) {
+        float ramp = smooth01(deadCamHitT / 0.14f);
+        hk = deadCamFatal ? ramp : ramp * (1 - smooth01((deadCamHitT - 0.30f) / 0.6f));
+        if (deadCamFatal) { fall = smooth01((deadCamHitT - 0.20f) / 1.0f); zoomOut = smooth01(deadCamHitT / 0.45f); }      /* upadek: kamera sie odsuwa, zeby bylo widac cale cialo */
+    }
+    calm = 1 - hk;
     grow = 0.7f + 0.3f * clampf(age / 0.22f, 0, 1);
     h = (over ? winH * 0.46f : winH * 0.55f) * grow;
     w = h * 0.88f;
@@ -232,32 +240,70 @@ static void drawDeadCam(void)
     y = over ? winH - h - 176.0f : winH / 2.0f - h * 0.55f;    /* po koncu rundy nizej, pod wynikiem */
     rect(x - 8, y - 44, w + 16, h + 88, 0.05f, 0.02f, 0.03f, 0.62f);
     rect(x - 8, y - 44, w + 16, 4, SIDE_COL[deadCamSide][0], SIDE_COL[deadCamSide][1], SIDE_COL[deadCamSide][2], 1);
-    swprintf(t, 128, L"Załatwia Cię: %ls  (%ls)", deadCamName, deadCamWith);
+    if (hurt && deadCamFatal) swprintf(t, 128, L"Padł: %ls  (%ls)", deadCamName, deadCamBy);
+    else if (hurt) swprintf(t, 128, L"Oberwał: %ls  (%ls)", deadCamName, deadCamBy);
+    else swprintf(t, 128, L"Załatwia Cię: %ls  (%ls)", deadCamName, deadCamWith);
     if (textWidth(fontSmall, 22, FW_SEMIBOLD, t) <= w + 8) text(0, cx, y - 14, 1, SIDE_COL[deadCamSide][0], SIDE_COL[deadCamSide][1], SIDE_COL[deadCamSide][2], t);
     else textFit(cx, y - 14, w + 8, SIDE_COL[deadCamSide][0], SIDE_COL[deadCamSide][1], SIDE_COL[deadCamSide][2], t);
     hop = deadCamMock == 0 ? fabsf(sinf(age * 15)) * 0.025f : deadCamMock == 2 ? fabsf(sinf(age * 9)) * 0.10f : 0.012f * sinf(age * 7);
     if (w >= 4 && h >= 4) {
-        float half = 0.66f * 0.1f / 3.0f;
+        float half = 0.66f * 0.1f / 3.0f * (1 + 0.95f * zoomOut), dir = deadCamBack ? -1.0f : 1.0f;
         begin3d((int)x, (int)y, (int)w, (int)h);
         glMatrixMode(GL_PROJECTION);
         glLoadIdentity();
         glFrustum(-half * w / h, half * w / h, -half, half, 0.1, 20);
         glMatrixMode(GL_MODELVIEW);
         glLoadIdentity();
-        glTranslatef(0, -1.43f, -3.0f);
-        glTranslatef(deadCamMock == 2 ? 0.09f * sinf(age * 4.5f) : 0, hop, 0);
-        glRotatef(180 + (deadCamMock == 2 ? 24 * sinf(age * 4.5f) : deadCamMock == 3 ? -12 : 8 * sinf(age * 3)), 0, 1, 0);
+        glTranslatef(0, -1.43f + 0.62f * zoomOut, -3.0f);
+        glTranslatef((deadCamMock == 2 ? 0.09f * sinf(age * 4.5f) : 0) * calm, hop * calm, 0);
+        glRotatef(180 + (deadCamMock == 2 ? 24 * sinf(age * 4.5f) : deadCamMock == 3 ? -12 : 8 * sinf(age * 3)) * calm, 0, 1, 0);
+        if (hk > 0) {                                               /* reakcja calego ciala na uderzenie w dana czesc */
+            int p = deadCamPart;
+            if (deadCamBlast) { glTranslatef(0, 0.12f * hk, 0); glRotatef(-14 * hk, 1, 0, 0); }
+            else if (p == WP_HEAD) { glTranslatef(0, 0.9f, 0); glRotatef(-9 * dir * hk, 1, 0, 0); glTranslatef(0, -0.9f, 0); }
+            else if (p >= WP_THIGH_R && p <= WP_SHIN_L) { glTranslatef(0, -0.26f * hk, 0); glRotatef(deadCamLat * 9 * hk, 0, 0, 1); }
+            else if (p >= WP_UPARM_R) { glTranslatef(0, 0.9f, 0); glRotatef(deadCamLat * 10 * hk, 0, 0, 1); glTranslatef(0, -0.9f, 0); }
+            else { glTranslatef(0, 0.9f, 0); glRotatef(-30 * dir * hk, 1, 0, 0); glRotatef(deadCamLat * 6 * hk, 0, 0, 1); glTranslatef(0, -0.9f, 0); }
+        }
+        if (fall > 0) {                                           /* upadek bokiem do kamery i wysrodkowany, zeby lezacego bylo widac */
+            static const float SHIFT[FALL_COUNT] = { -0.80f, 1.05f, 0.80f, -0.80f, -0.80f, 1.05f, -0.3f };   /* BACK FACE LEFT RIGHT SPIN KNEES FLIP */
+            glTranslatef(SHIFT[deadCamFall] * fall, 0, 0);
+            if (deadCamFall != FALL_LEFT && deadCamFall != FALL_RIGHT) glRotatef(80 * fall, 0, 1, 0);
+            fallPose(deadCamFall, fall, 0);
+        }
         mockPose = deadCamMock;
         mockT = age;
-        bloodLook = hurtLevel(deadCamHp);
+        if (hurt) { mockHitPart = deadCamPart; mockHit = hk; mockHitBack = deadCamBack ? 1.0f : 0.0f; mockHitSide = deadCamLat; }
+        bloodLook = hurt && deadCamFatal ? 3 : hurtLevel(deadCamHp);
         woundOf = deadCamId;
         drawCharacter(deadCamCh, 0, 0);
         woundOf = -1;
         bloodLook = 0;
         mockPose = -1;
+        mockHitPart = -1; mockHit = 0;
         setOrtho();
     }
-    text(0, cx + sinf(age * 22) * 5.0f, y + h + 30 - fabsf(sinf(age * 11)) * 8.0f, 1, 1.0f, 0.86f, 0.25f, JEER[deadCamMock]);
+    if (hurt) {
+        swprintf(t, 128, deadCamFatal ? L"PADŁ!  -%d  %ls" : L"-%d  %ls", (int)deadCamDmg, WP_NAME[deadCamPart]);
+        text(0, cx, y + h + 30, 1, 1.0f, 0.38f, 0.30f, t);
+    } else text(0, cx + sinf(age * 22) * 5.0f, y + h + 30 - fabsf(sinf(age * 11)) * 8.0f, 1, 1.0f, 0.86f, 0.25f, JEER[deadCamMock]);
+}
+
+/* super radosc: zabiles po wlasnej smierci (rzucony przedmiot, granat w locie), tekst w klimacie twojej postaci */
+static void drawJoy(void)
+{
+    float a, pop, cx = winW / 2.0f, y, wob;
+    wchar_t t[160];
+    if (joyT <= 0 || state != ST_PLAY || joyCh < 0 || joyCh >= 40) return;
+    a = clampf(joyT / 0.5f, 0, 1);
+    pop = 0.85f + 0.15f * smooth01(joyAge / 0.2f);
+    wob = sinf(joyAge * 14.0f) * 3.0f * clampf(1 - joyAge / 1.2f, 0, 1);
+    y = 56.0f - (1 - smooth01(joyAge / 0.25f)) * 24.0f;
+    rect(cx - 330 * pop, y - 42, 660 * pop, 96, 0.10f, 0.07f, 0.0f, 0.70f * a);
+    rect(cx - 330 * pop, y - 42, 660 * pop, 4, 1.0f, 0.82f, 0.22f, a);
+    swprintf(t, 160, L"ZZA GROBU!  %ls  (%ls)", joyVictim, joyWith);
+    text(0, cx + wob, y - 14, 1, 1.0f, 0.86f, 0.25f, t);
+    textFit(cx + wob, y + 22 + sinf(joyAge * 9) * 2.0f, 620 * pop, 1.0f, 0.97f, 0.85f, SEEBOMB[joyCh][BMB_JOY].text);
 }
 
 static int propIcon;     /* ikonka na miniaturze: wieksza i na ukos */
@@ -790,26 +836,61 @@ static void drawChat(void)
     }
 }
 
+static void charIcon(int x, int y, int w, int h, int ch, int hurt);      /* w listy.h */
+static void gfan(float cx, float cy, float rx, float ry, int n, float r, float g, float b, float a);
+static void roundIcon(int kind, float cx, float cy);
+
+/* lista zabojstw jak w CS: najnowsze na dole; zamiast imion buzki postaci, miedzy nimi bron (lub przedmiot) i znak strzalu w glowe */
+#define FEED_H 28.0f
 static void drawFeed(void)
 {
-    int i;
-    wchar_t t[96];
-    for (i = 0; i < 5; i++) {
+    int i, n = 0;
+    for (i = 0; i < 5; i++) if (feed[i].t > 0) n = i + 1;
+    for (i = n - 1; i >= 0; i--) {
         const Feed *f = &feed[i];
-        float y = FEED_Y + i * 26.0f, x = winW - 20.0f;
-        int wb;
-        if (f->t <= 0) continue;
-        wb = textWidth(fontTiny, 17, FW_SEMIBOLD, f->b);
-        text(2, x, y, 2, SIDE_COL[f->bSide][0], SIDE_COL[f->bSide][1], SIDE_COL[f->bSide][2], f->b);
-        swprintf(t, 96, L"  [%ls]  ", f->w);
-        text(2, x - wb, y, 2, f->mine ? 1.0f : 0.85f, f->mine ? 0.4f : 0.85f, f->mine ? 0.35f : 0.85f, t);
-        wb += textWidth(fontTiny, 17, FW_SEMIBOLD, t);
-        if (f->h[0]) {                                  /* jak w CS: zabojca + asystent */
-            swprintf(t, 96, L" + %ls", f->h);
-            text(2, x - wb, y, 2, SIDE_COL[f->aSide][0], SIDE_COL[f->aSide][1], SIDE_COL[f->aSide][2], t);
-            wb += textWidth(fontTiny, 17, FW_SEMIBOLD, t);
+        float row = (float)(n - 1 - i), y = FEED_Y - 18.0f + row * (FEED_H + 4), ww = 66, hw = 26, x, w, ih = FEED_H - 4;
+        int blast = f->wid == W_BOMB, useW = f->item || blast || (f->wid >= 0 && f->wid < W_COUNT);
+        if (!useW) ww = (float)textWidth(fontTiny, 17, FW_SEMIBOLD, f->w) + 6;
+        else if (f->item || blast) ww = 44;
+        w = 8 + ww + hw + (f->aCh >= 0 ? hw + 4 : 0) + (f->hCh >= 0 ? 8 + 22 + 4 : 0) + (f->head ? 24 : 0);
+        x = winW - 20.0f - w;
+        rect(x, y, w, FEED_H, 0.0f, 0.0f, 0.0f, 0.55f);
+        if (f->mine) {
+            rect(x, y, w, 2, 1.0f, 0.4f, 0.35f, 1); rect(x, y + FEED_H - 2, w, 2, 1.0f, 0.4f, 0.35f, 1);
+            rect(x, y, 2, FEED_H, 1.0f, 0.4f, 0.35f, 1); rect(x + w - 2, y, 2, FEED_H, 1.0f, 0.4f, 0.35f, 1);
         }
-        text(2, x - wb, y, 2, SIDE_COL[f->aSide][0], SIDE_COL[f->aSide][1], SIDE_COL[f->aSide][2], f->a);
+        x += 4;
+        if (f->aCh >= 0) {
+            charIcon((int)x, (int)y + 2, (int)hw, (int)ih, f->aCh, 0);
+            rect(x, y + FEED_H - 5, hw, 3, SIDE_COL[f->aSide][0], SIDE_COL[f->aSide][1], SIDE_COL[f->aSide][2], 1);
+            x += hw + 4;
+        }
+        if (f->hCh >= 0) {                                      /* asystent: plus i mniejsza buzka */
+            rect(x + 1, y + FEED_H / 2 - 1, 6, 2, 0.9f, 0.9f, 0.9f, 1); rect(x + 3, y + FEED_H / 2 - 3, 2, 6, 0.9f, 0.9f, 0.9f, 1);
+            x += 8;
+            charIcon((int)x, (int)y + 4, 22, (int)ih - 4, f->hCh, 0);
+            x += 22 + 4;
+        }
+        if (f->item) {
+            rect(x, y + 2, ww, ih, 0.30f, 0.42f, 0.58f, 0.85f);
+            itemZoom = 0.0125f;
+            itemView((int)x, (int)y + 2, (int)ww, (int)ih, (const ItemDef *)f->item, 35.0f);
+            itemZoom = 0.022f;
+        } else if (blast) {                                      /* wybuch bomby */
+            rect(x, y + 2, ww, ih, 0.30f, 0.42f, 0.58f, 0.85f);
+            roundIcon(RW_BLAST, x + ww / 2, y + FEED_H / 2);
+        } else if (useW) weaponIcon((int)x, (int)y + 2, (int)ww, (int)ih, f->wid);
+        else text(2, x + 3, y + 19, 0, 0.9f, 0.9f, 0.9f, f->w);
+        x += ww;
+        if (f->head) {                                          /* strzal w glowe: czerwona tarcza z kropka */
+            float cx = x + 12, cy = y + FEED_H / 2;
+            gfan(cx, cy, 9, 9, 16, 0.95f, 0.15f, 0.12f, 1);
+            gfan(cx, cy, 5.5f, 5.5f, 16, 0.08f, 0.02f, 0.02f, 1);
+            gfan(cx, cy, 2.6f, 2.6f, 12, 0.95f, 0.15f, 0.12f, 1);
+            x += 24;
+        }
+        charIcon((int)x, (int)y + 2, (int)hw, (int)ih, f->bCh, 3);
+        rect(x, y + FEED_H - 5, hw, 3, SIDE_COL[f->bSide][0], SIDE_COL[f->bSide][1], SIDE_COL[f->bSide][2], 1);
     }
 }
 
@@ -1353,6 +1434,7 @@ static void drawHud(void)
 
     drawPraise();
     drawDeadCam();
+    drawJoy();
 #ifndef STREFA_ANDROID
     if (keys[VK_TAB] && (state == ST_PLAY || state == ST_PAUSE) && netOn) drawNetScoreboard(); else
 #endif

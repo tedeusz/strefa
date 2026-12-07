@@ -1116,6 +1116,24 @@ static void drawBust(int id)
 #define MOCKS 4
 static int mockPose = -1;
 static float mockT;
+static int mockHitPart = -1, mockHitSide;       /* szydzacy dostal: czesc ciala (WP_*) i strona (+1 prawa, -1 lewa, 0 srodek) */
+static float mockHit, mockHitBack;              /* sila reakcji 0..1; 1: trafiony od tylu */
+
+/* rece trafionego: ranna zwisa, druga lapie sie za ranę; brzuch i tulow: obie na brzuchu; glowa: obie przy glowie; nogi: rece w bok; wybuch: w gore */
+static void hitArm(int s, V3 *el, V3 *hd)
+{
+    V3 te, th;
+    int part = mockHitPart;
+    if (part == WP_HEAD) { te = v3(s * 0.30f, 1.38f, -0.12f); th = v3(s * 0.12f, 1.60f, -0.20f); }
+    else if (part >= WP_UPARM_R && part <= WP_FORE_L) {
+        int mine = (part == WP_UPARM_R || part == WP_FORE_R) == (s > 0);
+        if (mine) { te = v3(s * 0.34f, 0.98f, -0.05f); th = v3(s * 0.30f, 0.70f, -0.08f); }
+        else { te = v3(-s * 0.24f, 1.10f, -0.12f); th = v3(-s * 0.12f, 1.20f, -0.30f); }
+    } else if (part >= WP_THIGH_R) { te = v3(s * 0.44f, 1.30f, -0.04f); th = v3(s * 0.62f, 1.36f, -0.04f); }
+    else { te = v3(s * 0.26f, 1.08f, -0.10f); th = v3(s * 0.06f, 1.00f, -0.24f); }
+    *el = add(mul(*el, 1 - mockHit), mul(te, mockHit));
+    *hd = add(mul(*hd, 1 - mockHit), mul(th, mockHit));
+}
 
 /* lokcie i dlonie; s = +1 prawa reka postaci. Postac patrzy w strone -z, czyli na ogladajacego. */
 static void mockArm(int s, V3 *el, V3 *hd)
@@ -1240,8 +1258,9 @@ static void drawCharacter(int id, float walk, int armsForward)
     if (mockPose >= 0) {                                    /* glowa odrzucona w smiechu albo kiwajaca sie */
         glPushMatrix();
         glTranslatef(0, 1.50f, 0);
-        if (mockPose == 0) glRotatef(11 + 7 * sinf(mockT * 15), 1, 0, 0);
-        else glRotatef(12 * sinf(mockT * (mockPose == 2 ? 4.5f : 6.0f)), 0, 0, 1);
+        if (mockPose == 0) glRotatef((11 + 7 * sinf(mockT * 15)) * (1 - mockHit), 1, 0, 0);
+        else glRotatef(12 * sinf(mockT * (mockPose == 2 ? 4.5f : 6.0f)) * (1 - mockHit), 0, 0, 1);
+        if (mockHit > 0) glRotatef(mockHitPart == WP_HEAD ? (mockHitBack > 0.5f ? -34.0f : 40.0f) * mockHit : 10.0f * mockHit, 1, 0, 0);   /* glowa: szarpniecie od ciosu */
         glTranslatef(0, -1.50f, 0);
         drawHeadScaled(id);
         glPopMatrix();
@@ -1267,7 +1286,7 @@ static void drawCharacter(int id, float walk, int armsForward)
             el = add(mul(el, 1 - pushArm), mul(v3(s * 0.24f, 1.30f, -0.28f), pushArm));
             hd = add(mul(hd, 1 - pushArm), mul(v3(s * 0.15f, 1.34f, -0.62f), pushArm));
         }
-        if (mockPose >= 0) { mockArm(s, &el, &hd); mockFingers(s, hd, hand); }
+        if (mockPose >= 0) { mockArm(s, &el, &hd); if (mockHit > 0) hitArm(s, &el, &hd); mockFingers(s, hd, hand); }
         ellipsoid(sh.x, sh.y, sh.z, 0.082f, 0.082f, 0.095f, c->top);
         tube(sh, el, 0.075f, 0.062f, c->top, 8);
         tube(el, hd, 0.062f, 0.046f, c->torso == T_KEBAB || c->torso == T_TEE || c->torso == T_PAULDRON || c->torso == T_SNIPER || c->torso == T_DIY ? hand : c->top, 8);   /* krotki rekaw */

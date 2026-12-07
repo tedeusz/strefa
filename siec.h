@@ -348,7 +348,7 @@ static void netRespawn(V3 p, float y)
     memset(hurtMark, 0, sizeof hurtMark);
     memset(&stun[PLAYER], 0, sizeof stun[PLAYER]);
     memset(&melee[PLAYER], 0, sizeof melee[PLAYER]);
-    zoom = rezoom = 0; nadeArm = 0; buyMenu = BM_CLOSED; spectate = 0; deadCamT = 0; itemOut = itemArm = 0;
+    zoom = rezoom = 0; nadeArm = 0; buyMenu = BM_CLOSED; spectate = 0; deadCamT = 0; deadCamHitT = -1; joyT = 0; itemOut = itemArm = 0;
     armor = 0; helmet = 0; pkit = 0;
     net.spawnAge = 0;
     money = MAX_MONEY;

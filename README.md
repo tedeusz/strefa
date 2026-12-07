@@ -1,10 +1,20 @@
-# Strefa 1.15
+# Strefa 1.16
 
 Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
 
 Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8).
 
 ![Podgląd gry](docs/podglad14.png)
+
+## Nowości w 1.16
+
+**Lista zabójstw jak w CS.** Najnowsze wpisy są na dole (starsze wyżej). Zamiast imion rysunki: głowa zabójcy, broń (albo rzucony przedmiot, trzymany przedmiot przy ciosie, gwiazda wybuchu przy bombie), czerwony znak tarczy przy strzale w głowę i głowa ofiary z krwią. Kolorowy pasek pod głową pokazuje drużynę, asystent to „+” i mniejsza głowa, wpisy z twoim udziałem mają czerwoną ramkę.
+
+**Układ stron A/B jak w oryginałach (z perspektywy Ciemnych).** Inferno, Dust II, Cobblestone, Cache i Anubis mają B po lewej, A po prawej (cała geometria odbita w poziomie, więc trasy zostały przy swoich bombsite'ach); Mirage, Overpass i Ancient mają A po lewej, B po prawej; Nuke ma A nad B. Vertigo i Santorini bez zmian (brak pewnych źródeł). Inferno nie ma już ślepego zaułka przy drodze ze środka na B.
+
+**Szyderca po twojej śmierci dostaje.** Gdy w trakcie okienka z postacią, która cię zabiła, cokolwiek ją trafi, radosna poza (gest, taniec, „pa, pa”) płynnie przechodzi w uderzenie w konkretną część ciała: głowa odskakuje, tułów składa się wpół, ranna ręka zwisa, a druga łapie się za ranę, nogi uginają się, wybuch unosi. Źródło nie ma znaczenia: twój rzucony przedmiot, kolega z drużyny, granat, wybuch bomby. Miejsce trafienia bierze się z rany zapisanej na ciele (ta sama, którą widać w grze). Jeśli to zgon, następuje upadek (do tyłu, na twarz, na bok, na kolana, salto przy wybuchu), a kamera odsuwa się i pokazuje całe ciało. Czas okienka liczy się od nowa w chwili trafienia, więc cała zmiana animacji trwa tyle, ile normalnie całe okienko. Gdy trafiony przeżył, wraca do swojej pozy. W nagłówku widać, kto i czym trafił, a pod postacią obrażenia i część ciała.
+
+**Przedmioty rzucone przed śmiercią dalej zadają obrażenia** (rzucony przedmiot albo granat w locie), a zabicie nimi po własnej śmierci daje **super radość**: złoty baner „ZZA GROBU!” z nazwą ofiary i przedmiotem, tekst w klimacie twojej postaci (40 nowych nagrań, po jednym na postać, własnym głosem, bez radia) oraz normalny frag i nagroda.
 
 ## Nowości w 1.15
 
