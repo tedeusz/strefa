@@ -303,11 +303,11 @@ static const Taunt PAIN[48][PAINS] = {      /* at: bajt w bole.bin */
   { L"Au! Niech ktoś to nagra!", 3561146, 33239 },
  },
  { /* Krzychu */
-  { L"Helena, mam zawał!", 4051089, 22525 },
-  { L"O kurde-twarz, boli!", 4062352, 24258 },
-  { L"Ty kanalio, kto to rzucił?!", 4074481, 27200 },
-  { L"Co ty za pawiana świrujesz?!", 4088081, 23786 },
-  { L"Nie obrażaj pan, to boli!", 4099974, 27075 },
+  { L"Helena, mam zawał!", 4051089, 25831 },
+  { L"O kurde-twarz, boli!", 4064005, 26637 },
+  { L"Ty kanalio, kto to rzucił?!", 4077324, 28028 },
+  { L"Co ty za pawiana świrujesz?!", 4091338, 24273 },
+  { L"Nie obrażaj pan, to boli!", 4103475, 25376 },
  },
  { /* Żona Krzycha */
   { L"Ała! Zawsze przez ciebie!", 3577766, 34909 },

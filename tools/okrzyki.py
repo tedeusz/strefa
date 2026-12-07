@@ -510,7 +510,7 @@ CHARS = [
   'Co ty za pawiana tu świrujesz, panie?',
   'A zasadził ci ktoś laczkiem w kapelusz?',
   'Ty kanalio! O kurde-twarz, ale pudło!',
-  'Moje ulubione! Przeciwnik na ziemi!',
+  'Moje ulubiene! Przeciwnik na ziemi!',
   'Nie obrażaj pan, dobre? Celuj lepiej!',
   'O, w kapelusz węża! Prosto w dziesiątkę!',
   'Helena, mam rundę!!! Mam wygraną!',
@@ -622,7 +622,7 @@ def synth(model, pitch, tempo, fx, text, voices, models, tmp):
 
 
 START_NEW = 48          # postacie od tego numeru dopisuje tryb --dopisz; wczesniejsze nagrania zostaja bez zmian
-REPLACE = {46: 'Michał'}   # numer -> stara nazwa: nowa postac (Zul) wchodzi w miejsce starej; osierocone bajty usuwa tools/zageszczaj.py
+REPLACE = {43: 'Krzychu'}   # numer -> stara nazwa: nowa postac (Zul) wchodzi w miejsce starej; osierocone bajty usuwa tools/zageszczaj.py
 
 
 def args():

@@ -346,12 +346,12 @@ static const Taunt DEATH[48][DEATHS] = {      /* at: bajt w zgony.bin; dwa ostat
   { L"Auuuuu!", 4464145, 44061 },
  },
  { /* Krzychu */
-  { L"Helena... mam zawał... na dobre.", 5099638, 33659 },
-  { L"O kurde-twarz... to już koniec.", 5116468, 33298 },
-  { L"Pierdykniem... bo odwykniem... pyk.", 5133117, 34003 },
-  { L"Powiedzcie żonie... Jan Sebastian Bach...", 5150119, 43949 },
-  { L"Uuuch...", 5172094, 23045 },
-  { L"Nieeeee!", 5183617, 40776 },
+  { L"Helena... mam zawał... na dobre.", 5099638, 34065 },
+  { L"O kurde-twarz... to już koniec.", 5116671, 33665 },
+  { L"Pierdykniem... bo odwykniem... pyk.", 5133504, 32816 },
+  { L"Powiedzcie żonie... Jan Sebastian Bach...", 5149912, 44384 },
+  { L"Uuuch...", 5172104, 23045 },
+  { L"Nieeeee!", 5183627, 40776 },
  },
  { /* Żona Krzycha */
   { L"Och... a w domu nieumyte naczynia.", 4486176, 48856 },

@@ -217,9 +217,9 @@ static const Taunt THANK[48][THANKS] = {      /* at: bajt w komunikaty.bin */
   { L"Za to dostaniesz wywiad.", 2791257, 32091 },
  },
  { /* Krzychu */
-  { L"Moje ulubione! Dzięki, brachu!", 3220580, 39976 },
-  { L"No jak nie, jak tak, dzięki, panie!", 3240568, 38477 },
-  { L"Jan Sebastian Bach, dobry z ciebie człowiek!", 3259807, 52226 },
+  { L"Moje ulubiene! Dzięki, brachu!", 3220580, 38991 },
+  { L"No jak nie, jak tak, dzięki, panie!", 3240076, 36138 },
+  { L"Jan Sebastian Bach, dobry z ciebie człowiek!", 3258145, 52038 },
  },
  { /* Żona Krzycha */
   { L"No, wreszcie coś zrobione porządnie. Dzięki.", 2807303, 72634 },

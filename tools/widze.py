@@ -104,7 +104,7 @@ PICK = {
  'Tomek': 'Mam bombę. Wdrażam ją na produkcję.',
  'Marek': 'Mam bombę. Niosę ją ostrożnie, jak dowód.',
  'Katarzyna': 'Mam bombę. Ostatni komunikat przed wybuchem.',
- 'Krzychu': 'Mam bombę! Moje ulubione!',
+ 'Krzychu': 'Mam bombę! Moje ulubiene!',
  'Żona Krzycha': 'Mam bombę. Sprzątam, skoro nikt inny nie chce.',
  'PeeDee': 'Mam bombę. Zeskakuję z nią na miejsce.',
  'Michał': 'Mam bombę. Wolałbym siedzieć w domu.',
