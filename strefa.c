@@ -190,6 +190,12 @@ static float accSpeed, landPen;               /* predkosc liczona dla celnosci (
 static float sprawl, throwArm, pushArm, kickLeg;  /* poza modelu: upadek; reka w zamachu; popchniecie; kopniak */
 static float rayTerrain(V3 o, V3 d, float maxd, V3 *n);      /* w poziomy.h */
 static float lvlTop;
+#if defined(STREFA_R2) && !defined(STREFA_ANDROID)
+#include "r2.h"                               /* silnik 2.0: shadery, cienie, HDR (patrz docs/silnik-2.md) */
+#define R2_BUILD 1
+#else
+#define r2Active() 0
+#endif
 #include "slady.h"
 #include "postacie.h"
 #include "bron.h"
@@ -2655,6 +2661,34 @@ static void downCamera(V3 *cam, float *camYaw, float *camPitch, float *roll)
     if (rising(PLAYER)) *roll += sinf(s->t * 9.0f) * 5.0f * (1 - k);
 }
 
+/* 3D bez HUD: swiat, postacie, przedmioty, efekty; pass 1 = tylko to, co rzuca cien (silnik 2.0) */
+static int sceneMenuCam, sceneCeiling;
+static float sceneYaw, sceneAspect;
+static V3 sceneCamPos;
+static void scenePass(int shadow)
+{
+    drawWorld(shadow ? 0 : sceneCeiling);
+    if (sceneMenuCam) return;
+    if (!shadow) drawHoles();
+    drawBots();
+    drawItems();
+    drawDrops();
+    drawBombWorld(sceneYaw);
+    if (shadow) return;
+    drawEffects();
+    drawNades(sceneYaw);
+    drawMarkers(sceneCamPos, sceneYaw);
+}
+/* bron zawsze w zwyklym kacie widzenia */
+static void sceneWeapon(void)
+{
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    glFrustum(-0.05f * tanf(37.0f * PI / 180) * sceneAspect, 0.05f * tanf(37.0f * PI / 180) * sceneAspect, -0.05f * tanf(37.0f * PI / 180), 0.05f * tanf(37.0f * PI / 180), 0.05, 420);
+    glMatrixMode(GL_MODELVIEW);
+    drawWeapon();
+}
+
 static void render(void)
 {
     float aspect = (float)winW / (float)(winH > 0 ? winH : 1);
@@ -2701,21 +2735,17 @@ static void render(void)
     glRotatef(-camPitch * 180 / PI, 1, 0, 0);
     glRotatef(camYaw * 180 / PI, 0, 1, 0);
     glTranslatef(-cam.x, -cam.y, -cam.z);
-    drawWorld(!menuCam && !(pdead && cam.y > mapSet[curMap].wallH + lvlTop));
-    if (!menuCam) {
-        drawHoles();
-        drawBots();
-        drawItems();
-        drawDrops();
-        drawBombWorld(camYaw);
-        drawEffects();
-        drawNades(camYaw);
-        drawMarkers(cam, camYaw);
-        glMatrixMode(GL_PROJECTION);          /* bron zawsze w zwyklym kacie widzenia */
-        glLoadIdentity();
-        glFrustum(-0.05f * tanf(37.0f * PI / 180) * aspect, 0.05f * tanf(37.0f * PI / 180) * aspect, -0.05f * tanf(37.0f * PI / 180), 0.05f * tanf(37.0f * PI / 180), 0.05, 420);
-        glMatrixMode(GL_MODELVIEW);
-        drawWeapon();
+    sceneMenuCam = menuCam; sceneCeiling = !menuCam && !(pdead && cam.y > mapSet[curMap].wallH + lvlTop); sceneYaw = camYaw; sceneCamPos = cam; sceneAspect = aspect;
+#ifdef R2_BUILD
+    if (r2Active()) {
+        float sk[3];
+        sk[0] = mapSet[curMap].sky[0] / 255.0f; sk[1] = mapSet[curMap].sky[1] / 255.0f; sk[2] = mapSet[curMap].sky[2] / 255.0f;
+        r2Frame(cam, 0.05f, 220.0f, scenePass, menuCam ? NULL : sceneWeapon, sk);
+    } else
+#endif
+    {
+        scenePass(0);
+        if (!menuCam) sceneWeapon();
     }
     drawHud();
 #ifdef STREFA_ANDROID
@@ -2814,6 +2844,9 @@ static LRESULT CALLBACK wndProc(HWND h, UINT m, WPARAM w, LPARAM l)
 static void handleKeys(void)
 {
     if (pressed[VK_F11]) toggleFullscreen();
+#ifdef R2_BUILD
+    if (pressed[VK_F9] && r2Ok) { r2On = !r2On; say(r2On ? L"Grafika 2.0 (F9)" : L"Grafika klasyczna (F9)"); }
+#endif
 #ifdef STREFA_ANDROID
     if (pressed[VK_F5]) { musicOn = !musicOn; say(musicOn ? L"Muzyka włączona" : L"Muzyka wyłączona"); }
 #else
@@ -2958,6 +2991,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prevInst, PWSTR cmd, int show)
     fontTiny = makeFont(17, FW_SEMIBOLD);
     fontList = makeFont(26, FW_SEMIBOLD);
     fontBig = makeFont(44, FW_BOLD);
+#ifdef R2_BUILD
+    r2Init();                                    /* nie udalo sie (stara karta): zostaje grafika klasyczna */
+#endif
     initWeaponTextures();
     initCharacters();
     initPropTextures();

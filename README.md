@@ -1,10 +1,14 @@
-# Strefa 1.17
+# Strefa 2.0
 
 Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
 
 Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8).
 
 ![Podgląd gry](docs/podglad14.png)
+
+## Nowości w 2.0
+
+**Silnik graficzny 2.0 (etap 1).** Ta sama gra, ale obraz liczony shaderami: cień słońca, oświetlenie zależne od mapy (słońce, niebo, odbicie od ziemi, mgła), HDR, SSAO, bloom, tonemapping filmowy i FXAA. Klawisz **F9** przełącza w locie grafikę 2.0 i klasyczną; gdy karta graficzna nie obsłuży shaderów, gra sama zostaje przy klasycznej. 2.0 zawiera całą rozgrywkę 1.x, bo kod gry jest wspólny (zmiana rozgrywki w 1.x trafia do 2.0 przy kolejnym scaleniu, bez przepisywania). Opis budowy, wersjonowania i planu kolejnych etapów (światło per mapa, materiały, siatki postaci z realistycznymi twarzami, animacje szkieletowe): [docs/silnik-2.md](docs/silnik-2.md). Android bez zmian.
 
 ## Nowości w 1.17
 
