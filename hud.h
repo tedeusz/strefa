@@ -704,59 +704,91 @@ static void radarFrame(float x, float y, float r, float cr, float cg, float cb, 
     glLineWidth(1.0f);
 }
 
+/* dwa radary jak w CS: 0 = cala mapa, stala (polnoc u gory, ruszasz sie po niej); 1 = wokol gracza, obracany (twoj kierunek zawsze u gory, widac okolice) */
+static int radarMode;
+static float rdCx, rdCy, rdA, rdPx, rdPz, rdSc, rdOx, rdOy, rdW, rdH;
+static void rdPt(float wx, float wz, float *sx, float *sy)       /* pole mapy -> piksel radaru */
+{
+    if (!radarMode) { *sx = rdOx + wx * rdSc; *sy = rdOy + wz * rdSc; return; }
+    {
+        float dx = (wx - rdPx) * rdSc, dz = (wz - rdPz) * rdSc;
+        *sx = rdCx + dx * cosf(rdA) - dz * sinf(rdA);
+        *sy = rdCy + dx * sinf(rdA) + dz * cosf(rdA);
+    }
+}
+static int rdIn(float x, float y, float m) { return x > rdOx + m && x < rdOx + rdW - m && y > rdOy + m && y < rdOy + rdH - m; }
+
 static void drawRadar(void)
 {
-    float s = radarScale(), ox = 16, oy = 16;
+    float s = radarScale(), ox = 16, oy = 16, gx, gy, gs;
     int x, z, i, k;
-    rect(ox - 4, oy - 4, MW * s + 8, MH * s + 8, 0, 0, 0, 0.55f);
+    rdOx = ox; rdOy = oy;
+    if (!radarMode) { rdW = MW * s; rdH = MH * s; rdSc = s; gx = ox; gy = oy; gs = s; }
+    else {
+        rdH = rdW = MH * s; rdSc = 7.0f; rdPx = ppos.x / CELL; rdPz = ppos.z / CELL; rdA = -yaw;
+        rdCx = ox + rdW / 2; rdCy = oy + rdH / 2; gx = 0; gy = 0; gs = rdSc;
+    }
+    rect(ox - 4, oy - 4, rdW + 8, rdH + 8, 0, 0, 0, 0.55f);
+    if (radarMode) { glEnable(GL_SCISSOR_TEST); glScissor((int)ox, (int)(winH - oy - rdH), (int)rdW, (int)rdH); }
+    if (radarMode) { glPushMatrix(); glTranslatef(rdCx, rdCy, 0); glRotatef(-yaw * 180.0f / PI, 0, 0, 1); glTranslatef(-rdPx * rdSc, -rdPz * rdSc, 0); }
     for (k = 0; k < 2; k++) {
         const unsigned char *r = mapSet[curMap].site[k];
-        rect(ox + r[0] * s, oy + r[1] * s, (r[2] - r[0] + 1) * s, (r[3] - r[1] + 1) * s, 1.0f, 0.8f, 0.1f, 0.20f);
+        rect(gx + r[0] * gs, gy + r[1] * gs, (r[2] - r[0] + 1) * gs, (r[3] - r[1] + 1) * gs, 1.0f, 0.8f, 0.1f, 0.20f);
     }
     for (z = 0; z < MH; z++)
         for (x = 0; x < MW; x++) {
             char c = cellAt(x, z);
-            if (c == '#') rect(ox + x * s, oy + z * s, s, s, 0.62f, 0.62f, 0.64f, 0.8f);
-            else if (c == '+' || isProp(c)) rect(ox + x * s, oy + z * s, s, s, 0.55f, 0.4f, 0.2f, 0.8f);
+            if (radarMode && (fabsf(x + 0.5f - rdPx) > 24 || fabsf(z + 0.5f - rdPz) > 24)) continue;
+            if (c == '#') rect(gx + x * gs, gy + z * gs, gs, gs, 0.62f, 0.62f, 0.64f, 0.8f);
+            else if (c == '+' || isProp(c)) rect(gx + x * gs, gy + z * gs, gs, gs, 0.55f, 0.4f, 0.2f, 0.8f);
             if (c != '#' && lvlNow()) {                  /* wyzej: jasniej, pomost: niebieski */
                 const Lvl *l = &lvlNow()[z * MW + x];
                 float up = (l->h + l->rise * 0.5f) * LU;
-                if (up > 0) rect(ox + x * s, oy + z * s, s, s, 0.9f, 0.9f, 0.9f, clampf(up * 0.08f, 0, 0.35f));
-                if (l->deck) rect(ox + x * s, oy + z * s, s, s, 0.25f, 0.55f, 0.95f, 0.30f);
+                if (up > 0) rect(gx + x * gs, gy + z * gs, gs, gs, 0.9f, 0.9f, 0.9f, clampf(up * 0.08f, 0, 0.35f));
+                if (l->deck) rect(gx + x * gs, gy + z * gs, gs, gs, 0.25f, 0.55f, 0.95f, 0.30f);
             }
         }
+    if (radarMode) glPopMatrix();
     if (michalPlays()) {
         int n = 0;
         for (z = 0; z < MH; z++)
             for (x = 0; x < MW; x++) {
                 char c = cellAt(x, z);
                 if (c >= 'A' && c <= 'E' && isCultProp(mapSet[curMap].slot[c - 'A'].type)) {
-                    float px = ox + (x + 0.5f) * s, pz = oy + (z + 0.5f) * s;
+                    float px, pz;
+                    rdPt(x + 0.5f, z + 0.5f, &px, &pz);
                     rect(px - 1.2f, pz - 5, 2.4f, 10, 1.0f, 0.88f, 0.30f, 1); rect(px - 4, pz - 2, 8, 2.4f, 1.0f, 0.88f, 0.30f, 1);
                     n++;
                 }
             }
-        if (n) text(2, ox, oy + MH * s + 24, 0, 1.0f, 0.88f, 0.30f, L"+ miejsca kultu Jana Pawła II");
+        if (n) text(2, ox, oy + rdH + 24, 0, 1.0f, 0.88f, 0.30f, L"+ miejsca kultu Jana Pawła II");
     }
     for (k = 0; k < 2; k++) {
         const unsigned char *r = mapSet[curMap].site[k];
-        text(0, ox + (r[0] + r[2] + 1) * s / 2, oy + (r[1] + r[3] + 1) * s / 2 + 8, 1, 1.0f, 0.85f, 0.2f, k ? L"B" : L"A");
+        float px, pz;
+        rdPt((r[0] + r[2] + 1) / 2.0f, (r[1] + r[3] + 1) / 2.0f, &px, &pz);
+        if (!radarMode || rdIn(px, pz, 6)) text(0, px, pz + 8, 1, 1.0f, 0.85f, 0.2f, k ? L"B" : L"A");
     }
     for (i = 0; i < nbots; i++) {
-        float px = ox + bots[i].pos.x / CELL * s, pz = oy + bots[i].pos.z / CELL * s;
+        float px, pz;
         if (!bots[i].alive) continue;
+        rdPt(bots[i].pos.x / CELL, bots[i].pos.z / CELL, &px, &pz);
         if (bots[i].side == playerSide) rect(px - 3, pz - 3, 6, 6, 0.3f, 0.9f, 1.0f, 1);
         else if (bots[i].seen > 0 || bots[i].flash > 0) rect(px - 3, pz - 3, 6, 6, 1, 0.2f, 0.15f, 1);
     }
     if (bombState == BOMB_PLANTED || (playerSide == SIDE_DARK && (bombState == BOMB_DROPPED || (bombState == BOMB_CARRIED && bombCarrier != PLAYER && bombCarrier >= 0)))) {
         V3 p = bombState == BOMB_CARRIED ? bots[bombCarrier].pos : bombPos;
-        float px = ox + p.x / CELL * s, pz = oy + p.z / CELL * s, tt = (float)(GetTickCount() % 1000) / 1000.0f;
+        float px, pz, tt = (float)(GetTickCount() % 1000) / 1000.0f;
         int blink = bombState != BOMB_PLANTED || ((int)(bombT * 3) & 1);
+        rdPt(p.x / CELL, p.z / CELL, &px, &pz);
+        if (radarMode && !rdIn(px, pz, 12)) {             /* poza oknem: znacznik przy brzegu, w strone bomby */
+            px = clampf(px, rdOx + 12, rdOx + rdW - 12); pz = clampf(pz, rdOy + 12, rdOy + rdH - 12);
+        }
         if (bombState == BOMB_CARRIED) {            /* nosiciel: jego kropka dostaje pulsujaca pomaranczowa obwodke i napis */
             radarFrame(px, pz, 8.0f + 2.0f * sinf(tt * 6.28f), 1.0f, 0.55f, 0.05f, 1.0f);
             radarFrame(px, pz, 12.0f + 5.0f * tt, 1.0f, 0.55f, 0.05f, 1.0f - tt);
             text(2, px + 12, pz - 8, 0, 1.0f, 0.7f, 0.2f, L"C4");
-        } else {                                    /* lezaca / podlozona: duzy znacznik z falujacymi ramkami, widac z daleka */
+        } else {                                    /* lezaca / podlozona: duzy znacznik z falujacymi ramkami */
             radarFrame(px, pz, 11.0f + 12.0f * tt, 1.0f, 0.55f, 0.05f, 1.0f - tt);
             radarFrame(px, pz, 11.0f + 12.0f * fmodf(tt + 0.5f, 1.0f), 1.0f, 0.55f, 0.05f, 1.0f - fmodf(tt + 0.5f, 1.0f));
             rect(px - 8, pz - 8, 16, 16, 0, 0, 0, 0.9f);
@@ -767,15 +799,18 @@ static void drawRadar(void)
         }
     }
     if (!pdead) {
-        float px = ox + ppos.x / CELL * s, pz = oy + ppos.z / CELL * s;
+        float px, pz, dx = sinf(yaw), dz = -cosf(yaw);
+        rdPt(ppos.x / CELL, ppos.z / CELL, &px, &pz);
+        if (radarMode) { dx = 0; dz = -1; }
         if (bombState == BOMB_CARRIED && bombCarrier == PLAYER) { float tt = (float)(GetTickCount() % 1000) / 1000.0f; rect(px - 6, pz - 6, 12, 12, 1.0f, 0.55f, 0.05f, 0.55f + 0.4f * sinf(phaseT * 4.0f)); radarFrame(px, pz, 10.0f + 6.0f * tt, 1.0f, 0.55f, 0.05f, 1.0f - tt); }   /* nosisz bombe */
         rect(px - 3, pz - 3, 6, 6, 0.3f, 1, 0.4f, 1);
         glColor3f(0.3f, 1, 0.4f);
         glBegin(GL_LINES);
         glVertex2f(px, pz);
-        glVertex2f(px + sinf(yaw) * 12, pz - cosf(yaw) * 12);
+        glVertex2f(px + dx * 12, pz + dz * 12);
         glEnd();
     }
+    if (radarMode) glDisable(GL_SCISSOR_TEST);
 }
 
 /* nosisz bombe (jak ikona C4 w CS): kosc z lampka i lontem; miga, gdy stoisz na bombsite'cie i mozna podlozyc */
@@ -799,27 +834,6 @@ static void drawBombBadge(float x, float y)
     text(0, x + 46, y + 14, 0, 1.0f, 0.6f + 0.3f * pulse, 0.2f, L"BOMBA");
     swprintf(t, 64, site ? L"podłóż: 5" : L"klawisz 5");
     text(2, x + 46, y + 31, 0, 0.85f, 0.85f, 0.85f, t);
-}
-
-/* strzalka i odleglosc do bomby: lezacej (dla ciemnych) albo podlozonej (dla wszystkich); gora ekranu pod wynikiem */
-static void drawBombArrow(void)
-{
-    float cx = winW / 2.0f, cy = 112.0f, rel, d, tt = (float)(GetTickCount() % 800) / 800.0f;
-    int planted = bombState == BOMB_PLANTED;
-    wchar_t t[64];
-    if (pdead || phase != PH_LIVE || !(planted || (bombState == BOMB_DROPPED && playerSide == SIDE_DARK))) return;
-    rel = atan2f(bombPos.x - ppos.x, -(bombPos.z - ppos.z)) - yaw;
-    d = flatDist(ppos, bombPos);
-    rect(cx - 88, cy - 26, 176, 52, 0.04f, 0.04f, 0.05f, 0.7f);
-    glColor4f(1.0f, 0.55f + 0.3f * tt, 0.08f, 1);
-    glBegin(GL_TRIANGLES);
-    glVertex2f(cx - 64 + sinf(rel) * 15, cy - cosf(rel) * 15);
-    glVertex2f(cx - 64 + sinf(rel + 2.5f) * 11, cy - cosf(rel + 2.5f) * 11);
-    glVertex2f(cx - 64 + sinf(rel - 2.5f) * 11, cy - cosf(rel - 2.5f) * 11);
-    glEnd();
-    text(2, cx - 40, cy - 4, 0, 1.0f, 0.7f, 0.2f, planted ? L"BOMBA podłożona" : L"BOMBA leży");
-    swprintf(t, 64, L"%d m", (int)(d + 0.5f));
-    text(0, cx - 40, cy + 18, 0, 1, 1, 1, t);
 }
 
 /* gora ekranu: wynik, czas i zywi w obu druzynach */
@@ -1293,7 +1307,6 @@ static void drawHud(void)
     }
     if (hitT > 0 && !pdead) text(0, cx + 40, cy + 36, 0, 1.0f, 0.55f, 0.4f, hitText);
     drawRadar();
-    drawBombArrow();
 #ifndef STREFA_ANDROID
     if (netOn) drawNetTop(); else
 #endif

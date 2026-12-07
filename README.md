@@ -6,6 +6,11 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.7.2
+
+- **Dwa radary jak w CS, klawisz F7:** „cała mapa” (stały, północ u góry, widać całą planszę) albo „wokół gracza” (obracany, twój kierunek zawsze u góry, powiększony wycinek okolicy; bomba poza wycinkiem jest przypięta przy brzegu radaru). Napis na ekranie mówi, który jest włączony. Domyślnie cała mapa.
+- **Koniec z widzeniem bomby przez mury.** Znika słup światła i strzałka z 2.7.1 (od orientacji jest radar). Zamiast tego bomba ma małą żarówkę na antence: **prawdziwe światło punktowe o ograniczonym zasięgu** (leżąca: bursztynowe, 9 m; podłożona: czerwone, 12 m, mocno błyska z każdym piknięciem). Oświetla podłogę i ściany, więc widać jej poświatę za rogiem, ale tylko tam, dokąd dociera po prostej: mury i skrzynie ją zasłaniają, a plan zasłaniania liczy się promieniami co klatkę po kawałku (silnik 2.0). Sama żarówka też jest zasłaniana przez ściany.
+
 ## Nowości w 2.7.1
 
 - **Bomba dużo lepiej widoczna.** Na radarze leżąca lub podłożona bomba ma duży pomarańczowy znacznik „C4” z falującymi ramkami, a nosiciel z własnej drużyny pulsującą obwódkę wokół kropki; własna bomba też pulsuje. W terenie upuszczona bomba (dla ciemnych) i podłożona (dla wszystkich) dostaje słup pomarańczowego światła widoczny przez mury i z daleka, koło na podłodze i obracającą się ikonę bomby nad miejscem. Pod wynikiem pojawia się strzałka kierunku i odległość („BOMBA leży, 23 m”).

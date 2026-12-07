@@ -2607,32 +2607,74 @@ static int bombLit(void)
 /* dioda na antence nad bomba; w chwili blysku czerwona poswiata na powietrzu i na podlodze */
 static void drawBombDiode(float camYaw)
 {
-    float x = bombPos.x, z = bombPos.z, top = 0.72f;
-    int on = bombLit();
-    cube(x, top / 2 + 0.05f, z, 0.018f, top - 0.10f, 0.018f, 0.12f, 0.12f, 0.13f);
-    cube(x, top - 0.02f, z, 0.09f, 0.025f, 0.09f, 0.15f, 0.15f, 0.17f);
-    if (bombState == BOMB_DEFUSED) cube(x, top + 0.025f, z, 0.065f, 0.065f, 0.065f, 0.20f, 0.90f, 0.35f);
-    else if (on) cube(x, top + 0.025f, z, 0.085f, 0.085f, 0.085f, 1.0f, 0.25f, 0.18f);
-    else cube(x, top + 0.025f, z, 0.065f, 0.065f, 0.065f, 0.35f, 0.04f, 0.04f);
+    int dropped = bombState == BOMB_DROPPED;
+    float x = bombPos.x, z = bombPos.z, top = dropped ? 0.46f : 0.72f, y0 = bombPos.y;
+    int on = dropped ? 1 : bombLit();
+    cube(x, y0 + top / 2 + 0.05f, z, 0.018f, top - 0.10f, 0.018f, 0.12f, 0.12f, 0.13f);
+    cube(x, y0 + top - 0.02f, z, 0.09f, 0.025f, 0.09f, 0.15f, 0.15f, 0.17f);
+    if (bombState == BOMB_DEFUSED) cube(x, y0 + top + 0.025f, z, 0.065f, 0.065f, 0.065f, 0.20f, 0.90f, 0.35f);
+    else if (dropped) cube(x, y0 + top + 0.025f, z, 0.07f, 0.07f, 0.07f, 1.0f, 0.80f, 0.40f);
+    else if (on) cube(x, y0 + top + 0.025f, z, 0.085f, 0.085f, 0.085f, 1.0f, 0.25f, 0.18f);
+    else cube(x, y0 + top + 0.025f, z, 0.065f, 0.065f, 0.065f, 0.35f, 0.04f, 0.04f);
     if (!on) return;
     glEnable(GL_TEXTURE_2D);
     glBindTexture(GL_TEXTURE_2D, texPuff);
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE);                 /* swiatlo sie dodaje */
     glDepthMask(GL_FALSE);
-    puff(v3(x, top + 0.025f, z), 0.45f, camYaw, 1.0f, 0.10f, 0.05f, 0.85f);
-    puff(v3(x, top + 0.025f, z), 0.14f, camYaw, 1.0f, 0.55f, 0.40f, 1.0f);
-    glColor4f(1.0f, 0.06f, 0.03f, 0.55f);
-    glBegin(GL_QUADS);                                 /* poblask na podlodze widac z okolicy */
-    glTexCoord2f(0, 0); glVertex3f(x - 2.2f, 0.03f, z - 2.2f);
-    glTexCoord2f(1, 0); glVertex3f(x + 2.2f, 0.03f, z - 2.2f);
-    glTexCoord2f(1, 1); glVertex3f(x + 2.2f, 0.03f, z + 2.2f);
-    glTexCoord2f(0, 1); glVertex3f(x - 2.2f, 0.03f, z + 2.2f);
-    glEnd();
+    if (dropped) {
+        puff(v3(x, y0 + top + 0.025f, z), 0.40f, camYaw, 1.0f, 0.55f, 0.15f, 0.75f);
+        puff(v3(x, y0 + top + 0.025f, z), 0.12f, camYaw, 1.0f, 0.85f, 0.55f, 1.0f);
+    } else {
+        puff(v3(x, y0 + top + 0.025f, z), 0.45f, camYaw, 1.0f, 0.10f, 0.05f, 0.85f);
+        puff(v3(x, y0 + top + 0.025f, z), 0.14f, camYaw, 1.0f, 0.55f, 0.40f, 1.0f);
+        glColor4f(1.0f, 0.06f, 0.03f, 0.55f);
+        glBegin(GL_QUADS);                             /* poblask na podlodze widac z okolicy */
+        glTexCoord2f(0, 0); glVertex3f(x - 2.2f, y0 + 0.03f, z - 2.2f);
+        glTexCoord2f(1, 0); glVertex3f(x + 2.2f, y0 + 0.03f, z - 2.2f);
+        glTexCoord2f(1, 1); glVertex3f(x + 2.2f, y0 + 0.03f, z + 2.2f);
+        glTexCoord2f(0, 1); glVertex3f(x - 2.2f, y0 + 0.03f, z + 2.2f);
+        glEnd();
+    }
     glDepthMask(GL_TRUE);
     glDisable(GL_BLEND);
     glDisable(GL_TEXTURE_2D);
 }
+
+#ifdef R2_BUILD
+/* swiatlo punktowe bomby (silnik 2.0): lezaca swieci bursztynowo, podlozona czerwono i blyska z kazdym piknieciem; zasieg ograniczony,
+ * a plan widocznosci (co widzi zarowke po prostej, bez murow i skrzyn) liczony promieniami po 16 wierszy na klatke */
+static unsigned char bvBuf[R2_BVIS * R2_BVIS * 4];
+static float bvX, bvY, bvZ, bvOx, bvOz;
+static int bvRow, bvOn;
+static void bombLightUpdate(void)
+{
+    int on = bombState == BOMB_DROPPED || bombState == BOMB_PLANTED, planted = bombState == BOMB_PLANTED, k, i, j;
+    float radius, top = planted ? 0.72f : 0.46f;
+    if (!on) { if (bvOn) r2SetBombLight(0, 0, 0, 0, 0, 0, 0, 0, 0, NULL); bvOn = 0; return; }
+    radius = planted ? 12.0f : 9.0f;
+    if (!bvOn || fabsf(bvX - bombPos.x) + fabsf(bvZ - bombPos.z) + fabsf(bvY - bombPos.y) > 0.05f) {
+        memset(bvBuf, 0, sizeof bvBuf);
+        bvX = bombPos.x; bvY = bombPos.y; bvZ = bombPos.z; bvRow = 0;
+        bvOx = floorf(bvX - 16.0f); bvOz = floorf(bvZ - 16.0f);
+        bvOn = 1;
+    }
+    for (k = 0; k < 16; k++, bvRow = (bvRow + 1) % R2_BVIS) {
+        j = bvRow;
+        for (i = 0; i < R2_BVIS; i++) {
+            float wx = bvOx + (i + 0.5f) * 0.5f, wz = bvOz + (j + 0.5f) * 0.5f, dx = wx - bvX, dz = wz - bvZ, d = sqrtf(dx * dx + dz * dz);
+            unsigned char v = 0;
+            if (d < radius + 1.0f) {
+                if (d < 0.05f) v = 255;
+                else v = rayWorld(v3(bvX, bvY + top + 0.025f, bvZ), v3(dx / d, 0, dz / d), d) >= d - 0.05f ? 255 : 0;
+            }
+            bvBuf[(j * R2_BVIS + i) * 4 + 0] = v; bvBuf[(j * R2_BVIS + i) * 4 + 3] = 255;
+        }
+    }
+    if (planted) { float f = bombLit() ? 7.0f : 1.0f; r2SetBombLight(bvX, bvY + top + 0.025f, bvZ, radius, 1.0f * f, 0.10f * f, 0.05f * f, bvOx, bvOz, bvBuf); }
+    else r2SetBombLight(bvX, bvY + top + 0.025f, bvZ, radius, 3.2f, 1.85f, 0.65f, bvOx, bvOz, bvBuf);
+}
+#endif
 
 static void drawBombWorld(float camYaw)
 {
@@ -2653,7 +2695,7 @@ static void drawBombWorld(float camYaw)
         drawBombProp(curMap, digits, led);
         glPopMatrix();
     }
-    if (bombState == BOMB_PLANTED || bombState == BOMB_DEFUSED) drawBombDiode(camYaw);
+    if (bombState == BOMB_PLANTED || bombState == BOMB_DEFUSED || bombState == BOMB_DROPPED) drawBombDiode(camYaw);
     if (defuser >= 0 && defuser != PLAYER && bots[defuser].kit) {
         glPushMatrix();
         glTranslatef((bombPos.x * 2 + bots[defuser].pos.x) / 3, bombPos.y + 0.55f, (bombPos.z * 2 + bots[defuser].pos.z) / 3);
@@ -2685,12 +2727,6 @@ static int tagKind(int i)
     return bots[i].kit ? 2 : 0;
 }
 
-/* bomba lezy na ziemi (widza ja ciemni) albo jest podlozona (widza wszyscy): dostaje slup swiatla i ikone */
-static int bombMarked(void)
-{
-    return !pdead && phase == PH_LIVE && (bombState == BOMB_PLANTED || (bombState == BOMB_DROPPED && playerSide == SIDE_DARK));
-}
-
 static int tagged(int i) { return bots[i].alive && bots[i].side == playerSide && !(pdead && spectate == i) && !hiddenByCam(i); }
 
 /* nad glowa kolegi z druzyny, widoczne takze przez mury: bomba albo zestaw jako przedmiot z mapy, inaczej trojkat */
@@ -2711,38 +2747,8 @@ static void drawMarkers(V3 cam, float camYaw)
         glVertex3f(p.x, p.y, p.z);
     }
     glEnd();
-    if (bombMarked()) {                     /* slup swiatla nad lezaca / podlozona bomba, widoczny przez mury i z daleka */
-        V3 p = bombPos;
-        float dist = len(sub(p, cam)), w = clampf(dist / 30.0f, 0.22f, 1.1f), pulse = 0.55f + 0.25f * sinf(GetTickCount() * 0.008f);
-        glEnable(GL_BLEND);
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);        /* zwykla przezroczystosc: na jasnym niebie addytywna bylaby niewidoczna */
-        glDepthMask(GL_FALSE);
-        glBegin(GL_QUADS);
-        glColor4f(1.0f, 0.45f, 0.02f, pulse + 0.15f);
-        glVertex3f(p.x - rt.x * w * 4, p.y, p.z - rt.z * w * 4); glVertex3f(p.x + rt.x * w * 4, p.y, p.z + rt.z * w * 4);
-        glColor4f(1.0f, 0.45f, 0.02f, 0.0f);
-        glVertex3f(p.x + rt.x * w * 4, p.y + 60, p.z + rt.z * w * 4); glVertex3f(p.x - rt.x * w * 4, p.y + 60, p.z - rt.z * w * 4);
-        glEnd();
-        glBegin(GL_TRIANGLE_FAN);                           /* kolo na podlodze */
-        glColor4f(1.0f, 0.5f, 0.05f, 0.45f); glVertex3f(p.x, p.y + 0.05f, p.z);
-        glColor4f(1.0f, 0.5f, 0.05f, 0.0f);
-        for (i = 0; i <= 24; i++) glVertex3f(p.x + cosf(i * PI / 12) * 1.6f, p.y + 0.05f, p.z + sinf(i * PI / 12) * 1.6f);
-        glEnd();
-        glDepthMask(GL_TRUE);
-        glDisable(GL_BLEND);
-    }
     glClear(GL_DEPTH_BUFFER_BIT);           /* przedmioty rysowane na wierzchu, ale ze swoim wlasnym przeslanianiem */
     glEnable(GL_DEPTH_TEST);
-    if (bombMarked()) {                     /* obracajaca sie bomba nad miejscem, duza z daleka */
-        V3 p = add(bombPos, v3(0, 1.5f, 0));
-        float far0 = clampf(len(sub(p, cam)) / 9.0f, 1.0f, 2.6f);
-        glPushMatrix();
-        glTranslatef(p.x, p.y, p.z);
-        glRotatef(turn, 0, 1, 0);
-        glScalef(0.9f * far0, 0.9f * far0, 0.9f * far0);
-        drawBombProp(curMap, 0, 0);
-        glPopMatrix();
-    }
     for (i = 0; i < nbots; i++) {
         V3 p;
         float far0;
@@ -2903,6 +2909,7 @@ static void render(void)
     if (r2Active()) {
         float sk[3];
         sk[0] = mapSet[curMap].sky[0] / 255.0f; sk[1] = mapSet[curMap].sky[1] / 255.0f; sk[2] = mapSet[curMap].sky[2] / 255.0f;
+        bombLightUpdate();
         r2Frame(cam, 0.05f, 220.0f, scenePass, menuCam ? NULL : sceneWeapon, sk);
     } else
 #endif
@@ -3014,6 +3021,7 @@ static LRESULT CALLBACK wndProc(HWND h, UINT m, WPARAM w, LPARAM l)
 static void handleKeys(void)
 {
     if (pressed[VK_F11]) toggleFullscreen();
+    if (pressed[VK_F7]) { radarMode ^= 1; say(radarMode ? L"Radar: wokół gracza, obracany (F7)" : L"Radar: cała mapa, stały (F7)"); }
 #ifdef R2_BUILD
     if (pressed[VK_F9]) {                           /* pelna -> bez cieni -> prosta -> klasyczna */
         if (!r2Ok) { gfxUntil = GetTickCount() + 4000; }

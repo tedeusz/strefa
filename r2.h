@@ -97,7 +97,8 @@ static const char *R2_VS_LIT =
 
 static const char *R2_FS_LIT =
 "#version 130\n"
-"uniform sampler2D uTex; uniform sampler2D uShadow;\n"
+"uniform sampler2D uTex; uniform sampler2D uShadow; uniform sampler2D uBVis;\n"
+"uniform vec4 uBomb; uniform vec3 uBombCol; uniform vec2 uBVisO;\n"
 "uniform mat4 uInvView, uLightVP;\n"
 "uniform vec3 uSunDir, uSunCol, uSkyCol, uGroundCol, uCam, uFogCol;\n"
 "uniform float uShadowOn, uFogDen, uTexel, uLdr;\n"
@@ -124,6 +125,16 @@ static const char *R2_FS_LIT =
 "  }\n"
 "  float edge = smoothstep(0.0, 0.08, min(min(s.x, 1.0 - s.x), min(s.y, 1.0 - s.y)));\n"
 "  return mix(1.0, lit / 12.0, edge);\n"
+"}\n"
+"vec3 bombLight(vec3 alb, vec3 N) {\n"                           /* mala zarowka bomby: swiatlo punktowe z zasiegiem, zaslaniane przez mury i skrzynie */
+"  if (uBomb.w <= 0.0) return vec3(0.0);\n"
+"  vec3 Lv = uBomb.xyz - vWorld; float d = length(Lv);\n"
+"  if (d >= uBomb.w || d < 0.01) return vec3(0.0);\n"
+"  vec2 uv = (vWorld.xz + N.xz * 0.5 - uBVisO) / 32.0;\n"
+"  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec3(0.0);\n"
+"  float vis = texture(uBVis, uv).r, x = d / uBomb.w, att = (1.0 - x * x);\n"
+"  att = att * att / (1.0 + 0.25 * d * d);\n"
+"  return alb * uBombCol * att * max(dot(N, Lv / d), 0.0) * vis;\n"
 "}\n"
 "vec3 shadeChar(int mode, vec3 alb, vec3 N, vec3 Vd, float sh, float V) {\n"
 "  vec3 L = uSunDir;\n"
@@ -213,7 +224,7 @@ static const char *R2_FS_LIT =
 "  float ndl = max(dot(N, uSunDir), 0.0);\n"
 "  float sh = uShadowOn > 0.5 ? shadowAt(vWorld, N) : 1.0;\n"
 "  if (mode >= 2) {\n"
-"    vec3 cc = shadeChar(mode, alb, N, Vd, sh, V);\n"
+"    vec3 cc = shadeChar(mode, alb, N, Vd, sh, V) + bombLight(alb, N) * 0.7;\n"
 "    oCol = vec4(mix(cc, uFogCol, clamp(1.0 - exp(-uFogDen * V), 0.0, 0.9)), 1.0);\n"
 "    return;\n"
 "  }\n"
@@ -226,6 +237,7 @@ static const char *R2_FS_LIT =
 "  vec3 amb = mix(uGroundCol, uSkyCol, N.y * 0.5 + 0.5);\n"
 "  amb += uSunCol * 0.06 * max(dot(N, -normalize(vec3(uSunDir.x, 0.0, uSunDir.z) + vec3(0.0001))), 0.0);\n"
 "  vec3 col = alb * (1.0 - metal) * (amb + uSunCol * ndl * sh) + f0 * uSunCol * spec * sh + f0 * amb * 0.25;\n"
+"  col += bombLight(alb, N) * (1.0 - metal);\n"
 "  float fog = 1.0 - exp(-uFogDen * V);\n"
 "  oCol = vec4(mix(col, uFogCol, clamp(fog, 0.0, 0.9)), c.a);\n"
 "}\n"
@@ -365,7 +377,19 @@ static const char *R2_FS_FXAA =
 typedef struct { unsigned id; } R2Prog;
 static unsigned r2pLit, r2pDepth, r2pBright, r2pBlur, r2pGrade, r2pFxaa;
 static unsigned r2fScene, r2fShadow, r2fDepthCopy, r2fBloom[4], r2fLdr;
-static unsigned r2tScene, r2tSceneDepth, r2tShadow, r2tDepthCopy, r2tBloom[4], r2tLdr, r2tWhite;
+static unsigned r2tScene, r2tSceneDepth, r2tShadow, r2tDepthCopy, r2tBloom[4], r2tLdr, r2tWhite, r2tBomb;
+/* swiatlo punktowe bomby: pozycja + zasieg, kolor, i plan widocznosci 64x64 pol po 0,5 m (co widzi zarowke bez przeszkod) */
+#define R2_BVIS 64
+static float r2Bomb[4], r2BombCol[3], r2BombOrg[2];
+static unsigned char r2BombVis[R2_BVIS * R2_BVIS * 4];
+static int r2BombDirty;
+static void r2SetBombLight(float x, float y, float z, float radius, float cr, float cg, float cb, float ox, float oz, const unsigned char *vis)
+{
+    r2Bomb[0] = x; r2Bomb[1] = y; r2Bomb[2] = z; r2Bomb[3] = radius;
+    r2BombCol[0] = cr; r2BombCol[1] = cg; r2BombCol[2] = cb;
+    r2BombOrg[0] = ox; r2BombOrg[1] = oz;
+    if (vis) { memcpy(r2BombVis, vis, sizeof r2BombVis); r2BombDirty = 1; }
+}
 static int r2W, r2H, r2BW, r2BH, r2QW, r2QH;
 #define R2_SHADOW 4096
 #define R2_SHADOW_HALF 38.0f           /* polowa boku mapy cienia w metrach (wokol gracza) */
@@ -473,6 +497,7 @@ static int r2Init(void)
     glGenTextures(1, &r2tWhite);
     glBindTexture(GL_TEXTURE_2D, r2tWhite);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, white);
+    r2tBomb = r2Tex(R2_BVIS, R2_BVIS, GL_RGBA, GL_RGBA, GL_UNSIGNED_BYTE, GL_LINEAR, GL_CLAMP_TO_EDGE);
     r2BindFramebuffer(GL_FRAMEBUFFER, 0);
     if (!r2Resize(winW > 0 ? winW : 1280, winH > 0 ? winH : 720)) return 0;
     r2Ok = 1;
@@ -520,6 +545,9 @@ static void r2Environment(void)
     }
     e->fogDen = indoor ? 0.004f : 0.010f;
     e->exposure = 0.88f;
+#ifdef R2_TESTDARK                                 /* tylko testy: ciemna noc, zeby widac bylo lampy */
+    for (i = 0; i < 3; i++) { e->sunCol[i] *= 0.05f; e->skyCol[i] *= 0.10f; e->groundCol[i] *= 0.10f; }
+#endif
 }
 
 /* ---------------------------------------------------------------- klatka */
@@ -596,7 +624,13 @@ static void r2Frame(V3 cam, float near_, float far_, void (*sceneFn)(int pass), 
     r2UseProgram(r2pLit);
     r2Tex2(1, r2tShadow);
     r2Tex2(0, r2tWhite);
-    r2Uniform1i(R2U(r2pLit, "uTex"), 0); r2Uniform1i(R2U(r2pLit, "uShadow"), 1);
+    r2Tex2(2, r2tBomb);
+    if (r2BombDirty) { glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, R2_BVIS, R2_BVIS, GL_RGBA, GL_UNSIGNED_BYTE, r2BombVis); r2BombDirty = 0; }
+    r2Tex2(0, r2tWhite);
+    r2Uniform1i(R2U(r2pLit, "uTex"), 0); r2Uniform1i(R2U(r2pLit, "uShadow"), 1); r2Uniform1i(R2U(r2pLit, "uBVis"), 2);
+    r2Uniform4f(R2U(r2pLit, "uBomb"), r2Bomb[0], r2Bomb[1], r2Bomb[2], r2Bomb[3]);
+    r2Uniform3f(R2U(r2pLit, "uBombCol"), r2BombCol[0], r2BombCol[1], r2BombCol[2]);
+    r2Uniform2f(R2U(r2pLit, "uBVisO"), r2BombOrg[0], r2BombOrg[1]);
     r2UniformMatrix4fv(R2U(r2pLit, "uInvView"), 1, 0, inv);
     r2UniformMatrix4fv(R2U(r2pLit, "uLightVP"), 1, 0, lightVP);
     r2Uniform3f(R2U(r2pLit, "uSunDir"), L[0], L[1], L[2]);
@@ -683,6 +717,7 @@ static void r2PortraitBegin(void)
     float L[3] = { -0.45f, 0.55f, 0.70f }, l = sqrtf(L[0] * L[0] + L[1] * L[1] + L[2] * L[2]);
     r2UseProgram(r2pLit);
     r2Uniform1i(R2U(r2pLit, "uTex"), 0); r2Uniform1i(R2U(r2pLit, "uShadow"), 1);
+    r2Uniform4f(R2U(r2pLit, "uBomb"), 0, 0, 0, 0);
     r2UniformMatrix4fv(R2U(r2pLit, "uInvView"), 1, 0, I);
     r2UniformMatrix4fv(R2U(r2pLit, "uLightVP"), 1, 0, I);
     r2Uniform3f(R2U(r2pLit, "uSunDir"), L[0] / l, L[1] / l, L[2] / l);
