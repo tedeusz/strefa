@@ -6,6 +6,10 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.0.1
+
+**Twarze 2.0.** Postacie w świecie mają nowe głowy: rzeźbiony nos, usta, brwi, powieki i kości policzkowe (inne proporcje u każdej postaci), oczy z tęczówką, źrenicą i połyskiem rogówki, skórę z porami i rozpraszaniem światła oraz włosy i zarost jako osobną warstwę z pasmami i połyskiem. Wymiary głowy i trafienia bez zmian, więc rozgrywka jest identyczna jak w 1.x. **Serwer jest niezależny od wersji grafiki**: w jednym pokoju mogą grać razem gracze 1.x i 2.x. Portrety w interfejsie na razie rysują się po staremu. Plan dalszych etapów (materiały, animacje szkieletowe, na końcu mapy i światło): [docs/silnik-2.md](docs/silnik-2.md).
+
 ## Nowości w 2.0
 
 **Silnik graficzny 2.0 (etap 1).** Ta sama gra, ale obraz liczony shaderami: cień słońca, oświetlenie zależne od mapy (słońce, niebo, odbicie od ziemi, mgła), HDR, SSAO, bloom, tonemapping filmowy i FXAA. Klawisz **F9** przełącza w locie grafikę 2.0 i klasyczną; gdy karta graficzna nie obsłuży shaderów, gra sama zostaje przy klasycznej. 2.0 zawiera całą rozgrywkę 1.x, bo kod gry jest wspólny (zmiana rozgrywki w 1.x trafia do 2.0 przy kolejnym scaleniu, bez przepisywania). Opis budowy, wersjonowania i planu kolejnych etapów (światło per mapa, materiały, siatki postaci z realistycznymi twarzami, animacje szkieletowe): [docs/silnik-2.md](docs/silnik-2.md). Android bez zmian.

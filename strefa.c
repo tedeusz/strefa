@@ -198,6 +198,9 @@ static float lvlTop;
 #endif
 #include "slady.h"
 #include "postacie.h"
+#ifdef R2_BUILD
+#include "twarz.h"                               /* glowy postaci 2.0: rzezbiona twarz, oczy, wlosy (docs/silnik-2.md) */
+#endif
 #include "bron.h"
 static Knife knife;
 #include "arsenal.h"

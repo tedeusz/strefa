@@ -78,16 +78,19 @@ static void (*r2ActiveTexture)(unsigned);
 static void (*r2BlitFramebuffer)(int, int, int, int, int, int, int, int, unsigned, unsigned);
 
 static int r2Ok, r2On = 1;              /* r2Ok: karta dala rade; r2On: gracz wlaczyl (F9) */
+static int r2Hd;                        /* 1 tylko wtedy, gdy rysuje sie scena przez shadery: wtedy postacie dostaja glowy 2.0 (twarz.h) */
+static int r2KindCur;                   /* rodzaj materialu (specular.b): 0 plaskie scianki, 1 gladkie, 2 skora, 3 wlosy, 4 oko */
 static float r2Rough = 1.0f;
 
 /* ---------------------------------------------------------------- shadery */
 static const char *R2_VS_LIT =
 "#version 130\n"
 "uniform mat4 uInvView;\n"
-"out vec3 vView; out vec3 vWorld; out vec4 vCol; out vec2 vUV;\n"
+"out vec3 vView; out vec3 vWorld; out vec4 vCol; out vec2 vUV; out vec3 vNrm; out vec3 vNO; out vec3 vObj;\n"
 "void main() {\n"
 "  vec4 pv = gl_ModelViewMatrix * gl_Vertex;\n"
 "  vView = pv.xyz; vWorld = (uInvView * pv).xyz; vCol = gl_Color; vUV = gl_MultiTexCoord0.xy;\n"
+"  vNrm = mat3(uInvView) * (gl_NormalMatrix * gl_Normal); vNO = gl_Normal; vObj = gl_Vertex.xyz;\n"
 "  gl_Position = gl_ProjectionMatrix * pv;\n"
 "}\n";
 
@@ -97,9 +100,15 @@ static const char *R2_FS_LIT =
 "uniform mat4 uInvView, uLightVP;\n"
 "uniform vec3 uSunDir, uSunCol, uSkyCol, uGroundCol, uCam, uFogCol;\n"
 "uniform float uShadowOn, uFogDen, uTexel;\n"
-"in vec3 vView; in vec3 vWorld; in vec4 vCol; in vec2 vUV;\n"
+"in vec3 vView; in vec3 vWorld; in vec4 vCol; in vec2 vUV; in vec3 vNrm; in vec3 vNO; in vec3 vObj;\n"
 "out vec4 oCol;\n"
 "vec3 toLin(vec3 c) { return pow(c, vec3(2.2)); }\n"
+"float h31(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }\n"
+"float vn3(vec3 p) {\n"
+"  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);\n"
+"  return mix(mix(mix(h31(i), h31(i + vec3(1,0,0)), f.x), mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y),\n"
+"             mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x), mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z);\n"
+"}\n"
 "float shadowAt(vec3 wp, vec3 n) {\n"
 "  vec4 lp = uLightVP * vec4(wp + n * 0.06, 1.0);\n"
 "  vec3 s = lp.xyz / lp.w * 0.5 + 0.5;\n"
@@ -115,7 +124,76 @@ static const char *R2_FS_LIT =
 "  float edge = smoothstep(0.0, 0.08, min(min(s.x, 1.0 - s.x), min(s.y, 1.0 - s.y)));\n"
 "  return mix(1.0, lit / 12.0, edge);\n"
 "}\n"
+"vec3 shadeChar(int mode, vec3 alb, vec3 N, vec3 Vd, float sh, float V) {\n"
+"  vec3 L = uSunDir;\n"
+"  vec3 amb = mix(uGroundCol, uSkyCol, N.y * 0.5 + 0.5);\n"
+"  vec3 H = normalize(Vd + L);\n"
+"  float ndv = max(dot(N, Vd), 0.0), fres5 = pow(1.0 - ndv, 5.0);\n"
+"  vec3 col;\n"
+"  vec3 loc = vObj - vec3(0.0, 1.655, 0.0);\n"
+"  if (mode == 2) {\n"                                            /* skora: mikrorzezba porow, rozpraszanie pod powierzchnia, dwa polyski */
+"    float fade = smoothstep(4.0, 1.2, V);\n"
+"    float hb = vn3(vObj * 380.0) * 0.55 + vn3(vObj * 140.0) * 0.45;\n"
+"    vec3 dpx = dFdx(vWorld), dpy = dFdy(vWorld);\n"
+"    vec3 r1 = cross(dpy, N), r2 = cross(N, dpx);\n"
+"    float det = dot(dpx, r1);\n"
+"    vec3 grad = sign(det) * (dFdx(hb) * r1 + dFdy(hb) * r2);\n"
+"    vec3 Nb = normalize(abs(det) * N - 0.0004 * fade * grad);\n"
+"    float ndl = dot(Nb, L);\n"
+"    vec3 wr = vec3(0.62, 0.34, 0.20);\n"
+"    vec3 dif = clamp((vec3(ndl) + wr) / (1.0 + wr), 0.0, 1.0);\n"
+"    dif = dif * dif;\n"
+"    float tz = exp(-(loc.x * loc.x) / 0.0049) * (loc.z < 0.0 ? 1.0 : 0.0) * (0.45 + 0.55 * smoothstep(-0.07, 0.12, loc.y));\n"
+"    float lip = (1.0 - smoothstep(0.046, 0.058, abs(loc.x))) * smoothstep(-0.110, -0.102, loc.y) * (1.0 - smoothstep(-0.080, -0.072, loc.y)) * (loc.z < -0.05 ? 1.0 : 0.0);\n"
+"    float rough = mix(0.52, 0.34, tz); rough = mix(rough, 0.30, lip);\n"
+"    float a2 = pow(rough, 4.0), nh = max(dot(Nb, H), 0.0), d = nh * nh * (a2 - 1.0) + 1.0;\n"
+"    float F = 0.028 + 0.972 * fres5;\n"
+"    float spec = a2 / (3.14159 * d * d) * 0.25 * max(ndl, 0.0) * F * (1.0 + tz * 0.8 + lip * 0.8);\n"
+"    vec3 scat = alb * vec3(0.85, 0.30, 0.14) * uSunCol * 0.14 * (1.0 - sh) * clamp(ndl + 0.5, 0.0, 1.0);\n"
+"    float fuzz = pow(1.0 - ndv, 3.0) * 0.22;\n"
+"    col = alb * (amb * (1.0 + fuzz) + uSunCol * dif * sh) + scat;\n"
+"    col += spec * uSunCol * sh * 3.0;\n"
+"    col += mix(uGroundCol, uSkyCol, reflect(-Vd, Nb).y * 0.5 + 0.5) * F * 0.55;\n"
+"  } else if (mode == 3) {\n"                                       /* wlosy: pasma wlosow, rozblysk Kajiya-Kay w dwoch warstwach */
+"    vec3 No = normalize(vNO), Td = vec3(0.0, -1.0, 0.0);\n"
+"    vec3 To = Td - No * dot(No, Td); float tl = length(To);\n"
+"    To = tl > 0.25 ? To / tl : normalize(cross(No, vec3(1.0, 0.0, 0.0)));\n"
+"    vec3 Bo = cross(No, To);\n"
+"    float across = dot(vObj, Bo), along = dot(vObj, To);\n"
+"    float st = vn3(vec3(across * 1700.0, along * 110.0, 0.0)) * 0.6 + vn3(vec3(across * 800.0 + 7.0, along * 45.0, 3.0)) * 0.4;\n"
+"    float clump = vn3(vec3(across * 70.0, along * 16.0, 1.0));\n"
+"    if (vUV.x < 0.45 + (st - 0.5) * 0.5) discard;\n"
+"    vec3 hc = alb * (0.62 + 0.7 * st) * (0.80 + 0.4 * clump);\n"
+"    vec3 Tw = vec3(0.0, -1.0, 0.0) - N * dot(N, vec3(0.0, -1.0, 0.0)); float twl = length(Tw);\n"
+"    Tw = twl > 0.25 ? Tw / twl : normalize(cross(N, vec3(1.0, 0.0, 0.0)));\n"
+"    float TH = dot(Tw, H), sinTH = sqrt(max(1.0 - TH * TH, 0.0));\n"
+"    float ndl = dot(N, L), dif = clamp((ndl + 0.45) / 1.45, 0.0, 1.0);\n"
+"    float sp1 = pow(sinTH, 140.0) * 0.55 * (0.4 + 0.6 * st), sp2 = pow(sinTH, 26.0) * 0.20;\n"
+"    float lit = smoothstep(-0.05, 0.35, ndl) * sh;\n"
+"    col = hc * (amb * 0.95 + uSunCol * dif * sh) + (vec3(sp1) + alb * 2.5 * sp2) * uSunCol * lit;\n"
+"  } else {\n"                                                       /* oko: bialko, teczowka z wlokienkami, zrenica, rogowka */
+"    float r = length(vUV), rr = r / 0.42, ang = atan(vUV.y, vUV.x);\n"
+"    vec3 base = vec3(0.95, 0.91, 0.86);\n"
+"    base = mix(base, vec3(0.80, 0.55, 0.50), 0.25 * smoothstep(0.5, 1.0, abs(vUV.x)));\n"
+"    if (rr < 1.05) {\n"
+"      float fib = vn3(vec3(cos(ang) * 5.0 + 10.0, sin(ang) * 5.0, rr * 1.5)) * 0.5 + vn3(vec3(cos(ang) * 11.0, sin(ang) * 11.0 + 4.0, rr * 6.0)) * 0.5;\n"
+"      vec3 ic = alb * (0.45 + 1.1 * fib);\n"
+"      ic = mix(ic, alb * vec3(1.5, 1.2, 0.7), smoothstep(0.62, 0.38, rr) * 0.55);\n"
+"      ic *= mix(1.0, 0.22, smoothstep(0.78, 1.0, rr));\n"
+"      ic = mix(ic, vec3(0.004), smoothstep(0.46, 0.40, rr));\n"
+"      base = mix(ic, base, smoothstep(0.97, 1.04, rr));\n"
+"    }\n"
+"    float ndl = max(dot(N, L), 0.0);\n"
+"    col = base * (amb * 1.15 + uSunCol * ndl * sh);\n"
+"    float a2 = 0.0016, nh = max(dot(N, H), 0.0), d = nh * nh * (a2 - 1.0) + 1.0;\n"
+"    float spec = min(a2 / (3.14159 * d * d) * 0.25 * ndl, 40.0);\n"
+"    col += spec * 0.04 * uSunCol * sh * 4.0;\n"
+"    col += mix(uGroundCol, uSkyCol, reflect(-Vd, N).y * 0.5 + 0.5) * (0.04 + 0.96 * fres5) * 0.35;\n"
+"  }\n"
+"  return col;\n"
+"}\n"
 "void main() {\n"
+"  int mode = int(gl_FrontMaterial.specular.b + 0.5);\n"
 "  bool texOn = gl_FrontMaterial.shininess > 0.5;\n"
 "  float unlit = gl_FrontMaterial.emission.r;\n"
 "  vec4 t = texOn ? texture(uTex, vUV) : vec4(1.0);\n"
@@ -126,12 +204,18 @@ static const char *R2_FS_LIT =
 "    oCol = vec4(alb * (unlit > 0.5 ? 1.0 : 1.6), c.a);\n"
 "    return;\n"
 "  }\n"
-"  vec3 N = normalize(cross(dFdx(vView), dFdy(vView)));\n"
-"  N = normalize(mat3(uInvView) * N);\n"
 "  vec3 Vd = normalize(uCam - vWorld);\n"
+"  vec3 N;\n"
+"  if (mode >= 1) N = normalize(vNrm);\n"
+"  else { N = normalize(cross(dFdx(vView), dFdy(vView))); N = normalize(mat3(uInvView) * N); }\n"
 "  if (dot(N, Vd) < 0.0) N = -N;\n"
 "  float ndl = max(dot(N, uSunDir), 0.0);\n"
 "  float sh = uShadowOn > 0.5 ? shadowAt(vWorld, N) : 1.0;\n"
+"  if (mode >= 2) {\n"
+"    vec3 cc = shadeChar(mode, alb, N, Vd, sh, V);\n"
+"    oCol = vec4(mix(cc, uFogCol, clamp(1.0 - exp(-uFogDen * V), 0.0, 0.9)), 1.0);\n"
+"    return;\n"
+"  }\n"
 "  float rough = clamp(1.0 - gl_FrontMaterial.specular.r, 0.05, 1.0), metal = gl_FrontMaterial.specular.g;\n"
 "  vec3 H = normalize(Vd + uSunDir);\n"
 "  float a2 = pow(rough, 4.0), nh = max(dot(N, H), 0.0);\n"
@@ -389,11 +473,12 @@ static int r2Init(void)
 static void r2Mat(float rough, float metal, int unlit)
 {
     float spec[4], em[4] = { 0, 0, 0, 1 };
-    spec[0] = 1.0f - rough; spec[1] = metal; spec[2] = 0; spec[3] = 1;
+    spec[0] = 1.0f - rough; spec[1] = metal; spec[2] = (float)r2KindCur; spec[3] = 1;
     em[0] = unlit ? 1.0f : 0.0f;
     glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, spec);
     glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, em);
 }
+static void r2Kind(int k) { r2KindCur = k; r2Mat(1.0f - 0.5f, 0.0f, 0); }          /* rodzaj materialu; potem wolajacy ustawia wlasna chropowatosc przez r2Mat */
 static void r2TexFlag(int on) { glMaterialf(GL_FRONT_AND_BACK, GL_SHININESS, on ? 1.0f : 0.0f); }
 static void r2En(GLenum c) { glEnable(c); if (c == GL_TEXTURE_2D) r2TexFlag(1); }
 static void r2Dis(GLenum c) { glDisable(c); if (c == GL_TEXTURE_2D) r2TexFlag(0); }
@@ -483,6 +568,7 @@ static void r2Frame(V3 cam, float near_, float far_, void (*sceneFn)(int pass), 
     glMatrixMode(GL_MODELVIEW); glLoadMatrixf(lightV);
     glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
     glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(2.0f, 4.0f);
+    r2KindCur = 0; r2Hd = 1;
     r2UseProgram(r2pDepth);
     sceneFn(1);
     glDisable(GL_POLYGON_OFFSET_FILL);
@@ -524,7 +610,7 @@ static void r2Frame(V3 cam, float near_, float far_, void (*sceneFn)(int pass), 
         r2Mat(0.55f, 0.0f, 0);
         weaponFn();
     }
-    r2UseProgram(0);
+    r2UseProgram(0); r2Hd = 0; r2KindCur = 0;
     r2Mat(1.0f, 0.0f, 0); r2TexFlag(0);
     glMatrixMode(GL_PROJECTION); glLoadIdentity();
     glMatrixMode(GL_MODELVIEW); glLoadIdentity();

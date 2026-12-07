@@ -18,21 +18,32 @@ Cel: wszystkie opcje 1.x, ale z ładnym, realistycznym obrazem. Zasada dla obu l
 - Rozwój: zmiany rozgrywki robimy na gałęzi 1.x i regularnie scalamy do gałęzi 2.0 (`git merge`); konflikty są rzadkie, bo silnik 2.0 jest w osobnym pliku. Nowe efekty wizualne w 1.x dopisuje się raz (zwykłe `glBegin`), a w 2.0 dostają światło i cień automatycznie; jeśli coś ma świecić albo być błyszczące, dodaje się jedno wywołanie `r2Mat`.
 - Reguła „wyższa wersja zawiera wszystko, co niższa” jest zachowana: 2.x ma całą rozgrywkę 1.x.
 
-## Co jest zrobione (2.0, etap 1)
+## Co jest zrobione (2.0, etap 1: silnik)
 
 - Cień słońca: mapa głębi 4096², PCF z obrotem próbek, przesunięcie wzdłuż normalnej, przyciąganie do teksela (bez migotania), obszar ±38 m wokół gracza.
 - Oświetlenie: kierunek i barwa słońca zależne od mapy, niebo i odbicie od ziemi (półsferyczne), GGX (chropowatość/metaliczność), mgła w kolorze nieba, mapy z sufitem oświetlone „lampą” z góry (tymczasowo).
 - Obraz: HDR RGBA16F, SSAO (12 próbek), bloom w dwóch rozdzielczościach, ACES, lekkie nasycenie, winieta, FXAA.
 - Test w środowisku bez karty (Mesa/xvfb): `shim/r2t.c` renderuje cztery mapy klasycznie i w 2.0. Na prawdziwej karcie Windows nie uruchamiane (patrz ryzyka).
 
-## Plan (kolejne etapy, w kolejności opłacalności)
+## Serwer i wersje
 
-1. **Światło per mapa**: tabela pór dnia i barw (świt, południe, zachód, noc), lampy punktowe z cieniem dla map wnętrzowych (kuchnia, serwerownia…), emisja okien i lamp, bloom od źródeł światła.
-2. **Materiały**: chropowatość i metaliczność per obiekt (broń, metal, kafelki, drewno), mapy normalnych generowane procedurą (cegła, kostka, deski), wilgotne i błyszczące podłogi, odbicia w ekranie (SSR) na gładkich podłogach.
-3. **Postacie**: siatki zamiast brył. Gładkie normalne, szkielet z skinningiem, głowa parametryczna (rzeźbiona z wielu elips łączonych gładko, parametry per postać: nos, szczęka, brwi, policzki), skóra z cieniowaniem rozpraszającym pod powierzchnią, pory, zarost, oczy z rogówką i tęczówką, włosy kartami. Cel: twarze jak prawdziwych ludzi, nie zabawki.
-4. **Animacja**: szkielet z blendowaniem ruchów, IK stóp i celowania, dynamika drugorzędna (ubranie, włosy, ekwipunek), mimika (blendshape'y, synchronizacja ust z głosem postaci).
-5. **Efekty**: dym i ogień wolumetryczny, światło przez dym (god rays), rozbłyski jako światło dynamiczne, ślady po kulach z głębią, pogoda i kurz.
-6. **Zasoby zewnętrzne (opcjonalnie)**: wczytywanie modeli glTF i tekstur (cgltf i stb_image, same nagłówki w C, licencje domena publiczna/MIT), jeśli zdecydujemy się na gotowe, licencjonowane głowy i ciała zamiast generowanych.
+Serwer jest niezależny od wersji grafiki: gra toczy się tak samo w 1.x i 2.x, różni się tylko sposób rysowania. Protokół ma własny stały numer (`PROTO` w `serwer/serwer.c`), klient nie wysyła ani wersji gry, ani informacji o grafice, więc w jednym pokoju mogą grać razem gracze 1.x i 2.x (także Android). Zasada dla kodu: **nic w `r2.h` i `twarz.h` nie wpływa na stan gry** (kolizje, trafienia w głowę, boty, sieć liczą się z logiki i wymiarów brył, nie z siatki, którą rysuje 2.0).
+
+## Co jest zrobione (2.0, etap 2: twarze)
+
+- `twarz.h`: głowa 2.0 budowana raz na postać (lista wyświetlania). Ta sama bryła i wymiary co w 1.x (czapki, trafienia, portrety pasują), ale rzeźbiona: brwi, oczodoły, grzbiet i skrzydełka nosa, kości policzkowe, wargi z rowkiem, broda, fałdy nosowo-wargowe, powieki z brzegiem. Proporcje zależą od postaci (płeć, wiek, sylwetka, losowa zmienność z numeru postaci). Gładkie normalne i tanie zaciemnienie we wgłębieniach.
+- Oczy: osobne kule z twardówką, tęczówką z włókienkami, źrenicą i rogówką (odbicie nieba i słońca); otwór oka z ostrymi kącikami jest częścią siatki, a linia rzęs i brwi z pojedynczych włosów są na teksturze dopasowanej do tego otworu.
+- Skóra (shader, rodzaj materiału 2): mikrorzeźba porów, rozpraszanie pod powierzchnią (czerwień na granicy cienia), dwa połyski z mocniejszym na nosie, czole i ustach, meszek na brzegach.
+- Włosy i zarost (rodzaj 3): osobna powłoka nad skórą z maską linii włosów, brzeg wycinany w shaderze z dokładnością do piksela, pasma i połysk Kajiya-Kay w dwóch warstwach.
+- Portrety w HUD i listach graczy są nadal rysowane klasycznie (to HUD po końcowym obrazie); głowy 2.0 widać na postaciach w świecie.
+
+## Plan (kolejność ustalona z Tede)
+
+1. ~~Twarze~~ (etap 2, zrobione w pierwszej wersji). Dalej: tekstury twarzy 512 i 1024, nozdrza i łzawniki, zęby i wnętrze ust, uszy z małżowiną, mimika, portrety w HUD rysowane głową 2.0.
+2. **Materiały**: chropowatość i metaliczność per obiekt (broń, metal, kafelki, drewno), mapy normalnych generowane procedurą (cegła, kostka, deski), wilgotne i błyszczące podłogi, odbicia w ekranie (SSR) na gładkich podłogach; ubrania (tkaniny, skóra, metal guzików).
+3. **Animacja szkieletowa**: siatki ciała zamiast brył, szkielet ze skinningiem, blendowanie ruchów, IK stóp i celowania, dynamika drugorzędna (ubranie, włosy, ekwipunek), mimika (blendshape'y, usta zsynchronizowane z głosem postaci).
+4. **Na końcu: lifting map i światło**: tabela pór dnia i barw (świt, południe, zachód, noc), lampy punktowe z cieniem dla map wnętrzowych, emisja okien i lamp, bloom od źródeł światła, mapy normalnych i detale powierzchni, efekty (dym, ogień, promienie światła).
+5. **Zasoby zewnętrzne (opcjonalnie)**: modele i tekstury glTF (cgltf, stb_image), jeśli zdecydujemy się na gotowe, licencjonowane zasoby.
 
 ## Ryzyka i uwagi
 

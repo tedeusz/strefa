@@ -199,6 +199,8 @@ static void paintHair(const CharDef *c)
         }
 }
 
+static void paintEyeHD(const CharDef *c, int side, float ex);
+static int paintHD;           /* 1: tekstura twarzy do glowy 2.0 (bez namalowanych oczu i cieni, bo daje je geometria i shader) */
 static void paintFace(const CharDef *c)
 {
     RGB8 skin = c->skin, dark = tint(c->skin, 0.62f), lip, brow = tint(c->hair, 0.7f), white = rgb(238, 236, 232), black = rgb(28, 18, 14);
@@ -206,25 +208,28 @@ static void paintFace(const CharDef *c)
     cvFill(skin, 256);
     if (c->extra == 2) { skin = rgb(244, 242, 238); cvFill(skin, 256); dark = rgb(190, 190, 195); }
     /* swiatlo i modelowanie */
-    for (y = 0; y < 256; y++)
-        for (x = 0; x < 256; x++) {
-            float dx = (x - 128) / 128.0f, dy = (y - 120) / 140.0f, d = dx * dx + dy * dy;
-            cvPix(x, y, dark, clampf((d - 0.25f) * 0.75f, 0, 0.8f));
-        }
-    cvEll(128, 70, 70, 34, tint(skin, 1.14f), 0.55f, 0.8f);
+    if (!paintHD)
+        for (y = 0; y < 256; y++)
+            for (x = 0; x < 256; x++) {
+                float dx = (x - 128) / 128.0f, dy = (y - 120) / 140.0f, d = dx * dx + dy * dy;
+                cvPix(x, y, dark, clampf((d - 0.25f) * 0.75f, 0, 0.8f));
+            }
+    if (!paintHD) cvEll(128, 70, 70, 34, tint(skin, 1.14f), 0.55f, 0.8f);
     for (side = -1; side <= 1; side += 2) {
         float ex = 128 + side * 37.0f;
         if (c->extra != 2) cvEll(128 + side * 58.0f, 152, 28, 22, rgb(205, 105, 90), c->female ? 0.32f : 0.18f, 0.9f);
         cvEll(ex, 117, 28, 19, dark, 0.45f, 0.7f);                                   /* oczodol */
-        cvEll(ex, 119, 16, 8.5f, white, 1, 0.25f);
-        cvEll(ex, 119, 7.2f, 7.8f, c->eyes, 1, 0.15f);
-        cvEll(ex, 119, 3.2f, 3.4f, black, 1, 0.2f);
-        cvEll(ex + 2.4f, 116.5f, 1.8f, 1.8f, rgb(255, 255, 255), 0.95f, 0.3f);
-        cvCurve(ex - 17, 119, ex, 105, ex + 17, 118, c->female ? 2.2f : 1.6f, black, c->female ? 0.95f : 0.7f);
-        cvCurve(ex - 14, 122, ex, 131, ex + 14, 122, 1.0f, dark, 0.7f);
-        cvCurve(ex - 17, 110, ex, 99, ex + 17, 109, 1.4f, dark, 0.45f);              /* zalamanie powieki */
-        cvCurve(ex - side * 21.0f, 101, ex + side * 2.0f, c->female ? 86 : 91, ex + side * 22.0f, c->female ? 99 : 100,
-                c->female ? 2.4f : 4.2f, brow, 0.88f);
+        if (!paintHD) {
+            cvEll(ex, 119, 16, 8.5f, white, 1, 0.25f);
+            cvEll(ex, 119, 7.2f, 7.8f, c->eyes, 1, 0.15f);
+            cvEll(ex, 119, 3.2f, 3.4f, black, 1, 0.2f);
+            cvEll(ex + 2.4f, 116.5f, 1.8f, 1.8f, rgb(255, 255, 255), 0.95f, 0.3f);
+            cvCurve(ex - 17, 119, ex, 105, ex + 17, 118, c->female ? 2.2f : 1.6f, black, c->female ? 0.95f : 0.7f);
+            cvCurve(ex - 14, 122, ex, 131, ex + 14, 122, 1.0f, dark, 0.7f);
+            cvCurve(ex - 17, 110, ex, 99, ex + 17, 109, 1.4f, dark, 0.45f);              /* zalamanie powieki */
+            cvCurve(ex - side * 21.0f, 101, ex + side * 2.0f, c->female ? 86 : 91, ex + side * 22.0f, c->female ? 99 : 100,
+                    c->female ? 2.4f : 4.2f, brow, 0.88f);
+        } else paintEyeHD(c, side, ex);
         if (c->age >= 1) cvCurve(128 + side * 20.0f, 154, 128 + side * 39.0f, 168, 128 + side * 40.0f, 194, 1.6f, dark, 0.3f + 0.2f * c->age);
         if (c->age >= 2) {
             for (i = -1; i <= 1; i++) cvCurve(ex + side * 19.0f, 119 + i * 4, ex + side * 28.0f, 119 + i * 8, ex + side * 33.0f, 120 + i * 12, 0.8f, dark, 0.6f);
@@ -233,7 +238,7 @@ static void paintFace(const CharDef *c)
         cvEll(128 + side * 9.0f, 158, 5.5f, 3.4f, rgb(80, 40, 30), 0.85f, 0.5f);     /* nozdrza */
         cvCurve(128 + side * 9.0f, 116, 128 + side * 7.0f, 138, 128 + side * 16.0f, 154, 3.0f, dark, 0.22f);
     }
-    cvEll(128, 138, 5, 24, tint(skin, 1.16f), 0.6f, 0.8f);
+    if (!paintHD) cvEll(128, 138, 5, 24, tint(skin, 1.16f), 0.6f, 0.8f);
     cvCurve(112, 156, 128, 168, 144, 156, 1.6f, dark, 0.55f);
     if (c->age >= 1)
         for (i = 0; i < (c->age >= 2 ? 3 : 1); i++) cvCurve(82, 80 - i * 9, 128, 73 - i * 9, 174, 80 - i * 9, 0.9f, dark, 0.42f);
@@ -252,7 +257,7 @@ static void paintFace(const CharDef *c)
                 float dx = (x - 128) / 72.0f, dy = (y - 206) / 44.0f;
                 if (dx * dx + dy * dy < 1 && hashf(x, y) > 0.62f && !(abs(x - 128) < 24 && abs(y - 188) < 10)) cvPix(x, y, tint(c->hair, 0.8f), 0.42f);
             }
-    if (c->beard == BE_FULL || c->beard == BE_LONG) {
+    if (!paintHD && (c->beard == BE_FULL || c->beard == BE_LONG)) {
         for (y = 150; y < 256; y++)
             for (x = 30; x < 226; x++) {
                 float nx = (x - 128) / 90.0f, top = 188 - nx * nx * 48 + hashf(x / 2, y / 5) * 8;
@@ -261,7 +266,7 @@ static void paintFace(const CharDef *c)
                     cvPix(x, y, tint(c->hair, 0.65f + 0.7f * hashf(x, y / 7)), 0.95f);
             }
     }
-    if (c->beard == BE_SHORT)
+    if (!paintHD && c->beard == BE_SHORT)
         for (y = 164; y < 240; y++)
             for (x = 48; x < 208; x++) {
                 float nx = (x - 128) / 76.0f, top = 194 - nx * nx * 40 + hashf(x / 2, y / 5) * 5;
@@ -269,12 +274,12 @@ static void paintFace(const CharDef *c)
                 if (y > top && fabsf(nx) < 1 && !mouth && y < 238 - nx * nx * 28)
                     cvPix(x, y, tint(c->hair, 0.7f + 0.6f * hashf(x, y / 3)), 0.82f);
             }
-    if (c->beard >= BE_MOUSTACHE)
+    if (!paintHD && c->beard >= BE_MOUSTACHE)
         for (side = -1; side <= 1; side += 2) {
             cvCurve(128, 174, 128 + side * 17.0f, 170, 128 + side * 34.0f, 188, 4.6f, c->hair, 0.95f);
             for (i = 0; i < 3; i++) cvCurve(128 + side * 3.0f, 172 + i * 3, 128 + side * 18.0f, 170 + i * 3, 128 + side * 30.0f, 184 + i * 3, 0.7f, tint(c->hair, 0.55f), 0.7f);
         }
-    paintHair(c);
+    if (!paintHD) paintHair(c);                  /* w glowie 2.0 wlosy i zarost to powloka z geometrii (twarz.h) */
     if (c->extra == 4)            /* grozne spojrzenie: przymruzone oczy, brwi sciagniete ku srodkowi */
         for (side = -1; side <= 1; side += 2) {
             float ex = 128 + side * 37.0f;
@@ -313,6 +318,41 @@ static void paintFace(const CharDef *c)
         cvCurve(104, 114, 128, 108, 152, 114, 1.8f, frame, 1);
     }
     cvNoise(11);
+}
+
+/* oko i brew na teksturze glowy 2.0: linia rzes dokladnie na krawedzi otworu rzezbionego w geometrii (twarz.h), brew z pojedynczych wlosow */
+static void paintEyeHD(const CharDef *c, int side, float ex)
+{
+    RGB8 black = rgb(28, 18, 14), dark = tint(c->skin, 0.62f), brow = tint(c->hair, 0.7f), lash = c->female ? black : tint(c->hair, 0.45f);
+    float hh = (c->extra == 4 ? 0.55f : 1.0f) * 6.1f * 0.9f, a = 14.7f * 0.9f, hl = 3.8f * 0.9f, px = 0, py = 0;
+    float p0x = ex - side * 21.0f, p0y = 101, p1x = ex + side * 2.0f, p1y = c->female ? 86.0f : 91.0f, p2x = ex + side * 22.0f, p2y = c->female ? 99.0f : 100.0f;
+    int k, n = c->female ? 34 : 64;
+    for (k = 0; k <= 18; k++) {                                       /* gorna krawedz */
+        float f = 3.14159f * k / 18.0f, s = powf(sinf(f), 2.1f), x = ex - cosf(f) * a, y = 119 - hh * s;
+        if (k) cvCurve(px, py, (px + x) * 0.5f, (py + y) * 0.5f, x, y, c->female ? 2.6f : 1.9f, black, 0.92f);
+        px = x; py = y;
+    }
+    for (k = 0; k <= 14; k++) {                                       /* dolna krawedz, delikatna */
+        float f = 3.14159f * k / 14.0f, s = powf(sinf(f), 2.1f), x = ex - cosf(f) * a, y = 119 + hl * s;
+        if (k) cvCurve(px, py, (px + x) * 0.5f, (py + y) * 0.5f, x, y, 1.1f, dark, 0.5f);
+        px = x; py = y;
+    }
+    for (k = 1; k < (c->female ? 15 : 10); k++) {                     /* rzesy */
+        float f = 3.14159f * k / (c->female ? 15.0f : 10.0f), s = powf(sinf(f), 2.1f), x = ex - cosf(f) * a, y = 119 - hh * s;
+        float nxv = -cosf(f) / a + side * 0.02f, nyv = -sinf(f) / hh, l = sqrtf(nxv * nxv + nyv * nyv), len = (c->female ? 5.5f : 2.8f) * (0.7f + 0.6f * hashf(k, side + 3));
+        nxv /= l; nyv /= l;
+        cvCurve(x, y, x + nxv * len * 0.5f + side * 0.6f, y + nyv * len * 0.5f, x + nxv * len + side * 1.4f, y + nyv * len, 0.9f, lash, 0.8f);
+    }
+    cvCurve(ex - 17, 108, ex, 98, ex + 17, 107, 1.6f, dark, 0.32f);   /* fald powieki */
+    for (k = 0; k < n; k++) {                                         /* brew: pojedyncze wlosy od wewnatrz ku skroni */
+        float t = (k + hashf(k, 5 + side) * 0.8f) / n, u = 1.0f - t, x = u * u * p0x + 2 * u * t * p1x + t * t * p2x, y = u * u * p0y + 2 * u * t * p1y + t * t * p2y;
+        float tx = 2 * u * (p1x - p0x) + 2 * t * (p2x - p1x), ty = 2 * u * (p1y - p0y) + 2 * t * (p2y - p1y), tl = sqrtf(tx * tx + ty * ty);
+        float ang = (1.15f - 0.95f * t) * (c->female ? 0.6f : 1.0f), ca = cosf(ang), sa = sinf(ang), dx, dy, th = c->female ? 2.6f : 5.2f;
+        tx /= tl; ty /= tl;
+        dx = tx * ca + 0 * sa; dy = ty * ca - sa;                      /* styczna odchylona ku gorze */
+        y += (hashf(k, 11 + side) - 0.5f) * th * 2; x += (hashf(k, 17 + side) - 0.5f) * 2;
+        cvCurve(x, y, x + dx * 3.0f, y + dy * 3.0f, x + dx * 6.5f, y + dy * 6.5f, 0.95f, tint(brow, 0.75f + 0.5f * hashf(k, 23)), 0.8f);
+    }
 }
 
 /* mini font 5x7 tylko dla liter na mundurach */
@@ -797,11 +837,17 @@ static void headVertex(const CharDef *c, float lat, float lon, int textured)
     glVertex3f(nx * 0.145f * jaw, HEAD_Y + ny * 0.19f, nz * 0.155f * jaw);
 }
 
+#ifdef R2_BUILD
+static int drawFaceHD(int id);                   /* twarz.h: glowa 2.0 (rzezbiona, oczy, wlosy) */
+#endif
 static void drawHead(int id)
 {
     const CharDef *c = &CHARS[id];
     RGB8 skin = c->extra == 2 ? rgb(244, 242, 238) : c->skin;
     int i, j, pass;
+#ifdef R2_BUILD
+    if (r2Hd && drawFaceHD(id)) return;
+#endif
     for (pass = 0; pass < 2; pass++) {      /* 0: przod z twarza, 1: tyl */
         if (pass == 0) { glEnable(GL_TEXTURE_2D); glBindTexture(GL_TEXTURE_2D, faceTex[id]); }
         for (j = 0; j < 14; j++) {
