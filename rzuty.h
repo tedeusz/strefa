@@ -2,6 +2,8 @@
  * Wlaczany w strefa.c w czesci "rozgrywka", po walka.h. Zasady sa takie same dla gracza i botow. */
 
 static void bodyLetGo(void);                   /* ciala.h */
+static void destReset(void);                   /* niszcz.h */
+static int destSweep(V3 p, V3 dir, float len_, float dmg, int from, int pad);
 static void bodiesReset(void);
 
 static float actorYaw(int id) { return id == PLAYER ? yaw : bots[id].yaw; }
@@ -229,6 +231,7 @@ static void itemsReset(int carried)
     itemOut = itemArm = 0;
     bodiesReset();
     pickT = tossT = noteT = praiseT = 0;
+    destReset();
     itemsScatter(carried < ITEMS_PER_ROUND ? ITEMS_PER_ROUND - carried : 0);
 }
 
@@ -359,6 +362,13 @@ static void updateItems(float dt)
             speed = len(it->v);
             if (it->hot && speed > 3.5f && h > 0) {
                 int victim = itemTouches(it, mul(it->v, 1.0f / speed), speed * h);
+                if (victim < 0) {
+                    const ItemDef *def = itemDef(it->kind);
+                    if (destSweep(it->p, mul(it->v, 1.0f / speed), speed * h, (float)itemDamage(def) + def->kg * 6.0f, it->from, 0) >= 0) {
+                        it->hot = 0;
+                        it->v = v3(it->v.x * -0.25f, 1.6f, it->v.z * -0.25f);
+                    }
+                }
                 if (victim >= 0) {
                     it->hot = 0;
                     itemHit(victim, it, it->p);

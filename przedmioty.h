@@ -12,7 +12,7 @@ enum { O_BOOK, O_BOTTLE, O_CUP, O_HAMMER, O_WRENCH, O_KNIFE, O_AXE, O_BALL, O_BR
        O_CAKE, O_BINOC, O_KEYBOARD, O_LAPTOP, O_CABLE, O_SACK, O_BELL, O_WHISK, O_PEEL,
        O_SMOKER, O_ROLLER, O_MAILBAG, O_STAMP, O_REFLEX, O_OTOSCOPE, O_ROLLPIN, O_PLUNGER, O_SCOPE,
        O_WHOOPEE, O_GUILLOTINE, O_ANEMO, O_OILJUG, O_SOLDER, O_OSCILLO, O_PANEL, O_BATTERY, O_PLUG,
-       O_BOA, O_HANDBAG, O_HDD, O_BAGUETTE, O_COUNT };   /* modele w itemModel; jak lezy: itemRest, za co sie trzyma: handGrip */
+       O_BOA, O_HANDBAG, O_HDD, O_BAGUETTE, O_SHARD, O_COUNT };   /* modele w itemModel; jak lezy: itemRest, za co sie trzyma: handGrip */
 
 /* sharp: 0 tepe, 1 twarde krawedzie, 2 ostre, 3 bardzo ostre; dmg: obrazenia 1..99 wedlug tego, jak niebezpieczna to rzecz */
 typedef struct { const wchar_t *name; int shape; RGB8 a, b; float kg; int sharp, dmg; } ItemDef;
@@ -892,6 +892,13 @@ static void itemModel(const ItemDef *d)
             orod(x, y, 0, x + (i & 1 ? 0.055f : -0.055f), y + 0.018f, 0.012f, 0.012f, 0.001f, b);
         }
         break;
+    case O_SHARD:                                  /* odlamek: gruba, nierowna ostra szczapa z drugim kolcem i poszarpana podstawa */
+        orod(0, -0.17f, 0, 0.012f, 0.19f, 0.004f, 0.062f, 0.003f, a);
+        orod(0.034f, -0.15f, 0.010f, -0.020f, 0.10f, 0.016f, 0.036f, 0.002f, b);
+        orod(-0.040f, -0.15f, -0.008f, -0.062f, 0.02f, -0.014f, 0.026f, 0.002f, tint(a, 0.85f));
+        obox(0.010f, -0.172f, 0.004f, 0.110f, 0.030f, 0.060f, tint(a, 0.7f));
+        orod(0.004f, -0.10f, 0.050f, 0.012f, 0.14f, 0.030f, 0.008f, 0.002f, tint(b, 1.3f));
+        break;
     }
 }
 
@@ -903,7 +910,7 @@ static void itemRest(const ItemDef *d, float *tilt, float *height)
     case O_HAMMER: case O_WRENCH: case O_KNIFE: case O_AXE: case O_STICK: case O_CLUB: case O_SHEARS: case O_SYRINGE:
     case O_FORK: case O_SAW: case O_RACKET: case O_PAN: case O_FISH: case O_BREAD: case O_CROSS: case O_KEY: case O_SWORD:
     case O_BROOM: case O_UMBRELLA: case O_SPOON: case O_SHOVEL: case O_PICKAXE: case O_PEN: case O_DRILL: case O_HOOK: case O_PADDLE: case O_NUNCHAKU:
-    case O_ASPERGIL: case O_SCEPTRE: case O_MIRROR: case O_FAN: case O_TORCH: case O_STOP: case O_STOCK: case O_NOZZLE: case O_PROP: case O_CLEAVER: case O_TROWEL: case O_LEVEL: case O_SCREWD: case O_FLAG: case O_WHISK: case O_PEEL: case O_ROLLER: case O_REFLEX: case O_OTOSCOPE: case O_ROLLPIN: case O_SOLDER: case O_ANEMO: case O_SCOPE: case O_BAGUETTE: *tilt = 90; *height = 0.05f; break;
+    case O_SHARD: case O_ASPERGIL: case O_SCEPTRE: case O_MIRROR: case O_FAN: case O_TORCH: case O_STOP: case O_STOCK: case O_NOZZLE: case O_PROP: case O_CLEAVER: case O_TROWEL: case O_LEVEL: case O_SCREWD: case O_FLAG: case O_WHISK: case O_PEEL: case O_ROLLER: case O_REFLEX: case O_OTOSCOPE: case O_ROLLPIN: case O_SOLDER: case O_ANEMO: case O_SCOPE: case O_BAGUETTE: *tilt = 90; *height = 0.05f; break;
     case O_BOOK: case O_SLAB: case O_PLATE: case O_STAR: case O_WHEEL: case O_CHAIN: case O_PILLOW:
     case O_BOARD: case O_KEYBOARD: case O_PANEL: case O_GUILLOTINE: case O_CABLE: case O_WHOOPEE: case O_DEFIB: case O_METER: case O_BOA: case O_HDD: *tilt = -90; *height = 0.05f; break;
     case O_BRICK: *tilt = 90; *height = 0.06f; break;
@@ -972,7 +979,11 @@ static int praiseKind, praiseKill;
 #define PICK_ANIM 0.45f
 #define TOSS_ANIM 0.30f
 
-static const ItemDef *itemDef(int kind) { return &ITEMS[curMap][kind]; }
+/* rzeczy z rozbitych przedmiotow mapy (niszcz.h): numer >= SHARD0, definicja powstaje przy zniszczeniu (obrazenia 50-100) */
+#define SHARD0 100
+#define MAX_SHARDS 24
+static ItemDef shardDef[MAX_SHARDS];
+static const ItemDef *itemDef(int kind) { return kind >= SHARD0 ? &shardDef[(kind - SHARD0) % MAX_SHARDS] : &ITEMS[curMap][kind]; }
 
 static int stunned(int id) { return stun[id].dur > 0; }
 

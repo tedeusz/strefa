@@ -158,6 +158,7 @@ static void explodeBomb(void)
     mvpHero = planter;
     endRound(SIDE_DARK, L"Bomba wybuchła", 1);
     nukeT = 1.6f;
+    destBlast(bombPos, 600.0f, 6.0f);
     playAt(bombPos, S_NUKE, 1.0f);              /* slychac wszedzie, ale wiadomo skad */
     for (k = 0; k < 10; k++) spawnParts(add(bombPos, v3(frand() * 3 - 1.5f, 0.4f + frand() * 2, frand() * 3 - 1.5f)), 1.0f, 0.45f + frand() * 0.4f, 0.1f, 20);
     for (i = 0; i <= nbots; i++) {
@@ -401,6 +402,7 @@ static void updateRound(float dt)
     updateTaunts(dt, phase == PH_LIVE);
     updateItems(dt);
     updateBodies(dt);
+    updateDest(dt);
     updateMelee(dt);
     updateDrops(dt);
     /* ostatnie sekundy czasu na podlozenie: dramatyczna muzyka dla Ciemnych, uderzenie w chwili zero */

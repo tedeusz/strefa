@@ -329,6 +329,11 @@ static void bodyStep(int i, float dt)
         if (b->hot && len(b->v) > 3.0f) {
             int victim = bodyTouches(i);
             if (victim >= 0) bodyHit(i, victim, b->c);
+            else if (destSweep(b->c, norm(b->v), len(b->v) * h + 0.35f, (float)(50 + rand() % 51), b->from, 0) >= 0) {
+                b->hot = 0;
+                b->v = v3(b->v.x * -0.25f, 2.0f, b->v.z * -0.25f);
+                b->wth *= 0.6f;
+            }
         }
         p = b->c; p.x += b->v.x * h;
         if (bodyBlocked(p)) { b->v.x *= -0.42f; b->v.z *= 0.85f; b->wth *= -0.6f; b->wro *= 0.8f; if (fabsf(b->v.x) > 1.5f) soundAt(b->c, S_THUD, 0.45f, VOICE_RANGE); }

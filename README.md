@@ -6,6 +6,14 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.5.0
+
+- **Zniszczalne elementy map**: na każdej z 48 map (w trybie szybkim i klasycznym) stoi 5 stałych, tematycznych przedmiotów, których nie da się podnieść, tylko rozwalić: szyba w oknie, witraż, cienkie drzwi w wąskim przejściu, fontanna, przywiązany balonik, waza, zbroja, beczka, automat z napojami, akwarium, piniata, ul, tort, serwer, lampa, bałwan i około 90 innych (Bazylika: witraż, świecznik, relikwiarz, drzwi, figura świętego; Statek: iluminator, beczka, skrzynie, latarnia, drzwi grodziowe; Wadowice: stragan, fontanna, okno, lampa, balonik).
+- Każdy ma losowo od 1 do 200 HP (losowane co rundę). Dostają od kul gracza i botów (pistolet, strzelba, snajperka...), noża, granatów, bomby i rzuconych przedmiotów i ciał (50-100 obrażeń). Uszkodzony pęka (rysy, odpryski), po zniszczeniu zostają okruchy, kałuża (fontanna, akwarium, beczka), chmura kurzu, konfetti, pierze, iskry, pszczoły i okrzyk na ekranie. Rozbite okno, drzwi i szafki zostawiają ramę, resztę zastępują śmieci.
+- **33% szans, że ze zniszczonego przedmiotu wypadnie niebezpieczny odłamek** (kawał szkła, drzazga, odłamek ceramiki...), do podniesienia i rzucenia, od 50 do 100 obrażeń przy trafieniu. W pozostałych 67% leżą tylko śmieci, których nie da się podnieść.
+- **Uczciwe rozmieszczenie**: przedmioty stoją co najmniej 7 kroków od obu spawnów, dwie pary lustrzane (jedna blisko Ciemnych, druga blisko Jasnych, tyle samo kroków w odbiciu) i jeden pośrodku. Drzwi i przedmioty wolnostojące blokują pole, ale tylko tam, gdzie mapa zostaje spójna (po zniszczeniu przejście się otwiera, nawigacja botów odnawia się).
+- W grze sieciowej zniszczalnych przedmiotów nie ma (serwer ich nie zna), jak reszty łupów. Nowe dźwięki: brzęk szkła, trzask, puk balonu, plusk, iskrzenie i dzwon.
+
 ## Nowości w 2.4.0
 
 - **Podnoszenie martwych ciał** (wzór: GTA). Przy poległym (bocie) pojawia się „E - podnieś ciało: imię”. E: gracz się schyla, ciało wędruje z ziemi na wyciągnięte ręce (kamera lekko opada), potem leży w poprzek przed tobą, z twoimi rękami pod spodem. Gdy obok leży też broń albo przedmiot, E bierze to, co bliżej. W trakcie niesienia: chód o 38% wolniejszy, bez skoku, strzelania i zmiany broni (klawisze broni przypominają, co robić).

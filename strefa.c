@@ -271,6 +271,7 @@ static int musicOn = 1;
 #define NVOICE 32
 enum { S_HIT, S_HURT, S_RELOAD, S_FOOT, S_JUMP = S_FOOT + 4, S_LAND, S_KILL, S_EMPTY, S_SLASH, S_CLICK,
        S_BOOM, S_BANG, S_SMOKE, S_BUY, S_BEEP, S_KEY, S_DEFUSE, S_NUKE, S_THUD,
+       S_GLASS, S_CRASH, S_POP, S_SPLASH, S_ZAP, S_CLANG,                                    /* zniszczalne przedmioty map (niszcz.h) */
        S_GUN, S_END = S_GUN + 23, S_PRAISE, S_BRAVO, S_COUNT };          /* S_GUN + (bron - W_GLOCK): wlasny odglos kazdej broni */
 static short *snd[S_COUNT];
 static int sndLen[S_COUNT];
@@ -468,6 +469,25 @@ static void makeSound(int id, float secs, float noise, float tone, float f0, flo
     }
 }
 
+/* brzek tluczonego szkla: szum na poczatku i seria wysokich, szybko gasnacych dzwonkow */
+static void makeTinkle(int id)
+{
+    int n = (int)(0.65f * RATE), i, k;
+    float lp = 0;
+    snd[id] = (short *)malloc(n * sizeof(short));
+    sndLen[id] = n;
+    for (i = 0; i < n; i++) {
+        float t = (float)i / RATE, v = 0;
+        lp += ((frand() * 2 - 1) - lp) * 0.7f;
+        v += lp * 0.9f * expf(-t * 38.0f);
+        for (k = 0; k < 14; k++) {
+            float u = t - (0.004f + k * 0.031f + (k & 1) * 0.011f), f = 2400.0f + k * 370.0f + (k % 3) * 520.0f;
+            if (u >= 0) v += sinf(2 * PI * f * u) * expf(-u * 26.0f) * (0.55f - k * 0.025f);
+        }
+        snd[id][i] = (short)(clampf(v, -1, 1) * 21000);
+    }
+}
+
 /* poczatek rozbrajania: stukniecie zestawu o bombe, terkot i krotki sygnal */
 static void makeDefuse(void)
 {
@@ -543,6 +563,12 @@ static void initAudio(void)
     makeDefuse();
     makeSound(S_NUKE, 2.2f, 1.7f, 0.9f, 60, 18, 2.6f);
     makeSound(S_THUD, 0.22f, 0.9f, 1.0f, 170, 55, 5);
+    makeTinkle(S_GLASS);
+    makeSound(S_CRASH, 0.45f, 1.0f, 0.45f, 260, 90, 5.5f);
+    makeSound(S_POP, 0.09f, 1.4f, 0.2f, 700, 250, 16);
+    makeSound(S_SPLASH, 0.7f, 0.9f, 0.0f, 100, 100, 2.6f);
+    makeSound(S_ZAP, 0.4f, 0.9f, 0.5f, 1900, 260, 7);
+    makeSound(S_CLANG, 0.55f, 0.18f, 0.9f, 700, 640, 6);
     makePraise(S_PRAISE, 0);
     makePraise(S_BRAVO, 1);
     for (i = 0; i < 24; i++) snd[S_GUN + i] = makeGun(&GUNSND[i], &sndLen[S_GUN + i]);
@@ -1138,10 +1164,12 @@ static void damageBot(int hit, float dmg, int group, V3 at, int w)
 }
 
 static void noise(V3 at, int side);
+static void destBlast(V3 at, float dmg, float sig);        /* niszcz.h */
 
 #include "walka.h"
 #include "rzuty.h"
 #include "lupy.h"
+#include "niszcz.h"
 
 static void knifeAttack(int heavy)
 {
@@ -1185,6 +1213,7 @@ static void knifeStrike(void)
         }
         return;
     }
+    if (destMelee(add(ppos, v3(0, 0.9f, 0)), yaw, range, handDmg(PLAYER, swingHeavy ? 65.0f : WEAP[W_KNIFE].dmg), PLAYER)) return;
     if (rayWorld(o, dirFrom(yaw, pitch), range) < range) {
         spawnParts(add(o, mul(dirFrom(yaw, pitch), rayWorld(o, dirFrom(yaw, pitch), range) - 0.05f)), 0.9f, 0.8f, 0.55f, 4);
         play(S_CLICK, 0.4f);
@@ -1269,7 +1298,8 @@ static void fire(int moving)
         d = norm(add(d, add(mul(right, cosf(turn) * off), mul(up, sinf(turn) * off))));
         if (k < 16) shotDir[k] = d;
         best = rayShot(o, d, 100);
-        int group = HG_CHEST, hit = rayActors(o, d, &best, &group);
+        int group = HG_CHEST, hit = rayActors(o, d, &best, &group), dh = destRay(o, d, &best);
+        if (dh >= 0) { hit = -1; destDamage(dh, w->dmg * (w->pellets > 1 ? 1.0f : 1.0f), add(o, mul(d, best)), d, PLAYER); }
         end = add(o, mul(d, best));
         if (k < 4) addTracer(add(add(o, mul(d, 0.8f)), add(mul(right, 0.15f), v3(0, -0.12f, 0))), end);
         if (hit >= 0) {
@@ -1280,8 +1310,8 @@ static void fire(int moving)
                 if (got >= 1) woundHit(hit, o, d, group, got, WK_BULLET);
             }
             if (where[hit] < 0 || group == HG_HEAD) { where[hit] = group; at[hit] = end; }
-        } else if (best < 99) spawnParts(sub(end, mul(d, 0.05f)), 0.85f, 0.75f, 0.5f, w->pellets > 1 ? 2 : 5);
-        if (hit < 0) markShot(o, d, best, holeSize(weapon));
+        } else if (best < 99 && dh < 0) spawnParts(sub(end, mul(d, 0.05f)), 0.85f, 0.75f, 0.5f, w->pellets > 1 ? 2 : 5);
+        if (hit < 0 && dh < 0) markShot(o, d, best, holeSize(weapon));
     }
     if (netOn) netSendFire(o, shotDir, w->pellets < 16 ? w->pellets : 16);     /* obrazenia policzy serwer */
     fireSound();
@@ -1921,10 +1951,14 @@ static void cube(float x, float y, float z, float w, float h, float d, float r, 
 }
 
 #include "swiat.h"
+#include "niszcz_rys.h"
+#include "niszcz_rys2.h"
+#include "niszcz_rys3.h"
 
 static void loadMap(int i)
 {
     curMap = i;
+    ndest = 0;
     buildMap();
     clearHoles();
     loadMapGraphics();
@@ -2705,6 +2739,7 @@ static void scenePass(int shadow)
 #ifdef R2_BUILD
     if (gltfHook) gltfHook();
 #endif
+    drawDest();
     drawItems();
     drawDrops();
     drawBombWorld(sceneYaw);

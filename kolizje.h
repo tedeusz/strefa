@@ -6,7 +6,13 @@ static char cellAt(int cx, int cz)
     if (cx < 0 || cz < 0 || cx >= MW || cz >= MH) return '#';
     return mapSet[curMap].row[cz][cx];
 }
-static int walkable(int cx, int cz) { char c = cellAt(cx, cz); return c == '.' || c == ',' || c == 'T' || c == 'J'; }
+static unsigned char destBlock[MWMAX * MHMAX];       /* pole zajete przez zniszczalny przedmiot (niszcz.h): nie do przejscia, dopoki stoi */
+static int walkable(int cx, int cz)
+{
+    char c = cellAt(cx, cz);
+    if (cx >= 0 && cz >= 0 && cx < MW && cz < MH && destBlock[cz * MW + cx]) return 0;
+    return c == '.' || c == ',' || c == 'T' || c == 'J';
+}
 static int isProp(char c) { return (c >= 'A' && c <= 'E') || (c >= 'a' && c <= 'e'); }
 #include "poziomy.h"
 /* wymiary pola zajmowanego przez przedmiot (metry); mala litera = obrocony */
@@ -22,6 +28,7 @@ static void buildMap(void)
     const MapDef *m = &mapSet[curMap];
     int x, z;
     nbox = 0;
+    memset(destBlock, 0, sizeof(destBlock));
     buildNav();
     for (z = 0; z < MH; z++)
         for (x = 0; x < MW; x++) {

@@ -252,6 +252,7 @@ static void explodeHE(V3 at)
     boomT = 0.25f;
     soundAt(o, S_BOOM, 1.0f, GUN_RANGE);
     for (i = 0; i < 4; i++) spawnParts(o, 1.0f, 0.55f + i * 0.1f, 0.15f, 14);
+    destBlast(o, WEAP[W_HE].dmg * 2.4f, 2.6f);
     for (i = 0; i < nbots && state == ST_PLAY; i++) {
         Bot *b = &bots[i];
         V3 chest = lieness(i) > 0.5f ? add(b->pos, v3(0, 0.3f, 0)) : add(b->pos, v3(0, 1.1f, 0));

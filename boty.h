@@ -303,6 +303,17 @@ static void botShoot(int i, int target, float dt)
     soundAt(b->pos, S_GUN + w - W_GLOCK, 0.75f, GUN_RANGE);
     muzzle = add(b->pos, v3(sinf(b->aimYaw) * 0.95f + cosf(b->aimYaw) * 0.16f, 1.25f, -cosf(b->aimYaw) * 0.95f + sinf(b->aimYaw) * 0.16f));
     aim = to;
+    {   /* przedmiot na linii strzalu przyjmuje kule zamiast celu */
+        V3 dd = norm(sub(to, from));
+        float dl = dist;
+        int di = destRay(from, dd, &dl);
+        if (di >= 0) {
+            destDamage(di, (float)WEAP[w].dmg, add(from, mul(dd, dl)), dd, i);
+            addTracer(muzzle, add(from, mul(dd, dl)));
+            noise(b->pos, b->side);
+            return;
+        }
+    }
     if (frand() < chance) {
         float roll = frand();
         int group = roll < AIM_HEAD[difficulty] ? HG_HEAD : roll < 0.65f ? HG_CHEST : roll < 0.82f ? HG_STOMACH : HG_LEGS;
