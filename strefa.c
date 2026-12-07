@@ -2716,6 +2716,34 @@ static void sceneWeapon(void)
     drawWeapon();
 }
 
+#ifdef R2_BUILD
+/* tryb grafiki pod F9: numer w cyklu (1 pelna, 2 bez cieni i SSAO, 3 prosta, 4 klasyczna), nazwa i panel na 3 s w kazdym ekranie; w klasycznej stala mala etykieta */
+static DWORD gfxUntil;
+static int gfxModeNo(void) { return !r2Ok || !r2On ? 4 : r2Q >= 2 ? 1 : r2Q == 1 ? 2 : 3; }
+static const wchar_t *gfxModeName(void)
+{
+    if (!r2Ok) return L"klasyczna (karta nie obsługuje grafiki 2.0)";
+    switch (gfxModeNo()) {
+    case 1: return L"2.0 pełna: cień słońca, SSAO, bloom";
+    case 2: return L"2.0 bez cieni i SSAO";
+    case 3: return L"2.0 prosta, 75% rozdzielczości";
+    }
+    return L"klasyczna (stare głowy i oświetlenie)";
+}
+static void drawGfxMode(void)
+{
+    wchar_t t[160];
+    float cx = winW / 2.0f;
+    setOrtho();
+    if (GetTickCount() < gfxUntil) {
+        swprintf(t, 160, L"Grafika (F9)  %d/4:  %ls", gfxModeNo(), gfxModeName());
+        rect(cx - 330, 96, 660, 40, 0.03f, 0.04f, 0.06f, 0.82f);
+        text(0, cx, 116, 1, 1.0f, 0.85f, 0.3f, t);
+    } else if (gfxModeNo() == 4)
+        text(2, cx, winH - 18.0f, 1, 0.75f, 0.75f, 0.75f, L"grafika klasyczna (F9 zmienia tryb)");
+}
+#endif
+
 static void render(void)
 {
     float aspect = (float)winW / (float)(winH > 0 ? winH : 1);
@@ -2775,6 +2803,9 @@ static void render(void)
         if (!menuCam) sceneWeapon();
     }
     drawHud();
+#ifdef R2_BUILD
+    drawGfxMode();
+#endif
 #ifdef STREFA_ANDROID
     drawTouch();
 #endif
@@ -2872,11 +2903,15 @@ static void handleKeys(void)
 {
     if (pressed[VK_F11]) toggleFullscreen();
 #ifdef R2_BUILD
-    if (pressed[VK_F9] && r2Ok) {                  /* pelna -> bez cieni -> prosta -> klasyczna */
-        if (!r2On) { r2On = 1; r2Q = 2; say(L"Grafika 2.0: pełna (F9)"); }
-        else if (r2Q == 2) { r2Q = 1; say(L"Grafika 2.0: bez cieni i SSAO (F9)"); }
-        else if (r2Q == 1) { r2Q = 0; say(L"Grafika 2.0: prosta, 75% rozdzielczości (F9)"); }
-        else { r2On = 0; say(L"Grafika klasyczna (F9)"); }
+    if (pressed[VK_F9]) {                           /* pelna -> bez cieni -> prosta -> klasyczna */
+        if (!r2Ok) { gfxUntil = GetTickCount() + 4000; }
+        else {
+            if (!r2On) { r2On = 1; r2Q = 2; }
+            else if (r2Q == 2) r2Q = 1;
+            else if (r2Q == 1) r2Q = 0;
+            else r2On = 0;
+            gfxUntil = GetTickCount() + 3000;
+        }
     }
 #endif
 #ifdef STREFA_ANDROID

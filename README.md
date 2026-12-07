@@ -6,6 +6,10 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.3.1
+
+- **F9 pokazuje tryb grafiki na ekranie** (w grze i w menu, przez 3 s): numer w cyklu i nazwa, np. „Grafika (F9) 2/4: 2.0 bez cieni i SSAO”. Kolejność: 1 pełna, 2 bez cieni i SSAO, 3 prosta (75% rozdzielczości), 4 klasyczna (stare głowy i oświetlenie), potem znów 1. W trybie klasycznym u dołu ekranu stale widać małą etykietę. Gdy karta nie obsługuje grafiki 2.0, F9 teraz o tym informuje.
+
 ## Nowości w 2.3.0
 
 - **8 nowych postaci i jedna wymiana** (razem 48, po 24 na stronę). Każda ma pełny zestaw: wygląd i strój, głowę MakeHuman, 5 przedmiotów do walki, gest w miniaturze, 10 okrzyków, 5 krzyków bólu, 3 podziękowania, pożegnania i teksty o bombie (własnym głosem), własną mapę w obu trybach, bombę z zestawem do rozbrajania, 4 przedmioty na mapie, muzykę i odgłos kroków:
