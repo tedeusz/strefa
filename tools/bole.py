@@ -8,7 +8,7 @@ sa brane z okrzyki.py. Okrzykow bojowych ten skrypt nie rusza.
 """
 import os, subprocess, sys, tempfile, wave
 
-from okrzyki import CHARS, FX, RATE, adpcm, check_names
+from okrzyki import CHARS, FX, RATE, START_NEW, REPLACE, adpcm, args, check_names, old_blob, write_rows
 
 N = 5
 
@@ -21,7 +21,7 @@ BOLE = {
  'Policjant': ['Ała! Napaść na funkcjonariusza!', 'Auć! Prosto w odznakę!', 'Aaa! Wzywam posiłki!', 'Oj! To pójdzie do protokołu!', 'Au! Moja czapka!'],
  'Strażak': ['Ała! Pali mnie to!', 'Auć! Gorzej niż oparzenie!', 'Aaa! Wzywać karetkę!', 'Oj! Mój hełm!', 'Au! Alarm, boli!'],
  'Żołnierz': ['Ała! Oberwałem!', 'Auć! Sanitariusz!', 'Aaa! Ostrzał, kryć się!', 'Oj! Meldunek: boli!', 'Au! Prosto w żebra!'],
- 'Strażniczka': ['Ała! Bunt na oddziale!', 'Auć! Moje klucze!', 'Aaa! Za to izolatka!', 'Oj! Prosto w piszczel!', 'Au! Alarm na bloku!'],
+ 'Żul': ['Ała! Za co, szefie?', 'Auć! A kto mi za to zapłaci?', 'Aaa! Moja flaszka!', 'Oj! Kto tu tak rzuca?', 'Au! Tylko nie w głowę, bo mi się wyłączy!'],
  'Marynarz': ['Ała! Na wszystkie sztormy!', 'Auć! Dostałem w maszt!', 'Aaa! Człowiek za burtą!', 'Oj! Moja żuchwa, kapitanie!', 'Au! Tonę!'],
  'Pilot': ['Ała! Zderzenie z obiektem!', 'Auć! Tracę wysokość!', 'Aaa! Mayday!', 'Oj! Awaryjne lądowanie!', 'Au! Uszkodzone skrzydło!'],
  'Lekarka': ['Ała! To chyba złamanie!', 'Auć! Wstrząśnienie mózgu!', 'Aaa! Lekarza! Zaraz, to ja.', 'Oj! Potrzebny rentgen!', 'Au! Moja kość ogonowa!'],
@@ -54,6 +54,14 @@ BOLE = {
  'Pezet': ['Ała! Prosto w cztery litery!', 'Auć! Tylko nie w klejnoty!', 'Aaa! Chyba popuściłem!', 'Oj! Miała być praca biurowa!', 'Au! Zgłaszam to do kadr!'],
  'Stefan': ['Ała! Tego nie było w testach!', 'Auć! Da się powtórzyć, niestety!', 'Aaa! Mój kebab!', 'Oj! Różaniec mi się posypał!', 'Au! Zgłaszam usterkę!'],
  'Mechanik': ['Ała! Jak kluczem po palcach!', 'Auć! Strzeliło mi w zawieszeniu!', 'Aaa! Panie, tak nie wolno!', 'Oj! Urwało mi tłumik!', 'Au! Lewarek, szybko!'],
+ 'Tomek': ['Ała! Mój serwer!', 'Auć! Awaria bez failovera!', 'Aaa! Wywaliło cały klaster!', 'Oj! Córki mnie nie poznają!', 'Au! Alert, alert!'],
+ 'Marek': ['Ała! To wbrew rachunkowi!', 'Auć! Mój kryminał!', 'Aaa! Dowód nie wytrzymał!', 'Oj! Moja hipoteza!', 'Au! Sprzeczność!'],
+ 'Katarzyna': ['Ała! Mój golden by to zjadł!', 'Auć! Bez komentarza!', 'Aaa! Moja kampania!', 'Oj! Skandal medialny!', 'Au! Niech ktoś to nagra!'],
+ 'Krzychu': ['Ała! A to zgłoszę jako błąd!', 'Auć! Piwko się rozlało!', 'Aaa! Ale numer!', 'Oj! Moja wątroba!', 'Au! Nie śmieszne, panie!'],
+ 'Żona Krzycha': ['Ała! Zawsze przez ciebie!', 'Auć! Wszystko przez was!', 'Aaa! Mój trening!', 'Oj! Ale bałagan!', 'Au! Zapamiętam to sobie!'],
+ 'PeeDee': ['Ała! Twarde lądowanie!', 'Auć! Moje okulary!', 'Aaa! Spadochron się nie otworzył!', 'Oj! Prosto w kolano!', 'Au! Zgubiłem rytm!'],
+ 'Michał': ['Ała! Nie tak się to pisze!', 'Auć! Święty Janie Pawle, ratuj!', 'Aaa! Zostawcie mnie w spokoju!', 'Oj! Moja czerwona korekta!', 'Au! Proszę o ciszę!'],
+ 'Prezydent': ['Ała! Takie rzeczy nie przystoją!', 'Auć! Proszę o spokój!', 'Aaa! Ochrona, proszę!', 'Oj! Mój garnitur!', 'Au! To bardzo niegrzeczne!']
 }
 
 
@@ -95,14 +103,16 @@ def scream(model, pitch, tempo, fx, text, voices, models, tmp):
 
 
 def main():
-    if len(sys.argv) != 2:
-        sys.exit(__doc__)
-    models, voices = sys.argv[1], {}
+    models, append = args()
+    voices = {}
     check_names()
     assert [c[0] for c in CHARS] == list(BOLE), 'inna kolejnosc postaci'
-    blob, rows = bytearray(), []
+    blob, rows = old_blob('bole.bin', append), []
+    base = len(blob)
     with tempfile.TemporaryDirectory() as tmp:
-        for name, model, pitch, tempo, fx, _ in CHARS:
+        for index, (name, model, pitch, tempo, fx, _) in enumerate(CHARS):
+            if append and index < START_NEW and index not in REPLACE:
+                continue
             lines = BOLE[name]
             assert len(lines) == N and len(set(lines)) == N, name
             row = []
@@ -113,6 +123,10 @@ def main():
                 row.append((text, len(blob), len(s)))
                 blob += adpcm(s)
             rows.append((name, row))
+    if append:
+        write_rows('bole.bin', 'bole.h', blob, base, rows, 'PAIN[%d][PAINS]' % START_NEW, 'PAIN[%d][PAINS]' % len(CHARS))
+        print('dopisano postaci %d' % len(rows))
+        return
     with open('bole.bin', 'wb') as f:
         f.write(blob)
     with open('bole.h', 'w', encoding='utf-8') as f:

@@ -8,7 +8,7 @@ Glosy i kolejnosc postaci sa brane z okrzyki.py. Pozostalych nagran ten skrypt n
 """
 import sys, tempfile
 
-from okrzyki import CHARS, RATE, D, adpcm, check_names, synth
+from okrzyki import CHARS, RATE, D, START_NEW, REPLACE, adpcm, args, check_names, old_blob, synth, write_rows
 
 N = 3
 
@@ -20,7 +20,7 @@ DZIEKI = {
  'Policjant': ['Dzięki za wsparcie, patrol zamknięty.', 'Piękna interwencja, dzięki!', 'Wpiszę ci pochwałę do raportu.'],
  'Strażak': ['Dzięki, pożar ugaszony!', 'Dobra asekuracja, brachu.', 'Stawiam ci kawę w remizie.'],
  'Żołnierz': ['Dziękuję za wsparcie ogniowe!', 'Dobra robota, należy ci się przepustka.', 'Dzięki, kompania nie zapomni.'],
- 'Strażniczka': ['Dzięki, już mi nie ucieknie.', 'Dobrze popilnowane, dziękuję.', 'Masz u mnie dodatkowy spacer.'],
+ 'Żul': ['Dzięki, szefie, będzie za to flaszka.', 'Bóg zapłać, bracie, polecam się.', 'Dobry z ciebie człowiek, dzięki.'],
  'Marynarz': ['Dzięki za koło ratunkowe!', 'Niech ci wiatry sprzyjają, dzięki.', 'Stawiam grog w najbliższym porcie.'],
  'Pilot': ['Dzięki za osłonę, bez odbioru.', 'Wzorowa asysta, dziękuję.', 'Masz u mnie miejsce w pierwszej klasie.'],
  'Lekarka': ['Dziękuję, zabieg dokończony.', 'Dzięki za asystę przy operacji.', 'Wypiszę ci za to zdrowy urlop.'],
@@ -53,6 +53,14 @@ DZIEKI = {
  'Pezet': ['Brawo, w końcu się do czegoś przydałeś.', 'Dzięki. Aż się wzruszyłem. Żartuję.', 'No proszę, jednak ktoś tu pracuje.'],
  'Stefan': ['Test koleżeństwa zdany, dzięki!', 'Zasługujesz na kebaba, dziękuję.', 'Dzięki, zgłaszam to jako funkcję.'],
  'Mechanik': ['Dzięki, naprawione!', 'Dobry z ciebie pomocnik, dzięki.', 'Przegląd gratis dla ciebie.'],
+ 'Tomek': ['Dzięki, incydent zamknięty.', 'Dobra robota, wpisuję pochwałę do systemu.', 'Dzięki, uptime uratowany.'],
+ 'Marek': ['Dziękuję, to było eleganckie rozwiązanie.', 'Dzięki, masz u mnie kryminał do pożyczenia.', 'Wdzięczność dodatnia, dziękuję.'],
+ 'Katarzyna': ['Dziękuję, wspomnę o tym w komunikacie.', 'Dzięki, piwo bezglutenowe po mojej stronie.', 'Za to dostaniesz wywiad.'],
+ 'Krzychu': ['Dzięki, brachu, stawiam piwko!', 'Dzięki, za to opowiem ci dobry żart!', 'Dzięki, to się nazywa zespół testowy!'],
+ 'Żona Krzycha': ['No, wreszcie coś zrobione porządnie. Dzięki.', 'Dziękuję. Postaraj się tak zawsze.', 'Zapisuję w rubryce: dobre zachowanie.'],
+ 'PeeDee': ['Dzięki, taniec zwycięstwa dla ciebie.', 'Wielkie dzięki, ląduję miękko.', 'Dzięki, kiedyś zabiorę cię na skok.'],
+ 'Michał': ['Dziękuję bardzo, naprawdę uprzejmie.', 'Dzięki. Bez błędów ortograficznych.', 'Wdzięczny jestem, pomogłeś mi bez słów.'],
+ 'Prezydent': ['Dziękuję, to godne pochwały.', 'Państwo docenia tę pomoc.', 'Dziękuję, to dobra współpraca.']
 }
 
 NIEBO = ['Bomba została podłożona.', 'Bomba została rozbrojona.']
@@ -91,14 +99,16 @@ def heaven(text, voices, models, tmp):
 
 
 def main():
-    if len(sys.argv) != 2:
-        sys.exit(__doc__)
-    models, voices = sys.argv[1], {}
+    models, append = args()
+    voices = {}
     check_names()
     assert list(DZIEKI) == [c[0] for c in CHARS], 'kolejnosc postaci inna niz w okrzyki.py'
-    blob, rows, sky = bytearray(), [], []
+    blob, rows, sky = old_blob('komunikaty.bin', append), [], []
+    base = len(blob)
     with tempfile.TemporaryDirectory() as tmp:
-        for name, model, pitch, tempo, fx, _ in CHARS:
+        for index, (name, model, pitch, tempo, fx, _) in enumerate(CHARS):
+            if append and index < START_NEW and index not in REPLACE:
+                continue
             lines = DZIEKI[name]
             assert len(lines) == N and len(set(lines)) == N, name
             row = []
@@ -109,10 +119,16 @@ def main():
                 row.append((text, len(blob), len(s)))
                 blob += adpcm(s)
             rows.append((name, row))
-        for text in NIEBO:
-            s = heaven(text, voices, models, tmp)
-            sky.append((text, len(blob), len(s)))
-            blob += adpcm(s)
+        if not append:
+            for text in NIEBO:
+                s = heaven(text, voices, models, tmp)
+                sky.append((text, len(blob), len(s)))
+                blob += adpcm(s)
+    if append:
+        write_rows('komunikaty.bin', 'komunikaty.h', blob, base, rows, 'THANK[%d][THANKS]' % START_NEW, 'THANK[%d][THANKS]' % len(CHARS),
+                   anchor='};\nenum { SKY_PLANTED')
+        print('dopisano postaci %d' % len(rows))
+        return
     with open('komunikaty.bin', 'wb') as f:
         f.write(blob)
     with open('komunikaty.h', 'w', encoding='utf-8') as f:

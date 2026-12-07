@@ -31,15 +31,17 @@ static const Surface SURF[SF_COUNT] = {
 typedef struct { unsigned char surf, echo; } FootDef;    /* echo: poglos 0..100 */
 
 /* kolejnosc jak mapy w mapy.h */
-static const FootDef FOOT[40] = {
+static const FootDef FOOT[NMAPS] = {
  { SF_STONE, 60 }, { SF_STONE, 75 }, { SF_STONE, 40 }, { SF_GRAVEL, 0 }, { SF_TILE, 22 },         /* Bazylika .. Komisariat */
- { SF_CONCRETE, 35 }, { SF_GRAVEL, 0 }, { SF_STONE, 8 }, { SF_WOOD, 0 }, { SF_ASPHALT, 5 },       /* Remiza .. Lotnisko */
+ { SF_CONCRETE, 35 }, { SF_GRAVEL, 0 }, { SF_CONCRETE, 10 }, { SF_WOOD, 0 }, { SF_ASPHALT, 5 },       /* Remiza .. Lotnisko */
  { SF_TILE, 30 }, { SF_TILE, 18 }, { SF_ASPHALT, 0 }, { SF_TILE, 14 }, { SF_GRAVEL, 70 },         /* Szpital .. Kopalnia */
  { SF_GRAVEL, 0 }, { SF_METAL, 30 }, { SF_GRASS, 0 }, { SF_CONCRETE, 40 }, { SF_WOOD, 35 },       /* Plac budowy .. Sad */
  { SF_STONE, 50 }, { SF_DUST, 5 }, { SF_SAND, 0 }, { SF_METAL, 0 }, { SF_LEAVES, 0 },             /* Klasztor .. Las */
  { SF_METAL, 15 }, { SF_STONE, 25 }, { SF_WET, 8 }, { SF_SNOW, 0 }, { SF_WOOD, 14 },              /* Serwerownia .. Piekarnia */
  { SF_GRASS, 0 }, { SF_WOOD, 32 }, { SF_CARPET, 20 }, { SF_SAND, 0 }, { SF_CARPET, 6 },           /* Pasieka .. Open space */
  { SF_CONCRETE, 8 }, { SF_TILE, 10 }, { SF_CONCRETE, 6 }, { SF_STONE, 45 }, { SF_CONCRETE, 28 },    /* Studio .. Warsztat */
+ { SF_TILE, 22 }, { SF_WOOD, 30 }, { SF_CARPET, 14 }, { SF_WOOD, 26 }, { SF_ASPHALT, 4 }, { SF_GRASS, 0 },    /* Klaster .. Ladowisko */
+ { SF_STONE, 28 }, { SF_STONE, 40 },                                                                  /* Wadowice, Palac */
 };
 
 #define FOOT_STEPS 4                      /* warianty kroku; po nich skok (4) i ladowanie (5) */

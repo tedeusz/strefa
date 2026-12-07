@@ -109,17 +109,17 @@ CHARS = [
   'Maskowanie słabe, strach widać z daleka.',
   'Odmaszerować do przegranych!',
   'To nie poligon, to twoja klęska.']),
- ('Strażniczka', G, 0.88, 0.95, '', [
-  'Do celi, i to biegiem!',
-  'Spacerniak skończony, kochaniutki.',
-  'Nie wyjdziesz stąd za dobre sprawowanie.',
-  'Mam klucze, a ty masz pecha.',
-  'Widzę cię na każdej kamerze.',
-  'Kombinujesz? Marnie ci idzie.',
-  'Cisza nocna! Kładź się.',
-  'Przeszukanie wykazało brak talentu.',
-  'Taki ucieknier to dla mnie nuda.',
-  'Dożywocie na ostatnim miejscu.']),
+ ('Żul', D, 0.90, 1.18, '', [
+  'Szefie, masz złotówkę? A najlepiej dychę.',
+  'Co się gapisz? Nie widziałeś przegranego?',
+  'Pół litra i po sprawie, kolego.',
+  'Ja to w życiu widziałem gorszych od ciebie.',
+  'Kolego, polej, to ci wybaczę.',
+  'Nie pękaj, wszystko jeszcze przed tobą. Dużo flaszek.',
+  'Ja tu mieszkam, a ty tu giniesz.',
+  'Za pięć złotych odpuszczę ci życie.',
+  'Spokojnie, bracie, na ławce lepiej się dyskutuje.',
+  'Wypiję za twoje zdrowie. Jak tylko ci je odbiorę.']),
  ('Marynarz', M, 0.92, 0.95, '', [
   'Za burtę, szczurze lądowy!',
   'Idziesz na dno jak kotwica.',
@@ -472,6 +472,94 @@ CHARS = [
   'Masz luzy w celowniku.',
   'Kto to panu tak naprawiał, szwagier?',
   'Faktura za porażkę będzie wysoka.']),
+ ('Tomek', D, 0.96, 1.08, '', [
+  'Twój pod właśnie się zrestartował. Na zawsze.',
+  'Zero przestojów. Ale nie dla ciebie.',
+  'Wdrożyłem cię prosto na produkcję.',
+  'Rollback nie istnieje, kolego.',
+  'Skalujesz się tak, jak celujesz. W dół.',
+  'Kubernetes cię zrestartował, nie ja.',
+  'Moje córki mają lepszy ping niż ty.',
+  'Monitoring pokazuje czerwone. To ty.',
+  'Tata mówi: sesja zakończona.',
+  'Alarm o trzeciej w nocy? To ty.']),
+ ('Marek', M, 1.04, 1.15, '', [
+  'Prawdopodobieństwo twojego zwycięstwa jest równe zeru.',
+  'Kto zabił? Zawsze ten, kto przegrywa.',
+  'Dowód jest prosty. Jesteś martwy.',
+  'Elementarne, moi drodzy przegrani.',
+  'Ten wynik jest oczywisty. Koniec dowodu.',
+  'Morderca zawsze wraca na miejsce zbrodni.',
+  'Twoja skuteczność zmierza do zera.',
+  'Policzyłem. Nie masz szans.',
+  'Zagadka rozwiązana. Sprawca to ja.',
+  'Przypuszczam, że to już koniec, panowie.']),
+ ('Katarzyna', G, 1.0, 1.05, '', [
+  'Komunikat prasowy: właśnie przegrywasz.',
+  'Tego nie opublikuję. Za duży wstyd.',
+  'Mój golden celuje lepiej od ciebie.',
+  'Bez glutenu, ale z mocnym uderzeniem.',
+  'Reportaż z twojej porażki ukaże się jutro.',
+  'Kampania przegranego właśnie wystartowała.',
+  'Bez komentarza. A właściwie z komentarzem: pudło.',
+  'Nagłówek jutra: gracz bez szans.',
+  'Wywiadu udzielę po zwycięstwie.',
+  'Poproszę piwo bezglutenowe. Za zwycięstwo.']),
+ ('Krzychu', M, 0.97, 0.98, '', [
+  'Ale jaja, nie zdążyłeś nawet wyjść z domu!',
+  'No i co, panie, nie ma bugów, są funkcje!',
+  'Ty to byś i w kapeluszu nie trafił!',
+  'Piwko jest, wynik jest, tylko ciebie nie ma.',
+  'Zgłoś błąd, panie. Błąd to ty.',
+  'Ja tu tylko testuję, a ty już leżysz!',
+  'Dobra, wyjdź, wrócisz po patchu.',
+  'Oj, boli? To nie jest zgłoszone jako błąd.',
+  'Po dwóch głębszych trafiam lepiej niż ty na trzeźwo.',
+  'Z siebie też się śmieję, więc nie masz szans, panie!']),
+ ('Żona Krzycha', G, 0.94, 1.05, '', [
+  'Tak, wiem, znowu nie sprzątnąłeś po sobie.',
+  'Biegam pięć kilometrów, ty ledwo dobiegasz do ściany.',
+  'Jakie to oryginalne, znowu przegrywasz.',
+  'Dzieci o ósmej w łóżku, a ty o ósmej na ziemi.',
+  'Bałagan w głowie, bałagan na mapie.',
+  'Mąż by się wstydził. A mój już się wstydzi.',
+  'Powtarzam po raz setny. Trafiaj, a nie myśl.',
+  'Marsz po miotłę, tu jest brudno.',
+  'Trening, dyscyplina, porządek. Tego ci brakuje.',
+  'Nie, nie masz racji. Nigdy nie masz racji.']),
+ ('PeeDee', D, 1.04, 0.98, '', [
+  'Z samolotu skaczę ostrożniej, niż ty celujesz.',
+  'Taniec to precyzja, a tobie jej brak.',
+  'Mam pozwolenie i dobry cel.',
+  'Mój SUV ma więcej mocy niż ty.',
+  'Nowinki techniczne? Ty jesteś przestarzały.',
+  'Lądowanie perfekcyjne. W przeciwieństwie do ciebie.',
+  'Raz, dwa, trzy, pudło. Znowu.',
+  'Wytańczę cię z tej mapy.',
+  'Okulary mam, więc widzę każdy twój błąd.',
+  'Skok wykonany, cel trafiony.']),
+ ('Michał', M, 1.02, 1.12, '', [
+  'Nie poszłem, tylko poszedłem. Powtórz.',
+  'Nie wziąść, tylko wziąć. Ale i tak nie weźmiesz rundy.',
+  'Nie włanczać, tylko włączać. Włącz myślenie.',
+  'Nie napewno, tylko na pewno. Przegrasz na pewno.',
+  'Nie w każdym bądź razie, tylko w każdym razie.',
+  'Nie ilość graczy, tylko liczba graczy.',
+  'Bynajmniej nie znaczy co najmniej. Poprawiam.',
+  'Półtora godziny? Półtorej godziny. Za późno na celowanie.',
+  'Ubrać można dziecko. Kurtkę się wkłada.',
+  'Naprzeciwko piszemy łącznie. Poprawione, możesz przegrać.']),
+ ('Prezydent', D, 0.97, 1.12, '', [
+  'Historia oceni twoją celność. Surowo.',
+  'Z przykrością, ale przegrywasz z dziedzictwem.',
+  'Współpraca? Tutaj jej nie będzie.',
+  'Konsekwencja zawsze wygrywa z pośpiechem.',
+  'Znam wiele bitew. Twoją zapomnę.',
+  'Patriotyzm to także trafianie w cel.',
+  'Szczerze mówiąc, spodziewałem się więcej.',
+  'Pragmatycznie rzecz biorąc, to koniec.',
+  'Z dystansem do siebie. Ty go nie masz.',
+  'Zapiszę to w kronikach. Małymi literami.']),
 ]
 
 STEP = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97,
@@ -533,6 +621,49 @@ def synth(model, pitch, tempo, fx, text, voices, models, tmp):
     return [int(v) for v in x]
 
 
+START_NEW = 46          # postacie od tego numeru dopisuje tryb --dopisz; wczesniejsze nagrania zostaja bez zmian
+REPLACE = {7: 'Strażniczka'}   # numer -> stara nazwa: nowa postac (Zul) wchodzi w miejsce starej; osierocone bajty usuwa tools/zageszczaj.py
+
+
+def args():
+    """(katalog modeli, czy tryb dopisywania). Syntezator nie jest deterministyczny, wiec starych glosow nie generujemy drugi raz."""
+    a = [x for x in sys.argv[1:] if x != '--dopisz']
+    if len(a) != 1:
+        sys.exit(__doc__)
+    return a[0], '--dopisz' in sys.argv
+
+
+def old_blob(binname, append):
+    return bytearray(open(binname, 'rb').read()) if append else bytearray()
+
+
+def write_rows(binname, hname, blob, base, rows, old_decl, new_decl, anchor=None):
+    """dopisz nagrania nowych postaci na koniec pliku .bin; w .h podmien wiersze zastapionych postaci, a pozostale dopisz przed zamknieciem tablicy"""
+    h = open(hname, encoding='utf-8').read()
+    assert old_decl in h, 'juz dopisane?'
+    h = h.replace(old_decl, new_decl, 1)
+    text = ''
+    for name, row in rows:
+        block = ' { /* %s */\n' % name
+        for t, at, n in row:
+            block += '  { L"%s", %d, %d },\n' % (t.replace('"', '\\"'), at, n)
+        block += ' },\n'
+        old = [o for i, o in REPLACE.items() if CHARS[i][0] == name]
+        if old:
+            m = re.search(r' \{ /\* %s \*/\n.*?\n \},\n' % re.escape(old[0]), h, re.S)
+            assert m, old[0]
+            h = h[:m.start()] + block + h[m.end():]
+        else:
+            assert ('/* %s */' % name) not in h, 'juz dopisane?'
+            text += block
+    i = h.index(anchor) if anchor else h.rindex('};\n')
+    h = h[:i] + text + h[i:]
+    with open(binname, 'ab') as f:
+        f.write(bytes(blob[base:]))
+    with open(hname, 'w', encoding='utf-8') as f:
+        f.write(h)
+
+
 def check_names():
     src = open('postacie.h', encoding='utf-8').read()
     names = re.findall(r'^ \{ L"([^"]+)",\s+SK', src, re.M)
@@ -540,13 +671,15 @@ def check_names():
 
 
 def main():
-    if len(sys.argv) != 2:
-        sys.exit(__doc__)
-    models, voices = sys.argv[1], {}
+    models, append = args()
+    voices = {}
     check_names()
-    blob, rows = bytearray(), []
+    blob, rows = old_blob('okrzyki.bin', append), []
+    base = len(blob)
     with tempfile.TemporaryDirectory() as tmp:
-        for name, model, pitch, tempo, fx, lines in CHARS:
+        for index, (name, model, pitch, tempo, fx, lines) in enumerate(CHARS):
+            if append and index < START_NEW and index not in REPLACE:
+                continue
             assert len(lines) == 10 and len(set(lines)) == 10, name
             row = []
             for text in lines:
@@ -556,6 +689,10 @@ def main():
                 row.append((text, len(blob), len(s)))
                 blob += adpcm(s)
             rows.append((name, row))
+    if append:
+        write_rows('okrzyki.bin', 'okrzyki.h', blob, base, rows, 'TAUNT[%d][TAUNTS]' % START_NEW, 'TAUNT[%d][TAUNTS]' % len(CHARS))
+        print('dopisano postaci %d, okrzykow %d' % (len(rows), 10 * len(rows)))
+        return
     with open('okrzyki.bin', 'wb') as f:
         f.write(blob)
     with open('okrzyki.h', 'w', encoding='utf-8') as f:

@@ -2072,7 +2072,7 @@ static void drawArm(V3 elbow, V3 hand)
     const CharDef *c = &CHARS[playerChar];
     RGB8 skin = c->extra == 2 ? rgb(244, 242, 238) : c->torso == T_SPACE ? rgb(150, 155, 165) : c->skin;
     V3 wrist = add(hand, mul(norm(sub(elbow, hand)), 0.055f));
-    if (c->torso == T_KEBAB || c->torso == T_TEE || c->torso == T_PAULDRON || c->torso == T_SNIPER)   /* krotki rekaw */
+    if (c->torso == T_KEBAB || c->torso == T_TEE || c->torso == T_PAULDRON || c->torso == T_SNIPER || c->torso == T_TESTER)   /* krotki rekaw */
         tube(elbow, wrist, 0.052f, 0.032f, skin, 10);
     else {
         tube(elbow, wrist, 0.060f, 0.034f, c->top, 10);

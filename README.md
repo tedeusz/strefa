@@ -6,6 +6,22 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.3.0
+
+- **8 nowych postaci i jedna wymiana** (razem 48, po 24 na stronę). Każda ma pełny zestaw: wygląd i strój, głowę MakeHuman, 5 przedmiotów do walki, gest w miniaturze, 10 okrzyków, 5 krzyków bólu, 3 podziękowania, pożegnania i teksty o bombie (własnym głosem), własną mapę w obu trybach, bombę z zestawem do rozbrajania, 4 przedmioty na mapie, muzykę i odgłos kroków:
+  - **Tomek** (Ciemni): administrator, DevOps i Kubernetes, córki, sprzęt komputerowy; bluza z kołem sterowym klastra. Wygląd jest ogólny, nie odtwarza żadnej prawdziwej osoby.
+  - **Marek** (Jaśni): doktor informatyki, kryminały i matematyka, szczupły, ciemny blond; kamizelka z sigmą.
+  - **Katarzyna** (Jaśni): marketing i media, reportaż i golden retriever, bez glutenu; żakiet z identyfikatorem prasowym.
+  - **Krzychu** (Ciemni): blondyn, tester aplikacji, ciągle z żartem i z piwem; koszulka z biedronką-bugiem. Żarty są własne, bez cytatów z serialu.
+  - **Żona Krzycha** (Jaśni): wymagająca i sarkastyczna, dzieci jak w zegarku, alergia na bałagan, biega; kurtka do biegania z numerem startowym.
+  - **PeeDee** (Ciemni): spadochroniarz i tancerz, pozwolenie na broń, nowinki techniczne i SUV, okulary, szczupły.
+  - **Michał** (Ciemni): ułożony introwertyk bez zarostu, nie lubi wychodzić z domu, poprawia cudze błędy językowe (jego okrzyki to poprawki typu „nie poszłem, tylko poszedłem”, „nie napewno, tylko na pewno”, „ubrać można dziecko, kurtkę się wkłada”), wielbiciel Jana Pawła II. **Grając Michałem, widzisz na radarze złote krzyżyki w miejscach kultu** (ołtarze, figury, konfesjonały, kapliczki, świece, organy) na każdej mapie.
+  - **Prezydent** (Jaśni): spokojny, w klasycznym garniturze, z wykształcenia historyk; okrzyki z subtelną ironią i odwołaniami do historii.
+  - **Żul** zastępuje Strażniczkę (miejsce w drużynie Ciemnych zostaje): typowy dres i czapka, typowe teksty o dychach, flaszkach i ławce, nowa mapa „Skwer pod sklepem” zamiast Rynku miejskiego.
+- **8 nowych map** (razem 48): Klaster Kubernetesa, Katedra matematyki, Redakcja, Pub po wdrożeniu, Park biegowy, Lądowisko skoczków, Wadowice (rynek papieski), Pałac Prezydencki, a w miejsce Rynku miejskiego Skwer pod sklepem. Nowe rekwizyty: koło sterowe, tablica, kamera na statywie, spadochron, kapliczka, kontener na śmieci. Pozostałe mapy i ich geometrie klasyczne są bez zmian.
+- Nowe nagrania są dopisywane do istniejących paczek (`python3 tools/okrzyki.py --dopisz KATALOG_MODELI`, tak samo bole, komunikaty, zgony, widze), więc dotychczasowe głosy zostają takie same; `tools/zageszczaj.py` usuwa osierocone nagrania po wymianie postaci.
+- Ekran wyboru postaci ma 6 rzędów zamiast 5.
+
 ## Nowości w 2.2.2
 
 - Jaśniejsze cienie w grafice 2.0: mocniejsze światło z nieba i odbite od ziemi, delikatne światło wypełniające od strony przeciwnej do słońca, słabsze SSAO i winieta. Zacienione ściany i podłoga nie są już prawie czarne, a różnica między słońcem a cieniem nadal widoczna.
@@ -17,7 +33,7 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ## Nowości w 2.2.0
 
-- Twarze postaci z modeli MakeHuman (licencja CC0): prawdziwa anatomia głowy, czyli nos z nozdrzami, wargi, powieki, uszy. Wszystkie 40 postaci ma własną głowę (tools/glowy), spakowaną do exe (glowy.bin).
+- Twarze postaci z modeli MakeHuman (licencja CC0): prawdziwa anatomia głowy, czyli nos z nozdrzami, wargi, powieki, uszy. Wszystkie postacie mają własną głowę (od 2.3.0 jest ich 48) (tools/glowy), spakowaną do exe (glowy.bin).
 - Skóra, oczy, brwi, włosy i zarost nadal z naszych shaderów i powłok, makijaż (klaun, cienie) na teksturze; okulary jako geometria.
 - Loader glTF czyta kolory wierzchołków (COLOR_0).
 
@@ -431,7 +447,7 @@ Dalszy spawn jasnych (same boty, 34 mapy × 30 rund, przed pozostałymi zmianami
 
 Wybór postaci to wybór drużyny.
 
-- **Ciemni:** Biskup, Król, Królowa, Policjant, Strażak, Żołnierz, Strażniczka, Górnik, Elektryk, Rolnik, Listonosz, Sędzia, Zakonnica, Kominiarz, Leśnik, Programista, Thomas Blacksmither, Michael Goat, Pezet, Mechanik.
+- **Ciemni:** Biskup, Król, Królowa, Policjant, Strażak, Żołnierz, Żul, Górnik, Elektryk, Rolnik, Listonosz, Sędzia, Zakonnica, Kominiarz, Leśnik, Programista, Thomas Blacksmither, Michael Goat, Pezet, Mechanik.
 - **Jaśni:** Papież, Marynarz, Pilot, Lekarka, Pielęgniarka, Ratownik, Kucharz, Budowlaniec, Astronautka, Klaun, Prostytutka, Święty Mikołaj, Piekarz, Pszczelarz, Malarz, Karateka, Tenisistka, Tede, Prince, Stefan.
 
 Postacie to uproszczone, rysunkowe figurki malowane w kodzie, nie ze zdjęć. Wzrost i budowa różnią się tylko wyglądem: pole trafień jest u wszystkich takie samo.
@@ -535,7 +551,7 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `boty.h` – sztuczna inteligencja (ta sama dla obu drużyn, różnią się tylko zadania)
 - `bomba.h` – modele bomb, zestawów i okienka z kodem
 - `hud.h` – menu i informacje na ekranie
-- `postacie.h` – 40 postaci: tekstury i modele
+- `postacie.h` – 48 postaci: tekstury i modele
 - `bron.h` – AK-47, Glock, ruchy broni zawodowej
 - `reka.h` – broń zawodowa: 5 przedmiotów na postać i mnożniki obrażeń
 - `arsenal.h` – parametry broni, obrażenia, układ sklepu, modele

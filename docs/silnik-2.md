@@ -40,7 +40,7 @@ Serwer jest niezależny od wersji grafiki: gra toczy się tak samo w 1.x i 2.x, 
 
 ## Co jest zrobione (2.2, glowy z MakeHuman)
 
-- tools/glowy/mkhead.py (Blender jako modul bpy + MPFB2) generuje dla kazdej z 40 postaci glowe .glb; tools/pakuj_glowy.py pakuje je do glowy.bin, wbudowanego w exe (.incbin).
+- tools/glowy/mkhead.py (Blender jako modul bpy + MPFB2) generuje dla kazdej z 48 postaci glowe .glb; tools/pakuj_glowy.py pakuje je do glowy.bin, wbudowanego w exe (.incbin).
 - twarz.h: tzMhTry(id) wczytuje glowe (gltfLoad), wypieka ja w uklad glowy gry (gltfBakeHead), koloruje wierzcholki (zaciemnienie we wglebieniach, wargi, brzegi powiek), a wlosy, brwi i zarost tworzy jako powloki z maski na podzielonej siatce skory. Gdy glowy brak, dziala stara glowa proceduralna.
 - Paczki zasobow MakeHuman (brwi, rzesy, tekstury skory) byly nieosiagalne, dlatego te elementy daje nasz shader.
 

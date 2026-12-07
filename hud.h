@@ -306,7 +306,7 @@ static void drawJoy(void)
 {
     float a, pop, cx = winW / 2.0f, y, wob;
     wchar_t t[160];
-    if (joyT <= 0 || state != ST_PLAY || joyCh < 0 || joyCh >= 40) return;
+    if (joyT <= 0 || state != ST_PLAY || joyCh < 0 || joyCh >= NCHAR) return;
     a = clampf(joyT / 0.5f, 0, 1);
     pop = 0.85f + 0.15f * smooth01(joyAge / 0.2f);
     wob = sinf(joyAge * 14.0f) * 3.0f * clampf(1 - joyAge / 1.2f, 0, 1);
@@ -359,7 +359,7 @@ static void charCell(int i, int *x, int *y, int *w, int *h)
     int col, row, gap = 14;
     charGrid(i, &col, &row);
     *w = ((int)(winW * 0.69f) - gap) / 8;
-    *h = (winH - 140) / 5;
+    *h = (winH - 140) / 6;
     *x = (int)(winW * 0.012f) + col * *w + (col >= 4 ? gap : 0);
     *y = 108 + row * *h;
 }
@@ -689,6 +689,10 @@ static float radarScale(void)      /* piksele na pole: duze mapy dostaja mniejsz
     return s;
 }
 
+/* Michal (wielbiciel Jana Pawla II) oznacza na radarze miejsca kultu: oltarze, figury, konfesjonaly, kapliczki, swiece */
+static int isCultProp(int type) { return type == PR_ALTAR || type == PR_STATUE || type == PR_CONFESSIONAL || type == PR_SHRINE || type == PR_CANDLE || type == PR_ORGAN; }
+static int michalPlays(void) { return playerChar >= 0 && playerChar < NCHAR && !wcscmp(CHARS[playerChar].name, L"Michał"); }
+
 static void drawRadar(void)
 {
     float s = radarScale(), ox = 16, oy = 16;
@@ -710,6 +714,19 @@ static void drawRadar(void)
                 if (l->deck) rect(ox + x * s, oy + z * s, s, s, 0.25f, 0.55f, 0.95f, 0.30f);
             }
         }
+    if (michalPlays()) {
+        int n = 0;
+        for (z = 0; z < MH; z++)
+            for (x = 0; x < MW; x++) {
+                char c = cellAt(x, z);
+                if (c >= 'A' && c <= 'E' && isCultProp(mapSet[curMap].slot[c - 'A'].type)) {
+                    float px = ox + (x + 0.5f) * s, pz = oy + (z + 0.5f) * s;
+                    rect(px - 1.2f, pz - 5, 2.4f, 10, 1.0f, 0.88f, 0.30f, 1); rect(px - 4, pz - 2, 8, 2.4f, 1.0f, 0.88f, 0.30f, 1);
+                    n++;
+                }
+            }
+        if (n) text(2, ox, oy + MH * s + 24, 0, 1.0f, 0.88f, 0.30f, L"+ miejsca kultu Jana Pawła II");
+    }
     for (k = 0; k < 2; k++) {
         const unsigned char *r = mapSet[curMap].site[k];
         text(0, ox + (r[0] + r[2] + 1) * s / 2, oy + (r[1] + r[3] + 1) * s / 2 + 8, 1, 1.0f, 0.85f, 0.2f, k ? L"B" : L"A");

@@ -7,7 +7,7 @@ Glosy i kolejnosc postaci sa brane z okrzyki.py. Pozostalych nagran ten skrypt n
 """
 import sys, tempfile
 
-from okrzyki import CHARS, adpcm, check_names, synth, RATE
+from okrzyki import CHARS, START_NEW, REPLACE, adpcm, args, check_names, old_blob, synth, write_rows, RATE
 
 SEE = {
  'Papież': 'Dzieci, widzę bombę! Błagam, uważajcie.',
@@ -17,7 +17,7 @@ SEE = {
  'Policjant': 'Widzę bombę! Zgłaszam podejrzany ładunek.',
  'Strażak': 'Widzę bombę! Ewakuacja, brachu!',
  'Żołnierz': 'Kontakt! Widzę bombę, kompania w ruch!',
- 'Strażniczka': 'Widzę bombę. Nikt mi jej nie wyniesie.',
+ 'Żul': 'Widzę bombę, szefie! Ale jakaś głośna.',
  'Marynarz': 'Bomba na horyzoncie! Widzę ją, załoga!',
  'Pilot': 'Bomba w zasięgu wzroku, widzę cel.',
  'Lekarka': 'Widzę bombę. To będzie pilny zabieg.',
@@ -50,6 +50,14 @@ SEE = {
  'Pezet': 'Widzę bombę. Miał nie być dramatu, a jednak.',
  'Stefan': 'Widzę bombę! To nie błąd, to funkcja.',
  'Mechanik': 'Widzę bombę! Zaraz sprawdzę, czego jej brakuje.',
+ 'Tomek': 'Widzę bombę! Zgłaszam incydent krytyczny.',
+ 'Marek': 'Widzę bombę. Według moich obliczeń, jest groźna.',
+ 'Katarzyna': 'Widzę bombę! Zwołuję konferencję prasową.',
+ 'Krzychu': 'Widzę bombę! To nie błąd, to funkcja!',
+ 'Żona Krzycha': 'Widzę bombę. Ktoś znowu zostawił bałagan.',
+ 'PeeDee': 'Widzę bombę! Namierzam cel, panowie.',
+ 'Michał': 'Widzę bombę. Proszę nie panikować i mówić poprawnie.',
+ 'Prezydent': 'Widzę bombę. Zachowajmy spokój i porządek.'
 }
 
 PICK = {
@@ -60,7 +68,7 @@ PICK = {
  'Policjant': 'Mam bombę. Dowód w sprawie zabezpieczony.',
  'Strażak': 'Mam bombę, brachu! Zaraz ją ugasimy.',
  'Żołnierz': 'Mam bombę! Osłaniać mnie, kompania!',
- 'Strażniczka': 'Mam bombę. Pilnuję jej jak oka w głowie.',
+ 'Żul': 'Mam bombę, szefie, ale to nie moja torba.',
  'Marynarz': 'Mam bombę na pokładzie! Pełną parą!',
  'Pilot': 'Mam bombę na pokładzie, kurs na cel.',
  'Lekarka': 'Mam bombę. Wynoszę pacjenta na stół.',
@@ -93,6 +101,14 @@ PICK = {
  'Pezet': 'Mam bombę. Ciężar na barkach, jak zawsze.',
  'Stefan': 'Mam bombę! Przynajmniej się kompiluje.',
  'Mechanik': 'Mam bombę! Zaraz zajrzę pod maskę.',
+ 'Tomek': 'Mam bombę. Wdrażam ją na produkcję.',
+ 'Marek': 'Mam bombę. Niosę ją ostrożnie, jak dowód.',
+ 'Katarzyna': 'Mam bombę. Ostatni komunikat przed wybuchem.',
+ 'Krzychu': 'Mam bombę! Najlepszy test w moim życiu.',
+ 'Żona Krzycha': 'Mam bombę. Sprzątam, skoro nikt inny nie chce.',
+ 'PeeDee': 'Mam bombę. Zeskakuję z nią na miejsce.',
+ 'Michał': 'Mam bombę. Wolałbym siedzieć w domu.',
+ 'Prezydent': 'Mam bombę. Biorę to na siebie.'
 }
 
 THROW = {
@@ -103,7 +119,7 @@ THROW = {
  'Policjant': 'Bomba odłożona. Zabezpieczcie ją.',
  'Strażak': 'Rzucam bombę, brachu! Podnoście ją!',
  'Żołnierz': 'Bomba na ziemi! Ktoś ją bierze!',
- 'Strażniczka': 'Rzuciłam bombę. Nie ruszać bez mojej zgody.',
+ 'Żul': 'Odkładam bombę. Niech ktoś jej popilnuje, ja idę po piwo.',
  'Marynarz': 'Bomba za burtę! Znaczy na ziemię!',
  'Pilot': 'Zrzuciłem bombę. Podnieść ją, załoga.',
  'Lekarka': 'Odkładam bombę. Ktoś przejmie pacjenta.',
@@ -136,6 +152,14 @@ THROW = {
  'Pezet': 'Odkładam bombę. Niech ktoś wreszcie ją weźmie.',
  'Stefan': 'Bomba leży. To nie błąd, tak miało być.',
  'Mechanik': 'Odłożyłem bombę na warsztat. Zabierzcie ją.',
+ 'Tomek': 'Odkładam bombę. Niech ktoś ją zdeployuje.',
+ 'Marek': 'Odkładam bombę. Niech ją ktoś zbada.',
+ 'Katarzyna': 'Odkładam bombę. Proszę, bez komentarza.',
+ 'Krzychu': 'Odkładam bombę, tylko jej nie kopcie, panie!',
+ 'Żona Krzycha': 'Odkładam bombę. Znów po was sprzątam.',
+ 'PeeDee': 'Odkładam bombę. Lądowanie zaliczone.',
+ 'Michał': 'Odkładam bombę. Niech ktoś ją weźmie, ja tego nie lubię.',
+ 'Prezydent': 'Odkładam bombę. Niech zajmie się nią ktoś zaufany.'
 }
 
 LOST = {
@@ -146,7 +170,7 @@ LOST = {
  'Policjant': 'Padłem! Bomba leży, zabezpieczyć teren.',
  'Strażak': 'Padłem, brachu! Bomba leży, bierzcie ją!',
  'Żołnierz': 'Zginąłem! Bomba leży, ktoś ją bierze!',
- 'Strażniczka': 'Padłam. Bomba leży, pilnujcie jej.',
+ 'Żul': 'Zginąłem, szefie. Bomba leży, bierzcie ją.',
  'Marynarz': 'Tonę! Bomba leży na ziemi, załoga!',
  'Pilot': 'Zostałem zestrzelony! Bomba leży.',
  'Lekarka': 'Pacjent nie żyje, to ja. Bomba leży.',
@@ -179,6 +203,14 @@ LOST = {
  'Pezet': 'No to koniec. Bomba leży, weźcie ją.',
  'Stefan': 'Zginąłem, to nie błąd! Bomba leży.',
  'Mechanik': 'Silnik stanął! Bomba leży, bierzcie ją.',
+ 'Tomek': 'Zginąłem. Bomba leży, przejmijcie ją.',
+ 'Marek': 'Zginąłem. Bomba leży, bierzcie ją, panowie.',
+ 'Katarzyna': 'Zginęłam. Bomba leży, bierzcie ją, proszę.',
+ 'Krzychu': 'Padłem, panie, ale bomba leży, bierzcie!',
+ 'Żona Krzycha': 'Zginęłam przez was. Bomba leży, weźcie ją.',
+ 'PeeDee': 'Trafili mnie. Bomba leży, kto ją niesie?',
+ 'Michał': 'Zginąłem. Bomba leży, proszę ją podnieść.',
+ 'Prezydent': 'Zginąłem. Bomba leży, proszę ją zabezpieczyć.'
 }
 
 
@@ -190,7 +222,7 @@ JOY = {
  'Policjant': 'Trafiony po mojej śmierci! Ha, areszt wieczysty!',
  'Strażak': 'Hu ha! Zza grobu, a ugasiłem drania!',
  'Żołnierz': 'Zza grobu, a cel zniszczony! Hurra!',
- 'Strażniczka': 'Nawet z tamtego świata pilnuję porządku! Ha!',
+ 'Żul': 'Zza grobu, a trafiłem! Polej, kolego!',
  'Marynarz': 'Hej ho! Na dnie, a harpun trafił! Ha ha!',
  'Pilot': 'Zestrzelony, a zestrzeliłem! Cel zniszczony, tak jest!',
  'Lekarka': 'Zgon stwierdzony, i to nie mój! Brawo ja!',
@@ -223,6 +255,14 @@ JOY = {
  'Pezet': 'Zza grobu, a trafione. Punkt dla mnie, ziomek.',
  'Stefan': 'Zza grobu, a trafiłem! To nie błąd, to talent!',
  'Mechanik': 'Zgasł mi silnik, ale ten też! Naprawa nie będzie potrzebna!',
+ 'Tomek': 'Zza grobu, a trafiłem! Pełna dostępność.',
+ 'Marek': 'Zza grobu, a trafiłem. Dowód zakończony.',
+ 'Katarzyna': 'Zza grobu, a trafiłam! Gotowy nagłówek.',
+ 'Krzychu': 'Zza grobu, a trafiłem! Kapelusz się przydał!',
+ 'Żona Krzycha': 'Zza grobu, a trafiłam. Porządek musi być.',
+ 'PeeDee': 'Zza grobu, a trafiłem. Taniec zwycięstwa!',
+ 'Michał': 'Zza grobu, a trafiłem. Poprawiłem cię.',
+ 'Prezydent': 'Zza grobu, a trafiłem. Historia lubi takie zwroty.'
 }
 
 
@@ -241,14 +281,16 @@ def spoken(text):                                   # glos czyta litery: "a" i "
 
 
 def main():
-    if len(sys.argv) != 2:
-        sys.exit(__doc__)
-    models, voices = sys.argv[1], {}
+    models, append = args()
+    voices = {}
     check_names()
     assert list(SEE) == [c[0] for c in CHARS] == list(PICK) == list(THROW) == list(LOST) == list(JOY), 'kolejnosc postaci inna niz w okrzyki.py'
-    blob, rows = bytearray(), []
+    blob, rows = old_blob('widze.bin', append), []
+    base = len(blob)
     with tempfile.TemporaryDirectory() as tmp:
-        for name, model, pitch, tempo, fx, _ in CHARS:
+        for index, (name, model, pitch, tempo, fx, _) in enumerate(CHARS):
+            if append and index < START_NEW and index not in REPLACE:
+                continue
             row = []
             for text in (SEE[name], variant(name, 'A'), variant(name, 'B'), PICK[name], THROW[name], LOST[name], JOY[name]):
                 assert all(ord(ch) < 384 for ch in text), text          # tyle znakow ma czcionka gry
@@ -257,6 +299,10 @@ def main():
                 row.append((text, len(blob), len(s)))
                 blob += adpcm(s)
             rows.append((name, row))
+    if append:
+        write_rows('widze.bin', 'widze.h', blob, base, rows, 'SEEBOMB[%d][SEE_KINDS]' % START_NEW, 'SEEBOMB[%d][SEE_KINDS]' % len(CHARS))
+        print('dopisano postaci %d' % len(rows))
+        return
     with open('widze.bin', 'wb') as f:
         f.write(blob)
     with open('widze.h', 'w', encoding='utf-8') as f:

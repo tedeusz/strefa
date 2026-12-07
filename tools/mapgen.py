@@ -21,6 +21,7 @@ PROPS = {
  'MAILBOX':(0.65,1.4),'JUDGEBENCH':(0.1,1.6),'BOOKCASE':(0.2,2.8),'WELL':(0.35,1.0),'MODULE':(0.15,2.8),'ROVER':(0.3,1.5),
  'SOLAR':(0.3,1.6),'PODIUM':(0.3,0.9),'BALL':(0.4,1.2),'CANNON':(0.3,1.5),'CHIMNEY':(0.4,2.3),'SKYLIGHT':(0.2,0.8),
  'PINE':(0.75,3.6),'OAK':(0.65,3.6),'LOG':(0.4,0.8),'STUMP':(0.55,0.6),'HUNTSTAND':(0.35,3.4),'BUSH':(0.25,1.2),
+ 'SHRINE':(0.3,2.2),'DUMPSTER':(0.3,1.3),'KUBEWHEEL':(0.2,2.1),'BLACKBOARD':(0.1,1.9),'TRIPOD':(0.45,1.7),'PARACHUTE':(0.2,0.9),
  'SERVER':(0.2,2.3),'ANVIL':(0.45,1.0),'FURNACE':(0.2,2.4),'XMASTREE':(0.35,3.4),'GIFTS':(0.25,1.1),'BEEHIVE':(0.4,1.3),'NET':(0.1,1.1),
 }
 
@@ -562,8 +563,8 @@ theme_map('Remiza strażacka', ('CONCRETE',(126,126,124),(224,180,40)), ('BRICK'
 theme_map('Baza wojskowa', ('DIRT',(140,116,80),(96,100,56)), ('CORRUGATED',(92,102,66),(60,66,42)), 3.6, (160,180,196), 0, (96,84,60),
     [('SANDBAGS',3,1),('TENT',3,3),('CONTAINER',4,2),('JEEP',3,2),('CRATE',1,1)], lay=dict(yard=[1,1], plaza=1),
     extra=centerpiece('C'), site=[('A',3),('E',3)], mid=[('A',2),('D',1),('E',2)], long=[('A',1),('E',3)], spawn=[('B',1),('E',2)])
-theme_map('Rynek miejski', ('COBBLE',(138,128,118),(92,84,78)), ('TENEMENT',(206,150,96),(80,50,40)), 4.8, (150,196,240), 0, (170,150,130),
-    [('STALL',2,2),('LAMP',1,1),('BENCH',2,1),('CAR',3,2),('FOUNTAIN',2,2)], lay=dict(plaza=1, mw=4),
+theme_map('Skwer pod sklepem', ('CONCRETE',(128,126,120),(98,96,92)), ('TENEMENT',(184,176,160),(70,64,58)), 4.8, (150,160,172), 0, (150,140,120),
+    [('DUMPSTER',2,2),('LAMP',1,1),('BENCH',2,1),('CAR',3,2),('CRATE',2,2)], lay=dict(plaza=1, mw=4),
     extra=both(midisland, centerpiece('E')), site=[('A',2),('C',2),('B',2)], mid=[('A',2),('B',2)], long=[('D',1),('B',2)], spawn=[('B',1)])
 theme_map('Statek', ('DECK',(172,128,78),(70,48,30)), ('HULL',(40,60,100),(220,224,228)), 3.2, (130,190,235), 4, (110,80,50),
     [('MAST',1,1),('LIFEBOAT',1,3),('BARREL',1,1),('CRATE',2,2),('CANNON',2,1)], lay=dict(round=1, mw=3, plaza=1),
@@ -666,9 +667,37 @@ theme_map('Warsztat samochodowy', ('CONCRETE',(146,144,140),(100,98,94)), ('CORR
     [('CAR',3,2),('SHELF',1,3),('BARREL',1,1),('CRATE',1,1),('CABINET',1,1)], lay=dict(plaza=1),
     extra=both(siteblock, centerpiece('C')), site=[('A',2),('B',2),('C',2),('D',2)], mid=[('C',2),('D',3)], long=[('B',2),('C',3)], spawn=[('E',2)])
 
+# ---- druga seria postaci (2.3): Tomek, Marek, Katarzyna, Krzychu, Zona Krzycha, PeeDee
+theme_map('Klaster Kubernetesa', ('TILES',(38,48,72),(26,34,54)), ('HABITAT',(34,52,96),(70,130,255)), 3.4, (12,16,32), 1, (60,120,240),
+    [('SERVER',1,3),('KUBEWHEEL',1,1),('DESK',2,1),('CABINET',1,1),('CRATE',1,1)], lay=dict(plaza=1),
+    extra=both(siteblock, centerpiece('B')), site=[('A',3),('B',1),('D',2)], mid=[('A',2),('C',1)], long=[('C',2),('D',2),('E',1)], spawn=[('E',2)])
+theme_map('Katedra matematyki', ('PARQUET',(166,124,84),(122,88,58)), ('WOODPANEL',(206,196,176),(92,62,42)), 3.8, (176,166,146), 1, (90,60,40),
+    [('BOOKCASE',1,3),('BLACKBOARD',3,1),('DESK',2,1),('CHAIRS',3,1),('TABLE',2,2)], lay=dict(plaza=1, mw=4),
+    extra=both(siteblock, centerpiece('E')), site=[('A',2),('C',2),('D',2)], mid=[('E',2),('B',1)], long=[('A',2),('D',2),('C',1)], spawn=[('D',2)])
+theme_map('Redakcja', ('PARQUET',(186,182,176),(146,142,136)), ('WAINSCOT',(232,230,226),(190,60,72)), 3.4, (214,212,206), 1, (190,60,72),
+    [('DESK',2,1),('SCREEN',1,2),('SHELF',1,3),('TRIPOD',1,1),('CHAIRS',3,1)], lay=dict(plaza=1),
+    extra=both(siteblock, centerpiece('D')), site=[('A',2),('D',1),('E',2)], mid=[('A',2),('B',2)], long=[('C',2),('E',2),('A',1)], spawn=[('B',2)])
+theme_map('Pub po wdrożeniu', ('PARQUET',(122,80,46),(88,56,32)), ('BRICK',(132,72,52),(204,192,172)), 3.4, (70,48,36), 1, (232,172,52),
+    [('COUNTER',4,1),('BARREL',1,1),('TABLE',2,2),('CHAIRS',3,1),('LAMP',1,1)], lay=dict(plaza=1, yard=[1,0]),
+    extra=siteblock, site=[('A',2),('B',2),('C',2)], mid=[('C',2),('D',2)], long=[('B',2),('D',2),('E',1)], spawn=[('D',2)])
+theme_map('Park biegowy', ('TERRACOTTA',(184,92,62),(152,72,50)), ('HEDGE',(62,124,58),(232,232,228)), 3.6, (152,198,242), 0, (204,84,54),
+    [('BENCH',2,1),('BUSH',1,1),('LAMP',1,1),('OAK',1,1),('FOUNTAIN',2,2)], lay=dict(plaza=1, yard=[1,1], round=1),
+    extra=centerpiece('E'), site=[('A',2),('B',2),('D',1)], mid=[('B',2),('E',1),('C',1)], long=[('A',2),('B',2),('D',1)], spawn=[('B',2)])
+theme_map('Lądowisko skoczków', ('GRASS',(112,152,72),(92,128,58)), ('TREELINE',(38,84,42),(72,62,42)), 4.8, (144,198,250), 0, (228,60,40),
+    [('PARACHUTE',3,2),('PLANE',4,3),('CRATE',1,1),('CONE',1,1),('LAMP',1,1)], lay=dict(sw=[9,9], sh=[9,9], yard=[1,1], plaza=1),
+    extra=centerpiece('B'), site=[('A',1),('C',2),('D',2)], mid=[('A',2),('C',2)], long=[('C',2),('D',1),('A',1)], spawn=[('C',2)])
+
+# ---- Michal (kult Jana Pawla II) i Prezydent
+theme_map('Wadowice, rynek papieski', ('SLABS',(190,180,160),(150,140,120)), ('PLASTER',(236,226,196),(150,120,70)), 4.2, (180,206,240), 0, (232,200,80),
+    [('SHRINE',1,1),('STATUE',1,1),('BENCH',2,1),('CANDLE',1,1),('FOUNTAIN',2,2)], lay=dict(plaza=1, mw=4),
+    extra=both(siteblock, centerpiece('E')), site=[('A',2),('D',2),('B',1)], mid=[('C',2),('A',1)], long=[('C',2),('D',2),('B',1)], spawn=[('C',2)])
+theme_map('Pałac Prezydencki', ('MARBLE',(214,208,196),(120,110,100)), ('MARBLE',(228,222,210),(140,120,70)), 4.4, (170,190,220), 1, (150,30,40),
+    [('COLUMN',1,1),('BOOKCASE',3,1),('DESK',2,1),('PODIUM',1,1),('STATUE',1,1)], lay=dict(plaza=1, mw=4),
+    extra=both(colonnade, centerpiece('E')), site=[('A',2),('C',1),('D',1)], mid=[('B',2),('C',1)], long=[('B',2),('D',1),('A',1)], spawn=[('B',2)])
+
 # ---------------------------------------------------------------- zapis
 def emit(path):
-    assert len(MAPS) == 40, len(MAPS)
+    assert len(MAPS) == 48, len(MAPS)
     kinds_f = sorted({m['floor'][0] for m in MAPS}); kinds_w = sorted({m['wall'][0] for m in MAPS}); names = list(PROPS)
     o = ['/* mapy.h - %d map do trybu z bomba (generuje tools/mapgen.py).' % len(MAPS),
          ' * # mur, . podloga, , pas na podlodze, T spawn ciemnych, J spawn jasnych, A-E przedmioty motywu (male: obrocone), + zajete */',

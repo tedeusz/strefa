@@ -19,3 +19,6 @@ def assign(n=40, seed=2137):
     return {k: sorted(v) for k, v in out.items()}
 
 ASSIGN = assign()
+# mapy 40-45 (druga seria postaci) dostaja kolejne geometrie bez ruszania przydzialu pierwszych 40
+for _i, _k in enumerate((7, 3, 9, 0, 5, 1, 4, 2)):
+    ASSIGN[LAYOUTS[_k]['name']] = sorted(ASSIGN[LAYOUTS[_k]['name']] + [40 + _i])

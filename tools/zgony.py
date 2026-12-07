@@ -8,7 +8,7 @@ sa brane z okrzyki.py. Okrzykow ani krzykow bolu ten skrypt nie rusza.
 """
 import os, subprocess, sys, tempfile, wave
 
-from okrzyki import CHARS, FX, RATE, G, adpcm, check_names
+from okrzyki import CHARS, FX, RATE, G, START_NEW, REPLACE, adpcm, args, check_names, old_blob, write_rows
 from bole import glide
 
 SAID = 4                                  # tyle zdan na postac; do tego jek i wycie
@@ -22,7 +22,7 @@ ZGONY = {
  'Policjant': ['Och... to był ostatni patrol.', 'Nie dokończyłem raportu.', 'Zostało mi tydzień do urlopu.', 'Melduję... koniec służby.'],
  'Strażak': ['Och... ogień zgasł.', 'Wąż... mi się wymyka.', 'Żegnaj, remizo.', 'Chłopaki, gaście beze mnie.'],
  'Żołnierz': ['Och... koniec warty.', 'Powiedzcie mamie, że się starałem.', 'Plutonie... idźcie beze mnie.', 'A przepustka była już podpisana.'],
- 'Strażniczka': ['Och... klucze... oddajcie klucze.', 'Koniec mojej zmiany.', 'I kto teraz ich popilnuje?', 'Żegnaj, bloku numer trzy.'],
+ 'Żul': ['Och... ławka... moja ławka.', 'Flaszka... jeszcze jeden łyk.', 'Powiedzcie ekipie spod sklepu, że poległem.', 'Och... a taki ciepły był ten wieczór.'],
  'Marynarz': ['Och... idę na dno.', 'Żegnaj, morze kochane.', 'Już nie zobaczę portu.', 'Zwijajcie żagle... beze mnie.'],
  'Pilot': ['Och... tracę obie turbiny.', 'To był mój ostatni lot.', 'Wieża... bez odbioru.', 'Żegnaj, błękitne niebo.'],
  'Lekarka': ['Och... brak tętna. To moje.', 'Czas zgonu... zapiszcie sami.', 'A miałam jeszcze obchód.', 'Tego już się nie zszyje.'],
@@ -55,6 +55,14 @@ ZGONY = {
  'Pezet': ['Och... ten żart się nie udał.', 'Kto teraz będzie się z was śmiał?', 'Powiedzcie, że jestem w toalecie.', 'No i po premii.'],
  'Stefan': ['Och... test oblany.', 'Nie zapisałem gry.', 'Zjedzcie za mnie tego kebaba.', 'Idę sprawdzić, czy niebo działa.'],
  'Mechanik': ['Och... silnik stanął.', 'Tego już się nie naprawi.', 'Kluczyki... na haczyku.', 'Klient sam odbierze auto.'],
+ 'Tomek': ['Och... awaria bez żadnego failovera.', 'Córki... same sobie poradzą.', 'Klaster... przejmie beze mnie.', 'Ostatni deploy... na dziś.'],
+ 'Marek': ['Och... tak miał brzmieć dowód.', 'Nie doczytałem... ostatniego rozdziału.', 'Szkoda... piękna hipoteza.', 'Co należało udowodnić... ja.'],
+ 'Katarzyna': ['Och... ten reportaż dokończcie bez mnie.', 'Golden... zaopiekuj się domem.', 'Nagłówek jutra... koniec kampanii.', 'Bez glutenu... ale z bólem.'],
+ 'Krzychu': ['Och... a taki byłem zabawny.', 'Powiedzcie żonie... że przepraszam.', 'Piwko... niech ktoś dopije.', 'Ostatni żart... i tak nie był śmieszny.'],
+ 'Żona Krzycha': ['Och... a w domu nieumyte naczynia.', 'Dzieci... pilnować rozkładu dnia.', 'Biegnę... i już nie wrócę z tego biegu.', 'Powiedzcie mężowi... że miałam rację.'],
+ 'PeeDee': ['Och... spadochron się nie otworzył.', 'Moje buty... do tańca.', 'Pozwolenie... zostaje w szufladzie.', 'Ostatni... krok tańca.'],
+ 'Michał': ['Och... zostaw ostatnią poprawkę.', 'Janie Pawle... czekaj na mnie.', 'Nie lubię wychodzić... ale muszę.', 'Przecinek... zabrakło przecinka.'],
+ 'Prezydent': ['Och... niech historia mnie oceni.', 'Dbajcie... o dobro wspólne.', 'Żegnajcie... obywatele.', 'Kadencja... dobiegła końca.']
 }
 
 GROAN_TXT = ['Uuuch...', 'Ooooch...', 'Yyych...', 'Aaach...']
@@ -154,14 +162,16 @@ def farewell(model, pitch, tempo, fx, text, voices, models, tmp):
 
 
 def main():
-    if len(sys.argv) != 2:
-        sys.exit(__doc__)
-    models, voices = sys.argv[1], {}
+    models, append = args()
+    voices = {}
     check_names()
     assert [c[0] for c in CHARS] == list(ZGONY), 'inna kolejnosc postaci'
-    blob, rows = bytearray(), []
+    blob, rows = old_blob('zgony.bin', append), []
+    base = len(blob)
     with tempfile.TemporaryDirectory() as tmp:
         for index, (name, model, pitch, tempo, fx, _) in enumerate(CHARS):
+            if append and index < START_NEW and index not in REPLACE:
+                continue
             lines = ZGONY[name]
             assert len(lines) == SAID and len(set(lines)) == SAID, name
             sounds = []
@@ -175,6 +185,10 @@ def main():
                 row.append((text, len(blob), len(s)))
                 blob += adpcm(s)
             rows.append((name, row))
+    if append:
+        write_rows('zgony.bin', 'zgony.h', blob, base, rows, 'DEATH[%d][DEATHS]' % START_NEW, 'DEATH[%d][DEATHS]' % len(CHARS))
+        print('dopisano postaci %d' % len(rows))
+        return
     with open('zgony.bin', 'wb') as f:
         f.write(blob)
     with open('zgony.h', 'w', encoding='utf-8') as f:
