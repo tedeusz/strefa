@@ -18,7 +18,7 @@
 
 typedef struct {
     int nv, ni, mat, skin, node;                /* skin: indeks w d->skins albo -1; node: wezel z siatka */
-    float *p0, *n0, *uv, *w, *p, *n;            /* bind pose, uv, wagi (4 na wierzcholek), wynik skinningu */
+    float *p0, *n0, *uv, *w, *p, *n, *col;      /* bind pose, uv, wagi (4 na wierzcholek), wynik skinningu */
     unsigned short *jt;                         /* 4 stawy na wierzcholek (indeksy w skorze) */
     unsigned *idx;
 } GPrim;
@@ -157,7 +157,7 @@ static GModel *gltfLoad(const void *data, size_t size)
         if (!n->mesh) continue;
         for (j = 0; j < n->mesh->primitives_count; j++) {
             const cgltf_primitive *pm = &n->mesh->primitives[j]; GPrim *pr;
-            const cgltf_accessor *ap = 0, *an = 0, *au = 0, *aj = 0, *aw = 0;
+            const cgltf_accessor *ap = 0, *an = 0, *au = 0, *aj = 0, *aw = 0, *ac = 0;
             if (pm->type != cgltf_primitive_type_triangles) continue;
             for (k = 0; k < pm->attributes_count; k++) {
                 const cgltf_attribute *at = &pm->attributes[k];
@@ -165,6 +165,7 @@ static GModel *gltfLoad(const void *data, size_t size)
                 if (at->type == cgltf_attribute_type_position) ap = at->data;
                 else if (at->type == cgltf_attribute_type_normal) an = at->data;
                 else if (at->type == cgltf_attribute_type_texcoord) au = at->data;
+                else if (at->type == cgltf_attribute_type_color) ac = at->data;
                 else if (at->type == cgltf_attribute_type_joints) aj = at->data;
                 else if (at->type == cgltf_attribute_type_weights) aw = at->data;
             }
@@ -176,12 +177,14 @@ static GModel *gltfLoad(const void *data, size_t size)
             pr->p0 = (float *)calloc((size_t)pr->nv * 3, sizeof(float));
             pr->n0 = (float *)calloc((size_t)pr->nv * 3, sizeof(float));
             pr->uv = (float *)calloc((size_t)pr->nv * 2, sizeof(float));
+            pr->col = ac ? (float *)calloc((size_t)pr->nv * 3, sizeof(float)) : 0;
             pr->p = (float *)calloc((size_t)pr->nv * 3, sizeof(float));
             pr->n = (float *)calloc((size_t)pr->nv * 3, sizeof(float));
             for (k = 0; k < ap->count; k++) {
                 cgltf_accessor_read_float(ap, k, pr->p0 + k * 3, 3);
                 if (an) cgltf_accessor_read_float(an, k, pr->n0 + k * 3, 3); else pr->n0[k * 3 + 1] = 1;
                 if (au) cgltf_accessor_read_float(au, k, pr->uv + k * 2, 2);
+                if (ac) { float c4[4] = { 1, 1, 1, 1 }; cgltf_accessor_read_float(ac, k, c4, 4); memcpy(pr->col + k * 3, c4, 3 * sizeof(float)); }
             }
             if (pr->skin >= 0) {
                 pr->jt = (unsigned short *)calloc((size_t)pr->nv * 4, sizeof(unsigned short));
@@ -350,6 +353,9 @@ static void gltfMeasure(GModel *g)
     g->minY = lo; g->maxY = hi;
 }
 
+static float gmKindCol[8][3]; static int gmKindColOn[8];      /* nadpisanie koloru materialu per rodzaj (0..1, jak glColor w grze) */
+static void gltfKindColor(int kind, float r, float g, float b) { gmKindCol[kind][0] = r; gmKindCol[kind][1] = g; gmKindCol[kind][2] = b; gmKindColOn[kind] = 1; }
+static void gltfKindColorOff(void) { memset(gmKindColOn, 0, sizeof gmKindColOn); }
 static float gmSrgb(float c) { return powf(c < 0 ? 0 : c, 1.0f / 2.2f); }
 
 /* rysuje model w aktualnej pozie; wolajacy ustawil macierz (pozycja, obrot, skala) */
@@ -362,7 +368,8 @@ static void gltfDraw(GModel *g)
         if (pr->mat != lastMat) {
             r2Kind(m->kind);
             r2Mat(m->rough, 0, 0);
-            if (m->tex) { glEnable(GL_TEXTURE_2D); glBindTexture(GL_TEXTURE_2D, m->tex); glColor4f(1, 1, 1, 1); }
+            if (gmKindColOn[m->kind & 7]) { glDisable(GL_TEXTURE_2D); glColor3fv(gmKindCol[m->kind & 7]); }
+            else if (m->tex) { glEnable(GL_TEXTURE_2D); glBindTexture(GL_TEXTURE_2D, m->tex); glColor4f(1, 1, 1, 1); }
             else { glDisable(GL_TEXTURE_2D); glColor3f(gmSrgb(m->col[0]), gmSrgb(m->col[1]), gmSrgb(m->col[2])); }
             lastMat = pr->mat;
         }
@@ -383,10 +390,49 @@ static void gltfFree(GModel *g)
 {
     int i; cgltf_size s;
     if (!g) return;
-    for (i = 0; i < g->npr; i++) { GPrim *p = &g->pr[i]; free(p->p0); free(p->n0); free(p->uv); free(p->w); free(p->p); free(p->n); free(p->jt); free(p->idx); }
+    for (i = 0; i < g->npr; i++) { GPrim *p = &g->pr[i]; free(p->p0); free(p->n0); free(p->uv); free(p->col); free(p->w); free(p->p); free(p->n); free(p->jt); free(p->idx); }
     for (i = 0; i < g->nch; i++) { free(g->ch[i].t); free(g->ch[i].v); }
     for (i = 0; i < g->nmat; i++) if (g->mat[i].tex) glDeleteTextures(1, &g->mat[i].tex);
     for (s = 0; s < g->d->skins_count; s++) free(g->jm[s]);
     free(g->jm); free(g->pr); free(g->mat); free(g->ch); free(g->clip); free(g->loc); free(g->locM); free(g->glob); free(g->useM);
     cgltf_free(g->d); free(g);
+}
+
+/* Glowa z MakeHuman (glTF z Blendera: skin + eyes) wypieczona do ukladu glowy gry: oczy skladaja sie do HEAD_Y + 0.0134, czubek glowy do HEAD_Y + 0.19,
+   twarz w -Z (glTF patrzy w +Z, wiec obrot o 180 stopni). Siatki stale, bez szkieletu. Wspolrzedne po wypieczeniu sa takie same jak w twarz.h,
+   dlatego shader skory (vObj) i oka (texcoord = kierunek lokalny) dzialaja bez zmian. */
+static void gltfBakeHead(GModel *g, float headY, float sxk)
+{
+    int i, v; float ex = 0, ey = 0, ez = 0, ymax = -1e9f, cnt = 0, s, sx, Z0 = -0.129f, Y0 = headY + 0.0134f;
+    gltfPose(g, -1, 0); gmSkin(g);
+    for (i = 0; i < g->npr; i++) {                               /* poza bazowa -> wspolrzedne swiata, wezly na jednostke */
+        GPrim *pr = &g->pr[i];
+        memcpy(pr->p0, pr->p, (size_t)pr->nv * 3 * sizeof(float)); memcpy(pr->n0, pr->n, (size_t)pr->nv * 3 * sizeof(float));
+        pr->skin = -1; pr->node = (int)g->d->nodes_count;
+    }
+    { static const float I[16] = { 1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1 }; g->glob = (float *)realloc(g->glob, (g->d->nodes_count + 1) * 16 * sizeof(float)); memcpy(g->glob + g->d->nodes_count * 16, I, sizeof I); }
+    for (i = 0; i < g->npr; i++) if (g->mat[g->pr[i].mat].kind == 4) for (v = 0; v < g->pr[i].nv; v++) { ex += g->pr[i].p0[v * 3]; ey += g->pr[i].p0[v * 3 + 1]; ez += g->pr[i].p0[v * 3 + 2]; cnt++; }
+    if (cnt > 0) { ex /= cnt; ey /= cnt; ez /= cnt; }
+    for (i = 0; i < g->npr; i++) if (g->mat[g->pr[i].mat].kind != 4) for (v = 0; v < g->pr[i].nv; v++) if (g->pr[i].p0[v * 3 + 1] > ymax) ymax = g->pr[i].p0[v * 3 + 1];
+    s = 0.1766f / (ymax - ey); sx = s * sxk;
+    for (i = 0; i < g->npr; i++) {
+        GPrim *pr = &g->pr[i];
+        for (v = 0; v < pr->nv; v++) {
+            float *p = pr->p0 + v * 3, *n = pr->n0 + v * 3, l;
+            p[0] = -(p[0] - ex) * sx; p[1] = (p[1] - ey) * s + Y0; p[2] = -(p[2] - ez) * s + Z0;
+            n[0] = -n[0] / sx; n[1] = n[1] / s; n[2] = -n[2] / s;
+            l = sqrtf(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]); if (l > 0) { n[0] /= l; n[1] /= l; n[2] /= l; }
+        }
+        if (g->mat[pr->mat].kind == 4) {                             /* oczy: texcoord = kierunek lokalny z osia -Z do przodu, osobno dla kazdego oka */
+            float cx[2] = { 0, 0 }, cy[2] = { 0, 0 }, cz[2] = { 0, 0 }, rr[2] = { 0, 0 }; int nn[2] = { 0, 0 };
+            for (v = 0; v < pr->nv; v++) { int k = pr->p0[v * 3] > 0; cx[k] += pr->p0[v * 3]; cy[k] += pr->p0[v * 3 + 1]; cz[k] += pr->p0[v * 3 + 2]; nn[k]++; }
+            for (v = 0; v < 2; v++) if (nn[v]) { cx[v] /= nn[v]; cy[v] /= nn[v]; cz[v] /= nn[v]; }
+            for (v = 0; v < pr->nv; v++) { int k = pr->p0[v * 3] > 0; float dx = pr->p0[v * 3] - cx[k], dy = pr->p0[v * 3 + 1] - cy[k], dz = pr->p0[v * 3 + 2] - cz[k], d = sqrtf(dx * dx + dy * dy + dz * dz); if (d > rr[k]) rr[k] = d; }
+            for (v = 0; v < pr->nv; v++) {
+                int k = pr->p0[v * 3] > 0; float dx = pr->p0[v * 3] - cx[k], dy = pr->p0[v * 3 + 1] - cy[k];
+                pr->uv[v * 2] = rr[k] > 0 ? dx / rr[k] : 0; pr->uv[v * 2 + 1] = rr[k] > 0 ? dy / rr[k] : 0;
+            }
+        }
+    }
+    gmSkin(g);
 }

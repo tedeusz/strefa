@@ -199,8 +199,8 @@ static float lvlTop;
 #include "slady.h"
 #include "postacie.h"
 #ifdef R2_BUILD
-#include "twarz.h"                               /* glowy postaci 2.0: rzezbiona twarz, oczy, wlosy (docs/silnik-2.md) */
 #include "gltf.h"                                /* modele glTF 2.0: siatki, szkielet, animacje (ext/cgltf.h, ext/stb_image.h) */
+#include "twarz.h"                               /* glowy postaci 2.0: rzezbiona twarz, oczy, wlosy (docs/silnik-2.md) */
 static void (*gltfHook)(void);                   /* haczyk testowy: dodatkowe rysowanie w scenie 3D (tylko testy) */
 #endif
 #include "bron.h"
@@ -302,6 +302,25 @@ __asm__(".section .rodata\n"
         ".balign 4\n.globl komData\nkomData:\n.incbin \"komunikaty.bin\"\n"
         ".balign 4\n.globl widzeData\nwidzeData:\n.incbin \"widze.bin\"\n.text\n");
 extern const unsigned char tauntData[], painData[], deathData[], komData[], widzeData[];
+
+#ifdef R2_BUILD
+/* glowy postaci z MakeHuman (glTF, CC0) spakowane przez tools/pakuj_glowy.py: uint32 liczba, pary (przesuniecie, rozmiar), dane */
+__asm__(
+#ifdef _WIN32
+        ".section .rdata,\"dr\"\n"
+#else
+        ".section .rodata\n"
+#endif
+        ".balign 4\n.globl glowyData\nglowyData:\n.incbin \"glowy.bin\"\n.text\n");
+extern const unsigned char glowyData[];
+static const unsigned char *glowyGet(int id, size_t *size)
+{
+    unsigned n = *(const unsigned *)glowyData;
+    if (id < 0 || (unsigned)id >= n) return 0;
+    *size = ((const unsigned *)glowyData)[2 + id * 2];
+    return glowyData + ((const unsigned *)glowyData)[1 + id * 2];
+}
+#endif
 
 typedef struct { const unsigned char *data; int on, at, left, pred, idx; float cur, next, frac, vol; int world; Spat sp; int radio, age; float hp, lp1, lp2; } Talk;
 static Talk talk, own, cry[NCRY];            /* talk: okrzyk bota, own: okrzyk gracza (E), cry: bol i smierc */
@@ -3000,6 +3019,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prevInst, PWSTR cmd, int show)
     fontList = makeFont(26, FW_SEMIBOLD);
     fontBig = makeFont(44, FW_BOLD);
 #ifdef R2_BUILD
+    tzMhGet = glowyGet;
     r2Init();                                    /* nie udalo sie (stara karta): zostaje grafika klasyczna */
 #endif
     initWeaponTextures();

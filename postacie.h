@@ -218,7 +218,7 @@ static void paintFace(const CharDef *c)
     for (side = -1; side <= 1; side += 2) {
         float ex = 128 + side * 37.0f;
         if (c->extra != 2) cvEll(128 + side * 58.0f, 152, 28, 22, rgb(205, 105, 90), c->female ? 0.32f : 0.18f, 0.9f);
-        cvEll(ex, 117, 28, 19, dark, 0.45f, 0.7f);                                   /* oczodol */
+        if (paintHD != 2) cvEll(ex, 117, 28, 19, dark, 0.45f, 0.7f);                  /* oczodol (w glowie MakeHuman daje go geometria) */
         if (!paintHD) {
             cvEll(ex, 119, 16, 8.5f, white, 1, 0.25f);
             cvEll(ex, 119, 7.2f, 7.8f, c->eyes, 1, 0.15f);
@@ -229,27 +229,31 @@ static void paintFace(const CharDef *c)
             cvCurve(ex - 17, 110, ex, 99, ex + 17, 109, 1.4f, dark, 0.45f);              /* zalamanie powieki */
             cvCurve(ex - side * 21.0f, 101, ex + side * 2.0f, c->female ? 86 : 91, ex + side * 22.0f, c->female ? 99 : 100,
                     c->female ? 2.4f : 4.2f, brow, 0.88f);
-        } else paintEyeHD(c, side, ex);
+        } else if (paintHD != 2) paintEyeHD(c, side, ex);
         if (c->age >= 1) cvCurve(128 + side * 20.0f, 154, 128 + side * 39.0f, 168, 128 + side * 40.0f, 194, 1.6f, dark, 0.3f + 0.2f * c->age);
         if (c->age >= 2) {
             for (i = -1; i <= 1; i++) cvCurve(ex + side * 19.0f, 119 + i * 4, ex + side * 28.0f, 119 + i * 8, ex + side * 33.0f, 120 + i * 12, 0.8f, dark, 0.6f);
             cvCurve(ex - 14, 132, ex, 139, ex + 14, 131, 1.0f, dark, 0.5f);
         }
-        cvEll(128 + side * 9.0f, 158, 5.5f, 3.4f, rgb(80, 40, 30), 0.85f, 0.5f);     /* nozdrza */
-        cvCurve(128 + side * 9.0f, 116, 128 + side * 7.0f, 138, 128 + side * 16.0f, 154, 3.0f, dark, 0.22f);
+        if (paintHD != 2) {
+            cvEll(128 + side * 9.0f, 158, 5.5f, 3.4f, rgb(80, 40, 30), 0.85f, 0.5f);     /* nozdrza */
+            cvCurve(128 + side * 9.0f, 116, 128 + side * 7.0f, 138, 128 + side * 16.0f, 154, 3.0f, dark, 0.22f);
+        }
     }
     if (!paintHD) cvEll(128, 138, 5, 24, tint(skin, 1.16f), 0.6f, 0.8f);
-    cvCurve(112, 156, 128, 168, 144, 156, 1.6f, dark, 0.55f);
+    if (paintHD != 2) cvCurve(112, 156, 128, 168, 144, 156, 1.6f, dark, 0.55f);
     if (c->age >= 1)
         for (i = 0; i < (c->age >= 2 ? 3 : 1); i++) cvCurve(82, 80 - i * 9, 128, 73 - i * 9, 174, 80 - i * 9, 0.9f, dark, 0.42f);
     /* usta */
     lip = c->extra == 3 ? rgb(206, 24, 52) : c->female ? rgb(172, 62, 70) : tint(rgb(178, 102, 94), c->skin.r < 190 ? 0.72f : 1.0f);
-    cvEll(128, 184.5f, 30, 4.5f, tint(lip, 0.86f), 0.9f, 0.45f);
-    cvEll(128, 191, 27, 5.5f, lip, 0.85f, 0.55f);
-    cvEll(128, 192, 13, 2.6f, tint(lip, 1.3f), 0.45f, 0.8f);
-    cvCurve(95, 185, 128, 191, 161, 185, 1.1f, rgb(80, 34, 32), 0.9f);
-    cvEll(128, 208, 22, 7, dark, 0.35f, 0.9f);
-    cvEll(128, 228, 30, 14, tint(skin, 1.1f), 0.4f, 0.9f);
+    if (paintHD != 2) {
+        cvEll(128, 184.5f, 30, 4.5f, tint(lip, 0.86f), 0.9f, 0.45f);
+        cvEll(128, 191, 27, 5.5f, lip, 0.85f, 0.55f);
+        cvEll(128, 192, 13, 2.6f, tint(lip, 1.3f), 0.45f, 0.8f);
+        cvCurve(95, 185, 128, 191, 161, 185, 1.1f, rgb(80, 34, 32), 0.9f);
+        cvEll(128, 208, 22, 7, dark, 0.35f, 0.9f);
+        cvEll(128, 228, 30, 14, tint(skin, 1.1f), 0.4f, 0.9f);
+    }
     /* zarost */
     if (c->beard == BE_STUBBLE)
         for (y = 158; y < 244; y++)
@@ -280,7 +284,7 @@ static void paintFace(const CharDef *c)
             for (i = 0; i < 3; i++) cvCurve(128 + side * 3.0f, 172 + i * 3, 128 + side * 18.0f, 170 + i * 3, 128 + side * 30.0f, 184 + i * 3, 0.7f, tint(c->hair, 0.55f), 0.7f);
         }
     if (!paintHD) paintHair(c);                  /* w glowie 2.0 wlosy i zarost to powloka z geometrii (twarz.h) */
-    if (c->extra == 4)            /* grozne spojrzenie: przymruzone oczy, brwi sciagniete ku srodkowi */
+    if (c->extra == 4 && paintHD != 2)            /* grozne spojrzenie: przymruzone oczy, brwi sciagniete ku srodkowi */
         for (side = -1; side <= 1; side += 2) {
             float ex = 128 + side * 37.0f;
             cvEll(ex, 111, 20, 6.5f, dark, 0.96f, 0.15f);

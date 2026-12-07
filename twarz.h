@@ -276,6 +276,22 @@ static void tzShell(const CharDef *c, int beard, RGB8 col)
     tzEmit(tzQ, tzQN, 1, 0, TI, 0, col, 0);
 }
 
+static void tzGlasses(const CharDef *c)
+{
+    int ex;
+    if (!c->glasses) return;                                         /* okulary: dwie obreczki, mostek i zauszniki */
+    {
+        RGB8 fr = rgb(30, 30, 34);
+        float ey = HEAD_Y + 0.0134f, zc = -0.182f, R = 0.029f;
+        r2KindCur = 1; r2Mat(0.35f, 0.25f, 0);
+        for (ex = -1; ex <= 1; ex += 2) {
+            tzTorus(ex * 0.0419f, ey, zc, R, 0.0016f, fr);
+            tzRod(v3(ex * (0.0419f + R), ey + 0.002f, zc), v3(ex * 0.1425f, HEAD_Y + 0.006f, -0.03f), 0.0013f, fr);
+        }
+        tzRod(v3(-0.0419f + R, ey + 0.006f, zc), v3(0.0419f - R, ey + 0.006f, zc), 0.0014f, fr);
+    }
+}
+static int tzMhTry(int id);
 static void tzBuild(int id)
 {
     const CharDef *c = &CHARS[id];
@@ -283,6 +299,7 @@ static void tzBuild(int id)
     RGB8 skin = c->extra == 2 ? rgb(244, 242, 238) : c->skin;
     int i, j, k, ex;
     float eyeR = 0.0185f;
+    if (tzMhTry(id)) return;                          /* jest glowa MakeHuman z paczki: nia zastepujemy czaszke, oczy i uszy */
     paintHD = 1; paintFace(c); paintHD = 0;
     tzTex[id] = cvUpload(0);
     for (j = 0; j <= TJ; j++)
@@ -321,16 +338,7 @@ static void tzBuild(int id)
         float nx = 0.289f, ny = 0.0703f, nz = -sqrtf(1 - nx * nx - ny * ny), jaw = 1.0f;
         tzEye(ex * nx * 0.145f * jaw, HEAD_Y + ny * 0.19f, nz * 0.155f * jaw + eyeR - 0.0008f, eyeR, c->extra == 2 ? rgb(60, 110, 200) : c->eyes);
     }
-    if (c->glasses) {                                                /* okulary: dwie obreczki, mostek i zauszniki */
-        RGB8 fr = rgb(30, 30, 34);
-        float ey = HEAD_Y + 0.0134f, zc = -0.182f, R = 0.029f;
-        r2KindCur = 1; r2Mat(0.35f, 0.25f, 0);
-        for (ex = -1; ex <= 1; ex += 2) {
-            tzTorus(ex * 0.0419f, ey, zc, R, 0.0016f, fr);
-            tzRod(v3(ex * (0.0419f + R), ey + 0.002f, zc), v3(ex * 0.1425f, HEAD_Y + 0.006f, -0.03f), 0.0013f, fr);
-        }
-        tzRod(v3(-0.0419f + R, ey + 0.006f, zc), v3(0.0419f - R, ey + 0.006f, zc), 0.0014f, fr);
-    }
+    tzGlasses(c);
     r2KindCur = 3; r2Mat(0.5f, 0, 0);                                /* wlosy i zarost */
     if (c->hairStyle != HS_BALD) tzShell(c, 0, c->hair);
     if (c->beard >= BE_MOUSTACHE) tzShell(c, 1, tint(c->hair, 0.95f));
@@ -353,3 +361,207 @@ static int drawFaceHD(int id)
 }
 
 static void tzEnsure(int id) { if (id >= 0 && id < NCHAR && !tzList[id]) tzBuild(id); }     /* przed kompilacja listy, w ktorej glowa ma byc wywolana (listy nie zagniezdzaja budowy) */
+
+
+/* ---------------------------------------------------------------- glowy z MakeHuman (glTF, patrz gltf.h i tools/glowy)
+   Skora i oczy z siatki MakeHuman (prawdziwa anatomia: nozdrza, wargi, powieki, uszy). Z naszego kodu zostaja: skora w shaderze, oczy,
+   wlosy, brwi i zarost jako powloki wyliczane z maski, makijaz na teksturze, okulary. Siatka jest wypieczona w ukladzie glowy gry (gltfBakeHead). */
+static const unsigned char *(*tzMhGet)(int id, size_t *size);     /* zrodlo plikow .glb glow (NULL: tylko glowy proceduralne) */
+
+typedef struct { int nv, nt; float *p, *n; unsigned *t; } TzMesh;
+static void tzMeshFree(TzMesh *m) { free(m->p); free(m->n); free(m->t); memset(m, 0, sizeof *m); }
+static TzMesh tzSubdiv(const TzMesh *in)                           /* jeden poziom podzialu trojkatow w polowie krawedzi */
+{
+    TzMesh o; int cap = 1, i, e; unsigned *ha, *hb, *hm;
+    while (cap < in->nt * 8) cap <<= 1;
+    ha = (unsigned *)malloc((size_t)cap * 4); hb = (unsigned *)malloc((size_t)cap * 4); hm = (unsigned *)malloc((size_t)cap * 4);
+    memset(ha, 0xff, (size_t)cap * 4);
+    o.nv = in->nv; o.nt = in->nt * 4;
+    o.p = (float *)malloc((size_t)(in->nv + in->nt * 3) * 3 * sizeof(float)); o.n = (float *)malloc((size_t)(in->nv + in->nt * 3) * 3 * sizeof(float));
+    o.t = (unsigned *)malloc((size_t)o.nt * 3 * sizeof(unsigned));
+    memcpy(o.p, in->p, (size_t)in->nv * 3 * sizeof(float)); memcpy(o.n, in->n, (size_t)in->nv * 3 * sizeof(float));
+    for (i = 0; i < in->nt; i++) {
+        unsigned v[3] = { in->t[i * 3], in->t[i * 3 + 1], in->t[i * 3 + 2] }, m[3];
+        for (e = 0; e < 3; e++) {
+            unsigned a = v[e], b = v[(e + 1) % 3], lo = a < b ? a : b, hi = a < b ? b : a, h = (lo * 73856093u ^ hi * 19349663u) & (unsigned)(cap - 1);
+            while (ha[h] != 0xffffffffu && !(ha[h] == lo && hb[h] == hi)) h = (h + 1) & (unsigned)(cap - 1);
+            if (ha[h] == 0xffffffffu) {
+                int k; float l, nn[3];
+                ha[h] = lo; hb[h] = hi; hm[h] = (unsigned)o.nv;
+                for (k = 0; k < 3; k++) { o.p[o.nv * 3 + k] = (in->p[lo * 3 + k] + in->p[hi * 3 + k]) * 0.5f; nn[k] = in->n[lo * 3 + k] + in->n[hi * 3 + k]; }
+                l = sqrtf(nn[0] * nn[0] + nn[1] * nn[1] + nn[2] * nn[2]); if (l < 1e-6f) l = 1;
+                for (k = 0; k < 3; k++) o.n[o.nv * 3 + k] = nn[k] / l;
+                o.nv++;
+            }
+            m[e] = hm[h];
+        }
+        { unsigned *t = o.t + i * 12;
+          t[0] = v[0]; t[1] = m[0]; t[2] = m[2];  t[3] = m[0]; t[4] = v[1]; t[5] = m[1];
+          t[6] = m[2]; t[7] = m[1]; t[8] = v[2];  t[9] = m[0]; t[10] = m[1]; t[11] = m[2]; }
+    }
+    free(ha); free(hb); free(hm);
+    return o;
+}
+
+static float tzBrowMask(const CharDef *c, const float *p, float eyeY)
+{
+    float ax = fabsf(p[0]), t = (ax - 0.010f) / 0.072f, yc, hw, m;
+    if (t < -0.05f || t > 1.1f || p[2] > -0.04f) return 0;
+    t = clampf(t, 0, 1.05f);
+    yc = eyeY + 0.024f + 0.018f * (t * (1.4f - 0.9f * t));
+    hw = 0.0088f * (1 - 0.45f * t) * (c->female ? 0.72f : 1.0f) * (c->extra == 4 ? 1.25f : 1.0f);
+    m = (1 - tzSm(hw * 0.5f, hw, fabsf(p[1] - yc))) * tzSm(0.0f, 0.10f, t) * (1 - tzSm(0.82f, 1.04f, t));
+    return m;
+}
+
+/* emituje trojkaty powloki (maska w teksturze, grubosc z maski) */
+static void tzMhShell(const CharDef *c, const TzMesh *m, int kind, RGB8 col, float base, float eyeY)
+{
+    float *M = (float *)malloc((size_t)m->nv * sizeof(float)), *Q = (float *)malloc((size_t)m->nv * 3 * sizeof(float));
+    int v, i, any = 0;
+    for (v = 0; v < m->nv; v++) {
+        const float *p = m->p + v * 3, *n = m->n + v * 3;
+        float dx = p[0] / 0.145f, dy = (p[1] - HEAD_Y) / 0.19f, dz = p[2] / 0.155f, l = sqrtf(dx * dx + dy * dy + dz * dz), mk, t;
+        if (l < 1e-5f) l = 1;
+        dx /= l; dy /= l; dz /= l;
+        mk = kind == 0 ? tzHairMask(c, dx, dy, dz) : kind == 1 ? tzBeardMask(c, dx, dy, dz) : tzBrowMask(c, p, eyeY);
+        M[v] = mk; if (mk > 0.1f) any = 1;
+        t = base * tzSm(0.15f, 0.85f, mk) * (0.75f + 0.5f * tzNoise(dx * 30 + 5, dy * 30 + dz * 30)) * (kind == 0 ? 1.0f + 0.35f * fmaxf(dy, 0) : 1.0f);
+        Q[v * 3] = p[0] + n[0] * t; Q[v * 3 + 1] = p[1] + n[1] * t; Q[v * 3 + 2] = p[2] + n[2] * t;
+    }
+    if (any) {
+        glBegin(GL_TRIANGLES);
+        for (i = 0; i < m->nt; i++) {
+            unsigned a = m->t[i * 3], b = m->t[i * 3 + 1], d = m->t[i * 3 + 2];
+            int k;
+            if (fmaxf(fmaxf(M[a], M[b]), M[d]) < 0.02f) continue;
+            for (k = 0; k < 3; k++) {
+                unsigned vv = k == 0 ? a : k == 1 ? b : d;
+                glColor3f(col.r / 255.0f, col.g / 255.0f, col.b / 255.0f);
+                glTexCoord2f(M[vv], 0);
+                glNormal3fv(m->n + vv * 3);
+                glVertex3fv(Q + vv * 3);
+            }
+        }
+        glEnd();
+    }
+    free(M); free(Q);
+}
+
+static int tzMhTry(int id)
+{
+    const CharDef *c = &CHARS[id];
+    RGB8 skin = c->extra == 2 ? rgb(244, 242, 238) : c->skin;
+    const unsigned char *data; size_t sz; GModel *g; GPrim *sk = 0, *ey = 0;
+    int i, v, side;
+    float *vc, *avg, eyeC[2][3], eyeR[2], lipT[3], eyeY = HEAD_Y + 0.0134f;
+    int *cnt, *front;
+    if (!tzMhGet || !(data = tzMhGet(id, &sz))) return 0;
+    g = gltfLoad(data, sz);
+    if (!g) return 0;
+    gltfBakeHead(g, HEAD_Y, 1.10f);
+    for (i = 0; i < g->npr; i++) { int k = g->mat[g->pr[i].mat].kind; if (k == 2 && !sk) sk = &g->pr[i]; if (k == 4 && !ey) ey = &g->pr[i]; }
+    if (!sk || !ey) { gltfFree(g); return 0; }
+        /* oczy: srodki i promienie (po wypieczeniu) */
+    for (side = 0; side < 2; side++) {
+        float sx = 0, sy = 0, sz2 = 0, y0 = 1e9f, y1 = -1e9f; int n = 0;
+        for (v = 0; v < ey->nv; v++) if ((ey->p0[v * 3] > 0) == side) { sx += ey->p0[v * 3]; sy += ey->p0[v * 3 + 1]; sz2 += ey->p0[v * 3 + 2]; n++;
+            if (ey->p0[v * 3 + 1] < y0) y0 = ey->p0[v * 3 + 1]; if (ey->p0[v * 3 + 1] > y1) y1 = ey->p0[v * 3 + 1]; }
+        if (n) { sx /= n; sy /= n; sz2 /= n; }
+        { float mx = (y1 - y0) * 0.5f;         eyeC[side][0] = sx; eyeC[side][1] = sy; eyeC[side][2] = sz2; eyeR[side] = mx; }
+    }
+    if (c->extra == 3) { lipT[0] = 0.92f; lipT[1] = 0.14f; lipT[2] = 0.24f; }
+    else if (c->female) { lipT[0] = 0.86f; lipT[1] = 0.46f; lipT[2] = 0.52f; }
+    else { lipT[0] = 1.0f; lipT[1] = 0.66f; lipT[2] = 0.64f; }
+    /* kolor wierzcholka skory: zaciemnienie we wglebieniach, wargi, brzegi powiek */
+    vc = (float *)malloc((size_t)sk->nv * 3 * sizeof(float)); avg = (float *)calloc((size_t)sk->nv * 3, sizeof(float)); cnt = (int *)calloc((size_t)sk->nv, sizeof(int));
+    front = (int *)calloc((size_t)sk->nv, sizeof(int));
+    for (i = 0; i < sk->ni / 3; i++) {
+        unsigned a = sk->idx[i * 3], b = sk->idx[i * 3 + 1], d = sk->idx[i * 3 + 2], q[3] = { a, b, d };
+        int k, e;
+        for (k = 0; k < 3; k++) for (e = 0; e < 3; e++) if (e != k) { int w; for (w = 0; w < 3; w++) avg[q[k] * 3 + w] += sk->p0[q[e] * 3 + w]; cnt[q[k]]++; }
+    }
+    for (v = 0; v < sk->nv; v++) {
+        const float *p = sk->p0 + v * 3, *n = sk->n0 + v * 3;
+        float cav = 0, ao, lip, lid = 1, g1 = sk->col ? sk->col[v * 3 + 1] : 1.0f, dx, dy, dz, l, hyp;
+        if (cnt[v]) cav = ((avg[v * 3] / cnt[v] - p[0]) * n[0] + (avg[v * 3 + 1] / cnt[v] - p[1]) * n[1] + (avg[v * 3 + 2] / cnt[v] - p[2]) * n[2]);
+        ao = 1 - clampf(cav / 0.0035f, 0, 1) * 0.42f;
+        lip = clampf((1 - g1) / 0.42f, 0, 1);
+        for (side = 0; side < 2; side++) {
+            float ddx = p[0] - eyeC[side][0], ddy = p[1] - eyeC[side][1], ddz = p[2] - eyeC[side][2], d = sqrtf(ddx * ddx + ddy * ddy + ddz * ddz);
+            if (eyeR[side] > 0 && d < eyeR[side] * 1.7f) lid = fminf(lid, 1 - 0.34f * (1 - tzSm(eyeR[side] * 1.05f, eyeR[side] * 1.7f, d)));
+        }
+        vc[v * 3]     = powf(ao * lid, 0.8f)  * (1 + (lipT[0] - 1) * lip);
+        vc[v * 3 + 1] = powf(ao * lid, 1.2f)  * (1 + (lipT[1] - 1) * lip);
+        vc[v * 3 + 2] = powf(ao * lid, 1.5f)  * (1 + (lipT[2] - 1) * lip);
+        dx = p[0] / 0.145f; dy = (p[1] - HEAD_Y) / 0.19f; dz = p[2] / 0.155f; l = sqrtf(dx * dx + dy * dy + dz * dz); if (l < 1e-5f) l = 1;
+        dx /= l; dy /= l; dz /= l; hyp = sqrtf(dx * dx + dz * dz);
+        front[v] = dz < 0.156f * hyp && dy > -0.9f;
+        sk->uv[v * 2] = 0.5f - dx * 0.5f; sk->uv[v * 2 + 1] = 0.5f - dy * 0.5f;
+    }
+    paintHD = 2; paintFace(c); paintHD = 0;
+    tzTex[id] = cvUpload(0);
+    tzList[id] = glGenLists(1);
+    glNewList(tzList[id], GL_COMPILE);
+    r2KindCur = 2; r2Mat(0.5f, 0, 0);
+    for (side = 1; side >= 0; side--) {                              /* 1: front z tekstura twarzy, 0: reszta w kolorze skory */
+        int t;
+        if (side) { glEnable(GL_TEXTURE_2D); glBindTexture(GL_TEXTURE_2D, tzTex[id]); }
+        glBegin(GL_TRIANGLES);
+        for (t = 0; t < sk->ni / 3; t++) {
+            unsigned q[3] = { sk->idx[t * 3], sk->idx[t * 3 + 1], sk->idx[t * 3 + 2] };
+            int k, f = front[q[0]] && front[q[1]] && front[q[2]];
+            if (f != side) continue;
+            for (k = 0; k < 3; k++) {
+                const float *w = vc + q[k] * 3;
+                if (side) { glColor3f(w[0], w[1], w[2]); glTexCoord2f(sk->uv[q[k] * 2], sk->uv[q[k] * 2 + 1]); }
+                else glColor3f(skin.r / 255.0f * w[0], skin.g / 255.0f * w[1], skin.b / 255.0f * w[2]);
+                glNormal3fv(sk->n0 + q[k] * 3);
+                glVertex3fv(sk->p0 + q[k] * 3);
+            }
+        }
+        glEnd();
+        if (side) glDisable(GL_TEXTURE_2D);
+    }
+    if (c->extra == 2) { r2Mat(0.3f, 0, 0); tzEll(0, HEAD_Y - 0.025f, -0.185f, 0.034f, 0.034f, 0.034f, rgb(225, 25, 40)); r2Mat(0.5f, 0, 0); }
+    r2KindCur = 4; r2Mat(0.1f, 0, 0);                                /* oczy: kolor teczowki w kolorze wierzcholka, uv = kierunek lokalny */
+    {
+        RGB8 ic = c->extra == 2 ? rgb(60, 110, 200) : c->eyes; int t;
+        glBegin(GL_TRIANGLES);
+        for (t = 0; t < ey->ni / 3; t++) {
+            int k;
+            for (k = 0; k < 3; k++) {
+                unsigned q = ey->idx[t * 3 + k];
+                glColor3f(ic.r / 255.0f, ic.g / 255.0f, ic.b / 255.0f);
+                glTexCoord2f(ey->uv[q * 2], ey->uv[q * 2 + 1]);
+                glNormal3fv(ey->n0 + q * 3);
+                glVertex3fv(ey->p0 + q * 3);
+            }
+        }
+        glEnd();
+    }
+    tzGlasses(c);
+    r2KindCur = 3; r2Mat(0.5f, 0, 0);                                /* wlosy, brwi i zarost jako powloki */
+    {
+        TzMesh m0, m1, m2; float hairBase;
+        m0.nv = sk->nv; m0.nt = sk->ni / 3; m0.p = (float *)malloc((size_t)m0.nv * 12); m0.n = (float *)malloc((size_t)m0.nv * 12); m0.t = (unsigned *)malloc((size_t)sk->ni * 4);
+        memcpy(m0.p, sk->p0, (size_t)m0.nv * 12); memcpy(m0.n, sk->n0, (size_t)m0.nv * 12); memcpy(m0.t, sk->idx, (size_t)sk->ni * 4);
+        m1 = tzSubdiv(&m0);
+        hairBase = c->hairStyle == HS_LONG ? 0.012f : c->hairStyle == HS_SIDES ? 0.007f : c->hairStyle == HS_CROWN ? 0.009f : 0.010f;
+        if (c->hairStyle != HS_BALD) tzMhShell(c, &m1, 0, c->hair, hairBase, eyeY);
+        if (c->beard >= BE_MOUSTACHE) tzMhShell(c, &m1, 1, tint(c->hair, 0.95f), c->beard == BE_LONG ? 0.013f : 0.009f, eyeY);
+        if (c->extra != 2) { m2 = tzSubdiv(&m1); tzMhShell(c, &m2, 2, tint(c->hair, 0.85f), 0.0042f, eyeY); tzMeshFree(&m2); }
+        tzMeshFree(&m0); tzMeshFree(&m1);
+    }
+    if (c->hairStyle == HS_LONG) {
+        tzEll(0, HEAD_Y - 0.06f, 0.075f, 0.165f, 0.22f, 0.095f, c->hair);
+        tzEll(-0.138f, HEAD_Y - 0.09f, 0.025f, 0.040f, 0.15f, 0.055f, c->hair);
+        tzEll(0.138f, HEAD_Y - 0.09f, 0.025f, 0.040f, 0.15f, 0.055f, c->hair);
+    }
+    if (c->beard == BE_LONG) tzEll(0, HEAD_Y - 0.19f, -0.085f, 0.075f, 0.10f, 0.045f, tint(c->hair, 0.95f));
+    r2KindCur = 0; r2Mat(1.0f, 0, 0);
+    glEndList();
+    free(vc); free(avg); free(cnt); free(front);
+    gltfFree(g);
+    return 1;
+}

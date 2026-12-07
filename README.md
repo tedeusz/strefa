@@ -6,6 +6,12 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.2.0
+
+- Twarze postaci z modeli MakeHuman (licencja CC0): prawdziwa anatomia głowy, czyli nos z nozdrzami, wargi, powieki, uszy. Wszystkie 40 postaci ma własną głowę (tools/glowy), spakowaną do exe (glowy.bin).
+- Skóra, oczy, brwi, włosy i zarost nadal z naszych shaderów i powłok, makijaż (klaun, cienie) na teksturze; okulary jako geometria.
+- Loader glTF czyta kolory wierzchołków (COLOR_0).
+
 ## Nowości w 2.1.0
 
 **Modele glTF w silniku 2.0.** Silnik umie teraz wczytać gotowy model w formacie glTF 2.0 (`.glb`): siatki, tekstury, szkielet ze skinningiem i animacje (chód, bieg, ruchy z bibliotek animacji). Jest to fundament pod realistyczne twarze i postacie z gotowych, licencjonowanych zasobów (MakeHuman, animacje szkieletowe), obok własnych głów 2.0. Samo wczytywanie nie zmienia rozgrywki ani wyglądu postaci w grze: kolejne wersje podepną modele do postaci. Nowe biblioteki w katalogu `ext/`: cgltf (MIT) i stb_image (domena publiczna). Szczegóły w [docs/silnik-2.md](docs/silnik-2.md).

@@ -38,6 +38,12 @@ Serwer jest niezależny od wersji grafiki: gra toczy się tak samo w 1.x i 2.x, 
 - Okulary: obwódki (torus), mostek i zauszniki jako geometria, nie malunek.
 - Portrety w HUD (listy graczy, lista zabójstw, miniatura) idą tym samym shaderem w trybie portretowym (`r2PortraitBegin/End` w `r2.h`: światło studyjne w układzie kamery, bez cienia i mgły, tonemapping w shaderze, bo rysuje się już po obrazie końcowym). Listy wyświetlania portretów są osobne dla 1.x i 2.0 (przełączanie F9).
 
+## Co jest zrobione (2.2, glowy z MakeHuman)
+
+- tools/glowy/mkhead.py (Blender jako modul bpy + MPFB2) generuje dla kazdej z 40 postaci glowe .glb; tools/pakuj_glowy.py pakuje je do glowy.bin, wbudowanego w exe (.incbin).
+- twarz.h: tzMhTry(id) wczytuje glowe (gltfLoad), wypieka ja w uklad glowy gry (gltfBakeHead), koloruje wierzcholki (zaciemnienie we wglebieniach, wargi, brzegi powiek), a wlosy, brwi i zarost tworzy jako powloki z maski na podzielonej siatce skory. Gdy glowy brak, dziala stara glowa proceduralna.
+- Paczki zasobow MakeHuman (brwi, rzesy, tekstury skory) byly nieosiagalne, dlatego te elementy daje nasz shader.
+
 ## Co jest zrobione (2.1, modele glTF)
 
 Decyzja: zostajemy przy własnym silniku w czystym C (jeden plik, jeden exe, wspólny kod z 1.x), a twarze i animacje biorą gotowe zasoby przez glTF, zamiast przechodzić na zewnętrzny silnik (Filament, bgfx, Godot) i przepisywać grę.
