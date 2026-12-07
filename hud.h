@@ -1405,7 +1405,8 @@ static void drawHud(void)
     /* przedmiot w zasiegu i okienko po podniesieniu */
     if (!pdead && !buyMenu && state == ST_PLAY) {
         int g = -1, gun = -1, mv = -1, act = stunned(PLAYER) || defuser == PLAYER || plantT > 0 ? ML_NONE : playerMeleeOption(&mv);
-        reachFor(&gun, &g);
+        int bodyI = -1;
+        if (carryId < 0) reachFor3(&gun, &g, &bodyI);
         if (act) {                                 /* przy kims E to walka wrecz, nie podnoszenie */
             const wchar_t *how = act == ML_KICK ? L"kopnij" : act == ML_LUNGE ? L"atak barkiem" : L"popchnij";
 #ifdef STREFA_ANDROID
@@ -1414,7 +1415,17 @@ static void drawHud(void)
             swprintf(t, 160, L"E - %ls: %ls", how, nameOf(mv));
 #endif
             text(0, cx, cy + 145, 1, 1.0f, 0.62f, 0.45f, t);
-            gun = g = -1;
+            gun = g = bodyI = -1;
+        }
+        if (bodyI >= 0 && defuser != PLAYER && plantT <= 0) {
+#ifdef STREFA_ANDROID
+            swprintf(t, 160, L"Podnieś ciało: %ls", nameOf(bodyI));
+#else
+            swprintf(t, 160, L"E - podnieś ciało: %ls", nameOf(bodyI));
+#endif
+            text(0, cx, cy + 145, 1, 0.85f, 0.95f, 0.65f, t);
+        } else if (carryId >= 0 && body[carryId].st == BD_CARRY) {
+            text(0, cx, cy + 145, 1, 0.85f, 0.95f, 0.65f, L"G - połóż    rzut po puszczeniu: lewy mocno, prawy słabo, oba średnio");
         }
         if (gun >= 0 && defuser != PLAYER && plantT <= 0 && drops[gun].w == DROP_KIT) {
 #ifdef STREFA_ANDROID

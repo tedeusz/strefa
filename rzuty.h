@@ -1,6 +1,9 @@
 /* rzuty.h - podnoszenie i rzucanie przedmiotow, trafienia, przewracanie i dochodzenie do siebie.
  * Wlaczany w strefa.c w czesci "rozgrywka", po walka.h. Zasady sa takie same dla gracza i botow. */
 
+static void bodyLetGo(void);                   /* ciala.h */
+static void bodiesReset(void);
+
 static float actorYaw(int id) { return id == PLAYER ? yaw : bots[id].yaw; }
 
 /* w co celowac: srodek tulowia stojacego albo lezacego */
@@ -35,6 +38,7 @@ static void knockDownFrom(int id, int dmg, V3 off, const V3 *toward)
     float facing = actorYaw(id);
     V3 from = add(add(posOf(id), off), v3(0, 0.4f, 0));
     if (!aliveOf(id) || stunned(id)) return;
+    if (id == PLAYER) bodyLetGo();                     /* przewrocony upuszcza niesione ciało */
     for (k = 0; k < FALL_COUNT; k++)
         if ((toward || k != fallLast) && rayWorld(from, fallDir(k, facing), 2.0f) >= 1.85f) kinds[n++] = k;
     if (toward && n) {
@@ -223,6 +227,7 @@ static void itemsReset(int carried)
     memset(hands, 0, sizeof(hands));
     for (i = 0; i <= MAX_BOTS; i++) { hands[i].held = hands[i].want = -1; hands[i].keen = frand() < 0.6f; }
     itemOut = itemArm = 0;
+    bodiesReset();
     pickT = tossT = noteT = praiseT = 0;
     itemsScatter(carried < ITEMS_PER_ROUND ? ITEMS_PER_ROUND - carried : 0);
 }

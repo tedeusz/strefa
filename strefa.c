@@ -956,6 +956,7 @@ static void woundBlast(int id, V3 from, float dmg)
 #include "wyniki.h"
 
 static void dropLoot(int id);
+static void bodyLetGo(void);
 
 static void killActor(int id, int from, int w, int head)
 {
@@ -967,6 +968,7 @@ static void killActor(int id, int from, int w, int head)
     stun[id].dur = 0;
     if (id == PLAYER) {
         itemOut = itemArm = 0;
+        bodyLetGo();
         php = 0; pdead = 1; pdeaths++;
         buyMenu = BM_CLOSED; zoom = rezoom = 0; reloadT = 0;
         spectate = -1; specAuto = 1;
@@ -1336,6 +1338,7 @@ static void botsSettle(float dt)
 }
 
 #include "wrecz.h"
+#include "ciala.h"
 #include "boty.h"
 #include "tryb.h"
 
@@ -1630,7 +1633,7 @@ static void updatePlayer(float dt)
     int wasAir;
     float fall;
     float fx, fz, mx = 0, mz = 0, l, speed, targetEye, height, look = sens * tanf(viewHalf() * PI / 180) / tanf(37.0f * PI / 180);
-    int down = stunned(PLAYER), grab = -1, grabGun = -1;      /* przewrocony: nie chodzi, nie strzela */
+    int down = stunned(PLAYER), grab = -1, grabGun = -1, grabBody = -1;      /* przewrocony: nie chodzi, nie strzela */
     if (netOn) { pressed['E'] = pressed['G'] = pressed['4'] = pressed['5'] = pressed['6'] = 0; keys['E'] = 0; }   /* w sieci: bez bomby, przedmiotow i lupu */
     int crouch = keys[VK_CONTROL] || keys['C'], walk = keys[VK_SHIFT], moving, frozen = freezeT > 0, planting = 0, defusing = 0;
     V3 p, before;
@@ -1699,7 +1702,7 @@ static void updatePlayer(float dt)
     /* E przy kims: kopniak w lezacego, bark w biegu albo popchniecie */
     {
         int used = 0;
-        if (pressed['E'] && !planting && !defusing && !down) {
+        if (pressed['E'] && !planting && !defusing && !down && carryId < 0) {
             int v = -1, act = playerMeleeOption(&v);
             if (act) {
                 used = 1;
@@ -1707,13 +1710,13 @@ static void updatePlayer(float dt)
             }
         }
         /* E: podniesienie broni albo przedmiotu, o ile nie sluzy akurat do bomby */
-        if (pressed['E'] && !used && !planting && !defusing) reachFor(&grabGun, &grab);
+        if (pressed['E'] && !used && !planting && !defusing && carryId < 0) reachFor3(&grabGun, &grab, &grabBody);
         /* bez niczego w zasiegu (albo gdy lezysz) E to okrzyk */
-        if (pressed['E'] && !used && !planting && !defusing && ((grab < 0 && grabGun < 0) || down)) {
+        if (pressed['E'] && !used && !planting && !defusing && ((grab < 0 && grabGun < 0 && grabBody < 0) || down)) {
             if (!down && kitRefused()) sayKitRefused(); else playerShout();
         }
     }
-    if (planting || defusing || down || melee[PLAYER].act == ML_LUNGE || melee[PLAYER].act == ML_KICK) frozen = 1;
+    if (planting || defusing || down || liftT > 0 || melee[PLAYER].act == ML_LUNGE || melee[PLAYER].act == ML_KICK) frozen = 1;
     if (down) crouch = 0;
 
     fx = sinf(yaw); fz = -cosf(yaw);
@@ -1754,6 +1757,7 @@ static void updatePlayer(float dt)
     /* w locie kucniecie nie hamuje, chyba ze skok zaczal sie z pelnych kucek */
     speed = crouch && (onGround || airSlow) ? 2.2f : (walk ? 2.6f : 5.8f * WEAP[weapon].mobility / 250.0f);
     if (zoom && WEAP[weapon].kind == K_SNIPER && speed > 2.6f) speed = 2.6f;
+    if (carryId >= 0) speed *= 0.62f;                 /* ciało jest ciężkie */
     if (moving) {
         p = ppos; p.x += mx / l * speed * dt;
         if (onGround) stepUp(&p);
@@ -1763,7 +1767,7 @@ static void updatePlayer(float dt)
         if (!overlaps(p, height)) { ppos.z = p.z; ppos.y = p.y; }
     }
 
-    if (!frozen && keys[VK_SPACE] && onGround) { pvy = JUMP_SPEED; onGround = 0; play(S_JUMP, 0.45f); jumpLoud = 0.9f; }
+    if (!frozen && keys[VK_SPACE] && onGround && carryId < 0) { pvy = JUMP_SPEED; onGround = 0; play(S_JUMP, 0.45f); jumpLoud = 0.9f; }
     wasAir = !onGround;
     fall = pvy;
     p = ppos;
@@ -1807,6 +1811,8 @@ static void updatePlayer(float dt)
 
     if (down) { itemArm = nadeArm = 0; lookT = 0; updateNades(dt); return; }
     if (defusing) { lookT = 0; updateNades(dt); return; }
+    if (grabBody >= 0) bodyStartLift(grabBody);
+    if (carryId >= 0) { playerBodyUpdate(dt, frozen); updateNades(dt); return; }
     if (grab >= 0) playerPickup(grab);
     if (grabGun >= 0) playerGrabGun(grabGun);
     buyInput();                              /* przy otwartym menu zuzywa cyfry */
@@ -1975,7 +1981,8 @@ static void drawBots(void)
         glPushMatrix();
         glTranslatef(b->pos.x, b->pos.y, b->pos.z);
         glRotatef(-b->yaw * 180 / PI, 0, 1, 0);
-        if (!b->alive && stun[i].corpse) { fallPose(stun[i].kind, 1, 0); sprawl = 0.6f; }
+        if (!b->alive && body[i].st != BD_NONE) { bodyPose(i); sprawl = body[i].st == BD_CARRY || body[i].st == BD_LIFT ? 0.30f : 0.60f; }
+        else if (!b->alive && stun[i].corpse) { fallPose(stun[i].kind, 1, 0); sprawl = 0.6f; }
         else if (!b->alive) { glTranslatef(0, 0.18f * clampf(b->dead, 0, 1), 0); glRotatef(90 * clampf(b->dead, 0, 1), 1, 0, 0); }
         else if (stunned(i)) {
             float k = lieness(i);
@@ -2702,6 +2709,7 @@ static void scenePass(int shadow)
     drawDrops();
     drawBombWorld(sceneYaw);
     if (shadow) return;
+    drawCarryArms();
     drawEffects();
     drawNades(sceneYaw);
     drawMarkers(sceneCamPos, sceneYaw);
@@ -2713,6 +2721,7 @@ static void sceneWeapon(void)
     glLoadIdentity();
     glFrustum(-0.05f * tanf(37.0f * PI / 180) * sceneAspect, 0.05f * tanf(37.0f * PI / 180) * sceneAspect, -0.05f * tanf(37.0f * PI / 180), 0.05f * tanf(37.0f * PI / 180), 0.05, 420);
     glMatrixMode(GL_MODELVIEW);
+    if (carryId >= 0) return;                       /* niesie ciało: bron schowana, rece sa pod cialem */
     drawWeapon();
 }
 
@@ -2776,6 +2785,7 @@ static void render(void)
             camPitch = -1.0f;
         }
     }
+    if (!menuCam && !pdead && bodyDip > 0) { cam.y -= 0.38f * bodyDip; camPitch -= 0.35f * bodyDip; }       /* schyla sie po ciało */
     glViewport(0, 0, winW, winH);
     glClearColor(mapSet[curMap].sky[0] / 255.0f, mapSet[curMap].sky[1] / 255.0f, mapSet[curMap].sky[2] / 255.0f, 1);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);

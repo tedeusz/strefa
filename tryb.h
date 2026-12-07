@@ -400,6 +400,7 @@ static void updateRound(float dt)
     int i, alive[2] = { 0, 0 };
     updateTaunts(dt, phase == PH_LIVE);
     updateItems(dt);
+    updateBodies(dt);
     updateMelee(dt);
     updateDrops(dt);
     /* ostatnie sekundy czasu na podlozenie: dramatyczna muzyka dla Ciemnych, uderzenie w chwili zero */

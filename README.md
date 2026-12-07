@@ -6,6 +6,15 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.4.0
+
+- **Podnoszenie martwych ciał** (wzór: GTA). Przy poległym (bocie) pojawia się „E - podnieś ciało: imię”. E: gracz się schyla, ciało wędruje z ziemi na wyciągnięte ręce (kamera lekko opada), potem leży w poprzek przed tobą, z twoimi rękami pod spodem. Gdy obok leży też broń albo przedmiot, E bierze to, co bliżej. W trakcie niesienia: chód o 38% wolniejszy, bez skoku, strzelania i zmiany broni (klawisze broni przypominają, co robić).
+- **G kładzie ciało** blisko, przed sobą (ląduje na plecach i nie zadaje obrażeń; przed ścianą krócej).
+- **Rzut jak granat**: lewy przycisk mocno, prawy słabo, oba średnio, zamach (ciało idzie nad głowę), rzut po puszczeniu. Prędkości jak granatu, ale każdy poziom leci o połowę bliżej (zmierzone: 14,5 / 9,1 / 3,9 m, granat 29 / 18 / 6,7 m).
+- **Lot według praw fizyki**: grawitacja, koziołkowanie i obrót wokół własnej osi, odbicia od ścian (tracą około 60% prędkości), podłogi, sufitu i skrzyń, kurz przy uderzeniu. Na końcu ciało opada, układa się na plecach albo twarzą w dół i leży jak każdy poległy (można je znowu podnieść).
+- **Trafienie ciałem**: każdy, swój albo przeciwnik, dostaje od 50 do 100 obrażeń (losowo), zostaje ogłuszony i przewrócony tak samo jak po innym rzucanym przedmiocie, a po zabiciu ofiara trafia na listę zabójstw jako „Ciało”. Rzucający się nie trafia.
+- Przewrócony albo zabity gracz upuszcza niesione ciało pod nogi. Nowa runda ustawia wszystkich od nowa. W grze sieciowej ciał się nie podnosi (jak reszty łupów).
+
 ## Nowości w 2.3.4
 
 - Krzychu mówi „Moje ulubiene” (świadomie bez „o”, jak w oryginalnym powiedzonku), w trzech miejscach: okrzyk po trafieniu, podziękowanie i tekst przy podnoszeniu bomby. Przegenerowane tylko nagrania Krzycha.
