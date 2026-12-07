@@ -2872,7 +2872,12 @@ static void handleKeys(void)
 {
     if (pressed[VK_F11]) toggleFullscreen();
 #ifdef R2_BUILD
-    if (pressed[VK_F9] && r2Ok) { r2On = !r2On; say(r2On ? L"Grafika 2.0 (F9)" : L"Grafika klasyczna (F9)"); }
+    if (pressed[VK_F9] && r2Ok) {                  /* pelna -> bez cieni -> prosta -> klasyczna */
+        if (!r2On) { r2On = 1; r2Q = 2; say(L"Grafika 2.0: pełna (F9)"); }
+        else if (r2Q == 2) { r2Q = 1; say(L"Grafika 2.0: bez cieni i SSAO (F9)"); }
+        else if (r2Q == 1) { r2Q = 0; say(L"Grafika 2.0: prosta, 75% rozdzielczości (F9)"); }
+        else { r2On = 0; say(L"Grafika klasyczna (F9)"); }
+    }
 #endif
 #ifdef STREFA_ANDROID
     if (pressed[VK_F5]) { musicOn = !musicOn; say(musicOn ? L"Muzyka włączona" : L"Muzyka wyłączona"); }
@@ -3021,6 +3026,10 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prevInst, PWSTR cmd, int show)
 #ifdef R2_BUILD
     tzMhGet = glowyGet;
     r2Init();                                    /* nie udalo sie (stara karta): zostaje grafika klasyczna */
+    if (r2Ok) {                                  /* karta zintegrowana (biurowa): na start bez cieni, pelna jakosc pod F9 */
+        const char *rn = (const char *)glGetString(GL_RENDERER);
+        if (rn && (strstr(rn, "Intel") || strstr(rn, "Radeon(TM) Graphics") || strstr(rn, "Vega") || strstr(rn, "UHD") || strstr(rn, "Iris"))) r2Q = 1;
+    }
 #endif
     initWeaponTextures();
     initCharacters();

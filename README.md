@@ -6,6 +6,11 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.2.1
+
+- **Jakość grafiki pod F9:** pełna (cień słońca, SSAO, bloom) → bez cieni i SSAO → prosta (też bez bloomu, obraz w 75% rozdzielczości) → klasyczna. Na kartach zintegrowanych (Intel, Radeon Graphics, Vega) gra startuje w trybie „bez cieni”.
+- Nowe głowy MakeHuman także w oknie kamery śmierci, więc starej twarzy nie widać już nigdzie w grafice 2.0.
+
 ## Nowości w 2.2.0
 
 - Twarze postaci z modeli MakeHuman (licencja CC0): prawdziwa anatomia głowy, czyli nos z nozdrzami, wargi, powieki, uszy. Wszystkie 40 postaci ma własną głowę (tools/glowy), spakowaną do exe (glowy.bin).
@@ -26,7 +31,7 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ## Nowości w 2.0
 
-**Silnik graficzny 2.0 (etap 1).** Ta sama gra, ale obraz liczony shaderami: cień słońca, oświetlenie zależne od mapy (słońce, niebo, odbicie od ziemi, mgła), HDR, SSAO, bloom, tonemapping filmowy i FXAA. Klawisz **F9** przełącza w locie grafikę 2.0 i klasyczną; gdy karta graficzna nie obsłuży shaderów, gra sama zostaje przy klasycznej. 2.0 zawiera całą rozgrywkę 1.x, bo kod gry jest wspólny (zmiana rozgrywki w 1.x trafia do 2.0 przy kolejnym scaleniu, bez przepisywania). Opis budowy, wersjonowania i planu kolejnych etapów (światło per mapa, materiały, siatki postaci z realistycznymi twarzami, animacje szkieletowe): [docs/silnik-2.md](docs/silnik-2.md). Android bez zmian.
+**Silnik graficzny 2.0 (etap 1).** Ta sama gra, ale obraz liczony shaderami: cień słońca, oświetlenie zależne od mapy (słońce, niebo, odbicie od ziemi, mgła), HDR, SSAO, bloom, tonemapping filmowy i FXAA. Klawisz **F9** przełącza w locie jakość grafiki 2.0 (pełna, bez cieni, prosta) i klasyczną; gdy karta graficzna nie obsłuży shaderów, gra sama zostaje przy klasycznej. 2.0 zawiera całą rozgrywkę 1.x, bo kod gry jest wspólny (zmiana rozgrywki w 1.x trafia do 2.0 przy kolejnym scaleniu, bez przepisywania). Opis budowy, wersjonowania i planu kolejnych etapów (światło per mapa, materiały, siatki postaci z realistycznymi twarzami, animacje szkieletowe): [docs/silnik-2.md](docs/silnik-2.md). Android bez zmian.
 
 ## Nowości w 1.17
 

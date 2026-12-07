@@ -282,7 +282,13 @@ static void drawDeadCam(void)
         if (hurt) { mockHitPart = deadCamPart; mockHit = hk; mockHitBack = deadCamBack ? 1.0f : 0.0f; mockHitSide = deadCamLat; }
         bloodLook = hurt && deadCamFatal ? 3 : hurtLevel(deadCamHp);
         woundOf = deadCamId;
+#ifdef R2_BUILD
+        if (r2Ok && r2On) { tzEnsure(deadCamCh); r2PortraitBegin(); }          /* ta sama glowa 2.0 co w swiecie */
+#endif
         drawCharacter(deadCamCh, 0, 0);
+#ifdef R2_BUILD
+        if (r2Ok && r2On) r2PortraitEnd();
+#endif
         woundOf = -1;
         bloodLook = 0;
         mockPose = -1;
@@ -1156,7 +1162,7 @@ static void drawHud(void)
         text(0, cx, cy - 40, 1, 1.0f, 0.85f, 0.4f, L"B - zakupy (cyfry jak w CS:GO)     F3 - autozakup     F4 - powtórka");
         text(0, cx, cy - 10, 1, 1, 1, 1, L"1 główna   2 pistolet   3 broń ręczna   4 granaty i przedmiot   5 bomba   Q - poprzednia   H - obejrzyj broń   E - okrzyk");
         text(0, cx, cy + 20, 1, 0.7f, 0.9f, 1.0f, L"Bomba: 5, potem trzymaj lewy przycisk (lub E) na A/B     G - wyrzuć broń / bombę     E - rozbrajaj     Tab - tabela");
-        text(0, cx, cy + 50, 1, 1, 1, 1, L"Esc - pauza     F11 - pełny ekran     F5 - muzyka     F6 - okrzyki");
+        text(0, cx, cy + 50, 1, 1, 1, 1, L"Esc - pauza     F11 - pełny ekran     F5 - muzyka     F6 - okrzyki     F9 - jakość grafiki");
         text(0, cx, cy + 80, 1, 1.0f, 0.9f, 0.5f, L"Przedmioty: E - podnieś     rzut po puszczeniu: lewy mocny, prawy słaby, oba średni     G - odłóż     6 - wyjmij     (broń: E - podnieś lub zamień)");
         swprintf(t, 160, L"Poziom:  F1 dziecko   F2 łatwy   F3 normalny   F4 trudny      (teraz: %ls)", DIFF[difficulty]);
         text(0, cx, cy + 118, 1, 0.4f, 0.9f, 1.0f, t);

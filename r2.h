@@ -77,6 +77,7 @@ static unsigned (*r2CheckFramebufferStatus)(unsigned);
 static void (*r2ActiveTexture)(unsigned);
 static void (*r2BlitFramebuffer)(int, int, int, int, int, int, int, int, unsigned, unsigned);
 
+static int r2Q = 2;                      /* jakosc grafiki 2.0: 2 pelna, 1 bez cieni i SSAO, 0 prosta (bez cieni, SSAO i bloomu, obraz w 75% rozdzielczosci) */
 static int r2Ok, r2On = 1;              /* r2Ok: karta dala rade; r2On: gracz wlaczyl (F9) */
 static int r2Hd;                        /* 1 tylko wtedy, gdy rysuje sie scena przez shadery: wtedy postacie dostaja glowy 2.0 (twarz.h) */
 static int r2KindCur;                   /* rodzaj materialu (specular.b): 0 plaskie scianki, 1 gladkie, 2 skora, 3 wlosy, 4 oko */
@@ -278,7 +279,7 @@ static const char *R2_FS_GRADE =
 "#version 130\n"
 "uniform sampler2D uScene, uDepth, uBloomA, uBloomB;\n"
 "uniform vec2 uPx; uniform vec4 uProj;\n"   /* x: 1/proj00, y: 1/proj11, z: near, w: far */
-"uniform float uAo, uExposure;\n"
+"uniform float uAo, uExposure, uBloomOn;\n"
 "in vec2 vUV; out vec4 oCol;\n"
 "float lin(float d) { float n = uProj.z, f = uProj.w; return 2.0 * n * f / (f + n - (2.0 * d - 1.0) * (f - n)); }\n"
 "vec3 posAt(vec2 uv) { float z = lin(texture(uDepth, uv).r); return vec3((uv * 2.0 - 1.0) * uProj.xy * z, -z); }\n"
@@ -308,9 +309,9 @@ static const char *R2_FS_GRADE =
 "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\n"
 "void main() {\n"
 "  vec3 c = texture(uScene, vUV).rgb;\n"
-"  float ao = mix(1.0, ssao(), uAo);\n"
+"  float ao = uAo > 0.001 ? mix(1.0, ssao(), uAo) : 1.0;\n"
 "  c *= ao;\n"
-"  c += (texture(uBloomA, vUV).rgb * 0.5 + texture(uBloomB, vUV).rgb * 0.8) * 0.35;\n"
+"  if (uBloomOn > 0.5) c += (texture(uBloomA, vUV).rgb * 0.5 + texture(uBloomB, vUV).rgb * 0.8) * 0.35;\n"
 "  c = aces(c * uExposure);\n"
 "  c = pow(c, vec3(1.0 / 2.2));\n"
 "  float l = dot(c, vec3(0.299, 0.587, 0.114));\n"
@@ -543,7 +544,7 @@ static void r2Frame(V3 cam, float near_, float far_, void (*sceneFn)(int pass), 
     float texel = 2.0f * R2_SHADOW_HALF / R2_SHADOW, tx, ty, tz;
     int i, j, viewport[4];
     r2Environment();
-    r2Resize(winW, winH);
+    if (r2Q == 0) r2Resize(winW * 3 / 4 > 1 ? winW * 3 / 4 : 1, winH * 3 / 4 > 1 ? winH * 3 / 4 : 1); else r2Resize(winW, winH);
     glGetFloatv(GL_PROJECTION_MATRIX, proj);
     glGetFloatv(GL_MODELVIEW_MATRIX, view);
     glGetIntegerv(GL_VIEWPORT, viewport);
@@ -569,18 +570,20 @@ static void r2Frame(V3 cam, float near_, float far_, void (*sceneFn)(int pass), 
         for (k = 0; k < 4; k++) s += lightP[k * 4 + j] * lightV[i * 4 + k];
         lightVP[i * 4 + j] = s;
     }
-    r2BindFramebuffer(GL_FRAMEBUFFER, r2fShadow);
-    glViewport(0, 0, R2_SHADOW, R2_SHADOW);
-    glClear(GL_DEPTH_BUFFER_BIT);
-    glMatrixMode(GL_PROJECTION); glLoadMatrixf(lightP);
-    glMatrixMode(GL_MODELVIEW); glLoadMatrixf(lightV);
-    glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
-    glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(2.0f, 4.0f);
-    r2KindCur = 0; r2Hd = 1;
-    r2UseProgram(r2pDepth);
-    sceneFn(1);
-    glDisable(GL_POLYGON_OFFSET_FILL);
-    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    if (r2Q >= 2) {                                     /* mapa cienia: tylko w pelnej jakosci */
+        r2BindFramebuffer(GL_FRAMEBUFFER, r2fShadow);
+        glViewport(0, 0, R2_SHADOW, R2_SHADOW);
+        glClear(GL_DEPTH_BUFFER_BIT);
+        glMatrixMode(GL_PROJECTION); glLoadMatrixf(lightP);
+        glMatrixMode(GL_MODELVIEW); glLoadMatrixf(lightV);
+        glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+        glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(2.0f, 4.0f);
+        r2KindCur = 0; r2Hd = 1;
+        r2UseProgram(r2pDepth);
+        sceneFn(1);
+        glDisable(GL_POLYGON_OFFSET_FILL);
+        glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    }
 
     /* --- glowny przebieg do bufora HDR */
     r2BindFramebuffer(GL_FRAMEBUFFER, r2fScene);
@@ -601,7 +604,7 @@ static void r2Frame(V3 cam, float near_, float far_, void (*sceneFn)(int pass), 
     r2Uniform3f(R2U(r2pLit, "uGroundCol"), r2Env.groundCol[0], r2Env.groundCol[1], r2Env.groundCol[2]);
     r2Uniform3f(R2U(r2pLit, "uFogCol"), r2Env.fogCol[0], r2Env.fogCol[1], r2Env.fogCol[2]);
     r2Uniform3f(R2U(r2pLit, "uCam"), cam.x, cam.y, cam.z);
-    r2Uniform1f(R2U(r2pLit, "uShadowOn"), 1.0f);
+    r2Uniform1f(R2U(r2pLit, "uShadowOn"), r2Q >= 2 ? 1.0f : 0.0f);
     r2Uniform1f(R2U(r2pLit, "uFogDen"), r2Env.fogDen);
     r2Uniform1f(R2U(r2pLit, "uTexel"), 1.0f / R2_SHADOW);
     r2ActiveTexture(GL_TEXTURE0);
@@ -609,9 +612,11 @@ static void r2Frame(V3 cam, float near_, float far_, void (*sceneFn)(int pass), 
     sceneFn(0);
 
     /* glebia swiata dla SSAO (bron czysci bufor glebi) */
-    r2BindFramebuffer(GL_READ_FRAMEBUFFER, r2fScene);
-    r2BindFramebuffer(GL_DRAW_FRAMEBUFFER, r2fDepthCopy);
-    r2BlitFramebuffer(0, 0, r2W, r2H, 0, 0, r2W, r2H, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+    if (r2Q >= 2) {
+        r2BindFramebuffer(GL_READ_FRAMEBUFFER, r2fScene);
+        r2BindFramebuffer(GL_DRAW_FRAMEBUFFER, r2fDepthCopy);
+        r2BlitFramebuffer(0, 0, r2W, r2H, 0, 0, r2W, r2H, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+    }
     r2BindFramebuffer(GL_FRAMEBUFFER, r2fScene);
     if (weaponFn) {
         r2Uniform1f(R2U(r2pLit, "uShadowOn"), 0.0f);
@@ -625,18 +630,20 @@ static void r2Frame(V3 cam, float near_, float far_, void (*sceneFn)(int pass), 
     glDisable(GL_DEPTH_TEST); glDisable(GL_BLEND);
 
     /* --- bloom: jasne punkty do polowy, rozmycie w dwoch rozdzielczosciach */
-    r2UseProgram(r2pBright);
-    r2BindFramebuffer(GL_FRAMEBUFFER, r2fBloom[0]); glViewport(0, 0, r2BW, r2BH);
-    r2Tex2(0, r2tScene); r2Uniform1i(R2U(r2pBright, "uScene"), 0); r2Uniform2f(R2U(r2pBright, "uPx"), 0.5f / r2W, 0.5f / r2H);
-    r2Quad();
-    r2UseProgram(r2pBlur);
-    r2Uniform1i(R2U(r2pBlur, "uScene"), 0);
-    r2BindFramebuffer(GL_FRAMEBUFFER, r2fBloom[1]); r2Tex2(0, r2tBloom[0]); r2Uniform2f(R2U(r2pBlur, "uDir"), 1.0f / r2BW, 0); r2Quad();
-    r2BindFramebuffer(GL_FRAMEBUFFER, r2fBloom[0]); r2Tex2(0, r2tBloom[1]); r2Uniform2f(R2U(r2pBlur, "uDir"), 0, 1.0f / r2BH); r2Quad();
-    glViewport(0, 0, r2QW, r2QH);
-    r2BindFramebuffer(GL_FRAMEBUFFER, r2fBloom[2]); r2Tex2(0, r2tBloom[0]); r2Uniform2f(R2U(r2pBlur, "uDir"), 0, 0); r2Quad();
-    r2BindFramebuffer(GL_FRAMEBUFFER, r2fBloom[3]); r2Tex2(0, r2tBloom[2]); r2Uniform2f(R2U(r2pBlur, "uDir"), 1.6f / r2QW, 0); r2Quad();
-    r2BindFramebuffer(GL_FRAMEBUFFER, r2fBloom[2]); r2Tex2(0, r2tBloom[3]); r2Uniform2f(R2U(r2pBlur, "uDir"), 0, 1.6f / r2QH); r2Quad();
+    if (r2Q >= 1) {
+        r2UseProgram(r2pBright);
+        r2BindFramebuffer(GL_FRAMEBUFFER, r2fBloom[0]); glViewport(0, 0, r2BW, r2BH);
+        r2Tex2(0, r2tScene); r2Uniform1i(R2U(r2pBright, "uScene"), 0); r2Uniform2f(R2U(r2pBright, "uPx"), 0.5f / r2W, 0.5f / r2H);
+        r2Quad();
+        r2UseProgram(r2pBlur);
+        r2Uniform1i(R2U(r2pBlur, "uScene"), 0);
+        r2BindFramebuffer(GL_FRAMEBUFFER, r2fBloom[1]); r2Tex2(0, r2tBloom[0]); r2Uniform2f(R2U(r2pBlur, "uDir"), 1.0f / r2BW, 0); r2Quad();
+        r2BindFramebuffer(GL_FRAMEBUFFER, r2fBloom[0]); r2Tex2(0, r2tBloom[1]); r2Uniform2f(R2U(r2pBlur, "uDir"), 0, 1.0f / r2BH); r2Quad();
+        glViewport(0, 0, r2QW, r2QH);
+        r2BindFramebuffer(GL_FRAMEBUFFER, r2fBloom[2]); r2Tex2(0, r2tBloom[0]); r2Uniform2f(R2U(r2pBlur, "uDir"), 0, 0); r2Quad();
+        r2BindFramebuffer(GL_FRAMEBUFFER, r2fBloom[3]); r2Tex2(0, r2tBloom[2]); r2Uniform2f(R2U(r2pBlur, "uDir"), 1.6f / r2QW, 0); r2Quad();
+        r2BindFramebuffer(GL_FRAMEBUFFER, r2fBloom[2]); r2Tex2(0, r2tBloom[3]); r2Uniform2f(R2U(r2pBlur, "uDir"), 0, 1.6f / r2QH); r2Quad();
+    }
 
     /* --- SSAO + bloom + tonemapping do bufora LDR */
     glViewport(0, 0, r2W, r2H);
@@ -647,7 +654,8 @@ static void r2Frame(V3 cam, float near_, float far_, void (*sceneFn)(int pass), 
     r2Uniform1i(R2U(r2pGrade, "uBloomA"), 2); r2Uniform1i(R2U(r2pGrade, "uBloomB"), 3);
     r2Uniform2f(R2U(r2pGrade, "uPx"), 1.0f / r2W, 1.0f / r2H);
     r2Uniform4f(R2U(r2pGrade, "uProj"), 1.0f / proj[0], 1.0f / proj[5], near_, far_);
-    r2Uniform1f(R2U(r2pGrade, "uAo"), 0.85f);
+    r2Uniform1f(R2U(r2pGrade, "uAo"), r2Q >= 2 ? 0.85f : 0.0f);
+    r2Uniform1f(R2U(r2pGrade, "uBloomOn"), r2Q >= 1 ? 1.0f : 0.0f);
     r2Uniform1f(R2U(r2pGrade, "uExposure"), r2Env.exposure);
     r2Quad();
 
