@@ -6,6 +6,14 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.13.0
+
+- **Nowa mapa „Rezydencja”** (zastępuje mapę zawodnika Tede): dom jednorodzinny z ogrodem, dwie kondygnacje, w skali kilkukrotnie większej niż w życiu. Wnętrza i podłogi w **stylu glamour: marmur** (też w łazience), złote listwy.
+- **Ciemni** startują na ulicy przed posesją (furtka i brama wjazdowa), **jasni** na tyłach ogrodu przy tylnej bramie, wśród palet z kostką.
+- **Bombsite A** to salon z kuchnią (drzwi wejściowe, garaż ze schodami, drzwi tarasowe od ogrodu), **B** to koniec podjazdu z samochodem. Poddasze jest nad klatką i garażem, a z balkonowych drzwi sypialni można zeskoczyć do ogrodu (3 m, 25 HP). Szyby do rozbicia (10 HP): narożnik salonu i okno klatki schodowej.
+- W ogrodzie: domek na palach z drabiną, basen, pergola, trawy ozdobne. Układ jest typowy dla domu z katalogu i nie zawiera żadnych danych osobowych ani wyposażenia technicznego.
+- Mapy mogą mieć do 8 par drzwi (było 4) i do 4 szyb z układu (zniszczalnych przedmiotów może być teraz 10).
+
 ## Nowości w 2.12.0
 
 - **Nuke przebudowana wg schematów CS2:** bombsite A i B leżą jeden nad drugim w tej samej hali. Cały teren (Outside, Main, Lobby, korytarze, CT i T) jest plateau, hala A to pomost 6 m nad halą B, więc **B ma sufit dwa razy wyższy niż dawniej (6 m)**.
@@ -260,14 +268,14 @@ Układy 1.13 (20 uproszczonych, zrobionych z pamięci) zastąpiło 11 nowych, ro
 
 **To przybliżenie, nie kopia.** Nie miałem plików ani radarów tych map, tylko opisy miejsc i tras, więc współrzędne, kąty i proporcje ustawiłem sam na siatce 2 m. Układ dróg i wysokości są wzorowane na oryginałach, ale metry się nie zgadzają, a część szczegółów (nazwane skrzynki, kąty ścian, ukośne korytarze) jest uproszczona do prostokątów. Strona lewa/prawa może być odbita względem radaru. Nic z gier Valve nie zostało skopiowane.
 
-Każda z 40 map postaci dostała losowo jedną z tych geometrii (losowanie jest stałe, ziarno 2137, każdy układ ma 3–4 mapy). Wygląd, motyw i przedmioty mapy zostają jej własne, zmienia się tylko geometria:
+Każda z 40 map postaci (poza Rezydencją, która ma własny układ Dom) dostała losowo jedną z tych geometrii (losowanie jest stałe, ziarno 2137, każdy układ ma 3–4 mapy). Wygląd, motyw i przedmioty mapy zostają jej własne, zmienia się tylko geometria:
 
 | Geometria | Mapy |
 |---|---|
 | Mirage | Przychodnia, Dachy kamienic, Serwerownia, Korty tenisowe |
 | Dust II | Statek, Wypadek na drodze, Kopalnia, Plac budowy |
 | Inferno | Bazylika, Rozdzielnia, Open space, Zbrojownia |
-| Nuke | Ogrody pałacowe, Rynek miejski, Sąd, Domowa elektrownia |
+| Nuke | Ogrody pałacowe, Rynek miejski, Sąd |
 | Cobblestone | Cyrk, Piekarnia, Pasieka, Dojo |
 | Santorini | Komisariat, Sortownia pocztowa, Klasztor, Osiedle |
 | Cache | Baza wojskowa, Gospodarstwo, Dzielnica neonów, Bar z kebabem |
@@ -275,6 +283,7 @@ Każda z 40 map postaci dostała losowo jedną z tych geometrii (losowanie jest 
 | Ancient | Remiza strażacka, Lotnisko, Warsztat samochodowy |
 | Anubis | Katedra, Las, Kamienica w remoncie |
 | Overpass | Szpital, Baza księżycowa, Wioska Mikołaja |
+| Dom | Rezydencja |
 
 ## Nowości w 1.13
 
@@ -571,7 +580,7 @@ Ekonomia jak w CS: start $800, wygrana runda $3250 (wybuch lub rozbrojenie $3500
 | Dojo | Bęben taiko | Bambusowy miecz |
 | Korty tenisowe | Torba tenisowa | Rakieta |
 | Open space | Ekspres do kawy | Odkamieniacz |
-| Domowa elektrownia | Falownik | Szczypce izolowane |
+| Rezydencja | Falownik | Szczypce izolowane |
 | Bar z kebabem | Rożen z kebabem | Nóż do kebaba |
 | Osiedle | Boombox | Młotek |
 | Zbrojownia | Hełm rycerski | Otwieracz do konserw |

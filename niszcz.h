@@ -11,7 +11,7 @@
 
 static int classicMode;                                      /* tryb klasyczny (definicja dalej w strefa.c) */
 
-#define MAX_DEST 6
+#define MAX_DEST 10                                         /* 5 z losowania + 1 zapasowy + szyby z ukladu (Dom ma dwie) */
 #define DEST_PER_MAP 5
 #define NPASS 9
 #define MAX_CHUNK 240

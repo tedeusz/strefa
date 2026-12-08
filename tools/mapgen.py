@@ -651,8 +651,8 @@ theme_map('Korty tenisowe', ('TERRACOTTA',(188,100,60),(236,236,230)), ('HEDGE',
 theme_map('Open space', ('PARQUET',(170,170,176),(122,122,130)), ('WAINSCOT',(226,228,232),(60,130,110)), 3.4, (170,200,225), 1, (60,150,120),
     [('DESK',2,1),('CABINET',1,1),('SCREEN',1,2),('CHAIRS',3,1),('TABLE',2,2)], lay=dict(plaza=1, mw=4),
     extra=siteblock, site=[('A',4),('C',2),('B',2)], mid=[('C',2),('A',3)], long=[('B',2),('C',2)], spawn=[('B',2)])
-theme_map('Domowa elektrownia', ('CONCRETE',(150,148,142),(108,106,100)), ('PLYWOOD',(198,166,118),(110,80,50)), 3.4, (170,200,230), 0, (244,176,36),
-    [('SOLAR',2,2),('SWITCHGEAR',1,2),('SHELF',1,3),('DESK',2,1),('ROSES',1,1)], lay=dict(plaza=1),
+theme_map('Rezydencja', ('MARBLE',(238,234,226),(176,146,86)), ('MARBLE',(246,242,234),(204,168,76)), 3.4, (170,200,230), 0, (244,176,36),
+    [('TABLE',2,2),('FRIDGE',1,2),('COUNTER',1,3),('CHAIRS',2,1),('STATUE',1,1)], lay=dict(plaza=1),
     extra=both(midisland, centerpiece('E')), site=[('A',2),('B',2),('D',2)], mid=[('B',3),('E',2)], long=[('C',2),('B',2),('E',1)], spawn=[('B',2)])
 theme_map('Bar z kebabem', ('CHECKER',(232,228,214),(180,50,40)), ('TENEMENT',(214,140,70),(90,40,30)), 4.0, (140,180,225), 0, (200,60,40),
     [('COUNTER',4,1),('STOVE',3,1),('FRIDGE',1,1),('TABLE',2,2),('LAMP',1,1)], lay=dict(plaza=1, yard=[1,0]),
