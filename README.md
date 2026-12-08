@@ -6,6 +6,12 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.9.5
+
+- **Tryb klasyczny jest domyślny i pierwszy:** w menu „1 - tryb klasyczny”, „2 - tryb szybki” (klawisze 1 i 2 oraz kliknięcie jak dotąd); po uruchomieniu gra startuje w klasycznym.
+- **Koniec z widzeniem kolegów przez ściany:** trójkąt nad głową kolegi, ikona bomby u nosiciela i ikona zestawu były rysowane na wierzchu, przez mury. Teraz zasłaniają je mury i przeszkody jak resztę świata, więc widać je tylko, gdy widać kolegę.
+- **Drzwi na Nuke i Overpass:** na Nuke drzwi Squeaky zasłaniały tylko 2 z 4 pól przesmyku, obok zostawała otwarta szczelina (korytarz Hut): dostał własne drzwi, więc przesmyk jest zamknięty w całości. Na Overpass drzwi łącznika stały na skrzyżowaniu z korytarzem bocznym; przesunięte na prosty odcinek. Wszystkie pozostałe drzwi sprawdzone: nie mają obok otwartych szczelin.
+
 ## Nowości w 2.9.4
 
 - **Dym znowu szary:** w grafice 2.0 chmurka dymu (i inne chmurki: wybuchy, płomienie przy bombie) wychodziła prawie czarna, bo tekstura miała tylko przezroczystość, a shader mnoży kolor przez teksturę. Teraz tekstura ma kolor, a dym jest średnio szary jak w CS (w grafice 2.0 jaśniej skorygowany, żeby po tonemappingu wyglądał tak samo jak w klasycznej).

@@ -2810,13 +2810,13 @@ static int tagKind(int i)
 
 static int tagged(int i) { return bots[i].alive && bots[i].side == playerSide && !(pdead && spectate == i) && !hiddenByCam(i); }
 
-/* nad glowa kolegi z druzyny, widoczne takze przez mury: bomba albo zestaw jako przedmiot z mapy, inaczej trojkat */
+/* nad glowa kolegi z druzyny (tylko gdy go widac, mury zaslaniaja): bomba albo zestaw jako przedmiot z mapy, inaczej trojkat */
 static void drawMarkers(V3 cam, float camYaw)
 {
     int i;
     V3 rt = v3(cosf(camYaw) * 0.12f, 0, sinf(camYaw) * 0.12f);
     float turn = (GetTickCount() % 5000) / 5000.0f * 360.0f;
-    glDisable(GL_DEPTH_TEST);
+    glEnable(GL_DEPTH_TEST);                /* znaczniki zaslaniaja mury i przeszkody jak wszystko inne */
     glBegin(GL_TRIANGLES);
     for (i = 0; i < nbots; i++) {
         V3 p;
@@ -2828,8 +2828,6 @@ static void drawMarkers(V3 cam, float camYaw)
         glVertex3f(p.x, p.y, p.z);
     }
     glEnd();
-    glClear(GL_DEPTH_BUFFER_BIT);           /* przedmioty rysowane na wierzchu, ale ze swoim wlasnym przeslanianiem */
-    glEnable(GL_DEPTH_TEST);
     for (i = 0; i < nbots; i++) {
         V3 p;
         float far0;
@@ -3153,15 +3151,15 @@ static void handleKeys(void)
         if (pressed[VK_F2]) difficulty = 1;
         if (pressed[VK_F3]) difficulty = 2;
         if (pressed[VK_F4]) difficulty = 3;
-        if (pressed['1']) setMode(0);
-        if (pressed['2']) setMode(1);
+        if (pressed['1']) setMode(1);                  /* 1 - klasyczny, 2 - szybki */
+        if (pressed['2']) setMode(0);
 #ifndef STREFA_ANDROID
         {
             int i;
             float x, y, w, h;
             for (i = 0; mousePressed && i < 2; i++) {
                 modeRect(i, &x, &y, &w, &h);
-                if (mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h) setMode(i);
+                if (mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h) setMode(1 - i);
             }
         }
 #endif
@@ -3282,6 +3280,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prevInst, PWSTR cmd, int show)
     initPropTextures();
     initPuffTexture();
     initHoleTexture();
+    classicMode = 1; mapSet = CLASSIC;              /* domyslnie tryb klasyczny (1), szybki jest drugi */
     loadMap(0);
     initAudio();
 

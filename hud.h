@@ -442,12 +442,12 @@ static void modeRect(int i, float *x, float *y, float *w, float *h)
 #ifndef STREFA_ANDROID
 static void drawModes(void)
 {
-    static const wchar_t *NAME[2] = { L"1 - TRYB SZYBKI", L"2 - TRYB KLASYCZNY" };
-    static const wchar_t *INFO[2] = { L"mapy płaskie, krótkie rundy", L"układy z piętrami, jak w CS" };
+    static const wchar_t *NAME[2] = { L"1 - TRYB KLASYCZNY", L"2 - TRYB SZYBKI" };
+    static const wchar_t *INFO[2] = { L"układy z piętrami, jak w CS", L"mapy płaskie, krótkie rundy" };
     int i;
     for (i = 0; i < 2; i++) {
         float x, y, w, h;
-        int on = classicMode == i;
+        int on = classicMode == 1 - i;
         modeRect(i, &x, &y, &w, &h);
         rect(x, y, w, h, on ? 0.85f : 0.10f, on ? 0.50f : 0.14f, on ? 0.08f : 0.22f, 0.95f);
         text(0, x + w / 2, y + 22, 1, 1, 1, 1, NAME[i]);
