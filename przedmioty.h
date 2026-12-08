@@ -932,7 +932,7 @@ static void itemRest(const ItemDef *d, float *tilt, float *height)
 #define W_THROWN (-2)               /* "bron" w tabeli zabojstw: rzucony przedmiot */
 
 typedef struct { int on, kind; V3 p; float yaw; } GroundItem;
-typedef struct { int live, kind, from, hot; V3 p, v, safe; float spin, age; } ThrownItem;
+typedef struct { int live, kind, from, hot, bounces, dhit; V3 p, v, safe; float spin, age; } ThrownItem;
 
 enum { FALL_BACK, FALL_FACE, FALL_LEFT, FALL_RIGHT, FALL_SPIN, FALL_KNEES, FALL_FLIP, FALL_COUNT };
 #define FALL_T 0.55f                /* tyle trwa upadek */

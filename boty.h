@@ -808,6 +808,9 @@ static void botObjective(int i, float dt)
             return;
         }
         if (bombState != BOMB_CARRIED) { botGuard(b, dt); return; }
+        if (b->stage == 4 && siteNear(b->pos) >= 0) {       /* reszta, ktora oslaniala lezaca bombe przy bombsite: zostaje i pilnuje go */
+            b->post = siteNear(b->pos); b->stage = 2; botNewHold(b);
+        }
         if (b->stage == 4) {                              /* bomba podniesiona: wracaja do natarcia */
             b->stage = flatDist(b->pos, cellCenter(m->way[b->post][b->route][0], m->way[b->post][b->route][1])) <
                        flatDist(b->pos, cellCenter(m->entry[b->post][b->route][0], m->entry[b->post][b->route][1])) ? 0 : 1;

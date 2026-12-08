@@ -278,7 +278,7 @@ static void launch(int kind, int from, V3 start, V3 vel)
     int i;
     for (i = 0; i < MAX_ITEMS; i++) if (!thrown[i].live) break;
     if (i == MAX_ITEMS) { itemLay(kind, v3(start.x, pointFloor(start), start.z)); return; }
-    thrown[i].live = 1; thrown[i].hot = 1;
+    thrown[i].live = 1; thrown[i].hot = 1; thrown[i].bounces = thrown[i].dhit = 0;
     thrown[i].kind = kind; thrown[i].from = from;
     thrown[i].p = start; thrown[i].v = vel;
     thrown[i].spin = 0; thrown[i].age = 0; thrown[i].safe = start;
@@ -288,6 +288,7 @@ static void itemHit(int victim, ThrownItem *it, V3 at)
 {
     const ItemDef *d = itemDef(it->kind);
     int dmg = itemDamage(d), from = it->from, mate;
+    if (it->bounces > 0 || it->dhit > 0) dmg = dmg * 3 / 4 > 1 ? dmg * 3 / 4 : 1;       /* po odbiciu uderza słabiej, ale wciąż rani */
     if (victim == PLAYER) {
         V3 src = posOf(from);
         dmgFlash = 0.4f;
@@ -412,10 +413,10 @@ static void updateItems(float dt)
             speed = len(it->v);
             if (it->hot && speed > 3.5f && h > 0) {
                 int victim = itemTouches(it, mul(it->v, 1.0f / speed), speed * h);
-                if (victim < 0) {
+                if (victim < 0 && it->dhit == 0) {                 /* rekwizyt rozbija raz; odbity przedmiot leci dalej i może jeszcze kogoś trafić */
                     const ItemDef *def = itemDef(it->kind);
                     if (destSweep(it->p, mul(it->v, 1.0f / speed), speed * h, (float)itemDamage(def) + def->kg * 6.0f, it->from, 0) >= 0) {
-                        it->hot = 0;
+                        it->dhit++;
                         it->v = v3(it->v.x * -0.25f, 1.6f, it->v.z * -0.25f);
                     }
                 }
@@ -426,16 +427,16 @@ static void updateItems(float dt)
                 }
             }
             p = it->p; p.x += it->v.x * h;
-            if (solidAt(p)) { it->v.x *= -0.30f; soundAt(it->p, S_CLICK, 0.5f, VOICE_RANGE); } else it->p.x = p.x;
+            if (solidAt(p)) { it->v.x *= -0.30f; it->bounces++; soundAt(it->p, S_CLICK, 0.5f, VOICE_RANGE); } else it->p.x = p.x;
             p = it->p; p.z += it->v.z * h;
-            if (solidAt(p)) { it->v.z *= -0.30f; soundAt(it->p, S_CLICK, 0.5f, VOICE_RANGE); } else it->p.z = p.z;
+            if (solidAt(p)) { it->v.z *= -0.30f; it->bounces++; soundAt(it->p, S_CLICK, 0.5f, VOICE_RANGE); } else it->p.z = p.z;
             p = it->p; p.y += it->v.y * h;
             if (p.y < 0.08f || terrainPoint(v3(p.x, p.y - 0.08f, p.z)) || solidAt(p)) {
                 if (it->v.y < -2.5f) soundAt(it->p, S_THUD, 0.35f, VOICE_RANGE);
                 if (fabsf(it->v.y) < 1.6f && it->v.y <= 0) resting = 1;        /* od sufitu nie zostaje w powietrzu */
                 it->v.y *= -0.25f;
                 it->v.x *= 0.60f; it->v.z *= 0.60f;
-                it->hot = 0;
+                it->bounces++;                                                   /* wciąż rani, dopóki leci dość szybko (hot gaśnie po trafieniu) */
                 if (resting) {                                                   /* na szczycie sciany nie zostaje: stacza sie ku krawedzi */
                     V3 out;
                     if (onWallTop(it->p, &out)) { resting = 0; it->v = v3(out.x * 4.0f, 1.0f, out.z * 4.0f); }

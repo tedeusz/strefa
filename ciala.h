@@ -11,7 +11,7 @@ enum { BD_NONE, BD_LIFT, BD_CARRY, BD_FLY, BD_LAND };
 /* pozycja ciala: srodek ciezkosci c, kierunek yaw, nachylenie th (obrot wokol osi X modelu), skret ro (wokol osi wzdluz ciala).
  * Lezace na plecach: th = 90, ro = 0, glowa w strone (-sin yaw, 0, cos yaw). */
 typedef struct {
-    int st, hot, from, bounces;
+    int st, hot, from, bounces, dhit;
     float t, yaw, th, ro, wth, wro, yawTo;
     V3 c, v, c0;
     float yaw0, ro0;
@@ -176,7 +176,7 @@ static void bodyStartLift(int i)
 static void bodyRelease(int i, V3 v, int hot, float wth, float wro, int tumble)
 {
     Body *b = &body[i];
-    b->st = BD_FLY; b->t = 0; b->v = v; b->hot = hot; b->from = PLAYER; b->bounces = 0;
+    b->st = BD_FLY; b->t = 0; b->v = v; b->hot = hot; b->from = PLAYER; b->bounces = 0; b->dhit = 0;
     b->wth = wth; b->wro = wro; b->yawTo = tumble ? yaw : b->yaw;
     if (bodyBlocked(b->c)) b->c = v3(ppos.x, ppos.y + 1.0f, ppos.z);      /* z rak w sciane: zaczyna tam, gdzie stoi gracz */
     bodySync(i);
@@ -249,6 +249,7 @@ static void bodyHit(int i, int victim, V3 at)
 {
     Body *b = &body[i];
     int dmg = bodyDmg(bots[i].ch), from = b->from, mate;
+    if (b->bounces > 0 || b->dhit > 0) dmg = dmg * 3 / 4 > 1 ? dmg * 3 / 4 : 1;     /* po odbiciu uderza słabiej, ale wciąż rani */
     V3 way = len(b->v) > 0.1f ? norm(b->v) : v3(0, 0, -1);
     if (victim == PLAYER) {
         dmgFlash = 0.5f;
@@ -340,17 +341,17 @@ static void bodyStep(int i, float dt)
         if (b->hot && len(b->v) > 3.0f) {
             int victim = bodyTouches(i);
             if (victim >= 0) bodyHit(i, victim, b->c);
-            else if (destSweep(b->c, norm(b->v), len(b->v) * h + 0.35f, (float)bodyDmg(bots[i].ch), b->from, 0) >= 0) {
-                b->hot = 0;
+            else if (b->dhit == 0 && destSweep(b->c, norm(b->v), len(b->v) * h + 0.35f, (float)bodyDmg(bots[i].ch), b->from, 0) >= 0) {
+                b->dhit++;
                 b->v = v3(b->v.x * -0.25f, 2.0f, b->v.z * -0.25f);
                 b->wth *= 0.6f;
             }
         }
         p = b->c; p.x += b->v.x * h;
-        if (bodyBlocked(p)) { b->v.x *= -0.42f; b->v.z *= 0.85f; b->wth *= -0.6f; b->wro *= 0.8f; if (fabsf(b->v.x) > 1.5f) soundAt(b->c, S_THUD, 0.45f, VOICE_RANGE); }
+        if (bodyBlocked(p)) { b->bounces++; b->v.x *= -0.42f; b->v.z *= 0.85f; b->wth *= -0.6f; b->wro *= 0.8f; if (fabsf(b->v.x) > 1.5f) soundAt(b->c, S_THUD, 0.45f, VOICE_RANGE); }
         else b->c.x = p.x;
         p = b->c; p.z += b->v.z * h;
-        if (bodyBlocked(p)) { b->v.z *= -0.42f; b->v.x *= 0.85f; b->wth *= -0.6f; b->wro *= 0.8f; if (fabsf(b->v.z) > 1.5f) soundAt(b->c, S_THUD, 0.45f, VOICE_RANGE); }
+        if (bodyBlocked(p)) { b->bounces++; b->v.z *= -0.42f; b->v.x *= 0.85f; b->wth *= -0.6f; b->wro *= 0.8f; if (fabsf(b->v.z) > 1.5f) soundAt(b->c, S_THUD, 0.45f, VOICE_RANGE); }
         else b->c.z = p.z;
         p = b->c; p.y += b->v.y * h;
         fl = bodyFloor(p);
@@ -363,10 +364,9 @@ static void bodyStep(int i, float dt)
                 b->c.y = p.y;
                 if (b->v.y < -2.2f) { soundAt(b->c, S_THUD, clampf(-b->v.y / 9.0f, 0.3f, 1.0f), VOICE_RANGE); spawnParts(add(b->c, v3(0, -0.15f, 0)), 0.65f, 0.6f, 0.5f, 6); }
                 if (b->v.y < -1.6f) {
-                    b->v.y *= -0.30f; b->v.x *= 0.62f; b->v.z *= 0.62f; b->wth *= 0.55f; b->wro *= 0.55f; b->bounces++; b->hot = 0;
+                    b->v.y *= -0.30f; b->v.x *= 0.62f; b->v.z *= 0.62f; b->wth *= 0.55f; b->wro *= 0.55f; b->bounces++;
                 } else {
                     b->v.y = 0;
-                    b->hot = 0;
                     b->v.x *= expf(-5.0f * h); b->v.z *= expf(-5.0f * h);
                     if (len(v3(b->v.x, 0, b->v.z)) < 1.6f && b->st == BD_FLY) { b->st = BD_LAND; b->t = 0; bodyPickTargets(b); }
                 }
@@ -375,7 +375,7 @@ static void bodyStep(int i, float dt)
     }
     if (b->st == BD_FLY) {
         float hs = sqrtf(b->v.x * b->v.x + b->v.z * b->v.z);
-        if (b->hot && hs > 2.0f) b->yawTo = atan2f(b->v.x, -b->v.z);
+        if (b->hot && b->bounces == 0 && hs > 2.0f) b->yawTo = atan2f(b->v.x, -b->v.z);
         b->yaw += angDiffR(b->yaw, b->yawTo) * clampf(dt * 10.0f, 0, 1);
         b->th += b->wth * dt;
         b->ro += b->wro * dt;

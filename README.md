@@ -6,6 +6,11 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.9.2
+
+- **Bomba podniesiona przy bombsite jest tam podkładana:** wcześniej każdy bot, który podniósł bombę, zaczynał trasę natarcia od początku (punkt przejścia przy spawnie), więc z bombą odchodził daleko od bombsite, a potem wracał. Teraz bot, który podnosi bombę przy bombsite (do 22 m od niego), zostaje na nim: na samym bombsite podkłada od razu, w pobliżu idzie na stanowisko na bombsite. Koledzy, którzy osłaniali leżącą bombę przy bombsite, też zostają go pilnować zamiast wracać na trasę. Test na wszystkich mapach klasycznych (po jednym scenariuszu na bombsite, nosiciel zginął na bombsite, przeciwnicy daleko): bomba podłożona w 90 z 96 przypadków, bez odejść dalej niż 14 m (przed poprawką: 53 podłożenia i 85 odejść).
+- **Odbite przedmioty i ciała nadal ranią:** rzucony przedmiot albo ciało rani także po odbiciu od ściany, podłogi albo rekwizytu, dopóki leci dość szybko (przedmiot ponad 3,5 m/s, ciało ponad 3 m/s); obrażenia po odbiciu są mniejsze (75%). Rekwizyt rozbija się raz na rzut, po odbiciu lecący przedmiot może jeszcze kogoś trafić. Nikogo nie rani tylko ten, kto rzucał.
+
 ## Nowości w 2.9.1
 
 - **Poprawka znikającego świata (błąd z 2.9.0):** na Windows ściany, podłoga i podgląd mapy w menu znikały po pierwszej klatce z tekstem, a pokazywały się tylko na chwilę po przełączeniu F9 lub w pauzie; ślady po kulach wisiały wtedy „w powietrzu”. Przyczyna: listy kafelków świata były wywoływane zbiorczo (`glCallLists`), a to dodaje przesunięcie list ustawiane przez rysowanie tekstu. Teraz każda lista jest wywoływana osobno. Test z celowo ustawionym przesunięciem list nie wykazuje różnic w obrazie.

@@ -441,7 +441,15 @@ static void updateRound(float dt)
 #else
             if (id == PLAYER) say(L"Masz bombę (klawisz 5)");
 #endif
-            else { bots[id].stage = 0; botNewHold(&bots[id]); }
+            else {
+                Bot *pb = &bots[id];
+                int sn = siteNear(pb->pos);
+                if (sn >= 0) {                               /* podniesiona przy bombsite: zostaje i podklada, zamiast wracac trasa natarcia od poczatku */
+                    pb->post = sn; pb->stage = 2; pb->lookT = 0;
+                    if (siteAt(pb->pos) >= 0) pb->hold = pb->pos;
+                    else botNewHold(pb);
+                } else { pb->stage = 0; botNewHold(pb); }
+            }
             bombSay(id, BMB_PICK);
             break;
         }
