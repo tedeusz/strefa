@@ -324,6 +324,7 @@ def classic_lines(themes):
         o.append('};')
         if lv.ladders: o.append('static const LadDef LAD_%d[%d] = { %s };' % (k, len(lv.ladders), ', '.join('{%d,%d,%d,%d,%d}' % t for t in lv.ladders)))
         if lv.doors: o.append('static const DoorDef DOOR_%d[%d] = { %s };' % (k, len(lv.doors), ', '.join('{%d,%d,%d,%d,%d,%d}' % t for t in lv.doors)))
+        if L.get('windows'): o.append('static const unsigned char WIN_%d[%d] = { %s };' % (k, 2 * len(L['windows']), ', '.join('%d,%d' % w for w in L['windows'])))
         print('  klasyczna %-12s %s  drabiny %d drzwi %d' % (L['name'], ' '.join('%s %d' % kv for kv in m.items()), len(lv.ladders), len(lv.doors)))
     if bad:
         for name, errs in bad: print('BLAD', name, errs)
@@ -356,8 +357,9 @@ def classic_lines(themes):
         o.append('   { %s },' % ', '.join('{%s}' % ','.join(pt(p) for p in holds(lv, s, dj)) for s in (0, 1)))
         o.append('   { %s },' % ', '.join(pt(p) for p in midholds(lv, dt, dj)))
         o.append('   {' + ',\n    '.join('"%s"' % ''.join(r) for r in lv.g) + '},')
-        o.append('   LVL_%d, L"%s", {%d,%d}, %d, %d, %s, %d, %s, %d },' % (k, L['name'], L['au'], L['bu'], W, H,
-                 'LAD_%d' % k if lv.ladders else '0', len(lv.ladders), 'DOOR_%d' % k if lv.doors else '0', len(lv.doors)))
+        o.append('   LVL_%d, L"%s", {%d,%d}, %d, %d, %s, %d, %s, %d, %s, %d },' % (k, L['name'], L['au'], L['bu'], W, H,
+                 'LAD_%d' % k if lv.ladders else '0', len(lv.ladders), 'DOOR_%d' % k if lv.doors else '0', len(lv.doors),
+                 'WIN_%d' % k if L.get('windows') else '0', len(L.get('windows', []))))
     o.append('};')
     print('  klasyczne: %d map z %d ukladow, przedmioty min %d' % (len(themes), len(LAYOUTS), least))
     return o

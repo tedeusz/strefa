@@ -167,6 +167,7 @@ static int destDetourOk(int slack)
 }
 
 /* zablokuj pole w nawigacji, ale tylko gdy mapa zostaje cala (oba spawny sie widza, nic nie odpada) i objazd nie jest dluzszy niz o kilka krokow */
+static int destForce;                                   /* 1: szyba z ukladu mapy - stoi zawsze, byle nie odcinala mapy */
 static int destBlockCell(int c, int *reach)
 {
     static unsigned char seen[NNODEMAX];
@@ -174,6 +175,7 @@ static int destBlockCell(int c, int *reach)
     destBlock[c] = 1;
     buildNav();
     n = destReach(navStartDark, seen);
+    if (destForce && n >= *reach - 1 && n <= *reach && (navStartLight < 0 || seen[navStartLight])) { *reach = n; return 1; }
     if (n == *reach - 1 && (navStartLight < 0 || seen[navStartLight]) && destPathLen() <= destBasePath + 4 && destDetourOk(8)) { *reach = n; return 1; }
     destBlock[c] = 0;
     buildNav();
@@ -287,6 +289,13 @@ static void destPlace(void)
     destBasePath = destPathLen();
     memcpy(destBase[0], itemSteps[0], sizeof(destBase[0]));
     memcpy(destBase[1], itemSteps[1], sizeof(destBase[1]));
+    for (i = 0; i < mapSet[curMap].nwin; i++) {                  /* szyby do rozbicia z ukladu mapy (np. Nuke): 10 HP, po rozbiciu to przejscie */
+        int before = ndest, rr = reach;
+        destForce = 1;
+        destRegister(DD_WIN_PASS, mapSet[curMap].win[i * 2 + 1] * MW + mapSet[curMap].win[i * 2], 0, &rr);
+        destForce = 0;
+        if (ndest > before) { reach = rr; dest[before].hpMax = dest[before].hp = 10.0f; }
+    }
     for (c = 0; c < NC; c++) {
         int x = c % MW, z = c / MW, n[4], nw = 0, open = 0, diag = 1;
         char ch = cellAt(x, z);

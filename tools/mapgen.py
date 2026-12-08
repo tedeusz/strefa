@@ -724,7 +724,7 @@ def emit(path):
           '    unsigned char mid[2];', '    unsigned char hold[2][6][2];', '    unsigned char midhold[6][2];', '    const char *row[MHMAX];',
           '    const Lvl *lvl;                  /* NULL: mapa plaska */', '    const wchar_t *base;             /* uklad, na ktorym sie wzoruje (tryb klasyczny) */',
           '    unsigned char siteUp[2];         /* bombsite na pomoscie */', '    int w, h;                        /* rozmiar mapy w polach */',
-          '    const LadDef *lad; int nlad;     /* drabiny (tryb klasyczny) */', '    const DoorDef *door; int ndoor;  /* drzwi i bramy */', '} MapDef;', 'static const MapDef MAPS[NMAPS] = {']
+          '    const LadDef *lad; int nlad;     /* drabiny (tryb klasyczny) */', '    const DoorDef *door; int ndoor;  /* drzwi i bramy */', '    const unsigned char *win; int nwin;     /* szyby do rozbicia w przejsciu (HP 10): pary x, z */', '} MapDef;', 'static const MapDef MAPS[NMAPS] = {']
     c = lambda t: '{%d,%d,%d}' % t
     pt = lambda p: '{%d,%d}' % tuple(p)
     for i, m in enumerate(MAPS):

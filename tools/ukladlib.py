@@ -1,13 +1,14 @@
 # Narzedzia do zapisu ukladow trybu klasycznego (patrz klasyk.py): prostokaty (x0, z0, x1, z1) wlacznie, wspolrzedne w polach 2 m.
 def U(**kw):
     kw.setdefault('lv', []); kw.setdefault('au', 0); kw.setdefault('bu', 0); kw.setdefault('wall', [])
-    kw.setdefault('ladders', []); kw.setdefault('doors', [])
+    kw.setdefault('ladders', []); kw.setdefault('doors', []); kw.setdefault('windows', [])
     return kw
 
 H = lambda r, h: ('H', r, h)                       # podloga na h metrach
 R = lambda r, h0, h1, d: ('R', r, h0, h1, d)       # rampa od h0 do h1 w kierunku '+x', '-x', '+z', '-z'
 D = lambda r, h: ('D', r, h)                       # pomost na h metrach (pod nim drugi poziom)
 # Drabina: ladders=[(x, z, '+x')] - pole u dolu (x, z) i kierunek do wyzszego pola, do ktorego prowadzi (uskok miedzy nimi >= 1 m).
+# Szyby:  windows=[(x, z)] - pole w waskim przejsciu (po bokach mury) z szyba do rozbicia (10 HP), po rozbiciu mozna przejsc.
 # Drzwi:  doors=[(x0, z0, x1, z1, 'x'|'z', 'D'|'G')] - pola w poprzek przejscia; os 'x': skrzydla biegna wzdluz x; 'D' otwierane (E), 'G' uchylona brama.
 
 # Pomocnik do rysowania ukladow z korytarzy: road([(x,z),...], w) kopie szlak o szerokosci w pol wzdluz odcinkow poziomych/pionowych

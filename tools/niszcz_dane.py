@@ -26,6 +26,7 @@ d('ROSE', 'Rozeta', 'DZYYYŃ!', 'SH_STAINED', 1, W, G, 1, '0', (0x4a3a30, 0xd04a
 # --- drzwi w waskim przejsciu
 d('DOOR_WOOD', 'Cienkie drzwi', 'TRZASK!', 'SH_DOOR', 0, R, WD, 1, '0', (0x7a4e2a, 0x9a6a3a, 0xd8b04a, 0xc8a070, 0), (2.0, 2.5, 0.12, 0, 0), ('Deska z drzwi', 'O_STICK', 1, 0x9a6a3a, 0x6a4a2a, 1.8))
 d('DOOR_GLASS', 'Szklane drzwi', 'DZIN!', 'SH_DOOR', 1, R, G, 1, '0', (0x8a8e96, 0xbfe3f2, 0xd8d8d8, 0xdff2fb, 0), (2.0, 2.5, 0.12, 0, 0), SHARD)
+d('WIN_PASS', 'Szyba w przejściu', 'DZIN!', 'SH_DOOR', 1, R, G, 1, '0', (0x6a7078, 0xbfe3f2, 0xd8d8d8, 0xdff2fb, 0), (2.0, 2.5, 0.12, 0, 0), SHARD)
 d('DOOR_CELL', 'Drzwi celi', 'BRZDĘK!', 'SH_DOOR', 2, R, CL, 1, '0', (0x5a5f68, 0x7a808a, 0x2a2c30, 0x9a9ea6, 0), (2.0, 2.5, 0.12, 0, 0), ('Pręt kraty', 'O_STICK', 1, 0x7a808a, 0x5a5f68, 2.5))
 d('DOOR_SHOJI', 'Drzwi shoji', 'SZUR-RACH!', 'SH_DOOR', 3, R, WD, 1, '0', (0x5a3a20, 0xf0ead0, 0x8a6a40, 0xf0ead0, 0), (2.0, 2.4, 0.10, 0, 0), ('Listwa shoji', 'O_STICK', 1, 0x5a3a20, 0xf0ead0, 1.0))
 d('DOOR_TOILET', 'Toi-toi', 'KLAP!', 'SH_DOOR', 4, R, SO, 1, '0', (0x2a6ad0, 0x3a8af0, 0xe8e8e8, 0x3a8af0, 0), (2.0, 2.4, 0.12, 0, 0), ('Klapa od toi-toia', 'O_BOARD', 1, 0x3a8af0, 0x2a6ad0, 2.2))

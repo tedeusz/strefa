@@ -6,6 +6,12 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.11.0
+
+- **Nuke, hala B:** nad dolną częścią B nie ma już pomostu A, więc sufit B jest znacznie wyższy (pod pomostem było 3 m). Wejście na B od wschodu to znowu **schody wejściowe** (rampa w dół wzdłuż wschodniej ściany), z korytarza nad A.
+- **Szyba do rozbicia (10 HP)** w wąskim przejściu przy B, po lewej od pojedynczych drzwi: po rozbiciu to przejście. Układ map może teraz sam wskazywać takie stałe szyby (pole `windows` w układzie).
+- Na końcu korytarza przy B (z prawej) są **dwoje pojedynczych drzwi**, a podwójne drzwi prowadzą do Phoenixa.
+
 ## Nowości w 2.10.1
 
 - **Boty już nie blokują się na drabinie Venta** przy rotacji A na B (i B na A). Przyczyną było wygładzanie ruchu botów, które w tej samej klatce cofało bota z drabiny na pozycję sprzed klatki: schodzący bot zostawał u góry, a wspinający się spadał z podestu i zaczynał od nowa. Dotyczyło to wszystkich drabin w grze (też Mirage, Vertigo, Overpass). Sprawdzone w teście: trzech jasnych botów z A dochodzi na B i rozbraja bombę, i w drugą stronę.
