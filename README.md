@@ -6,6 +6,12 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.9.3
+
+- **Radar domyślnie „wokół gracza”, okrągły jak w CS:** twój kierunek jest zawsze u góry, widać też stożek patrzenia. Zasięg jest około dwa razy większy niż wcześniej (22 pola, czyli ok. 44 m od ciebie w każdą stronę, wcześniej ok. 28 m w kwadracie). F7 nadal przełącza na całą mapę (stały radar, jak dotąd).
+- **Co jest poza zasięgiem radaru, widać przy jego brzegu:** bombsity (litera A lub B w ramce ze strzałką w ich stronę), koledzy (niebieskie kropki ze strzałką), widoczni przeciwnicy (czerwone) i bomba (pomarańczowa strzałka przy symbolu bomby).
+- **Walka na radarze:** bot, który strzela (swój albo widoczny przeciwnik), dostaje pulsującą pomarańczową ramkę, która gaśnie po ok. 2 s. Jeśli jest poza zasięgiem, ramka jest przy brzegu radaru, w kierunku walki.
+
 ## Nowości w 2.9.2
 
 - **Bomba podniesiona przy bombsite jest tam podkładana:** wcześniej każdy bot, który podniósł bombę, zaczynał trasę natarcia od początku (punkt przejścia przy spawnie), więc z bombą odchodził daleko od bombsite, a potem wracał. Teraz bot, który podnosi bombę przy bombsite (do 22 m od niego), zostaje na nim: na samym bombsite podkłada od razu, w pobliżu idzie na stanowisko na bombsite. Koledzy, którzy osłaniali leżącą bombę przy bombsite, też zostają go pilnować zamiast wracać na trasę. Test na wszystkich mapach klasycznych (po jednym scenariuszu na bombsite, nosiciel zginął na bombsite, przeciwnicy daleko): bomba podłożona w 90 z 96 przypadków, bez odejść dalej niż 14 m (przed poprawką: 53 podłożenia i 85 odejść).
@@ -55,7 +61,7 @@ Pomiary czasu karty graficznej i prawdziwych klatek na sekundę trzeba zrobić n
 
 ## Nowości w 2.7.2
 
-- **Dwa radary jak w CS, klawisz F7:** „cała mapa” (stały, północ u góry, widać całą planszę) albo „wokół gracza” (obracany, twój kierunek zawsze u góry, powiększony wycinek okolicy; bomba poza wycinkiem jest przypięta przy brzegu radaru). Napis na ekranie mówi, który jest włączony. Domyślnie cała mapa.
+- **Dwa radary jak w CS, klawisz F7:** „cała mapa” (stały, północ u góry, widać całą planszę) albo „wokół gracza” (obracany, twój kierunek zawsze u góry, powiększony wycinek okolicy; bomba poza wycinkiem jest przypięta przy brzegu radaru). Napis na ekranie mówi, który jest włączony. Od 2.9.3 domyślnie „wokół gracza”.
 - **Koniec z widzeniem bomby przez mury.** Znika słup światła i strzałka z 2.7.1 (od orientacji jest radar). Zamiast tego bomba ma małą żarówkę na antence: **prawdziwe światło punktowe o ograniczonym zasięgu** (leżąca: bursztynowe, 9 m; podłożona: czerwone, 12 m, mocno błyska z każdym piknięciem). Oświetla podłogę i ściany, więc widać jej poświatę za rogiem, ale tylko tam, dokąd dociera po prostej: mury i skrzynie ją zasłaniają, a plan zasłaniania liczy się promieniami co klatkę po kawałku (silnik 2.0). Sama żarówka też jest zasłaniana przez ściany.
 
 ## Nowości w 2.7.1

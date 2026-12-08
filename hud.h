@@ -705,7 +705,7 @@ static void radarFrame(float x, float y, float r, float cr, float cg, float cb, 
 }
 
 /* dwa radary jak w CS: 0 = cala mapa, stala (polnoc u gory, ruszasz sie po niej); 1 = wokol gracza, obracany (twoj kierunek zawsze u gory, widac okolice) */
-static int radarMode;
+static int radarMode = 1;           /* domyslnie: wokol gracza (F7 przelacza na cala mape) */
 static float rdCx, rdCy, rdA, rdPx, rdPz, rdSc, rdOx, rdOy, rdW, rdH;
 static void rdPt(float wx, float wz, float *sx, float *sy)       /* pole mapy -> piksel radaru */
 {
@@ -743,27 +743,80 @@ static void radarBomb(float x, float y, float r, int hot, int planted)
     rect(x - r * 0.55f, y - r * 0.5f, r * 0.4f, r * 0.4f, 0.8f, 0.8f, 0.85f, 0.7f);                      /* odblysk */
 }
 
+/* promien dysku radaru (piksele) i ile pol widac od srodka: radar "wokol gracza" jest okragly jak w CS */
+static float rdR;
+#define RADAR_CELLS 22.0f
+/* punkt swiata -> radar; 1 = w srodku okna, 0 = poza nim (wtedy (sx, sy) lezy na brzegu dysku, ang = kierunek na zewnatrz) */
+static int rdEdge(float wx, float wz, float margin, float *sx, float *sy, float *ang)
+{
+    float dx, dy, d, lim;
+    rdPt(wx, wz, sx, sy);
+    *ang = 0;
+    if (!radarMode) return 1;
+    dx = *sx - rdCx; dy = *sy - rdCy; d = sqrtf(dx * dx + dy * dy); lim = rdR - margin;
+    if (d <= lim) return 1;
+    *ang = atan2f(dy, dx);
+    *sx = rdCx + dx / d * lim; *sy = rdCy + dy / d * lim;
+    return 0;
+}
+/* trojkat wskazujacy na zewnatrz radaru (kierunek ang) */
+static void rdPointer(float x, float y, float ang, float sz, float r, float g, float b, float a)
+{
+    float ca = cosf(ang), sa = sinf(ang);
+    glColor4f(r, g, b, a);
+    glBegin(GL_TRIANGLES);
+    glVertex2f(x + ca * sz * 1.6f, y + sa * sz * 1.6f);
+    glVertex2f(x - ca * sz * 0.4f - sa * sz, y - sa * sz * 0.4f + ca * sz);
+    glVertex2f(x - ca * sz * 0.4f + sa * sz, y - sa * sz * 0.4f - ca * sz);
+    glEnd();
+}
+static void rdDisc(float x, float y, float r, float cr, float cg, float cb, float a)
+{
+    int i;
+    glColor4f(cr, cg, cb, a);
+    glBegin(GL_TRIANGLE_FAN); glVertex2f(x, y);
+    for (i = 0; i <= 40; i++) glVertex2f(x + cosf(i * PI / 20) * r, y + sinf(i * PI / 20) * r);
+    glEnd();
+}
+
 static void drawRadar(void)
 {
-    float s = radarScale(), ox = 16, oy = 16, gx, gy, gs;
+    static float fightT[MAX_BOTS];                 /* jak dawno bot strzelal: znacznik walki na radarze */
+    static DWORD lastT;
+    float s = radarScale(), ox = 16, oy = 16, gx, gy, gs, dtr, pulse;
+    DWORD now = GetTickCount();
     int x, z, i, k;
+    dtr = lastT ? (now - lastT) / 1000.0f : 0; lastT = now; if (dtr > 0.2f) dtr = 0.2f;
+    pulse = (float)(now % 800) / 800.0f;
     rdOx = ox; rdOy = oy;
     if (!radarMode) { rdW = MW * s; rdH = MH * s; rdSc = s; gx = ox; gy = oy; gs = s; }
     else {
-        rdH = rdW = MH * s; rdSc = 7.0f; rdPx = ppos.x / CELL; rdPz = ppos.z / CELL; rdA = -yaw;
+        rdH = rdW = MH * s; rdR = rdW / 2; rdSc = rdR / RADAR_CELLS; if (rdSc > 7.0f) rdSc = 7.0f;
+        rdPx = ppos.x / CELL; rdPz = ppos.z / CELL; rdA = -yaw;
         rdCx = ox + rdW / 2; rdCy = oy + rdH / 2; gx = 0; gy = 0; gs = rdSc;
     }
-    rect(ox - 4, oy - 4, rdW + 8, rdH + 8, 0, 0, 0, 0.55f);
+    for (i = 0; i < nbots; i++) {
+        if (!bots[i].alive) { fightT[i] = 0; continue; }
+        if (bots[i].flash > 0) fightT[i] = 2.0f; else if (fightT[i] > 0) fightT[i] -= dtr;
+    }
+    if (radarMode) rdDisc(rdCx, rdCy, rdR + 3, 0, 0, 0, 0.55f);
+    else rect(ox - 4, oy - 4, rdW + 8, rdH + 8, 0, 0, 0, 0.55f);
     if (radarMode) { glEnable(GL_SCISSOR_TEST); glScissor((int)ox, (int)(winH - oy - rdH), (int)rdW, (int)rdH); }
     if (radarMode) { glPushMatrix(); glTranslatef(rdCx, rdCy, 0); glRotatef(-yaw * 180.0f / PI, 0, 0, 1); glTranslatef(-rdPx * rdSc, -rdPz * rdSc, 0); }
     for (k = 0; k < 2; k++) {
         const unsigned char *r = mapSet[curMap].site[k];
-        rect(gx + r[0] * gs, gy + r[1] * gs, (r[2] - r[0] + 1) * gs, (r[3] - r[1] + 1) * gs, 1.0f, 0.8f, 0.1f, 0.20f);
+        if (!radarMode) rect(gx + r[0] * gs, gy + r[1] * gs, (r[2] - r[0] + 1) * gs, (r[3] - r[1] + 1) * gs, 1.0f, 0.8f, 0.1f, 0.20f);
+        else for (z = r[1]; z <= r[3]; z++)
+            for (x = r[0]; x <= r[2]; x++) {
+                float ddx = x + 0.5f - rdPx, ddz = z + 0.5f - rdPz;
+                if (ddx * ddx + ddz * ddz > (RADAR_CELLS + 0.6f) * (RADAR_CELLS + 0.6f)) continue;
+                rect(x * gs, z * gs, gs, gs, 1.0f, 0.8f, 0.1f, 0.20f);
+            }
     }
     for (z = 0; z < MH; z++)
         for (x = 0; x < MW; x++) {
             char c = cellAt(x, z);
-            if (radarMode && (fabsf(x + 0.5f - rdPx) > 24 || fabsf(z + 0.5f - rdPz) > 24)) continue;
+            if (radarMode) { float ddx = x + 0.5f - rdPx, ddz = z + 0.5f - rdPz; if (ddx * ddx + ddz * ddz > (RADAR_CELLS + 0.6f) * (RADAR_CELLS + 0.6f)) continue; }
             if (c == '#') rect(gx + x * gs, gy + z * gs, gs, gs, 0.62f, 0.62f, 0.64f, 0.8f);
             else if (c == '+' || isProp(c)) rect(gx + x * gs, gy + z * gs, gs, gs, 0.55f, 0.4f, 0.2f, 0.8f);
             if (c != '#' && lvlNow()) {                  /* wyzej: jasniej, pomost: niebieski */
@@ -780,35 +833,52 @@ static void drawRadar(void)
             for (x = 0; x < MW; x++) {
                 char c = cellAt(x, z);
                 if (c >= 'A' && c <= 'E' && isCultProp(mapSet[curMap].slot[c - 'A'].type)) {
-                    float px, pz;
-                    rdPt(x + 0.5f, z + 0.5f, &px, &pz);
+                    float px, pz, ang;
+                    if (!rdEdge(x + 0.5f, z + 0.5f, 6, &px, &pz, &ang)) continue;
                     rect(px - 1.2f, pz - 5, 2.4f, 10, 1.0f, 0.88f, 0.30f, 1); rect(px - 4, pz - 2, 8, 2.4f, 1.0f, 0.88f, 0.30f, 1);
                     n++;
                 }
             }
         if (n) text(2, ox, oy + rdH + 24, 0, 1.0f, 0.88f, 0.30f, L"+ miejsca kultu Jana Pawła II");
     }
-    for (k = 0; k < 2; k++) {
+    for (k = 0; k < 2; k++) {                          /* bombsity: litera na miejscu albo przy brzegu, w strone bombsite'u */
         const unsigned char *r = mapSet[curMap].site[k];
-        float px, pz;
-        rdPt((r[0] + r[2] + 1) / 2.0f, (r[1] + r[3] + 1) / 2.0f, &px, &pz);
-        if (!radarMode || rdIn(px, pz, 6)) text(0, px, pz + 8, 1, 1.0f, 0.85f, 0.2f, k ? L"B" : L"A");
+        float px, pz, ang;
+        int in = rdEdge((r[0] + r[2] + 1) / 2.0f, (r[1] + r[3] + 1) / 2.0f, 9, &px, &pz, &ang);
+        if (in) text(0, px, pz + 8, 1, 1.0f, 0.85f, 0.2f, k ? L"B" : L"A");
+        else {
+            rect(px - 7, pz - 7, 14, 14, 0, 0, 0, 0.75f);
+            radarFrame(px, pz, 7, 1.0f, 0.8f, 0.1f, 0.9f);
+            text(0, px, pz + 8, 1, 1.0f, 0.85f, 0.2f, k ? L"B" : L"A");
+            rdPointer(px + cosf(ang) * 11, pz + sinf(ang) * 11, ang, 3.5f, 1.0f, 0.8f, 0.1f, 0.95f);
+        }
+    }
+    if (radarMode && !pdead) {                         /* stozek widzenia (jak w CS) */
+        glColor4f(0.3f, 1, 0.4f, 0.14f);
+        glBegin(GL_TRIANGLE_FAN); glVertex2f(rdCx, rdCy);
+        for (i = -6; i <= 6; i++) glVertex2f(rdCx + sinf(i * 0.085f) * rdR * 0.75f, rdCy - cosf(i * 0.085f) * rdR * 0.75f);
+        glEnd();
     }
     for (i = 0; i < nbots; i++) {
-        float px, pz;
+        float px, pz, ang;
+        int mate, in;
         if (!bots[i].alive) continue;
-        rdPt(bots[i].pos.x / CELL, bots[i].pos.z / CELL, &px, &pz);
-        if (bots[i].side == playerSide) rect(px - 3, pz - 3, 6, 6, 0.3f, 0.9f, 1.0f, 1);
-        else if (bots[i].seen > 0 || bots[i].flash > 0) rect(px - 3, pz - 3, 6, 6, 1, 0.2f, 0.15f, 1);
+        mate = bots[i].side == playerSide;
+        if (!mate && !(bots[i].seen > 0 || bots[i].flash > 0)) continue;
+        in = rdEdge(bots[i].pos.x / CELL, bots[i].pos.z / CELL, 5, &px, &pz, &ang);
+        {
+            float cr = mate ? 0.3f : 1.0f, cg = mate ? 0.9f : 0.2f, cb = mate ? 1.0f : 0.15f;
+            if (in) rect(px - 3, pz - 3, 6, 6, cr, cg, cb, 1);
+            else { rect(px - 2.5f, pz - 2.5f, 5, 5, cr, cg, cb, 0.9f); rdPointer(px + cosf(ang) * 6, pz + sinf(ang) * 6, ang, 3, cr, cg, cb, 0.95f); }
+            if (fightT[i] > 0) radarFrame(px, pz, 6.0f + 5.0f * pulse, 1.0f, 0.5f, 0.1f, clampf(fightT[i], 0, 1) * (1.0f - pulse * 0.6f));     /* walka: pulsujaca pomaranczowa ramka */
+        }
     }
     if (bombState == BOMB_PLANTED || (playerSide == SIDE_DARK && (bombState == BOMB_DROPPED || (bombState == BOMB_CARRIED && bombCarrier != PLAYER && bombCarrier >= 0)))) {
         V3 p = bombState == BOMB_CARRIED ? bots[bombCarrier].pos : bombPos;
-        float px, pz, tt = (float)(GetTickCount() % 1000) / 1000.0f;
+        float px, pz, ang, tt = (float)(GetTickCount() % 1000) / 1000.0f;
         int blink = bombState != BOMB_PLANTED || ((int)(bombT * 3) & 1);
-        rdPt(p.x / CELL, p.z / CELL, &px, &pz);
-        if (radarMode && !rdIn(px, pz, 12)) {             /* poza oknem: znacznik przy brzegu, w strone bomby */
-            px = clampf(px, rdOx + 12, rdOx + rdW - 12); pz = clampf(pz, rdOy + 12, rdOy + rdH - 12);
-        }
+        if (!rdEdge(p.x / CELL, p.z / CELL, 12, &px, &pz, &ang))      /* poza oknem: znacznik przy brzegu, w strone bomby */
+            rdPointer(px + cosf(ang) * 14, pz + sinf(ang) * 14, ang, 4, 1.0f, 0.55f, 0.05f, 1);
         if (bombState == BOMB_CARRIED) {            /* nosiciel: bomba dokladnie na jego kropce, z pulsujaca obwodka */
             radarFrame(px, pz, 9.0f + 6.0f * tt, 1.0f, 0.55f, 0.05f, 1.0f - tt);
             radarBomb(px, pz, 7.0f, (int)(tt * 2) & 1, 0);
@@ -830,7 +900,15 @@ static void drawRadar(void)
         glVertex2f(px + dx * 12, pz + dz * 12);
         glEnd();
     }
-    if (radarMode) glDisable(GL_SCISSOR_TEST);
+    if (radarMode) {
+        int j;
+        glDisable(GL_SCISSOR_TEST);
+        glLineWidth(2.0f); glColor4f(0.85f, 0.85f, 0.9f, 0.7f);              /* obwodka dysku */
+        glBegin(GL_LINE_LOOP);
+        for (j = 0; j < 48; j++) glVertex2f(rdCx + cosf(j * PI / 24) * (rdR + 3), rdCy + sinf(j * PI / 24) * (rdR + 3));
+        glEnd();
+        glLineWidth(1.0f);
+    }
 }
 
 /* nosisz bombe (jak ikona C4 w CS): kosc z lampka i lontem; miga, gdy stoisz na bombsite'cie i mozna podlozyc */
