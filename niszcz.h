@@ -173,12 +173,12 @@ static int destBlockCell(int c, int *reach)
     static unsigned char seen[NNODEMAX];
     int n;
     destBlock[c] = 1;
-    buildNav();
+    buildNavAt(c);
     n = destReach(navStartDark, seen);
     if (destForce && n >= *reach - 1 && n <= *reach && (navStartLight < 0 || seen[navStartLight])) { *reach = n; return 1; }
     if (n == *reach - 1 && (navStartLight < 0 || seen[navStartLight]) && destPathLen() <= destBasePath + 4 && destDetourOk(8)) { *reach = n; return 1; }
     destBlock[c] = 0;
-    buildNav();
+    buildNavAt(c);
     return 0;
 }
 
@@ -283,12 +283,7 @@ static void destPlace(void)
         if (ch == 'T' && navStartDark < 0) navStartDark = c;
         if (ch == 'J' && navStartLight < 0) navStartLight = c;
     }
-    spawnSteps('T', itemSteps[0]);
-    spawnSteps('J', itemSteps[1]);
     reach = destReach(navStartDark, seen);
-    destBasePath = destPathLen();
-    memcpy(destBase[0], itemSteps[0], sizeof(destBase[0]));
-    memcpy(destBase[1], itemSteps[1], sizeof(destBase[1]));
     for (i = 0; i < mapSet[curMap].nwin; i++) {                  /* szyby do rozbicia z ukladu mapy (np. Nuke): 10 HP, po rozbiciu to przejscie */
         int before = ndest, rr = reach;
         destForce = 1;
@@ -296,6 +291,12 @@ static void destPlace(void)
         destForce = 0;
         if (ndest > before) { reach = rr; dest[before].hpMax = dest[before].hp = 10.0f; }
     }
+    spawnSteps('T', itemSteps[0]);                              /* punkt odniesienia po szybach z ukladu (stoja zawsze), dalej liczy sie tylko to, co dolozy losowanie */
+    spawnSteps('J', itemSteps[1]);
+    reach = destReach(navStartDark, seen);
+    destBasePath = destPathLen();
+    memcpy(destBase[0], itemSteps[0], sizeof(destBase[0]));
+    memcpy(destBase[1], itemSteps[1], sizeof(destBase[1]));
     for (c = 0; c < NC; c++) {
         int x = c % MW, z = c / MW, n[4], nw = 0, open = 0, diag = 1;
         char ch = cellAt(x, z);
@@ -366,12 +367,13 @@ static void destPlace(void)
                     {
                         int before = ndest, rr = reach;
                         destRegister(slot[s0], p->c, p->wall, &rr);
-                        if (ndest == before) continue;                         /* odrzucone: zablokowaloby mape */
+                        if (ndest == before) { if (DESTDEF[slot[s0]].mount != DM_WALL) ((DCand *)p)->mask &= (unsigned char)~((1 << DM_FREE) | (1 << DM_DOOR)); continue; }   /* odrzucone: zablokowaloby mape */
                         reach = rr;
                         destRegister(slot[s1], q->c, q->wall, &rr);
                         if (ndest == before + 1) {                             /* drugiego nie da sie: cofnij pierwszy */
+                            if (DESTDEF[slot[s1]].mount != DM_WALL) ((DCand *)q)->mask &= (unsigned char)~((1 << DM_FREE) | (1 << DM_DOOR));
                             Dest *d0 = &dest[before];
-                            if (d0->blocks) { destBlock[d0->cell] = 0; buildNav(); reach = destReach(navStartDark, seen); }
+                            if (d0->blocks) { destBlock[d0->cell] = 0; buildNavAt(d0->cell); reach = destReach(navStartDark, seen); }
                             nbox--; ndest--;
                             continue;
                         }
@@ -389,7 +391,7 @@ static void destPlace(void)
                 for (j = 0; j < ndest; j++) { int dx = dest[j].cell % MW - p->c % MW, dz = dest[j].cell / MW - p->c / MW; if (dx * dx + dz * dz < g) ok = 0; }
                 if (!ok) continue;
                 destRegister(slot[4], p->c, p->wall, &rr);
-                if (ndest == before) continue;
+                if (ndest == before) { if (DESTDEF[slot[4]].mount != DM_WALL) ((DCand *)p)->mask &= (unsigned char)~((1 << DM_FREE) | (1 << DM_DOOR)); continue; }
                 reach = rr;
                 done[4] = 1;
             }
@@ -492,7 +494,7 @@ static void destUnblock(Dest *d)
 {
     boxes[d->box].mn = v3(-900, -900, -900);
     boxes[d->box].mx = v3(-899, -899, -899);
-    if (d->blocks) { destBlock[d->cell] = 0; d->blocks = 0; buildNav(); }
+    if (d->blocks) { destBlock[d->cell] = 0; d->blocks = 0; buildNavAt(d->cell); }
 }
 
 static void destBreak(int i, int from, V3 dir)

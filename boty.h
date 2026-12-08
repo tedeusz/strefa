@@ -505,6 +505,9 @@ static void botGuard(Bot *b, float dt)
 }
 
 /* kto z zywych jest najblizej punktu (dla bomby lezacej i rozbrajania) */
+/* odleglosc z poprawka na pietro: na mapach z bombsite'ami jeden nad drugim (Nuke) bot pod bomba nie jest przy niej */
+static float distH(V3 a, V3 b) { return flatDist(a, b) + (lvlNow() ? 2.5f * fabsf(a.y - b.y) : 0.0f); }
+
 static int nearestBot(int side, V3 p, int preferKit)
 {
     int i, best = -1;
@@ -512,7 +515,7 @@ static int nearestBot(int side, V3 p, int preferKit)
     for (i = 0; i < nbots; i++) {
         float d;
         if (!bots[i].alive || bots[i].side != side) continue;
-        d = flatDist(bots[i].pos, p) + (preferKit && !bots[i].kit ? 14.0f : 0.0f) + (stunned(i) ? 12.0f : 0.0f);
+        d = distH(bots[i].pos, p) + (preferKit && !bots[i].kit ? 14.0f : 0.0f) + (stunned(i) ? 12.0f : 0.0f);
         if (d < bd) { bd = d; best = i; }
     }
     return best;
@@ -842,7 +845,7 @@ static void botObjective(int i, float dt)
     }
     /* jasni */
     if (bombState == BOMB_PLANTED) {
-        float need = b->kit ? DEFUSE_KIT : DEFUSE_TIME, d = flatDist(b->pos, bombPos);
+        float need = b->kit ? DEFUSE_KIT : DEFUSE_TIME, d = distH(b->pos, bombPos);
         int mine = defuser < 0 && (nearestBot(SIDE_LIGHT, bombPos, 1) == i || d < 4.0f);   /* kto jest przy bombie, ten rozbraja */
         if (bombT < 4.5f && !(mine && bombT > need)) { if (d < 28.0f) botWalk(b, spawnCenter(SIDE_LIGHT), 5.0f, dt); return; }
         if (mine) {

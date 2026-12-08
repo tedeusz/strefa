@@ -6,6 +6,14 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.12.0
+
+- **Nuke przebudowana wg schematów CS2:** bombsite A i B leżą jeden nad drugim w tej samej hali. Cały teren (Outside, Main, Lobby, korytarze, CT i T) jest plateau, hala A to pomost 6 m nad halą B, więc **B ma sufit dwa razy wyższy niż dawniej (6 m)**.
+- **Wejścia na A** (poziom górny): Main od dworu, w południowej ścianie obok niego Vent (drabina w dół do tuneli), pojedyncze drzwi i trzy wejścia z Quad (kurnik); od zachodu Lobby (Hut), od wschodu Heaven i CT. Gzyms Nest przy zachodniej ścianie, z którego zeskakuje się na A (25 HP).
+- **Wejścia na B** (dół): rampa z Rafters od północy (Bottom Ramp), od wschodu **szyba do rozbicia (10 HP)** i korytarz Secret z drzwiami podwójnymi i schodami, od zachodu Decon (schody w dół i drzwi podwójne), pojedyncze drzwi z tuneli Venta na końcu.
+- Boty pod bombą na innym piętrze nie uważają już, że są przy niej (rozbrajanie i krycie liczą wysokość), dzięki czemu rotują A↔B po stacku bombsite'ów.
+- **Losowanie zniszczalnych przedmiotów jest dużo szybsze** na dużych mapach (kilka minut → ułamek sekundy), a mapy mogą mieć do 72 pól szerokości.
+
 ## Nowości w 2.11.0
 
 - **Nuke, hala B:** nad dolną częścią B nie ma już pomostu A, więc sufit B jest znacznie wyższy (pod pomostem było 3 m). Wejście na B od wschodu to znowu **schody wejściowe** (rampa w dół wzdłuż wschodniej ściany), z korytarza nad A.

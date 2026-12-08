@@ -27,7 +27,7 @@ static int listBuild;
 #endif
 
 #define PI 3.14159265f
-#define MWMAX 64                /* najwieksza mapa: pola */
+#define MWMAX 72                /* najwieksza mapa: pola */
 #define MHMAX 80
 #define MW (mapSet[curMap].w)   /* rozmiar biezacej mapy; tryb szybki 32 x 38, klasyczny wiekszy */
 #define MH (mapSet[curMap].h)

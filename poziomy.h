@@ -240,45 +240,77 @@ static float edgeHeight(int n, int dir)
     return nodeLayer(n) ? deckAt(cx, cz) : groundAt(cx, cz, x, z);
 }
 
-static void buildNav(void)
+/* wolnosc jednego pola (obie warstwy) i lacza jednego wezla */
+static void navFreeCell(const Lvl *l, int n)
+{
+    int free_ = walkable(n % MW, n / MW);
+    float under = 0;
+    if (l) under = l[n].h * LU + (l[n].ramp ? l[n].rise * LU : 0);
+    navFree[n] = (unsigned char)(free_ && !(l && l[n].deck && l[n].deck * LU - DECK_T - under < 1.8f));
+    navFree[n + NC] = (unsigned char)(free_ && l && l[n].deck);
+}
+static void navLinkNode(const Lvl *l, int n)
+{
+    static const int DX[4] = { 1, -1, 0, 0 }, DZ[4] = { 0, 0, 1, -1 };
+    int dir, k;
+    for (dir = 0; dir < 4; dir++) {
+        int x = n % NC % MW + DX[dir], z = n % NC / MW + DZ[dir];
+        navLink[n][dir] = -1;
+        if (x < 0 || z < 0 || x >= MW || z >= MH) continue;
+        if (nodeLayer(n) && !navFree[n]) continue;
+        for (k = 0; k < 2; k++) {
+            int m = z * MW + x + k * NC;
+            if (!navFree[m]) continue;
+            if (l && fabsf(edgeHeight(n, dir) - edgeHeight(m, dir ^ 1)) > 0.3f) continue;
+            navLink[n][dir] = (short)m;
+            break;
+        }
+    }
+}
+static void navLadders(void)
+{
+    static const int DX[4] = { 1, -1, 0, 0 }, DZ[4] = { 0, 0, 1, -1 };
+    const MapDef *md = &mapSet[curMap];
+    int k;
+    for (k = 0; k < md->nlad; k++) {
+        const LadDef *d = &md->lad[k];
+        int lo = d->z * MW + d->x, up = (d->z + DZ[d->dir]) * MW + d->x + DX[d->dir];
+        if (!navFree[lo] || !navFree[up]) continue;
+        navLink[lo][d->dir] = (short)up;
+        navLink[up][d->dir ^ 1] = (short)lo;
+    }
+}
+/* po zmianie jednego pola (zniszczalny przedmiot staje albo znika): odswiez tylko je i sasiadow */
+static void buildNavAt(int c)
 {
     static const int DX[4] = { 1, -1, 0, 0 }, DZ[4] = { 0, 0, 1, -1 };
     const Lvl *l = lvlNow();
-    int n, dir, k;
+    int i, k;
+    navFreeCell(l, c);
+    for (k = 0; k < 2; k++) {
+        navLinkNode(l, c + k * NC);
+        for (i = 0; i < 4; i++) {
+            int x = c % MW + DX[i], z = c / MW + DZ[i];
+            if (x < 0 || z < 0 || x >= MW || z >= MH) continue;
+            navLinkNode(l, z * MW + x + k * NC);
+        }
+    }
+    navLadders();
+}
+
+static void buildNav(void)
+{
+    const Lvl *l = lvlNow();
+    int n;
     lvlTop = 0;
     for (n = 0; n < NC; n++) {
-        int free_ = walkable(n % MW, n / MW);
-        float under = 0;
         if (l) {
-            under = l[n].h * LU + (l[n].ramp ? l[n].rise * LU : 0);
+            float under = l[n].h * LU + (l[n].ramp ? l[n].rise * LU : 0);
             if (under > lvlTop) lvlTop = under;
             if (l[n].deck * LU > lvlTop) lvlTop = l[n].deck * LU;
         }
-        navFree[n] = (unsigned char)(free_ && !(l && l[n].deck && l[n].deck * LU - DECK_T - under < 1.8f));
-        navFree[n + NC] = (unsigned char)(free_ && l && l[n].deck);
+        navFreeCell(l, n);
     }
-    for (n = 0; n < NNODE; n++)
-        for (dir = 0; dir < 4; dir++) {
-            int x = n % NC % MW + DX[dir], z = n % NC / MW + DZ[dir];
-            navLink[n][dir] = -1;
-            if (x < 0 || z < 0 || x >= MW || z >= MH) continue;
-            if (nodeLayer(n) && !navFree[n]) continue;
-            for (k = 0; k < 2; k++) {
-                int m = z * MW + x + k * NC;
-                if (!navFree[m]) continue;
-                if (l && fabsf(edgeHeight(n, dir) - edgeHeight(m, dir ^ 1)) > 0.3f) continue;
-                navLink[n][dir] = (short)m;
-                break;
-            }
-        }
-    {                                                  /* drabiny: laczenie pola u dolu z polem u gory (uskok, wiec zwykla droga tam nie wiedzie) */
-        const MapDef *md = &mapSet[curMap];
-        for (k = 0; k < md->nlad; k++) {
-            const LadDef *d = &md->lad[k];
-            int lo = d->z * MW + d->x, up = (d->z + DZ[d->dir]) * MW + d->x + DX[d->dir];
-            if (!navFree[lo] || !navFree[up]) continue;
-            navLink[lo][d->dir] = (short)up;
-            navLink[up][d->dir ^ 1] = (short)lo;
-        }
-    }
+    for (n = 0; n < NNODE; n++) navLinkNode(l, n);
+    navLadders();
 }
