@@ -265,11 +265,12 @@ static void itemLay(int kind, V3 p)
 }
 
 /* ------------------------------------------------------------ rzut i lot */
-#define ITEM_THROW_K 1.42f             /* zasieg rzuconych przedmiotow +50% (zmierzone: 18,2 -> 27,5 m mocny, 11,3 -> 17 m sredni, 5,3 -> 7,6 m slaby; predkosc rosnie szybciej niz zasieg) */
+/* mnoznik predkosci rzutu przedmiotu wg trybu (1 mocno, 2 slabo, 3 srednio); 2.8.2: referencyjny zasieg o 33% mniejszy niz w 2.8.1 (tam 1,42), wartosci dobrane pomiarem. Ciala (ciala.h) bez zmian */
+static float ITEM_THROW_K[4] = { 1.0f, 1.06f, 0.96f, 1.03f };    /* [tryb]: 1 mocno, 2 slabo, 3 srednio */
 static float throwSpeed(int kind)
 {
     float s = 17.0f - itemDef(kind)->kg;
-    return (s < 9.0f ? 9.0f : s) * ITEM_THROW_K;
+    return (s < 9.0f ? 9.0f : s);
 }
 
 static void launch(int kind, int from, V3 start, V3 vel)
@@ -477,7 +478,7 @@ static void playerThrow(int mode)        /* 1 mocno, 2 slabo, 3 srednio */
     int kind = hands[PLAYER].held;
     if (kind < 0) return;
     if (solidAt(start)) start = eyes;
-    launch(kind, PLAYER, start, mul(d, (mode == 2 ? 7.5f * ITEM_THROW_K : mode == 3 ? throwSpeed(kind) : throwSpeed(kind) * THROW_FAR) * throwBoost(1)));
+    launch(kind, PLAYER, start, mul(d, (mode == 2 ? 7.5f : mode == 3 ? throwSpeed(kind) : throwSpeed(kind) * THROW_FAR) * ITEM_THROW_K[mode] * throwBoost(1)));
     hands[PLAYER].held = -1;
     itemOut = itemArm = 0;
     tossT = TOSS_ANIM;

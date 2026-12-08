@@ -6,6 +6,10 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.8.2
+
+- **Krótszy rzut przedmiotami i granatami:** referencyjny zasięg (mocny, średni i słaby rzut) jest o 33% mniejszy niż w 2.8.1, czyli w przybliżeniu taki jak przed wydłużeniem o połowę. Zmierzone na równym torze (pierwsze lądowanie): granat mocno 26,9 → 17,7 m, średnio 14,9 → 9,9 m, słabo 4,6 → 3,1 m; przedmioty podobnie (mocno ok. 24–25 → 16–17 m, średnio ok. 14 → 9,5 m, słabo 5,3 → 3,6 m). Bonusy za bieg i skok działają tak jak wcześniej. Rzut ciałami bez zmian. Boty rzucają przedmiotami wolniej (łuk trwa dłużej), ale nadal w upatrzony punkt.
+
 ## Nowości w 2.8.1
 
 - **Radar: bomba jako symbol w prawdziwym miejscu.** Zamiast napisu „C4” przesuniętego obok znacznika radar pokazuje symbol bomby (kula z lontem i iskrą) dokładnie tam, gdzie jest nosiciel, leży bomba albo jest podłożona. Ty niosąc bombę widzisz symbol na własnej pozycji (strzałka kierunku zostaje). Falujące ramki i miganie podłożonej bomby bez zmian.
