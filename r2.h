@@ -303,7 +303,7 @@ static const char *R2_FS_GRADE =
 "  vec3 py = posAt(vUV + vec2(0.0, uPx.y)), ny = posAt(vUV - vec2(0.0, uPx.y));\n"
 "  vec3 dx = abs(px.z - p.z) < abs(nx.z - p.z) ? px - p : p - nx;\n"
 "  vec3 dy = abs(py.z - p.z) < abs(ny.z - p.z) ? py - p : p - ny;\n"
-"  vec3 n = normalize(cross(dx, dy)); if (n.z < 0.0) n = -n;\n"
+"  vec3 n = normalize(cross(dx, dy)); if (dot(n, p) > 0.0) n = -n;\n"
 "  float rot = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831;\n"
 "  float occ = 0.0; float rad = 0.7;\n"
 "  for (int i = 0; i < 12; i++) {\n"
@@ -311,11 +311,11 @@ static const char *R2_FS_GRADE =
 "    vec3 h = normalize(vec3(cos(a) * sqrt(1.0 - r), sin(a) * sqrt(1.0 - r), sqrt(r)));\n"
 "    vec3 T = normalize(abs(n.y) < 0.9 ? cross(n, vec3(0.0, 1.0, 0.0)) : cross(n, vec3(1.0, 0.0, 0.0)));\n"
 "    vec3 B = cross(n, T);\n"
-"    vec3 s = p + (T * h.x + B * h.y + n * h.z) * rad * (0.25 + 0.75 * r);\n"
+"    vec3 s = p + n * (0.03 + 0.004 * -p.z) + (T * h.x + B * h.y + n * h.z) * rad * (0.25 + 0.75 * r);\n"
 "    vec2 uv = vec2(s.x / (-s.z * uProj.x), s.y / (-s.z * uProj.y)) * 0.5 + 0.5;\n"
 "    float sd = -posAt(uv).z;\n"
 "    float rc = smoothstep(0.0, 1.0, rad / max(abs(-p.z - sd), 0.001));\n"
-"    occ += (sd < -s.z - 0.04 ? 1.0 : 0.0) * rc;\n"
+"    occ += (sd < -s.z - (0.06 + 0.008 * -p.z) ? 1.0 : 0.0) * rc;\n"
 "  }\n"
 "  return clamp(1.0 - occ / 12.0 * 1.4, 0.0, 1.0);\n"
 "}\n"
@@ -391,6 +391,9 @@ static void r2SetBombLight(float x, float y, float z, float radius, float cr, fl
     if (vis) { memcpy(r2BombVis, vis, sizeof r2BombVis); r2BombDirty = 1; }
 }
 static int r2W, r2H, r2BW, r2BH, r2QW, r2QH;
+#ifndef AOVAL
+#define AOVAL 0.65f
+#endif
 #define R2_SHADOW 4096
 #define R2_SHADOW_HALF 38.0f           /* polowa boku mapy cienia w metrach (wokol gracza) */
 
@@ -693,7 +696,7 @@ static void r2Frame(V3 cam, float near_, float far_, void (*sceneFn)(int pass), 
     r2Uniform1i(R2U(r2pGrade, "uBloomA"), 2); r2Uniform1i(R2U(r2pGrade, "uBloomB"), 3);
     r2Uniform2f(R2U(r2pGrade, "uPx"), 1.0f / r2W, 1.0f / r2H);
     r2Uniform4f(R2U(r2pGrade, "uProj"), 1.0f / proj[0], 1.0f / proj[5], near_, far_);
-    r2Uniform1f(R2U(r2pGrade, "uAo"), r2Q >= 2 ? 0.65f : 0.0f);
+    r2Uniform1f(R2U(r2pGrade, "uAo"), r2Q >= 2 ? AOVAL : 0.0f);
     r2Uniform1f(R2U(r2pGrade, "uBloomOn"), r2Q >= 1 ? 1.0f : 0.0f);
     r2Uniform1f(R2U(r2pGrade, "uExposure"), r2Env.exposure);
     r2Quad();

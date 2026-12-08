@@ -6,6 +6,13 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.10.0
+
+- **Nuke zbudowana od nowa** (pięć map na tym układzie): z dworu (Outside) wchodzi się do **Main**, który prowadzi pod górę do **Quad**, a stąd jednymi pojedynczymi drzwiami na **A** (pomost 3 m nad B). **A i B są zamknięte w budynku**, mają tylko wejścia. Zaraz po prawej za drzwiami na A jest **Vent** z drabiną w dół do tunelu, który wychodzi na korytarz przy B: z jednej strony podwójne drzwi do **Phoenixa**, z drugiej dwoje pojedynczych drzwi na bombsite B. **Phoenix** prowadzi z dworu prosto korytarzami w budynku na B, **Secret** wchodzi na B od wschodu. Z lewej strony Quad korytarze (Rafters) schodzą rampą na korytarz przy B, a dalej, nad A, jest drabina na **Nest** (gzyms 6 m), z którego można zeskoczyć na A. Nazwy miejscówek jak w CS (Outside, Main, Quad, Vent, Phoenix, Secret, Nest). Okno do rozbijania przy podwójnych drzwiach jeszcze nie jest zrobione.
+- **Obrażenia od upadku:** zwykły skok i zeskok ze skrzyń czy schodów nie bolą; od ok. 2,3 m zaczyna się ból, z Nesta (3 m) jest to **25 HP**, wyżej więcej (4 m ok. 60 HP, ponad 5 m zabija), niżej proporcjonalnie mniej. Po bolesnym upadku jest odgłos uderzenia, jęk i **tekst niezadowolenia właściwy dla postaci** (np. papież, żul, strażak; trzy warianty na postać, plik `upadek.h` z `tools/upadek.py`). W liście zabójstw wpis „upadek” w szarym wierszu.
+- **Cienie i światło przy obracaniu się:** winowajcą było ciemnienie rogów (SSAO): normalne były odwracane według złego warunku, więc ściany widziane pod kątem (przy skrajach ekranu) dostawały ciemne plamy i pionowe paski, zmieniające się przy każdym obrocie. Teraz normalna zawsze patrzy w stronę kamery; poprawiłem też margines błędu głębi.
+- **Postać stojąca w dymie jest niewidoczna** (widać tylko to, co wystaje poza chmurę); znacznik nad głową kolegi zostaje, ale tylko gdy go widać, nie przez ścianę.
+
 ## Nowości w 2.9.5
 
 - **Tryb klasyczny jest domyślny i pierwszy:** w menu „1 - tryb klasyczny”, „2 - tryb szybki” (klawisze 1 i 2 oraz kliknięcie jak dotąd); po uruchomieniu gra startuje w klasycznym.

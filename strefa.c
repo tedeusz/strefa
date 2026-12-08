@@ -278,6 +278,10 @@ static float beepGap;                       /* odstep od ostatniego pikniecia: d
 static V3 bombPos;
 static int darkSite, cloudSerial;
 /* co wiedza Jasni o bombsite'ach: ile jeszcze "slychac" walke przy A i B oraz ktorych ciemnych widac na radarze */
+static int dmgFall;                                /* trwa zabicie upadkiem: w tabeli zabojstw "upadek" zamiast broni */
+#define FALL_SAFE 2.3f                              /* spadek do tylu metrow nie boli (skok, skrzynie, schody) */
+#define FALL_PER_M 35.7f                            /* ponad: 25 HP przy 3,0 m (gzyms nad A na Nuke), wyzej wiecej, nizej mniej, ok. 5,3 m zabija */
+static float fallPeak;
 static float siteNoise[2], spotT[MAX_BOTS + 1], smokedEntry[2][2], playerFought;
 static int spotSite[MAX_BOTS + 1];
 typedef struct { wchar_t a[24], b[24], w[24], h[24]; float t; int aSide, bSide, mine; int aCh, bCh, hCh, wid, head; const void *item; } Feed;     /* h: asystent; *Ch: postacie do rysunkow, wid: bron, item: rzucony/trzymany przedmiot */
@@ -892,6 +896,7 @@ static void footAt(V3 at, int id, float vol)
     soundAt(at, id, vol, VOICE_RANGE);
 }
 #include "glosy.h"
+#include "upadek.h"                           /* teksty po bolesnym upadku (tools/upadek.py) */
 
 static void spawnParts(V3 p, float r, float g, float b, int n)
 {
@@ -1107,7 +1112,7 @@ static void killActor(int id, int from, int w, int head)
         wcsncpy(f->a, from >= 0 && from != id ? nameOf(from) : L"", 23); f->a[23] = 0;
         wcsncpy(f->b, nameOf(id), 23); f->b[23] = 0;
         wcsncpy(f->h, helper >= 0 ? nameOf(helper) : L"", 23); f->h[23] = 0;
-        wcsncpy(f->w, w == W_THROWN ? thrownName : w == W_BOMB ? L"wybuch" : head ? L"głowa" : w == W_HE ? L"granat" : w == W_KNIFE ? (from >= 0 ? handDef(from)->name : L"broń ręczna") : WEAP[w].name, 23); f->w[23] = 0;
+        wcsncpy(f->w, w == W_THROWN ? thrownName : dmgFall ? L"upadek" : w == W_BOMB ? L"wybuch" : head ? L"głowa" : w == W_HE ? L"granat" : w == W_KNIFE ? (from >= 0 ? handDef(from)->name : L"broń ręczna") : WEAP[w].name, 23); f->w[23] = 0;
         if (id == PLAYER && from >= 0 && from != PLAYER) {          /* 3 sekundy szydercy na srodku ekranu */
             deadCamT = DEADCAM_TIME; deadCamAge = 0; deadCamHitT = -1; deadCamDmg = 0;
             deadCamCh = bots[from].ch;
@@ -1122,7 +1127,7 @@ static void killActor(int id, int from, int w, int head)
         f->aCh = from >= 0 && from != id ? (from == PLAYER ? playerChar : bots[from].ch) : -1;
         f->bCh = id == PLAYER ? playerChar : bots[id].ch;
         f->hCh = helper >= 0 ? (helper == PLAYER ? playerChar : bots[helper].ch) : -1;
-        f->wid = w; f->head = head ? 1 : 0;
+        f->wid = dmgFall ? -1 : w; f->head = head ? 1 : 0;
         f->item = w == W_THROWN ? (const void *)thrownDef : w == W_KNIFE && from >= 0 ? (const void *)handDef(from) : NULL;
         f->mine = from == PLAYER || id == PLAYER || helper == PLAYER;
         f->t = 6.0f;
@@ -1166,7 +1171,7 @@ static void deadCamStruck(int id, float d, int from, int w, int died)
         else deadCamFall = side > 0 ? FALL_LEFT : side < 0 ? FALL_RIGHT : rand() % 2 ? FALL_BACK : FALL_KNEES;
     }
     {
-        const wchar_t *what = w == W_THROWN ? thrownName : w == W_BOMB ? L"wybuch bomby" : w == W_HE ? L"granat" :
+        const wchar_t *what = dmgFall ? L"upadek" : w == W_THROWN ? thrownName : w == W_BOMB ? L"wybuch bomby" : w == W_HE ? L"granat" :
                               w == W_KNIFE ? (from >= 0 ? handDef(from)->name : L"broń ręczna") : WEAP[w].name;
         if (from == PLAYER) swprintf(deadCamBy, 64, L"Ty: %ls", what);
         else if (from >= 0 && from != id) swprintf(deadCamBy, 64, L"%ls: %ls", nameOf(from), what);
@@ -1900,6 +1905,22 @@ static void updatePlayer(float dt)
     }
     if (ppos.y + eye > ceilingY() - 0.08f) eye = ceilingY() - 0.08f - ppos.y;      /* oczy nigdy za sufitem */
     if (wasAir && onGround && fall - 14.0f * dt < -3.5f) { play(S_LAND, 0.55f); jumpLoud = 0.4f; landPen = MOVEACC[weapon][2] / 1000.0f; }
+    if (pdead || phase == PH_FREEZE || onLadder >= 0 || (onGround && !wasAir)) fallPeak = ppos.y;       /* wysokosc, z ktorej gracz zaczal spadac */
+    else if (!onGround && ppos.y > fallPeak) fallPeak = ppos.y;
+    if (wasAir && onGround && !pdead && phase != PH_FREEZE) {
+        float drop = fallPeak - ppos.y;
+        if (drop > FALL_SAFE) {                                  /* bolesny upadek: 25 HP z 3 m, proporcjonalnie wiecej i mniej */
+            float d = floorf((drop - FALL_SAFE) * FALL_PER_M + 0.5f);
+            if (d >= 1) {
+                dmgFall = 1;
+                dmgFlash = 0.5f; play(S_THUD, 0.9f); play(S_HURT, 0.6f);
+                chatAdd(PLAYER, FALLTXT[playerChar][rand() % FALLTXT_N], -1);
+                applyDamage(PLAYER, d, -1, W_KNIFE, 0);
+                dmgFall = 0;
+            }
+        }
+        fallPeak = ppos.y;
+    }
     {
         float real = dt > 0 ? flatDist(before, ppos) / dt : 0;
         if (real >= accSpeed) accSpeed = real;
@@ -2099,6 +2120,12 @@ static float handGrip(int shape)
     }
 }
 
+static V3 sceneCamPos;                              /* kamera rysowanej sceny (ukrywanie postaci w dymie) */
+/* postac stojaca w dymie nie jest widoczna: kamera nie widzi ani nog, ani tulowia, ani glowy (wystajaca czesc zostaje) */
+static int inSmokeFromCam(V3 p)
+{
+    return smoked(sceneCamPos, add(p, v3(0, 0.3f, 0))) && smoked(sceneCamPos, add(p, v3(0, 1.0f, 0))) && smoked(sceneCamPos, add(p, v3(0, 1.65f, 0)));
+}
 static void drawBots(void)
 {
     int i;
@@ -2106,7 +2133,7 @@ static void drawBots(void)
         Bot *b = &bots[i];
         int w = botGun(b), pistol = isPistol(w);
         float swing;
-        if (hiddenByCam(i) || !cullSphere(v3(b->pos.x, b->pos.y + 1.0f, b->pos.z), 3.0f)) continue;
+        if (hiddenByCam(i) || !cullSphere(v3(b->pos.x, b->pos.y + 1.0f, b->pos.z), 3.0f) || inSmokeFromCam(b->pos)) continue;
         glPushMatrix();
         glTranslatef(b->pos.x, b->pos.y, b->pos.z);
         glRotatef(-b->yaw * 180 / PI, 0, 1, 0);
@@ -2877,7 +2904,6 @@ static void downCamera(V3 *cam, float *camYaw, float *camPitch, float *roll)
 /* 3D bez HUD: swiat, postacie, przedmioty, efekty; pass 1 = tylko to, co rzuca cien (silnik 2.0) */
 static int sceneMenuCam, sceneCeiling;
 static float sceneYaw, sceneAspect;
-static V3 sceneCamPos;
 static void scenePassInner(int shadow)
 {
     drawWorld(shadow ? 0 : sceneCeiling);
