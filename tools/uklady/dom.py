@@ -132,8 +132,8 @@ C2 = lambda c: c * 2.0
 EAVE = 6.8 + DK
 # dach dwuspadowy z kalenica polnoc-poludnie nad calym domem (x 14-40, z 60-90), maly kominy
 gable(27.0, 75.0, 26.4, 30.4, EAVE, 8.0)
-box(27.0, 70.0, 2.8, 2.8, EAVE + 5.5, 5.0, (112, 110, 108)); box(27.0, 70.0, 3.3, 3.3, EAVE + 10.3, 0.35, (60, 58, 60))
-box(27.0, 80.0, 1.5, 1.5, EAVE + 6.0, 3.2, (150, 148, 144)); cyl(27.0, 80.0, 0.35, EAVE + 9.1, 1.4, (190, 192, 196))
+box(29.0, 70.0, 2.8, 2.8, EAVE + 5.5, 5.0, (112, 110, 108)); box(29.0, 70.0, 3.3, 3.3, EAVE + 10.3, 0.35, (60, 58, 60))   # komin wschodni (projekt: x 4,8-5,4 m, z ok. 4 m)
+box(23.5, 76.0, 2.4, 2.4, EAVE + 5.0, 5.5, (236, 234, 228)); box(23.5, 76.0, 2.9, 2.9, EAVE + 10.3, 0.35, (60, 58, 60))   # komin zachodni, tynkowany (projekt: x 2,8-3,4 m, z ok. 7-8 m)
 # ---- elewacje: biala elewacja z antracytowym cokolem (nakladki bez kolizji, przylegle do murow), okna, drzwi, brama, panele PV
 def _cells(r): return [(x, z) for z in range(r[1], r[3] + 1) for x in range(r[0], r[2] + 1)]
 _hv = {}
@@ -314,7 +314,6 @@ doorframe('N', 60.0, 26.0, 0.5, 3.4, 4.0); box(26.0, 61.0, 4.0, 2.0, 7.3, 3.0, P
 for _u in (23.0, 31.0): doorframe('N', 60.0, _u, DK, 2.8)
 for _x0, _x1 in ((20.0, 26.0), (28.0, 34.0)):
     rail(_x0, 56.0, _x1, 56.0); rail(_x0, 56.0, _x0, 60.0); rail(_x1, 56.0, _x1, 60.0)
-wood('N', 60.0, 17.0, 5.6, 0.0, 2.6); wood('N', 60.0, 36.5, 5.0, 0.0, 2.6)
 for _px in (24.7, 29.3): box(_px, 57.6, 0.5, 0.5, 0.0, 3.5, (150, 120, 108))                          # pergola nad drzwiami tarasowymi: slupy z cegly, belka, zebra
 box(27.0, 57.6, 5.4, 0.3, 3.5, 0.22, WOODC)
 for _k in range(9): box(24.9 + _k * 0.55, 58.8, 0.18, 2.6, 3.72, 0.18, WOODC)
@@ -322,32 +321,26 @@ for _k in range(9): box(24.9 + _k * 0.55, 58.8, 0.18, 2.6, 3.72, 0.18, WOODC)
 window('W', 14.0, 64.0, 1.5, 3.0, 1.4, 2)                                          # salon
 doorframe('W', 14.0, 70.0, 0.5, 3.4, 4.0); box(15.0, 70.0, 2.0, 4.0, 7.3, 3.0, PLASTER)    # podwojne drzwi tarasowe salonu
 window('W', 14.0, 78.0, 1.5, 3.0, 1.4, 2)                                          # kuchnia (nad zlewem)
-wood('W', 14.0, 80.5, 3.0, 0.0, 3.4, WOODD); wood('W', 14.0, 85.5, 5.0, 0.0, 1.6, WOODD); wood('W', 14.0, 85.5, 5.0, 3.0, 0.5, WOODD)
 window('W', 14.0, 85.5, 1.8, 4.6, 1.2, 3, False)                                   # okno narozne lazienki (wokol rogu)
-window('W', 14.0, 66.0, DK + 1.5, 3.0, 1.6, 2); window('W', 14.0, 74.8, DK + 2.0, 1.2, 1.0, 1, False)
-window('W', 14.0, 79.0, DK + 1.7, 2.4, 1.4, 1, False); window('W', 14.0, 86.0, DK + 1.5, 2.6, 1.6, 2)
 # --- poludnie (front, z = 90)
 window('S', 90.0, 17.5, 1.8, 4.6, 1.2, 3, False)                                   # okno narozne: ciagnie sie od zachodniej sciany
-window('S', 90.0, 22.0, 2.0, 1.4, 0.9, 1, False)                                   # WC
-wood('S', 90.0, 25.0, 1.9, 0.0, 3.4); wood('S', 90.0, 29.0, 1.9, 0.0, 3.4)         # portal wejscia: drewno po obu stronach
 doorframe('S', 90.0, 27.0, 0.5, 3.4)
 box(28.6, 90.25, 0.3, 0.2, 2.9, 0.35, (230, 226, 210))                           # kinkiet przy wejsciu
 doorframe('S', 90.0, 26.0, DK, 3.0, 4.0)                                           # podwojne drzwi balkonowe sypialni (otwieralne) nad wejsciem
-window('S', 90.0, 18.0, DK + 1.5, 3.0, 1.6, 2); window('S', 90.0, 35.0, DK + 1.5, 3.6, 1.6, 2)
 rail(24.0, 96.0, 38.0, 96.0); rail(24.0, 90.0, 24.0, 96.0); rail(38.0, 90.0, 38.0, 96.0)      # balkon sypialni na plycie nad garazem i wejsciem
 box(31.0, 96.15, 18.0 * 0.0 + 15.0, 0.25, DK - 0.35, 0.35, (232, 230, 224))        # krawedz plyty (daszek) od frontu
 box(25.0, 93.0, 0.25, 6.3, DK - 0.35, 0.35, (232, 230, 224))
-wood('S', 96.0, 29.0, 1.8, 0.0, 3.4); box(29.0, 96.25, 0.3, 0.2, 2.9, 0.35, (230, 226, 210))   # garaz: drewno przy bramie, lampa
+box(29.0, 96.25, 0.3, 0.2, 2.9, 0.35, (230, 226, 210))   # garaz: drewno przy bramie, lampa
 for _px in (24.2, 24.2): box(_px, 95.8, 0.3, 0.3, 0.0, DK - 0.3, (240, 238, 232))   # slup pod plyta (naroznik ganku)
 # --- wschod (x = 40): kotlownia, drzwi boczne, klatka schodowa (okno z balustrada), okno garazu, panele PV
-window('E', 40.0, 65.0, 1.6, 2.0, 1.2, 1); doorframe('E', 40.0, 77.0, 0.5, 3.4); box(39.0, 77.0, 2.0, 2.0, 7.3, 3.0, PLASTER)
-window('E', 40.0, 85.0, 1.8, 4.4, 1.2, 3, False); wood('E', 40.0, 94.0, 8.0, 0.0, 3.4)
-window('E', 40.0, 76.0, DK + 0.9, 1.8, 2.4, 1); window('E', 40.0, 66.0, DK + 1.5, 2.4, 1.6, 2)
+window('E', 40.0, 62.4, 1.6, 4.2, 1.2, 2, False); window('N', 60.0, 37.0, 1.6, 5.6, 1.2, 2, False)   # okno narozne gabinetu Z1
+doorframe('E', 40.0, 77.0, 0.5, 3.4); box(39.0, 77.0, 2.0, 2.0, 7.3, 3.0, PLASTER)
+window('E', 40.0, 85.0, 1.8, 4.4, 1.2, 3, False)                                # okno garazu 180/90
+window('E', 40.0, 76.0, DK + 0.9, 1.8, 2.4, 1)                                   # okno klatki 100/210 z balustrada
 rail(40.4, 74.0, 40.4, 78.0, 3.9, 0.9)
-for _u in (81.5, 84.9):                                                              # panele fotowoltaiczne na sciennie sypialni (dwa na dwa)
-    for _k in range(2):
-        py = DK + 0.7 + _k * 2.0
-        lbox('E', 40.0, _u, 0.06, 0.10, 3.2, py, 1.8, (22, 26, 38)); lbox('E', 40.0, _u, 0.16, 0.02, 0.06, py, 1.8, (70, 80, 104)); lbox('E', 40.0, _u, 0.16, 0.02, 3.2, py + 0.9, 0.04, (70, 80, 104))
+for _u in (89.9, 92.2, 94.5):                                                       # 3 panele fotowoltaiczne pionowo na wschodniej scianie garazu (zdjecia)
+    lbox('E', 40.0, _u, 0.06, 0.10, 2.1, 0.4, 2.7, (22, 26, 38)); lbox('E', 40.0, _u, 0.16, 0.02, 2.1, 1.75, 0.04, (70, 80, 104))
+    for _q in (-1, 1): lbox('E', 40.0, _u + _q * 1.03, 0.16, 0.03, 0.05, 0.4, 2.7, (150, 156, 164))
 box(40.9, 92.0, 0.2, 7.0, DK - 0.3, 0.3, (232, 230, 224))
 # okna dachowe (po trzy na polac) i lustro z obrazami w korytarzu pietra
 for _z in (65.0, 83.6, 86.8): roof_window(1, _z)

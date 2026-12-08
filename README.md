@@ -6,6 +6,16 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.7
+
+Tylko mapa Rezydencja (reszta bez zmian) - poprawki po porównaniu mapy z projektem (rzuty, przekrój, elewacje, zestawienie stolarki):
+
+- Usunięte okna, których nie ma w projekcie: okna ścienne na piętrze od zachodu, wschodu i frontu (piętro ma tylko okna połaciowe i drzwi balkonowe) oraz okno WC od frontu.
+- Okno narożne gabinetu (Z1): część północna i wschodnia schodzą się w narożniku.
+- Elewacja biała, tynkowana zamiast okładzin drewnianych (poprawki „x tynk” w projekcie, zgodnie ze zdjęciami).
+- Panele fotowoltaiczne: 3 pionowe na wschodniej ścianie garażu przy froncie (wcześniej na piętrze).
+- Kominy w miejscach z elewacji: wschodni i zachodni (tynkowany).
+
 ## Nowości w 2.14.6
 
 Tylko mapa Rezydencja (reszta bez zmian):
