@@ -65,11 +65,11 @@ class Level:
             s.ladlinks.setdefault((x, z, 0), []).append((ux, uz, 0))
             s.ladlinks.setdefault((ux, uz, 0), []).append((x, z, 0))
         for x0, z0, x1, z1, axis, kind in L.get('doors', []):
-            assert (x0 == x1 or z0 == z1) and axis in 'xz' and kind in 'DGUS', (L['name'], 'drzwi', (x0, z0, x1, z1))
+            assert (x0 == x1 or z0 == z1) and axis in 'xz' and set(kind) <= set('DGUST'), (L['name'], 'drzwi', (x0, z0, x1, z1))
             for x, z in cells((x0, z0, x1, z1)):
-                assert s.g[z][x] == '.' and s.v[z][x][1] == 0 and (s.v[z][x][3] == 0 or kind in 'DUS'), (L['name'], 'drzwi na polu', (x, z))
-                assert kind != 'U' or s.v[z][x][3] > 0, (L['name'], 'drzwi na pietrze bez pomostu', (x, z))
-            s.doors.append((x0, z0, x1, z1, 0 if axis == 'x' else 1, 1 if kind == 'G' else 0, (1 if kind == 'U' else 0) | (2 if kind == 'S' else 0)))
+                assert s.g[z][x] == '.' and s.v[z][x][1] == 0 and (s.v[z][x][3] == 0 or kind[0] in 'DUS'), (L['name'], 'drzwi na polu', (x, z))
+                assert 'U' not in kind or s.v[z][x][3] > 0, (L['name'], 'drzwi na pietrze bez pomostu', (x, z))
+            s.doors.append((x0, z0, x1, z1, 0 if axis == 'x' else 1, 1 if kind[0] == 'G' else 0, (1 if 'U' in kind else 0) | (2 if 'S' in kind else 0) | (4 if 'T' in kind else 0)))     # T: przeszklone drzwi tarasowe - rozbijalne (50 HP)
 
     # ---- to samo co w grze (poziomy.h)
     def walk(s, x, z): return 0 <= x < W and 0 <= z < H and s.g[z][x] in '.,TJ'

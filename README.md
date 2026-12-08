@@ -6,6 +6,17 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.4
+
+Tylko mapa Rezydencja (reszta bez zmian):
+
+- Naprawiony bot Jasnych, który stał na starcie i nie ruszał się (betoniarka stała na jego polu) — bomba nie wybucha już bez próby rozbrojenia. Tylna brama i start Jasnych są teraz po lewej stronie ogrodu.
+- Płot od ulicy: ładny płot panelowy (siatka spawana na cokole i słupkach) zamiast prostopadłych prętów; brama z ramą.
+- Drzwi tarasowe salonu (zachód i północ) są podwójne, otwieralne i rozbijalne (50 HP).
+- Salon i kuchnia: narożna kanapa, choinka, wyspa z płytą indukcyjną i złotym okapem, akwarium, ekspres, stół z krzesłami, telewizor, szafki z piekarnikiem i mikrofalą, zlew z kranem; piętro: balustrada schodów, okno z żaluzją, drapak, kartony.
+- Łuk-pergola nad przejściem ma słupy i lampę; polna droga zakręca.
+- Domek dla dzieci: schody w górę na otwartą wieżę z dachem, mostek i domek z otwieranymi drzwiami oraz okienkami strzelniczymi po obu stronach; zjeżdżalnia i huśtawka.
+
 ## Nowości w 2.14.3
 
 - Rezydencja: elewacje wg projektu (drewniane okładziny, okna dachowe na połaciach, pergola nad drzwiami tarasowymi), korytarz na górze z dużym lustrem w złotej ramie i obrazami, białe drzwi ze złotymi klamkami.

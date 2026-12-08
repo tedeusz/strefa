@@ -33,6 +33,7 @@ typedef struct {
     float swing;                       /* +1 / -1: ktora strona (wzdluz n) skrzydla sie odchylaja */
     float autoT;                       /* >0: otworzyl bot, zamknie sie sam po tylu sekundach bez nikogo */
     int sound;
+    int glass, broken, dst;            /* glass: przeszklone drzwi tarasowe (50 HP, rozbijalne); broken: wybite na stale; dst: numer przedmiotu do rozbicia */
 } DoorR;
 static DoorR door[MAXDOOR];
 static int ndoor;
@@ -213,7 +214,7 @@ static void doorBoxes(int i)
     DoorR *d = &door[i];
     int k, s, n;
     float L = doorLeafLen(d);
-    int off = d->kind == 0 && d->ang > (d->sect ? 0.97f : 0.8f);               /* otwarte: pudelka znikaja (skrzydlo wzdluz sciany, brama pod sufitem) */
+    int off = d->broken || (d->kind == 0 && d->ang > (d->sect ? 0.97f : 0.8f));               /* otwarte: pudelka znikaja (skrzydlo wzdluz sciany, brama pod sufitem) */
     float lift = d->sect ? d->ang * d->h : 0.0f;
     for (n = 0; n < nbox; n++) {
         int code = boxes[n].tex - 100 - i * 16;
@@ -231,6 +232,22 @@ static void doorBoxes(int i)
     }
 }
 
+/* przeszklone drzwi i ich pudelko do trafiania (grubsze od skrzydel, wiec pocisk trafia je pierwsze); 1: tak, 0: zwykle drzwi, -1: koniec listy */
+static int doorsGlass(int i, V3 *mn, V3 *mx, float *y)
+{
+    const DoorR *d;
+    float hl, hn = 0.09f;
+    if (i >= ndoor) return -1;
+    d = &door[i];
+    if (!d->glass || d->kind) return 0;
+    hl = d->len * 0.5f;
+    *mn = v3(d->cx - fabsf(d->ux) * hl - fabsf(d->nx) * hn, d->y, d->cz - fabsf(d->uz) * hl - fabsf(d->nz) * hn);
+    *mx = v3(d->cx + fabsf(d->ux) * hl + fabsf(d->nx) * hn, d->y + d->h, d->cz + fabsf(d->uz) * hl + fabsf(d->nz) * hn);
+    *y = d->y;
+    return 1;
+}
+static void doorsLink(int i, int dd) { if (i >= 0 && i < ndoor) door[i].dst = dd; }
+
 /* po buildMap(), przed grafika mapy (nadproze to zwykly mur) */
 static void doorsBuild(void)
 {
@@ -247,6 +264,7 @@ static void doorsBuild(void)
         d->ux = e->axis == 0 ? 1.0f : 0.0f; d->uz = e->axis == 0 ? 0.0f : 1.0f;
         d->nx = d->uz; d->nz = d->ux;
         d->len = e->axis == 0 ? x1 - x0 : z1 - z0;
+        d->glass = (e->fl & 4) != 0; d->dst = -1;
         d->kind = e->kind; d->sect = (e->fl & 2) != 0; d->nleaf = d->len > 3.0f && !d->sect ? 2 : 1;
         d->y = (e->fl & 1) ? deckAt(e->x0, e->z0) : groundAt(e->x0, e->z0, d->cx, d->cz);
         d->swing = 1.0f;
@@ -276,7 +294,7 @@ static void doorsReset(void)
     int i;
     for (i = 0; i < ndoor; i++) {
         if (door[i].kind) continue;
-        door[i].ang = door[i].tgt = 0; door[i].autoT = 0;
+        door[i].ang = door[i].tgt = 0; door[i].autoT = 0; door[i].broken = 0;
         doorBoxes(i);
     }
 }
@@ -331,6 +349,17 @@ static void doorsUpdate(float dt)
         DoorR *d = &door[i];
         float step = dt / DOOR_TIME, was = d->ang;
         if (d->kind) continue;
+        if (d->glass) {                                        /* szyba: pudelko do trafiania tylko, gdy drzwi stoja zamkniete; po rozbiciu drzwi znikaja */
+            Dest *g = d->dst >= 0 && d->dst < ndest && dest[d->dst].door == i + 1 ? &dest[d->dst] : NULL;
+            if (g && !g->alive && !d->broken) { d->broken = 1; d->ang = d->tgt = 1.0f; d->autoT = 0; doorBoxes(i); }
+            if (d->broken) continue;
+            if (g) {
+                V3 mn, mx; float y0;
+                doorsGlass(i, &mn, &mx, &y0);
+                if (d->tgt > 0.0f || d->ang > 0.0f) { mn = v3(-900, -900, -900); mx = v3(-899, -899, -899); }
+                boxes[g->box].mn = mn; boxes[g->box].mx = mx;
+            }
+        }
         for (j = 0; j < nbots; j++) {                          /* bot przy drzwiach otwiera je sam */
             V3 p = bots[j].pos;
             float rx, rz, dn, dt2;
@@ -378,7 +407,7 @@ static int doorReach(void)
         const DoorR *d = &door[i];
         float rx = ppos.x - d->cx, rz = ppos.z - d->cz, dn = rx * d->nx + rz * d->nz, dt = rx * d->ux + rz * d->uz;
         float cdt = clampf(dt, -d->len * 0.5f, d->len * 0.5f), px, pz, l;
-        if (d->kind || fabsf(ppos.y - d->y) > 1.6f || fabsf(dn) > 2.2f || fabsf(dt) > d->len * 0.5f + 0.4f) continue;
+        if (d->kind || d->broken || fabsf(ppos.y - d->y) > 1.6f || fabsf(dn) > 2.2f || fabsf(dt) > d->len * 0.5f + 0.4f) continue;
         px = d->cx + d->ux * cdt - ppos.x; pz = d->cz + d->uz * cdt - ppos.z;     /* najblizszy punkt drzwi */
         l = sqrtf(px * px + pz * pz);
         if (l > 0.3f && (px * fx + pz * fz) / l < 0.45f) continue;
@@ -390,6 +419,7 @@ static int doorReach(void)
 static void doorToggle(int i)
 {
     DoorR *d = &door[i];
+    if (d->broken) return;
     int open = d->tgt < 0.5f;
     if (!open && doorBlocked(d)) { say(L"Ktoś stoi w drzwiach"); return; }
     d->autoT = 0;
@@ -425,6 +455,7 @@ static void drawDoors(void)
         float L = doorLeafLen(d), H = d->h, T = DOOR_T;
         float r = d->kind ? 0.34f : 0.43f, g = d->kind ? 0.38f : 0.29f, b = d->kind ? 0.36f : 0.17f;
         float hr = 0.72f, hg = 0.66f, hb = 0.30f;
+        if (d->broken) continue;
         if (curMap == 35 && !d->kind) { r = 0.95f; g = 0.94f; b = 0.91f; hr = 0.92f; hg = 0.72f; hb = 0.24f; }   /* Rezydencja: biale drzwi ze zlota klamka */
         if (d->sect) {                                          /* brama sekcyjna: szare segmenty z rowkami, unosi sie pod nadproze */
             float lift = d->ang * H, hw = d->len * 0.5f;
@@ -446,6 +477,30 @@ static void drawDoors(void)
             glPushMatrix();
             glTranslatef(h.x, h.y, h.z);
             glRotatef(a, 0, 1, 0);
+            if (d->glass) {                                      /* przeszklone drzwi tarasowe: biale ramy, szyba, zlota klamka */
+                float fw = 0.09f;
+                drawBox(v3(0, 0, -T * 0.5f), v3(fw, H, T * 0.5f), 0.95f, 0.94f, 0.91f, 0, 1); drawBox(v3(L - fw, 0, -T * 0.5f), v3(L, H, T * 0.5f), 0.95f, 0.94f, 0.91f, 0, 1);
+                drawBox(v3(0, 0, -T * 0.5f), v3(L, 0.42f, T * 0.5f), 0.95f, 0.94f, 0.91f, 0, 1); drawBox(v3(0, H - fw, -T * 0.5f), v3(L, H, T * 0.5f), 0.95f, 0.94f, 0.91f, 0, 1);
+                drawBox(v3(0, H * 0.62f, -T * 0.5f - 0.01f), v3(L, H * 0.62f + 0.06f, T * 0.5f + 0.01f), 0.95f, 0.94f, 0.91f, 0, 1);
+                drawBox(v3(L - 0.30f, 1.0f, -T * 0.5f - 0.05f), v3(L - 0.12f, 1.12f, T * 0.5f + 0.05f), 0.92f, 0.72f, 0.24f, 0, 1);
+                glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                glBegin(GL_QUADS); glColor4f(0.62f, 0.80f, 0.92f, 0.32f);
+                glVertex3f(fw, 0.42f, 0); glVertex3f(L - fw, 0.42f, 0); glVertex3f(L - fw, H - fw, 0); glVertex3f(fw, H - fw, 0);
+                glVertex3f(fw, 0.42f, 0); glVertex3f(fw, H - fw, 0); glVertex3f(L - fw, H - fw, 0); glVertex3f(L - fw, 0.42f, 0);
+                glEnd(); glDisable(GL_BLEND);
+                glPopMatrix();
+                continue;
+            }
+            if (curMap == 35 && d->kind) {                      /* Rezydencja: skrzydlo bramy/furtki jak plot - ramka z antracytowych profili i spawana siatka */
+                int q, nq = (int)(L / 0.2f);
+                float tt = 0.018f, wy;
+                drawBox(v3(0, 0, -0.03f), v3(0.07f, H, 0.03f), 0.16f, 0.18f, 0.20f, 0, 1); drawBox(v3(L - 0.07f, 0, -0.03f), v3(L, H, 0.03f), 0.16f, 0.18f, 0.20f, 0, 1);
+                drawBox(v3(0, 0.10f, -0.03f), v3(L, 0.17f, 0.03f), 0.16f, 0.18f, 0.20f, 0, 1); drawBox(v3(0, H - 0.17f, -0.03f), v3(L, H - 0.10f, 0.03f), 0.16f, 0.18f, 0.20f, 0, 1);
+                for (q = 0; q < 14; q++) { wy = 0.22f + q * (H - 0.44f) / 13.0f; drawBox(v3(0.05f, wy, -tt * 0.5f), v3(L - 0.05f, wy + tt, tt * 0.5f), 0.23f, 0.25f, 0.28f, 0, 1); }
+                for (q = 1; q < nq; q++) drawBox(v3(q * 0.2f, 0.17f, -tt * 0.4f), v3(q * 0.2f + 0.012f, H - 0.17f, tt * 0.4f), 0.19f, 0.21f, 0.24f, 0, 1);
+                glPopMatrix();
+                continue;
+            }
             drawBox(v3(0, 0, -T * 0.5f), v3(L, H, T * 0.5f), r, g, b, 0, 1);
             drawBox(v3(0.10f, 0.18f, -T * 0.5f - 0.012f), v3(L - 0.10f, H * 0.47f, T * 0.5f + 0.012f), r * 0.78f, g * 0.78f, b * 0.78f, 0, 1);
             drawBox(v3(0.10f, H * 0.53f, -T * 0.5f - 0.012f), v3(L - 0.10f, H - 0.18f, T * 0.5f + 0.012f), r * 0.78f, g * 0.78f, b * 0.78f, 0, 1);

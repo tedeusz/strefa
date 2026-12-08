@@ -904,6 +904,16 @@ static void drawProp(int type, float l, float s, int seed)
         for (i = 0; i < 8; i++) ball((hashf(i, seed) - 0.5f) * 1.4f, 0.4f + hashf(i, seed + 1) * 1.2f, (hashf(i, seed + 2) - 0.5f) * 1.4f, 0.04f, 0.03f, 0.03f, i & 1 ? 250 : 30, i & 1 ? 200 : 26, 20);
         break;
     case PR_FENCE:                                   /* siatka ogrodzeniowa: cokol, slupki co 2 m, trzy poprzeczki, rowne pretu */
+        if (curMap == 35) {                          /* Rezydencja: plot panelowy - spawane panele 3D w kolorze antracytu na betonowym cokole, kwadratowe slupki */
+            for (i = 0; i < 14; i++) bx(0, 0.52f + i * 0.115f, 0, 1.90f, 0.018f, 0.018f, 58, 64, 70);
+            for (i = 0; i < 9; i++) { t = -0.80f + i * 0.20f; bx(t, 0.40f, 0, 0.012f, 1.72f, 0.012f, 50, 56, 62); }
+            bx(0, 0.34f, 0, 1.90f, 0.06f, 0.05f, 44, 48, 54); bx(0, 2.06f, 0, 1.90f, 0.06f, 0.05f, 44, 48, 54);
+            bx(0, 0.92f, 0, 1.90f, 0.035f, 0.045f, 66, 72, 78); bx(0, 1.40f, 0, 1.90f, 0.035f, 0.045f, 66, 72, 78); bx(0, 1.88f, 0, 1.90f, 0.035f, 0.045f, 66, 72, 78);
+            bx(0, 0, 0, 2.0f, 0.30f, 0.14f, 182, 180, 174); bx(0, 0.30f, 0, 2.0f, 0.04f, 0.17f, 150, 148, 144);
+            bx(-0.98f, 0, 0, 0.09f, 2.20f, 0.09f, 40, 44, 50); bx(0.98f, 0, 0, 0.09f, 2.20f, 0.09f, 40, 44, 50);
+            bx(-0.98f, 2.20f, 0, 0.12f, 0.03f, 0.12f, 30, 32, 38); bx(0.98f, 2.20f, 0, 0.12f, 0.03f, 0.12f, 30, 32, 38);
+            break;
+        }
         bx(0, 0, 0, 2.0f, 0.40f, 0.20f, 190, 188, 182); bx(0, 0.40f, 0, 2.0f, 0.02f, 0.24f, 150, 148, 144);
         for (i = 0; i < 10; i++) { t = -0.9f + i * 0.2f; rod(t, 0.42f, 0, t, 2.12f, 0, 0.014f, 48, 52, 58); }
         bx(0, 0.62f, 0, 2.0f, 0.05f, 0.05f, 40, 44, 50); bx(0, 1.30f, 0, 2.0f, 0.05f, 0.05f, 40, 44, 50); bx(0, 2.10f, 0, 2.0f, 0.07f, 0.07f, 40, 44, 50);

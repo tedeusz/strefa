@@ -10,6 +10,8 @@
  * Rysowanie jest w niszcz_rys.h. W grze sieciowej ich nie ma (serwer ich nie zna). */
 
 static int classicMode;                                      /* tryb klasyczny (definicja dalej w strefa.c) */
+static int doorsGlass(int i, V3 *mn, V3 *mx, float *y);       /* drabiny.h */
+static void doorsLink(int i, int dd);
 
 #define MAX_DEST 16                                         /* 5 z losowania + 1 zapasowy + szyby z ukladu (Dom ma ich kilka) */
 #define DEST_PER_MAP 5
@@ -37,7 +39,7 @@ typedef struct {
 } DestDef;
 
 typedef struct {
-    int def, cell, alive, blocks, box;
+    int def, cell, alive, blocks, box, door;       /* door: numer drzwi + 1, gdy to szyba drzwi tarasowych (nie rysowana tu, drzwi rysuja sie same) */
     float hp, hpMax, x, y, z, yaw, wob, wobT, t, hitT;
     V3 c;
 } Dest;
@@ -290,6 +292,24 @@ static void destPlace(void)
         destRegister(mapSet[curMap].win[i * 3 + 2] == 1 ? DD_TRAMP : DD_WIN_PASS, mapSet[curMap].win[i * 3 + 1] * MW + mapSet[curMap].win[i * 3], 0, &rr);
         destForce = 0;
         if (ndest > before) { reach = rr; dest[before].hpMax = dest[before].hp = mapSet[curMap].win[i * 3 + 2] == 1 ? 100.0f : 10.0f; }
+    }
+    for (i = 0; ; i++) {                                        /* przeszklone drzwi tarasowe: 50 HP, szyba do trafiania tylko przy zamknietych drzwiach */
+        V3 mn, mx;
+        float y;
+        int r = doorsGlass(i, &mn, &mx, &y);
+        Dest *d;
+        if (r < 0) break;
+        doorsLink(i, -1);
+        if (!r || ndest >= MAX_DEST || nbox >= MAX_BOX) continue;
+        d = &dest[ndest];
+        memset(d, 0, sizeof(*d));
+        d->def = DD_WIN_PASS; d->alive = 1; d->door = i + 1;
+        d->cell = (int)((mn.z + mx.z) * 0.5f / CELL) * MW + (int)((mn.x + mx.x) * 0.5f / CELL);
+        d->x = (mn.x + mx.x) * 0.5f; d->z = (mn.z + mx.z) * 0.5f; d->y = y; d->c = v3(d->x, y, d->z);
+        d->box = nbox; boxes[nbox].mn = mn; boxes[nbox].mx = mx; boxes[nbox].tex = 2; nbox++;
+        d->hpMax = d->hp = 50.0f;
+        doorsLink(i, ndest);
+        ndest++;
     }
     spawnSteps('T', itemSteps[0]);                              /* punkt odniesienia po szybach z ukladu (stoja zawsze), dalej liczy sie tylko to, co dolozy losowanie */
     spawnSteps('J', itemSteps[1]);

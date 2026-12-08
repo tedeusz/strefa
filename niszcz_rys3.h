@@ -496,7 +496,7 @@ static void drawDest(void)
         const Dest *d = &dest[i];
         const DestDef *D = destDef(d);
         float wob = d->wob * sinf(d->wobT * 38.0f) * (d->alive ? 1.0f : 0.0f);
-        if (!d->alive && !D->stump) continue;
+        if (d->door || (!d->alive && !D->stump)) continue;
         if (!cullSphere(v3(d->x, d->y + D->h * 0.5f, d->z), (D->w + D->h + D->d) * 0.8f + 1.5f)) continue;
         glPushMatrix();
         glTranslatef(d->x, d->y, d->z);
