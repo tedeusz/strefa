@@ -6,6 +6,18 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.6
+
+Tylko mapa Rezydencja (reszta bez zmian):
+
+- Parter wg rzutu: z drzwi wejściowych wchodzi się prosto do salonu i od progu widać północne drzwi tarasowe (strefa B). Po lewej zaraz za wejściem łazienka, po prawej drzwi do garażu. Kuchnia jako aneks z wyspą po lewej (zachód), kanapa narożna przy ścianie zachodniej i północnej, choinka przy kanapie. Usunięta spiżarnia, która zasłaniała przejście.
+- Garaż: od bramy garażowej na wprost po prawej drzwi do kotłowni, a dalej po prawej drzwi na zewnątrz (bez schodów).
+- Schody zaczynają się w salonie po prawej od wejścia: bieg na wschód, spocznik, bieg na zachód.
+- Piętro przebudowane wg projektu: za schodami po prawej pierwszy pokój, dalej lustro i drugi pokój, na wprost łazienka, po lewej sypialnia z podwójnymi drzwiami tarasowymi na daszek.
+- Daszek nad wejściem i strop garażu to jedna równa płyta; bryła garażu bez zmian.
+- Płot od ulicy: wszystkie panele stoją prosto w jednej linii (wcześniej co drugi był obrócony i zostawiał dziury). Zniknęły białe bloki muru nad płotem.
+- Furtka (1 m) naprzeciw drzwi wejściowych i tuż obok brama dwuskrzydłowa (4 m). Obie panelowe, tej samej wysokości co płot, otwierane i zamykane klawiszem E.
+
 ## Nowości w 2.14.5
 
 Tylko mapa Rezydencja (reszta bez zmian):

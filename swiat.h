@@ -1401,6 +1401,11 @@ static void drawStatic(void)
                     capTranslate(x * CELL + w / 2, y, z * CELL + d / 2);
                 }
                 if (d > w) { float t = w; w = d; d = t; glRotatef(90, 0, 1, 0); capRotate(90, 1); }
+                else if (s->type == PR_FENCE) {                     /* plot: panel zawsze wzdluz linii ogrodzenia (sasiednie panele), nigdy w poprzek */
+                    int alongX = (x > 0 && m->row[z][x - 1] == ch) || (x < MW - 1 && m->row[z][x + 1] == ch);
+                    int alongZ = (z > 0 && m->row[z - 1][x] == ch) || (z < MH - 1 && m->row[z + 1][x] == ch);
+                    if (alongZ && !alongX) { glRotatef(90, 0, 1, 0); capRotate(90, 1); }
+                }
                 else if ((x * 7 + z * 3) % 2 && w == d && w <= CELL) { glRotatef(90, 0, 1, 0); capRotate(90, 1); }
                 {
                     int ddx, ddz, all8 = 1;

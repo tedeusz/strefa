@@ -199,7 +199,7 @@ static int botClimb(Bot *b, float dt)
 
 /* ---------------------------------------------------------------- drzwi: dane i pudelka */
 static float doorLeafLen(const DoorR *d) { return d->nleaf == 2 ? d->len * 0.5f : d->len; }
-static float doorTheta(const DoorR *d) { return d->sect ? 0.0f : d->kind ? GATE_ANG : d->ang * (PI * 0.5f); }
+static float doorTheta(const DoorR *d) { return d->sect ? 0.0f : d->kind == 1 ? GATE_ANG : d->ang * (PI * 0.5f); }   /* kind 1: brama na stale uchylona, kind 2: brama/furtka otwierana (E) */
 
 /* zawias, kierunek skrzydla k (przy kacie theta) */
 static void doorLeaf(const DoorR *d, int k, V3 *hinge, V3 *dir)
@@ -265,13 +265,16 @@ static void doorsBuild(void)
         d->nx = d->uz; d->nz = d->ux;
         d->len = e->axis == 0 ? x1 - x0 : z1 - z0;
         d->glass = (e->fl & 4) != 0; d->dst = -1;
-        d->kind = e->kind; d->sect = (e->fl & 2) != 0; d->nleaf = d->len > 3.0f && !d->sect ? 2 : 1;
+        d->kind = e->kind; d->sect = (e->fl & 2) != 0;
+        if (d->kind == 2 && (e->fl & 8)) d->len = 1.0f;                    /* furtka: 1 m w srodku pola */
+        d->nleaf = d->len > 3.0f && !d->sect ? 2 : 1;
         d->y = (e->fl & 1) ? deckAt(e->x0, e->z0) : groundAt(e->x0, e->z0, d->cx, d->cz);
         d->swing = 1.0f;
         d->ang = d->tgt = 0;
         wall = m->wallH + d->y;
         if (!(e->fl & 1) && deckAt(e->x0, e->z0) > 0) wall = deckAt(e->x0, e->z0) - 0.3f;      /* drzwi na parterze pod stropem pietra: nadproze konczy sie pod podloga gornego pola */
         d->h = wall < (d->sect ? 4.6f : 3.4f) ? wall : (d->sect ? 4.6f : 3.4f);
+        if (d->kind == 2) { d->h = 2.12f; wall = d->y + d->h; d->swing = -1.0f; }          /* brama panelowa: wysokosc plotu, otwiera sie do wewnatrz, bez nadproza */
         base = d->y + d->h;
         if (wall > base + 0.05f && nbox < MAX_BOX - 2 * DOOR_SEG - 2) {            /* nadproze */
             Box *b = &boxes[nbox++];
@@ -282,7 +285,7 @@ static void doorsBuild(void)
             b->mn = v3(-100, -100, -100); b->mx = v3(-99, -99, -99);
             b->tex = 100 + ndoor * 16 + k;
         }
-        if (d->kind) d->ang = d->tgt = GATE_ANG / (PI * 0.5f);
+        if (d->kind) d->ang = d->tgt = (d->kind == 2 && (e->fl & 8) ? 0.9f : GATE_ANG / (PI * 0.5f));
         doorBoxes(ndoor);
         ndoor++;
     }
@@ -293,7 +296,8 @@ static void doorsReset(void)
 {
     int i;
     for (i = 0; i < ndoor; i++) {
-        if (door[i].kind) continue;
+        if (door[i].kind == 1) continue;
+        if (door[i].kind == 2) { door[i].ang = door[i].tgt = door[i].len < 1.5f ? 0.9f : GATE_ANG / (PI * 0.5f); door[i].autoT = 0; doorBoxes(i); continue; }
         door[i].ang = door[i].tgt = 0; door[i].autoT = 0; door[i].broken = 0;
         doorBoxes(i);
     }
@@ -325,8 +329,8 @@ static void doorSet(int i, int open, V3 from, int bySound)
 {
     DoorR *d = &door[i];
     float dn = (from.x - d->cx) * d->nx + (from.z - d->cz) * d->nz;
-    if (d->kind) return;
-    if (open) { d->swing = dn >= 0 ? -1.0f : 1.0f; }
+    if (d->kind == 1) return;
+    if (open && d->kind == 0) { d->swing = dn >= 0 ? -1.0f : 1.0f; }
     d->tgt = open ? 1.0f : 0.0f;
     d->sound = 1;
     soundAt(v3(d->cx, d->y + 1.2f, d->cz), S_DOOR, 0.85f, 26.0f);
@@ -348,7 +352,7 @@ static void doorsUpdate(float dt)
     for (i = 0; i < ndoor; i++) {
         DoorR *d = &door[i];
         float step = dt / DOOR_TIME, was = d->ang;
-        if (d->kind) continue;
+        if (d->kind == 1) continue;
         if (d->glass) {                                        /* szyba: pudelko do trafiania tylko, gdy drzwi stoja zamkniete; po rozbiciu drzwi znikaja */
             Dest *g = d->dst >= 0 && d->dst < ndest && dest[d->dst].door == i + 1 ? &dest[d->dst] : NULL;
             if (g && !g->alive && !d->broken) { d->broken = 1; d->ang = d->tgt = 1.0f; d->autoT = 0; doorBoxes(i); }
@@ -392,7 +396,8 @@ static V3 doorSnap(V3 p)
     for (i = 0; i < ndoor; i++) {
         const DoorR *d = &door[i];
         float along = (p.x - d->cx) * d->ux + (p.z - d->cz) * d->uz, across = (p.x - d->cx) * d->nx + (p.z - d->cz) * d->nz;
-        if (d->kind != 1 || fabsf(across) > CELL * 1.5f || fabsf(along) > d->len * 0.5f + 0.01f) continue;
+        int slot = d->kind == 1 || (d->kind == 2 && d->ang > 0.05f && d->ang < 0.85f);          /* uchylona brama ma szczeline na srodku */
+        if (!slot || fabsf(across) > CELL * 1.5f || fabsf(along) > d->len * 0.5f + 0.01f) continue;
         p.x += -along * d->ux; p.z += -along * d->uz;
     }
     return p;
@@ -407,7 +412,7 @@ static int doorReach(void)
         const DoorR *d = &door[i];
         float rx = ppos.x - d->cx, rz = ppos.z - d->cz, dn = rx * d->nx + rz * d->nz, dt = rx * d->ux + rz * d->uz;
         float cdt = clampf(dt, -d->len * 0.5f, d->len * 0.5f), px, pz, l;
-        if (d->kind || d->broken || fabsf(ppos.y - d->y) > 1.6f || fabsf(dn) > 2.2f || fabsf(dt) > d->len * 0.5f + 0.4f) continue;
+        if (d->kind == 1 || d->broken || fabsf(ppos.y - d->y) > 1.6f || fabsf(dn) > 2.2f || fabsf(dt) > d->len * 0.5f + 0.4f) continue;
         px = d->cx + d->ux * cdt - ppos.x; pz = d->cz + d->uz * cdt - ppos.z;     /* najblizszy punkt drzwi */
         l = sqrtf(px * px + pz * pz);
         if (l > 0.3f && (px * fx + pz * fz) / l < 0.45f) continue;
@@ -513,5 +518,6 @@ static void drawDoors(void)
 /* dwie linie podpowiedzi przy drzwiach (E) */
 static const wchar_t *doorHint(int i)
 {
+    if (door[i].kind == 2) return door[i].tgt > 0.5f ? (door[i].len < 1.5f ? L"E - zamknij furtkę" : L"E - zamknij bramę") : (door[i].len < 1.5f ? L"E - otwórz furtkę" : L"E - otwórz bramę");
     return door[i].tgt > 0.5f ? L"E - zamknij drzwi" : L"E - otwórz drzwi";
 }
