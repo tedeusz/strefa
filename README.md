@@ -6,6 +6,12 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.9.4
+
+- **Dym znowu szary:** w grafice 2.0 chmurka dymu (i inne chmurki: wybuchy, płomienie przy bombie) wychodziła prawie czarna, bo tekstura miała tylko przezroczystość, a shader mnoży kolor przez teksturę. Teraz tekstura ma kolor, a dym jest średnio szary jak w CS (w grafice 2.0 jaśniej skorygowany, żeby po tonemappingu wyglądał tak samo jak w klasycznej).
+- **Czytelna lista zabójstw:** wiersz ma tło w kolorze drużyny zabijającego (Jaśni niebieskie, Ciemni pomarańczowe), grubą belkę z lewej w tym samym kolorze i grubą ramkę wokół obu portretów w kolorach ich drużyn. Zabicie bez zabójcy (wybuch bomby, samobójstwo) ma szare tło.
+- **Szyderca po twojej śmierci znika po 3 s:** każde trafienie szydzącego (np. przez twoich kolegów w trwającej walce) wcześniej liczyło okienko od nowa, więc mogło trwać bez końca, aż do kliknięcia. Teraz okienko trwa najwyżej 3 s od twojej śmierci; tylko gdy szyderca zginie, zostaje chwila na jego upadek (najwyżej 4,5 s łącznie).
+
 ## Nowości w 2.9.3
 
 - **Radar domyślnie „wokół gracza”, okrągły jak w CS:** twój kierunek jest zawsze u góry, widać też stożek patrzenia. Zasięg jest około dwa razy większy niż wcześniej (22 pola, czyli ok. 44 m od ciebie w każdą stronę, wcześniej ok. 28 m w kwadracie). F7 nadal przełącza na całą mapę (stały radar, jak dotąd).

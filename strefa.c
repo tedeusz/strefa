@@ -1153,7 +1153,10 @@ static void deadCamStruck(int id, float d, int from, int w, int died)
     deadCamHp = bots[id].hp;
     deadCamFatal = died;
     deadCamHitT = 0;
-    deadCamT = DEADCAM_TIME;                                      /* od tej chwili zmiana pozy trwa tyle, ile normalnie cale okienko */
+    if (died) {                                                   /* zgon szydzacego: zostaje czas na upadek, ale okienko nie trwa dluzej niz 4,5 s od twojej smierci */
+        float left = fminf(1.5f, 4.5f - deadCamAge);
+        if (left > deadCamT) deadCamT = left;
+    }                                                             /* zwykle trafienie nie wydluza okienka: po DEADCAM_TIME szyderca znika (wczesniej kazde trafienie liczylo je od nowa i bez konca) */
     if (died) {
         if (deadCamBlast) deadCamFall = rand() % 2 ? FALL_FLIP : FALL_SPIN;
         else if (part >= WP_THIGH_R && part <= WP_SHIN_L) deadCamFall = FALL_KNEES;
@@ -2471,17 +2474,19 @@ static void drawWeapon(void)
 static GLuint texPuff;
 static void initPuffTexture(void)
 {
-    static unsigned char a[64 * 64];
+    static unsigned char a[64 * 64 * 4];             /* RGBA z biala barwa: tekstura tylko-alfa daje w shaderze czern (dym i wybuchy wychodzily czarne w grafice 2.0) */
     int x, y;
     for (y = 0; y < 64; y++)
         for (x = 0; x < 64; x++) {
             float dx = (x - 31.5f) / 31.5f, dy = (y - 31.5f) / 31.5f, d = sqrtf(dx * dx + dy * dy);
-            a[y * 64 + x] = (unsigned char)(clampf((1 - d) * 1.8f, 0, 1) * (215 + hashf(x / 5, y / 5) * 40));
+            unsigned char *q = &a[(y * 64 + x) * 4];
+            q[0] = q[1] = q[2] = 255;
+            q[3] = (unsigned char)(clampf((1 - d) * 1.8f, 0, 1) * (215 + hashf(x / 5, y / 5) * 40));
         }
     glGenTextures(1, &texPuff);
     glBindTexture(GL_TEXTURE_2D, texPuff);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_ALPHA, 64, 64, 0, GL_ALPHA, GL_UNSIGNED_BYTE, a);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 64, 64, 0, GL_RGBA, GL_UNSIGNED_BYTE, a);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 }
@@ -2516,6 +2521,10 @@ static void drawNades(float camYaw)
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDepthMask(GL_FALSE);
+    float smokeBase = 0.50f;                          /* klasyczna grafika rysuje kolor wprost */
+#ifdef R2_BUILD
+    if (r2Ok && r2On) smokeBase = 0.27f;              /* grafika 2.0: kolor idzie przez linearyzacje i tonemapping, wiec jasniej niz sie wydaje */
+#endif
     for (i = 0; i < MAX_CLOUDS; i++) {
         float r, a;
         if (clouds[i].t <= 0) continue;
@@ -2523,7 +2532,7 @@ static void drawNades(float camYaw)
         a = clampf(clouds[i].t / 2.0f, 0, 1) * 0.75f;
         for (k = 0; k < 70; k++) {
             float an = hashf(k, 301) * 2 * PI + clouds[i].t * 0.15f * (k & 1 ? 1 : -1), rr = sqrtf(hashf(k, 302)) * r * 0.78f;
-            float shade = 0.62f + hashf(k, 304) * 0.2f;
+            float shade = smokeBase + hashf(k, 304) * 0.14f;          /* szary dym jak w CS (nie czarny i nie biały) */
             puff(add(clouds[i].p, v3(sinf(an) * rr, 0.3f + hashf(k, 303) * r * 0.95f, cosf(an) * rr)), r * 0.45f, camYaw,
                  shade, shade, shade + 0.02f, a);
         }

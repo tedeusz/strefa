@@ -1035,6 +1035,14 @@ static void roundIcon(int kind, float cx, float cy);
 #define FEED_ROWS 4                                    /* tyle miesci sie nad lista przeciwnikow */
 #endif
 #define FEED_H (28.0f * FZ)
+/* gruba ramka w kolorze druzyny wokol portretu (kto jest jasny, a kto ciemny, widac od razu) */
+static void feedFrame(float x, float y, float w, float h, const float *c)
+{
+    float t = 3.0f * FZ;
+    rect(x, y, w, t, c[0], c[1], c[2], 1); rect(x, y + h - t, w, t, c[0], c[1], c[2], 1);
+    rect(x, y, t, h, c[0], c[1], c[2], 1); rect(x + w - t, y, t, h, c[0], c[1], c[2], 1);
+}
+
 static void drawFeed(void)
 {
     int i, n = 0;
@@ -1046,17 +1054,23 @@ static void drawFeed(void)
         int blast = f->wid == W_BOMB, useW = f->item || blast || (f->wid >= 0 && f->wid < W_COUNT);
         if (!useW) ww = (float)textWidth(fontTiny, 17, FW_SEMIBOLD, f->w) + 6 * z;
         else if (f->item || blast) ww = 44 * z;
-        w = 8 * z + ww + hw + (f->aCh >= 0 ? hw + 4 * z : 0) + (f->hCh >= 0 ? (8 + 22 + 4) * z : 0) + (f->head ? 24 * z : 0);
+        w = 14 * z + ww + hw + (f->aCh >= 0 ? hw + 4 * z : 0) + (f->hCh >= 0 ? (8 + 22 + 4) * z : 0) + (f->head ? 24 * z : 0);
         x = winW - 20.0f - w;
         rect(x, y, w, FEED_H, 0.0f, 0.0f, 0.0f, 0.55f);
+        {                                                       /* tlo wiersza w kolorze druzyny zabijajacego (jasni: niebieski, ciemni: pomaranczowy), gruby pasek z lewej */
+            static const float neutral[3] = { 0.62f, 0.62f, 0.66f };
+            const float *kc = f->aCh >= 0 ? SIDE_COL[f->aSide] : neutral;     /* bez zabojcy (samobojstwo, wybuch): szary */
+            rect(x, y, w, FEED_H, kc[0], kc[1], kc[2], 0.30f);
+            rect(x, y, 6 * z, FEED_H, kc[0], kc[1], kc[2], 1);
+        }
         if (f->mine) {
             rect(x, y, w, 2, 1.0f, 0.4f, 0.35f, 1); rect(x, y + FEED_H - 2, w, 2, 1.0f, 0.4f, 0.35f, 1);
             rect(x, y, 2, FEED_H, 1.0f, 0.4f, 0.35f, 1); rect(x + w - 2, y, 2, FEED_H, 1.0f, 0.4f, 0.35f, 1);
         }
-        x += 4 * z;
+        x += 10 * z;
         if (f->aCh >= 0) {
             charIcon((int)x, (int)(y + 2 * z), (int)hw, (int)ih, f->aCh, 0);
-            rect(x, y + FEED_H - 5 * z, hw, 3 * z, SIDE_COL[f->aSide][0], SIDE_COL[f->aSide][1], SIDE_COL[f->aSide][2], 1);
+            feedFrame(x, y + 2 * z, hw, ih, SIDE_COL[f->aSide]);
             x += hw + 4 * z;
         }
         if (f->hCh >= 0) {                                      /* asystent: plus i mniejsza buzka */
@@ -1084,7 +1098,7 @@ static void drawFeed(void)
             x += 24 * z;
         }
         charIcon((int)x, (int)(y + 2 * z), (int)hw, (int)ih, f->bCh, 3);
-        rect(x, y + FEED_H - 5 * z, hw, 3 * z, SIDE_COL[f->bSide][0], SIDE_COL[f->bSide][1], SIDE_COL[f->bSide][2], 1);
+        feedFrame(x, y + 2 * z, hw, ih, SIDE_COL[f->bSide]);
     }
 }
 
