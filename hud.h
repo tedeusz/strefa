@@ -1581,3 +1581,43 @@ static void drawHud(void)
 #endif
     }
 }
+
+/* nakladka profilera (F8): srednia / maksimum z ostatniej sekundy */
+static void drawProfile(void)
+{
+    wchar_t t[200];
+    const ProfWin *w = &pfShow;
+    float x = winW - 480.0f, y = winH - 330.0f, n;
+    int i;
+    if (!profOn) return;
+    rect(x - 8, y - 6, 478, 270, 0, 0, 0, 0.62f);
+    text(2, x, y, 0, 1.0f, 0.85f, 0.3f, L"PROFIL (F8)   średnia / maksimum z 1 s, ms");
+    y += 24;
+    if (!pfHaveShow) { text(2, x, y, 0, 0.8f, 0.8f, 0.8f, L"zbieram dane..."); return; }
+    n = w->frames > 0 ? (float)w->frames : 1.0f;
+    swprintf(t, 200, L"klatek/s %.0f    czas klatki %.1f / %.1f    >20 ms: %d   >33 ms: %d   >50 ms: %d", w->frames * 1000.0 / (w->t > 1 ? w->t : 1), w->fsum / n, w->fmx, w->s20, w->s33, w->s50);
+    text(2, x, y, 0, w->s33 ? 1.0f : 0.7f, w->s33 ? 0.5f : 1.0f, w->s33 ? 0.4f : 0.7f, t); y += 24;
+    for (i = 0; i < PF_N; i += 3) {
+        int k;
+        t[0] = 0;
+        for (k = i; k < i + 3 && k < PF_N; k++) {
+            wchar_t part[64];
+            swprintf(part, 64, L"%ls %.1f/%.1f   ", pfName[k], w->sum[k] / n, w->mx[k]);
+            wcscat(t, part);
+        }
+        text(2, x, y, 0, 0.85f, 0.9f, 1.0f, t); y += 22;
+    }
+    if (pfGpuOk > 0) {
+        float tot = 0;
+        for (i = 0; i < PFG_N; i++) tot += w->gn[i] ? (float)(w->gsum[i] / w->gn[i]) : 0.0f;
+        swprintf(t, 200, L"GPU: cień %.1f   scena %.1f   obróbka %.1f   razem %.1f ms", w->gn[0] ? w->gsum[0] / w->gn[0] : 0.0, w->gn[1] ? w->gsum[1] / w->gn[1] : 0.0,
+                 w->gn[2] ? w->gsum[2] / w->gn[2] : 0.0, tot);
+        text(2, x, y, 0, 0.7f, 1.0f, 0.8f, t);
+    } else text(2, x, y, 0, 0.7f, 0.7f, 0.7f, L"GPU: karta nie udostępnia pomiaru czasu");
+    y += 22;
+    if (tilesReady) { swprintf(t, 200, L"Świat: w kadrze %d z %d kafelków ścian (reszta pomijana)", tilesSeen, tilesAll); text(2, x, y, 0, 0.7f, 1.0f, 0.8f, t); }
+    y += 24;
+    text(2, x, y, 0, 0.7f, 0.7f, 0.7f, L"CPU: swap = czekanie na kartę / v-sync, uśpienie = pauza pętli");
+    y += 22;
+    text(2, x, y, 0, 0.7f, 0.7f, 0.7f, L"Co 5 s zapis do strefa-profil.txt (obok gry)");
+}

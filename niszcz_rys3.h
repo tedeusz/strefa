@@ -481,6 +481,7 @@ static void drawDest(void)
         const DestDef *D = destDef(d);
         float wob = d->wob * sinf(d->wobT * 38.0f) * (d->alive ? 1.0f : 0.0f);
         if (!d->alive && !D->stump) continue;
+        if (!cullSphere(v3(d->x, d->y + D->h * 0.5f, d->z), (D->w + D->h + D->d) * 0.8f + 1.5f)) continue;
         glPushMatrix();
         glTranslatef(d->x, d->y, d->z);
         glRotatef(d->yaw, 0, 1, 0);
@@ -499,7 +500,7 @@ static void drawDest(void)
     }
     for (i = 0; i < MAX_CHUNK; i++) {
         const Chunk *c = &chunk[i];
-        if (!c->on) continue;
+        if (!c->on || !cullSphere(c->p, c->sz * 2.5f + 0.3f)) continue;
         glPushMatrix();
         glTranslatef(c->p.x, c->p.y, c->p.z);
         glRotatef(c->rot.y, 0, 1, 0);

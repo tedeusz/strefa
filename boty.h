@@ -93,13 +93,14 @@ static V3 botCover(int i, V3 around, const V3 *back, float maxd)
             if (!navFree[n]) continue;
             p = nodePos(n);
             d = flatDist(p, around);
-            if (d < 2.5f || d > maxd || !visible(add(p, v3(0, 1.6f, 0)), aim)) continue;
+            if (d < 2.5f || d > maxd) continue;
             if (back && flatDist(p, *back) > flatDist(around, *back) + 1.0f) continue;
             cover = (navLink[n][0] < 0) + (navLink[n][1] < 0) + (navLink[n][2] < 0) + (navLink[n][3] < 0);
             score = (cover > 2 ? 2 : cover) * 2.0f - fabsf(d - 8.0f) * 0.2f - flatDist(bots[i].pos, p) * 0.05f + frand() * 1.5f;
             for (k = 0; k < nbots; k++)
                 if (k != i && bots[k].alive && bots[k].side == bots[i].side && flatDist(bots[k].hold, p) < 3.5f) score -= 4.0f;
-            if (score > bestScore) { bestScore = score; best = p; }
+            /* widocznosc (dopiero tu): kosztowny test promieniem tylko dla kandydatow, ktorzy wygraliby ocene */
+            if (score > bestScore && visible(add(p, v3(0, 1.6f, 0)), aim)) { bestScore = score; best = p; }
             }
         }
     return best;
@@ -568,7 +569,7 @@ static int botGo(int i, V3 goal, float speed, float dt, int urgent, int reroute)
 /* najdluzszy lot, przy ktorym luk (grawitacja 14) miesci sie pod sufitem */
 static float underCeiling(float fromY, float dy, float T)
 {
-    float room = ceilingY() - 0.2f - fromY, vmax, disc, most;
+    float room = lobCeilY() - 0.2f - fromY, vmax, disc, most;
     if (room > 100.0f) return T;
     vmax = room > 0 ? sqrtf(28.0f * room) : 0;
     disc = vmax * vmax - 28.0f * dy;

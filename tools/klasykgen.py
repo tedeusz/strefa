@@ -305,6 +305,11 @@ def build(L):
     errs, m = check(lv, T, J)
     return lv, errs, m
 
+def classic_wall_h(th):
+    """wysokosc scian map klasycznych: jak w mapach CS (sciany 2,5-4 razy wyzsze od gracza): otwarte 6,8 m, pod sufitem motyw + 1,6 m"""
+    return th['h'] + 1.6 if th['flags'] & 1 else 6.8
+
+
 def classic_lines(themes):
     """dopisek do mapy.h: poziomy ukladow i CLASSIC[] w kolejnosci motywow"""
     of = {i: name for name, lst in ASSIGN.items() for i in lst}
@@ -342,7 +347,7 @@ def classic_lines(themes):
             if lv.g[z][x] == '.' and not lv.v[z][x][1] and not lv.v[z][x][3]: lv.g[z][x] = ','
         o.append(' { /* %d */ L"%s",' % (i, th['name']))
         o.append('   FL_%s, %s, %s, WL_%s, %s, %s, %.1ff, %s, %d, %s,' % (th['floor'][0], c(th['floor'][1]), c(th['floor'][2]), th['wall'][0],
-                 c(th['wall'][1]), c(th['wall'][2]), th['h'], c(th['sky']), th['flags'], c(th['run'])))
+                 c(th['wall'][1]), c(th['wall'][2]), classic_wall_h(th), c(th['sky']), th['flags'], c(th['run'])))
         o.append('   { %s },' % ', '.join('{PR_%s,%d,%d}' % s for s in th['props']))
         o.append('   { %s },' % ', '.join('{%d,%d,%d,%d}' % tuple(L[s]) for s in 'ab'))
         o.append('   { %s },' % ', '.join('{%s,%s}' % (pt(node(L[s][0][0])), pt(node(L[s][1][0]))) for s in 'AB'))

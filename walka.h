@@ -237,11 +237,12 @@ static void throwNade(int mode)          /* 1 mocno, 2 slabo, 3 srednio */
 static int solidAt(V3 p)
 {
     int i;
-    if (p.y > ceilingY() - 0.05f || terrainPoint(p)) return 1;   /* granaty i przedmioty odbijaja sie od sufitu i terenu */
+    if (p.y > lobCeilY() - 0.05f || terrainPoint(p)) return 1;   /* granaty i przedmioty odbijaja sie od sufitu (takze wirtualnego) i terenu */
+    if (p.x < 0.05f || p.z < 0.05f || p.x > MW * CELL - 0.05f || p.z > MH * CELL - 0.05f) return 1;      /* nigdy poza mapa */
     for (i = 0; i < nbox; i++) {
         const Box *b = &boxes[i];
-        if (p.x > b->mn.x - 0.05f && p.x < b->mx.x + 0.05f && p.y > b->mn.y - 0.05f && p.y < b->mx.y + 0.05f &&
-            p.z > b->mn.z - 0.05f && p.z < b->mx.z + 0.05f) return 1;
+        if (p.x > b->mn.x - 0.05f && p.x < b->mx.x + 0.05f && p.y > b->mn.y - 0.05f && (b->tex == 0 || p.y < b->mx.y + 0.05f) &&
+            p.z > b->mn.z - 0.05f && p.z < b->mx.z + 0.05f) return 1;          /* sciany (tex 0) siegaja dla rzutow az do sufitu: nic nie przelatuje nad murem */
     }
     return 0;
 }
@@ -323,12 +324,13 @@ static void popFlash(V3 at)
 
 static void updateNades(float dt)
 {
-    int i, k;
+    int i, k, nsub;
     for (i = 0; i < MAX_NADES; i++) {
         Nade *n = &flying[i];
         if (!n->live) continue;
-        for (k = 0; k < 3; k++) {
-            float h = dt / 3;
+        { float sp0 = len(n->v) * dt / 0.04f; nsub = sp0 > 3.0f ? (sp0 > 40.0f ? 40 : (int)sp0 + 1) : 3; }      /* krok najwyzej ok. 4 cm */
+        for (k = 0; k < nsub; k++) {
+            float h = dt / nsub;
             V3 p;
             n->v.y -= 14.0f * h;
             p = n->p; p.x += n->v.x * h;

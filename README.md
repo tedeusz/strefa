@@ -6,6 +6,23 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.9.0
+
+- **Wyższe ściany i wirtualny sufit, jak w CS:** ściany map klasycznych są od razu wyższe (zamknięte budynki: wysokość wnętrza + 1,6 m, czyli 4,8–6,0 m; mapy na zewnątrz: 6,8 m), a nad nimi jest niewidzialny sufit dla rzutów: w mapach otwartych 9 m wyżej niż ściany, tak że w otwartym niebie granat i przedmiot wciąż mają dokąd lecieć, ale nie uciekają z mapy. Mapy tematyczne (nie klasyczne) bez zmian.
+- **Przedmioty już nie giną i nie przelatują przez ściany:** mniejsze kroki ruchu przy szybkim locie (nie więcej niż ok. 4 cm), ściany sięgają dla przedmiotów aż do sufitu (nie da się wylądować na ich szczycie), przedmiot spoczywający na krawędzi muru zsuwa się, a przedmiot, który znalazłby się w ścianie, wraca do ostatniego bezpiecznego miejsca; wymuszone położenie szuka wolnego pola w promieniu do 40 m. Przetestowane na 1440 losowych rzutach: 0 poza mapą, 0 w ścianie, 0 na szczycie muru.
+- **Profiler pod F8:** nakładka pokazuje średnią i maksimum z ostatniej sekundy: klatki na sekundę, czas klatki, liczbę klatek ponad 20/33/50 ms, czasy faz (wejście, gracz, boty, runda, efekty, dźwięk, rysowanie z podziałem na cień/scenę/obróbkę/HUD, swap, uśpienie) i czas karty graficznej (zapytania GPU, jeśli karta je udostępnia), a także, ile kafelków świata jest w kadrze. Co 5 s dopisuje wiersz do `strefa-profil.txt` obok gry (z nazwą karty i ustawieniami), żeby można było wysłać pomiar.
+- **Mniej skoków w logice botów:** wybór stanowiska z osłoną robił naraz kilkaset kosztownych testów widoczności; teraz test wykonuje tylko kandydat, który wygrałby ocenę (średnio 6 testów zamiast ok. 200–450 na wywołanie), wynik bez zmian. Mierzone na 24 mapach: średni koszt logiki ok. 1,4 ms na klatkę.
+- **Świat rysowany tylko tam, gdzie patrzysz:** mapa jest dzielona na kafelki 16 × 16 m (osobne listy ścian, terenu i rekwizytów); w kadrze rysuje się średnio ok. 40% kafelków, a cień słońca tylko kafelki w objętości światła. Odrzucane są też boty, przedmioty, rzucone rzeczy, niszczone rekwizyty, odłamki i cząstki poza kadrem i poza objętością cienia. Zapas w obwiedniach sprawia, że nic nie znika na brzegu ekranu: obraz z odrzucaniem i bez niego porównany piksel w piksel na ponad 500 widokach (oba tryby map, z cieniem i bez, z botami i przedmiotami w kadrze): bez różnic poza pojedynczymi pikselami szumu karty programowej. Obwiednie kafelków sprawdzone dokładnie (tryb sprzężenia zwrotnego OpenGL) na wszystkich mapach: 0 błędów. Nie ma przeszukiwania widoczności za ścianami (PVS, zapytania okluzji): to ryzykowne i pominięte.
+- **Postacie, przedmioty i rekwizyty z list zamiast z pojedynczych wierzchołków:** elipsoidy, rury i pudełka, które co klatkę mają te same parametry, zapisują się w listach wyświetlania przy drugim użyciu. Wywołania wierzchołków na klatkę (9 botów): postacie ok. 48,6 tys. → 14,8 tys., przedmioty na ziemi 10,9 tys. → 0, niszczone rekwizyty 8,7 tys. → 0,85 tys.; obraz ten sam. Na Androidzie bez zmian (osobna powłoka OpenGL).
+
+Pomiary czasu karty graficznej i prawdziwych klatek na sekundę trzeba zrobić na Twoim komputerze: nakładka F8 i plik `strefa-profil.txt` są po to. Pomiary w środowisku testowym (karta programowa) pokazują tylko względne zmiany po stronie procesora.
+
+### Plan na następną wersję (mapy)
+
+- Zamknięte budynki z sufitem w części przejść i pomieszczeń map klasycznych, tak jak w CS (np. domek na Inferno przy respie i przy bombsite A, pokoje przy B i pałac przy A na Mirage, szczur na Dust II, jaskinia na Ancient, bombsite'y na Nuke wewnątrz budynku z wejściami).
+- Informacja, z jakiej mapy CS jest wzorowany układ: w opisie mapy i w czasie gry.
+- Symboliczne opisy miejscówek (callouty jak w CS) z informacją, gdzie aktualnie jesteś.
+
 ## Nowości w 2.8.2
 
 - **Krótszy rzut przedmiotami i granatami:** referencyjny zasięg (mocny, średni i słaby rzut) jest o 33% mniejszy niż w 2.8.1, czyli w przybliżeniu taki jak przed wydłużeniem o połowę. Zmierzone na równym torze (pierwsze lądowanie): granat mocno 26,9 → 17,7 m, średnio 14,9 → 9,9 m, słabo 4,6 → 3,1 m; przedmioty podobnie (mocno ok. 24–25 → 16–17 m, średnio ok. 14 → 9,5 m, słabo 5,3 → 3,6 m). Bonusy za bieg i skok działają tak jak wcześniej. Rzut ciałami bez zmian. Boty rzucają przedmiotami wolniej (łuk trwa dłużej), ale nadal w upatrzony punkt.
@@ -650,7 +667,8 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `wyniki.h` – statystyki meczu
 - `mapy.h` – układy map obu trybów
 - `poziomy.h` – wysokości: chodzenie po schodach i pomostach, strzały przez piętra, ścieżki botów
-- `swiat.h` – tekstury map, przedmioty, niebo i otoczenie
+- `swiat.h` – tekstury map, przedmioty, niebo i otoczenie, kafelki świata do odrzucania poza kadrem
+- `profil.h` – profiler pod F8 i plik `strefa-profil.txt`
 - `Strefa-1.13.1.exe` – gotowy program (64-bit)
 - `WERSJA` – numer wersji, trafia do nazw plików exe i APK
 - `build.sh` – kompilacja

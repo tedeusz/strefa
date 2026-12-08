@@ -19,6 +19,13 @@
 #include <wchar.h>
 #endif
 
+#ifndef STREFA_ANDROID
+/* budowa listy wyświetlania w toku (listy nie mogą się zagnieżdżać: pamięć podręczna brył wtedy nie zapisuje nowych list) */
+static int listBuild;
+#define glNewList(l, m) (listBuild++, glNewList(l, m))
+#define glEndList() (glEndList(), listBuild--)
+#endif
+
 #define PI 3.14159265f
 #define MWMAX 64                /* najwieksza mapa: pola */
 #define MHMAX 80
@@ -209,6 +216,7 @@ static float sprawl, throwArm, pushArm, kickLeg;  /* poza modelu: upadek; reka w
 static float climbK, climbPh;                        /* poza modelu: wspinaczka po drabinie (0..1) i jej faza */
 static float rayTerrain(V3 o, V3 d, float maxd, V3 *n);      /* w poziomy.h */
 static float lvlTop;
+#include "profil.h"                           /* profiler F8: czas faz klatki i karty graficznej */
 #if defined(STREFA_R2) && !defined(STREFA_ANDROID)
 #include "r2.h"                               /* silnik 2.0: shadery, cienie, HDR (patrz docs/silnik-2.md) */
 #define R2_BUILD 1
@@ -2048,7 +2056,22 @@ static void setMode(int classic)
 
 static void drawWorld(int ceiling)
 {
-    glCallList(worldList);
+    if (cullWorld && tilesReady) {                       /* tylko kafelki, które trafiają w widok (kamery albo światła cienia) */
+        GLuint ids[3 * TILE_MAX + 2];
+        int n = 0, t, k, seen = 0;
+        cullFromGL();
+        ids[n++] = tileFloor;
+        for (k = 0; k < 3; k++) {
+            if (k == 2) ids[n++] = tileSites;           /* kolejność jak w jednej liście: ściany, teren, ślady, znaki, rekwizyty */
+            for (t = 0; t < nTileX * nTileZ; t++)
+                if (wTile[t].used[k] && cullSeen(wTile[t].mn[k], wTile[t].mx[k])) { ids[n++] = wTile[t].list[k]; if (k == 0) seen++; }
+        }
+        tilesSeen = seen; tilesAll = nTileX * nTileZ;
+#ifndef STREFA_ANDROID
+        glCallLists(n, GL_UNSIGNED_INT, ids);
+#endif
+    } else
+        glCallList(worldList);
     if (ceiling && (mapSet[curMap].flags & MF_CEILING)) drawCeiling();
 }
 
@@ -2082,7 +2105,7 @@ static void drawBots(void)
         Bot *b = &bots[i];
         int w = botGun(b), pistol = isPistol(w);
         float swing;
-        if (hiddenByCam(i)) continue;
+        if (hiddenByCam(i) || !cullSphere(v3(b->pos.x, b->pos.y + 1.0f, b->pos.z), 3.0f)) continue;
         glPushMatrix();
         glTranslatef(b->pos.x, b->pos.y, b->pos.z);
         glRotatef(-b->yaw * 180 / PI, 0, 1, 0);
@@ -2176,7 +2199,7 @@ static void drawEffects(void)
     }
     glEnd();
     for (i = 0; i < 256; i++)
-        if (parts[i].life > 0) cube(parts[i].p.x, parts[i].p.y, parts[i].p.z, 0.05f, 0.05f, 0.05f, parts[i].r, parts[i].g, parts[i].bl);
+        if (parts[i].life > 0 && cullSphere(parts[i].p, 0.3f)) cube(parts[i].p.x, parts[i].p.y, parts[i].p.z, 0.05f, 0.05f, 0.05f, parts[i].r, parts[i].g, parts[i].bl);
 }
 
 /* reka: rekaw w kolorze stroju wybranej postaci i dlon */
@@ -2589,7 +2612,7 @@ static void drawItems(void)
     for (i = 0; i < MAX_ITEMS; i++) {
         const ItemDef *d;
         float tilt, height, dist;
-        if (!ground[i].on) continue;
+        if (!ground[i].on || !cullSphere(ground[i].p, 2.5f)) continue;
         d = itemDef(ground[i].kind);
         itemRest(d, &tilt, &height);
         glPushMatrix();
@@ -2605,7 +2628,7 @@ static void drawItems(void)
                      (i == aim ? 0.80f : 0.30f * clampf((11.0f - dist) / 4.0f, 0, 1)) * (0.75f + 0.25f * sinf(t * 4 + i)), 1.0f, 0.85f, 0.30f);
     }
     for (i = 0; i < MAX_ITEMS; i++) {
-        if (!thrown[i].live) continue;
+        if (!thrown[i].live || !cullSphere(thrown[i].p, 2.5f)) continue;
         glPushMatrix();
         glTranslatef(thrown[i].p.x, thrown[i].p.y, thrown[i].p.z);
         glRotatef(thrown[i].spin, 1, 0, 0.4f);
@@ -2850,7 +2873,7 @@ static void downCamera(V3 *cam, float *camYaw, float *camPitch, float *roll)
 static int sceneMenuCam, sceneCeiling;
 static float sceneYaw, sceneAspect;
 static V3 sceneCamPos;
-static void scenePass(int shadow)
+static void scenePassInner(int shadow)
 {
     drawWorld(shadow ? 0 : sceneCeiling);
     if (sceneMenuCam) return;
@@ -2870,6 +2893,13 @@ static void scenePass(int shadow)
     drawEffects();
     drawNades(sceneYaw);
     drawMarkers(sceneCamPos, sceneYaw);
+}
+static void scenePass(int shadow)
+{
+    cullFromGL();                                    /* widok kamery albo światła: z niego odrzucane jest to, co poza kadrem */
+    cullActive = cullWorld;
+    scenePassInner(shadow);
+    cullActive = 0;
 }
 /* bron zawsze w zwyklym kacie widzenia */
 static void sceneWeapon(void)
@@ -2971,7 +3001,10 @@ static void render(void)
         scenePass(0);
         if (!menuCam) sceneWeapon();
     }
+    PROF_B(PF_HUD);
     drawHud();
+    drawProfile();
+    PROF_E(PF_HUD);
 #ifdef R2_BUILD
     drawGfxMode();
 #endif
@@ -3075,6 +3108,7 @@ static LRESULT CALLBACK wndProc(HWND h, UINT m, WPARAM w, LPARAM l)
 static void handleKeys(void)
 {
     if (pressed[VK_F11]) toggleFullscreen();
+    if (pressed[VK_F8]) { profToggle(); say(profOn ? L"Profiler włączony (F8): wyniki także w strefa-profil.txt" : L"Profiler wyłączony (F8)"); }
     if (pressed[VK_F7]) { radarMode ^= 1; say(radarMode ? L"Radar: wokół gracza, obracany (F7)" : L"Radar: cała mapa, stały (F7)"); }
 #ifdef R2_BUILD
     if (pressed[VK_F9]) {                           /* pelna -> bez cieni -> prosta -> klasyczna */
@@ -3256,27 +3290,34 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prevInst, PWSTR cmd, int show)
         QueryPerformanceCounter(&now);
         dt = (float)(now.QuadPart - last.QuadPart) / (float)freq.QuadPart;
         last = now;
+        profFrame(dt * 1000.0);                        /* poprzednia klatka w calosci (przed obcieciem dt) */
         if (dt > 0.05f) dt = 0.05f;
+        PROF_B(PF_INPUT);
 
         netTick(dt);
         handleKeys();
         if (!wasPlaying) { mousePressed = mousePressedR = 0; mouseDX = mouseDY = 0; mouseDown = mouseDownR = 0; nadeArm = 0; }
         grabMouse(focused && state == ST_PLAY);
+        PROF_E(PF_INPUT);
         if (state == ST_PLAY) {
-            updatePlayer(dt);
-            if (netOn) netFrame(dt);
+            PROF_B(PF_PLAYER); updatePlayer(dt); PROF_E(PF_PLAYER);
+            if (netOn) { PROF_B(PF_ROUND); netFrame(dt); PROF_E(PF_ROUND); }
             else {
-                if (state == ST_PLAY) updateBots(dt);
-                if (state == ST_PLAY) updateRound(dt);
+                PROF_B(PF_BOTS); if (state == ST_PLAY) updateBots(dt); PROF_E(PF_BOTS);
+                PROF_B(PF_ROUND); if (state == ST_PLAY) updateRound(dt); PROF_E(PF_ROUND);
             }
-        } else if (netOn && state == ST_PAUSE) netFrame(dt);
-        if (state != ST_PAUSE) updateEffects(dt);
-        pumpAudio();
+        } else if (netOn && state == ST_PAUSE) { PROF_B(PF_ROUND); netFrame(dt); PROF_E(PF_ROUND); }
+        PROF_B(PF_EFFECTS); if (state != ST_PAUSE) updateEffects(dt); PROF_E(PF_EFFECTS);
+        PROF_B(PF_AUDIO); pumpAudio(); PROF_E(PF_AUDIO);
+        PROF_B(PF_RENDER);
         render();
-        SwapBuffers(hdc);
+        PROF_E(PF_RENDER);
+        PROF_B(PF_SWAP); SwapBuffers(hdc); PROF_E(PF_SWAP);
+        PROF_B(PF_IDLE);
         if (IsIconic(hwnd)) Sleep(50);
         else if (!swapInterval) Sleep(5);
         else Sleep(1);
+        PROF_E(PF_IDLE);
     }
     grabMouse(0);
     if (audioOk) { waveOutReset(wo); waveOutClose(wo); }

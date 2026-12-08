@@ -72,6 +72,13 @@ static void buildMap(void)
 /* wysokosc sufitu na zamknietych mapach (na otwartych nic nie ogranicza) */
 static float ceilingY(void) { return mapSet[curMap].flags & MF_CEILING ? mapSet[curMap].wallH + lvlTop : 1e9f; }
 
+/* sufit rzutow: przedmioty i granaty nie wylatuja ponad sciany (jak niebo z blokada w CS), takze na mapach otwartych; gracza i pociskow nie dotyczy */
+static float lobCeilY(void)
+{
+    const MapDef *m = &mapSet[curMap];
+    return m->wallH + lvlTop + (m->flags & MF_CEILING ? 0.0f : 9.0f);     /* na zewnatrz wysoko, zeby wygladalo jak niebo; ucieczke ponad mur blokuje przedluzenie scian (solidAt) */
+}
+
 static int overlaps(V3 p, float h)
 {
     int i;

@@ -281,7 +281,7 @@ static void launch(int kind, int from, V3 start, V3 vel)
     thrown[i].live = 1; thrown[i].hot = 1;
     thrown[i].kind = kind; thrown[i].from = from;
     thrown[i].p = start; thrown[i].v = vel;
-    thrown[i].spin = 0; thrown[i].age = 0;
+    thrown[i].spin = 0; thrown[i].age = 0; thrown[i].safe = start;
 }
 
 static void itemHit(int victim, ThrownItem *it, V3 at)
@@ -345,6 +345,50 @@ static int itemTouches(const ThrownItem *it, V3 dir, float len_)
     return found;
 }
 
+/* gdzie postawic przedmiot, jesli lezalby w scianie albo na jej szczycie (nieosiagalnie): najblizsze wolne miejsce na ziemi */
+static V3 itemFreeSpot(V3 p)
+{
+    int r, a;
+    V3 q = v3(p.x, pointFloor(p), p.z);
+    if (!overlaps(q, 0.3f)) return q;
+    for (r = 1; r <= 100; r++)
+        for (a = 0; a < 16; a++) {
+            V3 c = v3(p.x + cosf(a * PI / 8) * r * 0.4f, 0, p.z + sinf(a * PI / 8) * r * 0.4f);
+            if (c.x < 0.5f || c.z < 0.5f || c.x > MW * CELL - 0.5f || c.z > MH * CELL - 0.5f) continue;
+            c.y = pointFloor(c);
+            if (!overlaps(c, 0.3f)) return c;
+        }
+    return q;
+}
+
+static int insideWall(V3 p)
+{
+    int i;
+    for (i = 0; i < nbox; i++) {
+        const Box *b = &boxes[i];
+        if (b->tex == 0 && p.x > b->mn.x && p.x < b->mx.x && p.y > b->mn.y && p.y < b->mx.y && p.z > b->mn.z && p.z < b->mx.z) return 1;
+    }
+    return 0;
+}
+
+/* czy punkt jest tuz nad szczytem sciany (bryla tex 0)? wtedy zwraca kierunek w strone najblizszej krawedzi */
+static int onWallTop(V3 p, V3 *out)
+{
+    int i;
+    for (i = 0; i < nbox; i++) {
+        const Box *b = &boxes[i];
+        float dl, dr, df, db, m;
+        if (b->tex != 0 || p.x < b->mn.x || p.x > b->mx.x || p.z < b->mn.z || p.z > b->mx.z || fabsf(p.y - b->mx.y) > 0.3f) continue;
+        dl = p.x - b->mn.x; dr = b->mx.x - p.x; df = p.z - b->mn.z; db = b->mx.z - p.z;
+        m = dl; *out = v3(-1, 0, 0);
+        if (dr < m) { m = dr; *out = v3(1, 0, 0); }
+        if (df < m) { m = df; *out = v3(0, 0, -1); }
+        if (db < m) { m = db; *out = v3(0, 0, 1); }
+        return 1;
+    }
+    return 0;
+}
+
 static void updateItems(float dt)
 {
     int i, k;
@@ -354,11 +398,15 @@ static void updateItems(float dt)
     if (noteT > 0) noteT -= dt;
     for (i = 0; i < MAX_ITEMS; i++) {
         ThrownItem *it = &thrown[i];
-        int resting = 0;
+        int resting = 0, nsub;
         if (!it->live) continue;
         it->age += dt;
-        for (k = 0; k < 4; k++) {
-            float h = dt / 4, speed;
+        {   /* szybki przedmiot nie moze przeskoczyc cienkiej przeszkody (np. skrzydla drzwi): krok najwyzej ok. 4 cm, takze przy skoku czasu klatki */
+            float sp0 = len(it->v) * dt / 0.04f;
+            nsub = sp0 > 4.0f ? (sp0 > 40.0f ? 40 : (int)sp0 + 1) : 4;
+        }
+        for (k = 0; k < nsub; k++) {
+            float h = dt / nsub, speed;
             V3 p;
             it->v.y -= 14.0f * h;
             speed = len(it->v);
@@ -388,13 +436,20 @@ static void updateItems(float dt)
                 it->v.y *= -0.25f;
                 it->v.x *= 0.60f; it->v.z *= 0.60f;
                 it->hot = 0;
+                if (resting) {                                                   /* na szczycie sciany nie zostaje: stacza sie ku krawedzi */
+                    V3 out;
+                    if (onWallTop(it->p, &out)) { resting = 0; it->v = v3(out.x * 4.0f, 1.0f, out.z * 4.0f); }
+                }
             } else it->p.y = p.y;
         }
+        if (solidAt(it->p)) { it->p = it->safe; it->v = mul(it->v, 0.3f); }               /* wciaz w scianie (zamknieta bryla, drzwi): wroc na ostatnie dobre miejsce */
+        else it->safe = it->p;
         it->spin += dt * len(it->v) * 70;
         if ((resting && len(it->v) < 1.5f) || it->age > 6.0f) {
             V3 p = it->p;
             p.y -= 0.08f;
             if (p.y < 0 || !solidAt(v3(p.x, p.y - 0.05f, p.z))) p.y = pointFloor(it->p);
+            { V3 q; if (onWallTop(p, &q) || insideWall(add(p, v3(0, 0.1f, 0)))) p = itemFreeSpot(p); }
             it->live = 0;
             itemLay(it->kind, p);
         }

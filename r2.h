@@ -600,6 +600,7 @@ static void r2Frame(V3 cam, float near_, float far_, void (*sceneFn)(int pass), 
         lightVP[i * 4 + j] = s;
     }
     if (r2Q >= 2) {                                     /* mapa cienia: tylko w pelnej jakosci */
+        PROF_B(PF_SHADOW); PROF_GB(0);
         r2BindFramebuffer(GL_FRAMEBUFFER, r2fShadow);
         glViewport(0, 0, R2_SHADOW, R2_SHADOW);
         glClear(GL_DEPTH_BUFFER_BIT);
@@ -612,9 +613,11 @@ static void r2Frame(V3 cam, float near_, float far_, void (*sceneFn)(int pass), 
         sceneFn(1);
         glDisable(GL_POLYGON_OFFSET_FILL);
         glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+        PROF_GE(0); PROF_E(PF_SHADOW);
     }
 
     /* --- glowny przebieg do bufora HDR */
+    PROF_B(PF_SCENE); PROF_GB(1);
     r2BindFramebuffer(GL_FRAMEBUFFER, r2fScene);
     glViewport(0, 0, r2W, r2H);
     glClearColor(powf(sky[0], 2.2f), powf(sky[1], 2.2f), powf(sky[2], 2.2f), 1);
@@ -663,6 +666,7 @@ static void r2Frame(V3 cam, float near_, float far_, void (*sceneFn)(int pass), 
     glMatrixMode(GL_PROJECTION); glLoadIdentity();
     glMatrixMode(GL_MODELVIEW); glLoadIdentity();
     glDisable(GL_DEPTH_TEST); glDisable(GL_BLEND);
+    PROF_GE(1); PROF_E(PF_SCENE); PROF_B(PF_POST); PROF_GB(2);
 
     /* --- bloom: jasne punkty do polowy, rozmycie w dwoch rozdzielczosciach */
     if (r2Q >= 1) {
@@ -702,6 +706,7 @@ static void r2Frame(V3 cam, float near_, float far_, void (*sceneFn)(int pass), 
     r2Uniform1i(R2U(r2pFxaa, "uScene"), 0); r2Uniform2f(R2U(r2pFxaa, "uPx"), 1.0f / r2W, 1.0f / r2H);
     r2Quad();
     r2UseProgram(0);
+    PROF_GE(2); PROF_E(PF_POST);
     r2ActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, 0);
     glClear(GL_DEPTH_BUFFER_BIT);

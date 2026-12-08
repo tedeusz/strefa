@@ -1015,6 +1015,70 @@ static void drawStairs(const Lvl *l, int x, int z, int pass)
     }
 }
 
+/* ---- kafelki swiata: swiat budowany jest takze jako osobne listy kafelkow TILE x TILE pol (culling widoku i cienia) ---- */
+#define TILE 8
+#define TILE_MAX 96
+enum { BK_ALL, BK_FLOOR, BK_BOX, BK_TERRAIN, BK_SITES, BK_PROP };
+static int bakeKind = BK_ALL, bakeX0, bakeZ0, bakeX1, bakeZ1;
+#define BAKE_OUT(x, z) (bakeKind != BK_ALL && ((x) < bakeX0 || (x) >= bakeX1 || (z) < bakeZ0 || (z) >= bakeZ1))
+static int boxCellX(int i) { int c = (int)((boxes[i].mn.x + boxes[i].mx.x) * 0.5f / CELL); return c < 0 ? 0 : c >= MW ? MW - 1 : c; }
+static int boxCellZ(int i) { int c = (int)((boxes[i].mn.z + boxes[i].mx.z) * 0.5f / CELL); return c < 0 ? 0 : c >= MH ? MH - 1 : c; }
+
+typedef struct { GLuint list[3]; float mn[3][3], mx[3][3]; int used[3]; } WorldTile;     /* listy: 0 ściany, 1 teren+ślady, 2 rekwizyty */
+static WorldTile wTile[TILE_MAX];
+static int nTileX, nTileZ, tilesReady;
+static GLuint tileFloor, tileSites, tileBase;
+static int cullWorld = 1, cullActive;          /* cullWorld 0: cały świat jedną listą i bez odrzucania (porównanie w testach); cullActive: trwa rysowanie sceny 3D */
+static float cullPl[6][4];                     /* płaszczyzny widoku ostatnio rysowanego przebiegu (kamera albo światło) */
+static int cullHave, tilesSeen, tilesAll;      /* ile kafelków narysowano / ile jest (do profilera) */
+
+/* płaszczyzny widoku z macierzy projekcji i widoku OpenGL (Gribb-Hartmann) */
+#ifdef STREFA_ANDROID
+static void cullFromGL(void) { cullHave = 0; }                /* Android: brak odrzucania (powłoka GL nie ma list kafelków) */
+#else
+static void cullFromGL(void)
+{
+    float P[16], V[16], M[16];
+    int i, j, k, p;
+    glGetFloatv(GL_PROJECTION_MATRIX, P);
+    glGetFloatv(GL_MODELVIEW_MATRIX, V);
+    for (i = 0; i < 4; i++) for (j = 0; j < 4; j++) {
+        float sum = 0;
+        for (k = 0; k < 4; k++) sum += P[k * 4 + j] * V[i * 4 + k];
+        M[i * 4 + j] = sum;
+    }
+    for (p = 0; p < 6; p++) {
+        int ax = p >> 1;
+        float sg = (p & 1) ? -1.0f : 1.0f, n;
+        for (j = 0; j < 4; j++) cullPl[p][j] = M[j * 4 + 3] + sg * M[j * 4 + ax];
+        n = sqrtf(cullPl[p][0] * cullPl[p][0] + cullPl[p][1] * cullPl[p][1] + cullPl[p][2] * cullPl[p][2]);
+        if (n > 1e-9f) for (j = 0; j < 4; j++) cullPl[p][j] /= n;
+    }
+    cullHave = 1;
+}
+#endif
+
+/* 1, gdy prostopadłościan może być widoczny (zachowawczo: tylko pewne odrzucenie) */
+static int cullSeen(const float *mn, const float *mx)
+{
+    int p;
+    if (!cullHave) return 1;
+    for (p = 0; p < 6; p++) {
+        const float *q = cullPl[p];
+        float x = q[0] >= 0 ? mx[0] : mn[0], y = q[1] >= 0 ? mx[1] : mn[1], z = q[2] >= 0 ? mx[2] : mn[2];
+        if (q[0] * x + q[1] * y + q[2] * z + q[3] < -0.5f) return 0;
+    }
+    return 1;
+}
+static int cullSphere(V3 c, float r)
+{
+    int p;
+    if (!cullActive || !cullHave) return 1;
+    for (p = 0; p < 6; p++)
+        if (cullPl[p][0] * c.x + cullPl[p][1] * c.y + cullPl[p][2] * c.z + cullPl[p][3] < -r - 0.5f) return 0;
+    return 1;
+}
+
 static void drawTerrain(const MapDef *m)
 {
     static const int DX[4] = { 1, -1, 0, 0 }, DZ[4] = { 0, 0, 1, -1 };
@@ -1028,7 +1092,7 @@ static void drawTerrain(const MapDef *m)
             for (x = 0; x < MW; x++) {
                 const Lvl *l = &m->lvl[z * MW + x];
                 float x0 = x * CELL, z0 = z * CELL, x1 = x0 + CELL, z1 = z0 + CELL, D = deckAt(x, z);
-                if (cellAt(x, z) == '#') continue;
+                if (BAKE_OUT(x, z) || cellAt(x, z) == '#') continue;
                 if (l->ramp) {
                     drawStairs(l, x, z, pass);
                     if (pass) {                                  /* konce schodow nad nizszym sasiadem */
@@ -1077,7 +1141,7 @@ static void drawTerrain(const MapDef *m)
             const Lvl *l = &m->lvl[z * MW + x];
             RGB8 edge = tint(col3(m->run), 0.9f);
             float x0 = x * CELL, z0 = z * CELL;
-            if (cellAt(x, z) == '#') continue;
+            if (BAKE_OUT(x, z) || cellAt(x, z) == '#') continue;
             for (e = 0; e < 4; e++) {
                 float mx = x0 + 1 + DX[e], mz = z0 + 1 + DZ[e], own = groundAt(x, z, mx, mz), D = deckAt(x, z);
                 int nx = x + DX[e], nz = z + DZ[e];
@@ -1106,7 +1170,7 @@ static void drawDecals(const MapDef *m)
         for (x = 0; x < MW; x++) {
             float x0 = x * CELL, z0 = z * CELL;
             float y = 0;
-            if (m->row[z][x] != ',' || (m->lvl && m->lvl[z * MW + x].ramp)) continue;
+            if (BAKE_OUT(x, z) || m->row[z][x] != ',' || (m->lvl && m->lvl[z * MW + x].ramp)) continue;
             y = groundAt(x, z, x0 + 1, z0 + 1);
             if (m->floorKind == FL_ASPHALT) {                      /* przerywana linia */
                 sbox(x0 + 1, y + 0.004f, z0 + 1, 0.14f, 0.006f, 1.2f, run);
@@ -1224,54 +1288,63 @@ static void drawStatic(void)
 {
     const MapDef *m = &mapSet[curMap];
     int i, x, z;
+    int all = bakeKind == BK_ALL;
     int full = m->wallKind == WL_STAINED || m->wallKind == WL_WAINSCOT || m->wallKind == WL_TENEMENT || m->wallKind == WL_HULL ||
                m->wallKind == WL_STRIPES || m->wallKind == WL_NOISEWALL || m->wallKind == WL_TREELINE || m->wallKind == WL_MARBLE ||
                m->wallKind == WL_WOODPANEL || m->wallKind == WL_PLASTER || m->wallKind == WL_PLANKS || m->wallKind == WL_PLYWOOD;
-    drawBackdrop(m);
-    glEnable(GL_TEXTURE_2D);
-    glBindTexture(GL_TEXTURE_2D, texFloor);
-    glColor3f(1, 1, 1);
-    glBegin(GL_QUADS);
-    glTexCoord2f(0, 0); glVertex3f(0, 0, 0);
-    glTexCoord2f(0, MH); glVertex3f(0, 0, MH * CELL);
-    glTexCoord2f(MW, MH); glVertex3f(MW * CELL, 0, MH * CELL);
-    glTexCoord2f(MW, 0); glVertex3f(MW * CELL, 0, 0);
-    glEnd();
-    glBindTexture(GL_TEXTURE_2D, texWall);
-    for (i = 0; i < nbox; i++)
-        if (boxes[i].tex == 0) {
-            V3 top = boxes[i].mx;
-            if (!m->lvl) top.y = m->wallH;    /* kolizja zewnetrznego muru bywa wyzsza niz widok */
-            drawBox(boxes[i].mn, top, 1, 1, 1, 1, full ? m->wallH : 2.0f);
-        }
-    glDisable(GL_TEXTURE_2D);
-    drawTerrain(m);
-    capClear();
-    capOn = 1;
-    drawDecals(m);
-    drawSites(m);
-    for (z = 0; z < MH; z++)
-        for (x = 0; x < MW; x++) {
-            char ch = m->row[z][x];
-            const Slot *s;
-            float w, d;
-            if (!isProp(ch)) continue;
-            s = &m->slot[(ch | 32) - 'a'];
-            slotSize(s, ch, &w, &d);
-            glPushMatrix();
-            {
-                float y = groundAt(x, z, (x + 0.5f) * CELL, (z + 0.5f) * CELL);
-                glTranslatef(x * CELL + w / 2, y, z * CELL + d / 2);
-                capIdentity();
-                capTranslate(x * CELL + w / 2, y, z * CELL + d / 2);
+    if (all || bakeKind == BK_FLOOR) {
+        drawBackdrop(m);
+        glEnable(GL_TEXTURE_2D);
+        glBindTexture(GL_TEXTURE_2D, texFloor);
+        glColor3f(1, 1, 1);
+        glBegin(GL_QUADS);
+        glTexCoord2f(0, 0); glVertex3f(0, 0, 0);
+        glTexCoord2f(0, MH); glVertex3f(0, 0, MH * CELL);
+        glTexCoord2f(MW, MH); glVertex3f(MW * CELL, 0, MH * CELL);
+        glTexCoord2f(MW, 0); glVertex3f(MW * CELL, 0, 0);
+        glEnd();
+    }
+    if (all || bakeKind == BK_BOX) {
+        if (!all) { glEnable(GL_TEXTURE_2D); glColor3f(1, 1, 1); }
+        glBindTexture(GL_TEXTURE_2D, texWall);
+        for (i = 0; i < nbox; i++)
+            if (boxes[i].tex == 0 && (all || !BAKE_OUT(boxCellX(i), boxCellZ(i)))) {
+                V3 top = boxes[i].mx;
+                if (!m->lvl) top.y = m->wallH;    /* kolizja zewnetrznego muru bywa wyzsza niz widok */
+                drawBox(boxes[i].mn, top, 1, 1, 1, 1, full ? m->wallH : 2.0f);
             }
-            if (d > w) { float t = w; w = d; d = t; glRotatef(90, 0, 1, 0); capRotate(90, 1); }
-            else if ((x * 7 + z * 3) % 2 && w == d && w <= CELL) { glRotatef(90, 0, 1, 0); capRotate(90, 1); }
-            drawProp(s->type, w, d, x * 31 + z * 17 + 5);
-            glPopMatrix();
-        }
-    capOn = 0;
-    capIndex(curMap);
+        glDisable(GL_TEXTURE_2D);
+    }
+    if (all || bakeKind == BK_TERRAIN) {
+        drawTerrain(m);
+        if (all) { capClear(); capOn = 1; }
+        drawDecals(m);
+    }
+    if (all || bakeKind == BK_SITES) drawSites(m);
+    if (all || bakeKind == BK_PROP) {
+        if (!all) glDisable(GL_TEXTURE_2D);
+        for (z = 0; z < MH; z++)
+            for (x = 0; x < MW; x++) {
+                char ch = m->row[z][x];
+                const Slot *s;
+                float w, d;
+                if (!isProp(ch) || BAKE_OUT(x, z)) continue;
+                s = &m->slot[(ch | 32) - 'a'];
+                slotSize(s, ch, &w, &d);
+                glPushMatrix();
+                {
+                    float y = groundAt(x, z, (x + 0.5f) * CELL, (z + 0.5f) * CELL);
+                    glTranslatef(x * CELL + w / 2, y, z * CELL + d / 2);
+                    capIdentity();
+                    capTranslate(x * CELL + w / 2, y, z * CELL + d / 2);
+                }
+                if (d > w) { float t = w; w = d; d = t; glRotatef(90, 0, 1, 0); capRotate(90, 1); }
+                else if ((x * 7 + z * 3) % 2 && w == d && w <= CELL) { glRotatef(90, 0, 1, 0); capRotate(90, 1); }
+                drawProp(s->type, w, d, x * 31 + z * 17 + 5);
+                glPopMatrix();
+            }
+    }
+    if (all) { capOn = 0; capIndex(curMap); }
 }
 
 static void drawCeiling(void)
@@ -1297,6 +1370,74 @@ static void drawCeiling(void)
         { int x, z; for (z = 4; z < MH; z += 5) for (x = 4; x < MW; x += 5) sbox(x * CELL + 1, h - 0.04f, z * CELL + 1, 1.4f, 0.06f, 0.5f, rgb(255, 252, 232)); }
 }
 
+/* świat jeszcze raz, jako listy kafelków; obwiednie liczone zachowawczo (z zapasem), zweryfikowane testem */
+static void bakeTiles(void)
+{
+    const MapDef *m = &mapSet[curMap];
+    int tx, tz, k, i, x, z, n;
+    float top = m->wallH + lvlTop + 1.0f;
+    nTileX = (MW + TILE - 1) / TILE; nTileZ = (MH + TILE - 1) / TILE;
+    n = nTileX * nTileZ;
+    tilesReady = 0;
+#ifdef STREFA_ANDROID
+    return;
+#endif
+    if (n > TILE_MAX) return;                           /* za duża mapa: zostaje jedna lista */
+    if (!tileBase) tileBase = glGenLists(TILE_MAX * 3 + 2);
+    tileFloor = tileBase; tileSites = tileBase + 1;
+    for (i = 0; i < n; i++) for (k = 0; k < 3; k++) wTile[i].list[k] = tileBase + 2 + i * 3 + k;
+    bakeKind = BK_FLOOR; glNewList(tileFloor, GL_COMPILE); drawStatic(); glEndList();
+    bakeKind = BK_SITES; glNewList(tileSites, GL_COMPILE); drawStatic(); glEndList();
+    for (tz = 0; tz < nTileZ; tz++)
+        for (tx = 0; tx < nTileX; tx++) {
+            WorldTile *t = &wTile[tz * nTileX + tx];
+            static const int KIND[3] = { BK_BOX, BK_TERRAIN, BK_PROP };
+            float x0 = tx * TILE * CELL, z0 = tz * TILE * CELL, x1 = (tx + 1) * TILE * CELL, z1 = (tz + 1) * TILE * CELL;
+            bakeX0 = tx * TILE; bakeX1 = bakeX0 + TILE; bakeZ0 = tz * TILE; bakeZ1 = bakeZ0 + TILE;
+            memset(t->used, 0, sizeof t->used);
+            for (k = 0; k < 3; k++) { t->mn[k][0] = t->mn[k][1] = t->mn[k][2] = 1e9f; t->mx[k][0] = t->mx[k][1] = t->mx[k][2] = -1e9f; }
+            for (i = 0; i < nbox; i++) {                /* ściany: obwiednia sumy brył przypisanych do kafelka */
+                const Box *b;
+                float ty;
+                if (boxes[i].tex != 0 || BAKE_OUT(boxCellX(i), boxCellZ(i))) continue;
+                b = &boxes[i];
+                ty = !m->lvl ? m->wallH : b->mx.y;
+                if (ty < b->mx.y) ty = b->mx.y;
+                t->used[0] = 1;
+                if (b->mn.x < t->mn[0][0]) t->mn[0][0] = b->mn.x; if (b->mn.y < t->mn[0][1]) t->mn[0][1] = b->mn.y; if (b->mn.z < t->mn[0][2]) t->mn[0][2] = b->mn.z;
+                if (b->mx.x > t->mx[0][0]) t->mx[0][0] = b->mx.x; if (ty > t->mx[0][1]) t->mx[0][1] = ty; if (b->mx.z > t->mx[0][2]) t->mx[0][2] = b->mx.z;
+            }
+            t->used[1] = m->lvl != NULL;                /* teren i ślady: cały zakres pól kafelka */
+            for (z = bakeZ0; z < bakeZ1 && z < MH && !t->used[1]; z++) for (x = bakeX0; x < bakeX1 && x < MW; x++) if (m->row[z][x] == ',') { t->used[1] = 1; break; }
+            t->mn[1][0] = x0 - 0.5f; t->mn[1][1] = -3.0f; t->mn[1][2] = z0 - 0.5f;
+            t->mx[1][0] = x1 + 0.5f; t->mx[1][1] = top; t->mx[1][2] = z1 + 0.5f;
+            for (z = bakeZ0; z < bakeZ1 && z < MH; z++)  /* rekwizyty: z zapasem na rozmiar i obrót */
+                for (x = bakeX0; x < bakeX1 && x < MW; x++) {
+                    float w, d, r;
+                    const Slot *sl;
+                    char ch = m->row[z][x];
+                    if (!isProp(ch)) continue;
+                    sl = &m->slot[(ch | 32) - 'a'];
+                    slotSize(sl, ch, &w, &d);
+                    r = (w > d ? w : d) * 1.2f + 3.0f;
+                    t->used[2] = 1;
+                    if (x * CELL - r < t->mn[2][0]) t->mn[2][0] = x * CELL - r;
+                    if (z * CELL - r < t->mn[2][2]) t->mn[2][2] = z * CELL - r;
+                    if (x * CELL + r + w > t->mx[2][0]) t->mx[2][0] = x * CELL + r + w;
+                    if (z * CELL + r + d > t->mx[2][2]) t->mx[2][2] = z * CELL + r + d;
+                    t->mn[2][1] = -3.0f; t->mx[2][1] = top + 8.0f;
+                }
+            for (k = 0; k < 3; k++) {
+                bakeKind = KIND[k];
+                glNewList(t->list[k], GL_COMPILE);
+                drawStatic();
+                glEndList();
+            }
+        }
+    bakeKind = BK_ALL;
+    tilesReady = 1;
+}
+
 /* tekstury i lista wyswietlania dla wybranej mapy */
 static void loadMapGraphics(void)
 {
@@ -1309,6 +1450,7 @@ static void loadMapGraphics(void)
     texWall = cvUpload(1);
     if (!worldList) worldList = glGenLists(1);
     glNewList(worldList, GL_COMPILE);
-    drawStatic();
+    drawStatic();                                       /* caly swiat (i zapis do śladów po kulach) */
     glEndList();
+    bakeTiles();
 }

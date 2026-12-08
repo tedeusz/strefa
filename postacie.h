@@ -869,10 +869,48 @@ static float lightAt(float nx, float ny, float nz)
 }
 static void colorLit(RGB8 c, float s) { glColor3f(clampf(c.r / 255.0f * s, 0, 1), clampf(c.g / 255.0f * s, 0, 1), clampf(c.b / 255.0f * s, 0, 1)); }
 
+/* ------------------------------------------------------------ pamięć podręczna brył
+ * Elipsoidy, rury i pudełka postaci, przedmiotów i rekwizytów mają co klatkę te same parametry (poza nimi ruszają
+ * się tylko macierze), więc po drugim takim samym wywołaniu bryła ląduje w liście wyświetlania i dalej jest już
+ * tylko wywoływana: ten sam obraz, a procesor nie wysyła co klatkę dziesiątek tysięcy wierzchołków. Bryły, które co
+ * klatkę wyglądają inaczej (np. rękaw między ruchomymi punktami), nigdy się nie powtarzają i nie trafiają do pamięci. */
+#ifndef STREFA_ANDROID
+#define SHAPE_SLOTS 16384
+typedef struct { unsigned long long key, seen; GLuint list; } ShapeSlot;
+static ShapeSlot shapeSlot[SHAPE_SLOTS];
+static unsigned long long shapeKey(int kind, const float *f, int n, RGB8 c, int extra)
+{
+    unsigned long long h = 1469598103934665603ULL ^ (unsigned long long)kind;
+    int i;
+    for (i = 0; i < n; i++) { unsigned u; memcpy(&u, &f[i], 4); h = (h ^ u) * 1099511628211ULL; h ^= h >> 29; }
+    h = (h ^ ((unsigned long long)c.r | (unsigned long long)c.g << 8 | (unsigned long long)c.b << 16 | (unsigned long long)extra << 24)) * 1099511628211ULL;
+    return h ? h : 1;
+}
+/* 1: narysowane z listy; 2: rysuj teraz i zapisz (trzeba potem SHAPE_END); 0: rysuj zwyczajnie */
+static int shapeUse(unsigned long long key)
+{
+    ShapeSlot *e = &shapeSlot[key % SHAPE_SLOTS];
+    if (listBuild || capOn) return 0;
+    if (e->list && e->key == key) { glCallList(e->list); return 1; }
+    if (e->seen != key) { e->seen = key; return 0; }
+    if (e->list) glDeleteLists(e->list, 1); else e->list = glGenLists(1);
+    e->key = key;
+    glNewList(e->list, GL_COMPILE_AND_EXECUTE);
+    return 2;
+}
+#define SHAPE_END(r) do { if ((r) == 2) glEndList(); } while (0)
+#else
+#define shapeKey(k, f, n, c, e) 0ULL
+#define shapeUse(k) 0
+#define SHAPE_END(r) ((void)(r))
+#endif
+
 static void ellipsoid(float cx, float cy, float cz, float rx, float ry, float rz, RGB8 c)
 {
-    int i, j, k;
+    int i, j, k, sr;
     if (gunDry) return;
+    { float f[6] = { cx, cy, cz, rx, ry, rz }; sr = shapeUse(shapeKey(1, f, 6, c, 0)); }
+    if (sr == 1) return;
     if (capOn) {                                     /* zapis dla sladow po kulach */
         capPrim();
         for (j = 0; j < 8; j++)
@@ -896,14 +934,17 @@ static void ellipsoid(float cx, float cy, float cz, float rx, float ry, float rz
             }
         glEnd();
     }
+    SHAPE_END(sr);
 }
 
 /* sciety stozek miedzy dwoma punktami */
 static void tube(V3 a, V3 b, float r0, float r1, RGB8 c, int seg)
 {
     V3 axis = norm(sub(b, a)), up = fabsf(axis.y) < 0.9f ? v3(0, 1, 0) : v3(1, 0, 0), u, w;
-    int i, e;
+    int i, e, sr;
     if (gunDry) return;
+    { float f[8] = { a.x, a.y, a.z, b.x, b.y, b.z, r0, r1 }; sr = shapeUse(shapeKey(2, f, 8, c, seg)); }
+    if (sr == 1) return;
     u = norm(v3(up.y * axis.z - up.z * axis.y, up.z * axis.x - up.x * axis.z, up.x * axis.y - up.y * axis.x));
     w = v3(axis.y * u.z - axis.z * u.y, axis.z * u.x - axis.x * u.z, axis.x * u.y - axis.y * u.x);
     if (capOn) {
@@ -939,12 +980,16 @@ static void tube(V3 a, V3 b, float r0, float r1, RGB8 c, int seg)
         }
         glEnd();
     }
+    SHAPE_END(sr);
 }
 
 static void sbox(float x, float y, float z, float w, float h, float d, RGB8 c)
 {
     float x0 = x - w / 2, x1 = x + w / 2, y0 = y - h / 2, y1 = y + h / 2, z0 = z - d / 2, z1 = z + d / 2;
+    int sr;
     if (gunDry) return;
+    { float f[6] = { x, y, z, w, h, d }; sr = shapeUse(shapeKey(3, f, 6, c, 0)); }
+    if (sr == 1) return;
     capBox(x0, y0, z0, x1, y1, z1);
     glBegin(GL_QUADS);
     colorLit(c, lightAt(0, 1, 0));  glVertex3f(x0, y1, z0); glVertex3f(x0, y1, z1); glVertex3f(x1, y1, z1); glVertex3f(x1, y1, z0);
@@ -954,6 +999,7 @@ static void sbox(float x, float y, float z, float w, float h, float d, RGB8 c)
     colorLit(c, lightAt(1, 0, 0));  glVertex3f(x1, y0, z1); glVertex3f(x1, y0, z0); glVertex3f(x1, y1, z0); glVertex3f(x1, y1, z1);
     colorLit(c, lightAt(-1, 0, 0)); glVertex3f(x0, y0, z0); glVertex3f(x0, y0, z1); glVertex3f(x0, y1, z1); glVertex3f(x0, y1, z0);
     glEnd();
+    SHAPE_END(sr);
 }
 
 #define HEAD_Y 1.655f
