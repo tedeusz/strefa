@@ -424,6 +424,8 @@ static void drawDoors(void)
         const DoorR *d = &door[i];
         float L = doorLeafLen(d), H = d->h, T = DOOR_T;
         float r = d->kind ? 0.34f : 0.43f, g = d->kind ? 0.38f : 0.29f, b = d->kind ? 0.36f : 0.17f;
+        float hr = 0.72f, hg = 0.66f, hb = 0.30f;
+        if (curMap == 35 && !d->kind) { r = 0.95f; g = 0.94f; b = 0.91f; hr = 0.92f; hg = 0.72f; hb = 0.24f; }   /* Rezydencja: biale drzwi ze zlota klamka */
         if (d->sect) {                                          /* brama sekcyjna: szare segmenty z rowkami, unosi sie pod nadproze */
             float lift = d->ang * H, hw = d->len * 0.5f;
             int q;
@@ -447,7 +449,7 @@ static void drawDoors(void)
             drawBox(v3(0, 0, -T * 0.5f), v3(L, H, T * 0.5f), r, g, b, 0, 1);
             drawBox(v3(0.10f, 0.18f, -T * 0.5f - 0.012f), v3(L - 0.10f, H * 0.47f, T * 0.5f + 0.012f), r * 0.78f, g * 0.78f, b * 0.78f, 0, 1);
             drawBox(v3(0.10f, H * 0.53f, -T * 0.5f - 0.012f), v3(L - 0.10f, H - 0.18f, T * 0.5f + 0.012f), r * 0.78f, g * 0.78f, b * 0.78f, 0, 1);
-            if (!d->kind) drawBox(v3(L - 0.30f, 1.0f, -T * 0.5f - 0.05f), v3(L - 0.12f, 1.12f, T * 0.5f + 0.05f), 0.72f, 0.66f, 0.30f, 0, 1);
+            if (!d->kind) drawBox(v3(L - 0.30f, 1.0f, -T * 0.5f - 0.05f), v3(L - 0.12f, 1.12f, T * 0.5f + 0.05f), hr, hg, hb, 0, 1);
             glPopMatrix();
         }
     }

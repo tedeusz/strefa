@@ -299,6 +299,8 @@ static void books(float x, float y, float z, float len, int seed)
 }
 
 /* przedmiot; srodek w (0,0), l - dluzszy bok pola, s - krotszy (metry); dluzsza os = x */
+#define CORN_TRI(ax, ay, az, bx, by, bz, cx, cy, cz) do { glVertex3f(ax, ay, az); glVertex3f(bx, by, bz); glVertex3f(cx, cy, cz); if (capOn) capTri(v3(ax, ay, az), v3(bx, by, bz), v3(cx, cy, cz)); } while (0)
+static int propInterior;                         /* 1: pole przedmiotu otoczone ze wszystkich stron innymi przedmiotami/murami (lekka wersja) */
 static void drawProp(int type, float l, float s, int seed)
 {
     int i, k;
@@ -666,12 +668,27 @@ static void drawProp(int type, float l, float s, int seed)
         for (i = -2; i <= 2; i++) tube(v3(0, 0.6f, i * 0.16f - 0.02f), v3(0, 0.6f, i * 0.16f + 0.02f), 0.44f, 0.44f, rgb(200, 110, 50), 16);
         break;
     case PR_CORN:
-        if (curMap == 35) {                                              /* Rezydencja: miskant chinski - kepa jasnych lodyg z puszystymi kloskami */
-            for (i = 0; i < 24; i++) {
-                float a = hashf(i, seed) * 6.2832f, r = hashf(i, 3) * 0.55f, h = 2.3f + hashf(i, 9) * 0.9f, px = cosf(a) * r, pz = sinf(a) * r, tx = px + cosf(a) * 0.5f, tz = pz + sinf(a) * 0.5f;
-                rod(px, 0, pz, tx, h, tz, 0.03f, 172, 134, 80);
-                ball(tx, h, tz, 0.1f, 0.32f, 0.1f, 234, 218, 186);
+        if (curMap == 35) {                                              /* Rezydencja: miskant chinski - lekka kepa: skrzyzowane paski lodyg i trojkatne klosy (kule i wzrok ich nie omijaja: zapis do capTri) */
+            int n = propInterior ? 3 : 9;
+            if (capOn) capPrim();
+            glBegin(GL_TRIANGLES);
+            for (i = 0; i < n; i++) {
+                float a = hashf(i, seed) * 6.2832f, r = hashf(i, 3) * 0.4f, h = 2.0f + hashf(i, 9) * 0.8f, ca = cosf(a), sa = sinf(a);
+                float bx0 = ca * r, bz0 = sa * r, tx = bx0 + ca * 0.38f, tz = bz0 + sa * 0.38f, py = h - 0.05f, qx = tx + ca * 0.12f, qz = tz + sa * 0.12f, qy = h + 0.45f, o;
+                glColor3f(0.62f, 0.50f, 0.30f);
+                for (o = 0; o < 2; o++) {
+                    float ox = o ? 0.03f : 0, oz = o ? 0 : 0.03f;
+                    CORN_TRI(bx0 - ox, 0, bz0 - oz, bx0 + ox, 0, bz0 + oz, tx + ox * 0.4f, h, tz + oz * 0.4f);
+                    CORN_TRI(bx0 - ox, 0, bz0 - oz, tx + ox * 0.4f, h, tz + oz * 0.4f, tx - ox * 0.4f, h, tz - oz * 0.4f);
+                }
+                glColor3f(0.90f, 0.82f, 0.66f);
+                CORN_TRI(tx - 0.13f, py, tz, tx + 0.13f, py, tz, qx, qy, qz);
+                glColor3f(0.84f, 0.75f, 0.58f);
+                CORN_TRI(tx, py, tz - 0.13f, tx, py, tz + 0.13f, qx, qy, qz);
+                glColor3f(0.95f, 0.88f, 0.72f);
+                CORN_TRI(tx - 0.09f, py + 0.12f, tz - 0.09f, tx + 0.09f, py + 0.12f, tz + 0.09f, qx, qy + 0.08f, qz);
             }
+            glEnd();
             break;
         }
         for (i = 0; i < (int)(l / 0.3f); i++) for (k = -1; k <= 1; k++) {
@@ -1375,7 +1392,17 @@ static void drawStatic(void)
                 }
                 if (d > w) { float t = w; w = d; d = t; glRotatef(90, 0, 1, 0); capRotate(90, 1); }
                 else if ((x * 7 + z * 3) % 2 && w == d && w <= CELL) { glRotatef(90, 0, 1, 0); capRotate(90, 1); }
+                {
+                    int ddx, ddz, all8 = 1;
+                    for (ddz = -1; ddz <= 1; ddz++) for (ddx = -1; ddx <= 1; ddx++) {
+                        int nx = x + ddx, nz = z + ddz;
+                        if (nx < 0 || nz < 0 || nx >= MW || nz >= MH) continue;
+                        if (!isProp(m->row[nz][nx]) && m->row[nz][nx] != '#') all8 = 0;
+                    }
+                    propInterior = all8;
+                }
                 drawProp(s->type, w, d, x * 31 + z * 17 + 5);
+                propInterior = 0;
                 glPopMatrix();
             }
         drawDeco(m);

@@ -460,9 +460,32 @@ static void drawModes(void) {}
 
 static const wchar_t *modeName(void) { return classicMode ? L"tryb klasyczny" : L"tryb szybki"; }
 
+/* plan mapy: nagrywany raz do listy wyswietlania (w jednostkach pola), potem tylko przesuniecie i skala; bez tego kazda klatka ekranu wyboru rysowala tysiace prostokatow */
+static GLuint miniList[NMAPS];
+static const MapDef *miniSet;
+static void miniMapRaw(const MapDef *m, float ox, float oy, float s);
 static void miniMap(float ox, float oy, float s, int id)
 {
     const MapDef *m = &mapSet[id];
+    if (miniSet != mapSet) {
+        int i;
+        for (i = 0; i < NMAPS; i++) if (miniList[i]) { glDeleteLists(miniList[i], 1); miniList[i] = 0; }
+        miniSet = mapSet;
+    }
+    if (!miniList[id]) {
+        miniList[id] = glGenLists(1);
+        glNewList(miniList[id], GL_COMPILE);
+        miniMapRaw(m, 0, 0, 1);
+        glEndList();
+    }
+    glPushMatrix();
+    glTranslatef(ox, oy, 0);
+    glScalef(s, s, 1);
+    glCallList(miniList[id]);
+    glPopMatrix();
+}
+static void miniMapRaw(const MapDef *m, float ox, float oy, float s)
+{
     int x, z, k;
     rect(ox, oy, s * m->w, s * m->h, m->fa[0] / 255.0f, m->fa[1] / 255.0f, m->fa[2] / 255.0f, 1);
     for (z = 0; z < m->h; z++)

@@ -321,6 +321,36 @@ for _zc in range(104, 46, -4):
     box(53.0 - 4.0 * (1 - _t) * 0.0, _zc, 11.0, 4.2, 0.0, 0.03, DIRT)
     for _o in (-2.4, 1.6): box(51.0 + _o + 1.6 * (1 - _t) * (1 if _o < 0 else -1) * 0.5, _zc, 1.1, 4.1, 0.03, 0.02, RUT)
 box(48.0, 70.0, 7.5, 4.0, 0.03, 0.01, (96, 118, 70))                          # pasek trawy miedzy koleinami
+# ---- elewacje wg projektu: drewniane okladziny, okna dachowe (po trzy na kazdej polaci), pergola z tylu, lustro i obrazy na gorze
+WOODC, WOODD, GOLD = (200, 148, 86), (150, 104, 64), (222, 176, 70)
+def wood(face, plane, u, w, y0, h, col=WOODC):
+    lbox(face, plane, u, 0.0, 0.1, w, y0, h, col)
+    for _k in range(1, int(h / 0.45)): lbox(face, plane, u, 0.08, 0.03, w, y0 + _k * 0.45, 0.04, tuple(int(c * 0.72) for c in col))
+wood('S', 90.0, 15.2, 2.4, 0.9, 2.6)                          # front: drewno z lewej pod oknem
+wood('S', 90.0, 24.6, 1.8, 0.0, 3.5); wood('S', 90.0, 29.4, 1.8, 0.0, 3.5)   # portal wejscia: drewno po obu stronach drzwi
+wood('S', 100.0, 35.0, 2.0, 0.0, 4.6)                         # drewno po lewej od bramy garazowej
+wood('N', 48.0, 17.0, 5.6, 0.0, 2.6); wood('N', 48.0, 32.2, 3.6, 0.0, 2.6)   # tyl: drewno po bokach drzwi tarasowych
+wood('W', 14.0, 90.0, 6.0, 0.0, 3.0, WOODD)                   # zachodni bok: ciemniejsze drewno od strony garazu
+def roof_window(side, zc, w=1.3):
+    surf = lambda s: EAVE + 8.0 - s * 8.0 / 11.0
+    for _i in range(5):
+        s = 5.6 + _i * 0.3
+        box(25.0 + side * s, zc, 0.30, w, surf(s) - 0.1, 0.2, (116, 164, 208))
+    for s in (5.45, 7.25):
+        box(25.0 + side * s, zc, 0.22, w + 0.3, surf(s) - 0.12, 0.26, (60, 64, 72))
+    for dz in (-w / 2 - 0.08, w / 2 + 0.08): box(25.0 + side * 6.4, zc + dz, 2.1, 0.14, surf(6.4) - 0.14, 0.26, (60, 64, 72))
+for _z in (81.6, 78.2, 56.8): roof_window(1, _z)
+for _z in (82.9, 74.9, 58.9): roof_window(-1, _z)
+# pergola z drewna nad drzwiami tarasowymi od ogrodu: slupy z cegly, belki poprzeczne
+for _px in (16.5, 27.5): box(_px, 44.4, 0.5, 0.5, 0.0, 3.5, (150, 120, 108))
+box(22.0, 46.0, 11.4, 0.3, 3.5, 0.22, WOODC)
+for _k in range(9): box(17.0 + _k * 1.25, 46.0, 0.18, 4.0, 3.72, 0.18, WOODC)
+# lustro w zlotej ramie i obrazy na scianach korytarza gornego (korytarz biegnie wzdluz z = 68..70)
+lbox('N', 70.0, 22.0, 0.0, 0.06, 2.6, DK + 0.45, 2.3, GOLD)
+lbox('N', 70.0, 22.0, 0.06, 0.02, 2.3, DK + 0.58, 2.04, (196, 212, 224))
+for _u, _c in ((22.0, (150, 120, 170)), (32.0, (70, 110, 150))):
+    lbox('S', 66.0, _u, 0.0, 0.05, 1.3, DK + 1.1, 1.5, GOLD); lbox('S', 66.0, _u, 0.05, 0.02, 1.0, DK + 1.25, 1.2, _c)
+
 # ---- tyl dzialki: czarna brama dwuskrzydlowa z lampa, palety z kostka, betoniarka, konstrukcja PV (spawn Jasnych)
 BLK, CON = (28, 30, 34), (176, 176, 172)
 GX = 62.0                                                                       # srodek bramy (90 m od lewej krawedzi planszy)
