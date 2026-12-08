@@ -652,7 +652,7 @@ theme_map('Open space', ('PARQUET',(170,170,176),(122,122,130)), ('WAINSCOT',(22
     [('DESK',2,1),('CABINET',1,1),('SCREEN',1,2),('CHAIRS',3,1),('TABLE',2,2)], lay=dict(plaza=1, mw=4),
     extra=siteblock, site=[('A',4),('C',2),('B',2)], mid=[('C',2),('A',3)], long=[('B',2),('C',2)], spawn=[('B',2)])
 theme_map('Rezydencja', ('MARBLE',(238,234,226),(176,146,86)), ('MARBLE',(246,242,234),(204,168,76)), 3.4, (170,200,230), 0, (244,176,36),
-    [('TABLE',2,2),('FRIDGE',1,2),('COUNTER',1,3),('CHAIRS',2,1),('STATUE',1,1)], lay=dict(plaza=1),
+    [('TABLE',2,1),('BENCH',2,1),('COUNTER',1,1),('FRIDGE',1,1),('BED',1,2),('DESK',2,1),('BUSH',1,1),('PINE',1,1),('CAR',2,1),('BARS',1,1),('FOUNTAIN',2,2),('SOLAR',1,1),('BOOKCASE',2,1),('SHELF',2,1),('CABINET',1,1),('NET',2,1),('DUMPSTER',1,1),('CORN',1,1),('ROSES',1,1),('COLUMN',1,1),('STATUE',1,1),('LAMP',1,1),('CRATE',1,1),('HUNTSTAND',2,2)], lay=dict(plaza=1),
     extra=both(midisland, centerpiece('E')), site=[('A',2),('B',2),('D',2)], mid=[('B',3),('E',2)], long=[('C',2),('B',2),('E',1)], spawn=[('B',2)])
 theme_map('Bar z kebabem', ('CHECKER',(232,228,214),(180,50,40)), ('TENEMENT',(214,140,70),(90,40,30)), 4.0, (140,180,225), 0, (200,60,40),
     [('COUNTER',4,1),('STOVE',3,1),('FRIDGE',1,1),('TABLE',2,2),('LAMP',1,1)], lay=dict(plaza=1, yard=[1,0]),
@@ -716,9 +716,11 @@ def emit(path):
          'static const PropDef PROPDEF[PR_COUNT] = {']
     for k in names: o.append('    { %.2ff, %.2ff },   /* %s */' % (PROPS[k][0], PROPS[k][1], k))
     o += ['};', 'typedef struct { int type, w, d; } Slot;',
+          '/* dekoracje bez siatki pol (dom: dach, kominy, meble pietra): k - rodzaj, f - flagi (1 bryla pelna, 2 os kalenicy x), c - dwa kolory */',
+          'typedef struct { char k; unsigned char f, c[6]; float x, y, z, w, h, d; } Deco;',
           'typedef struct {', '    const wchar_t *name;', '    int floorKind; unsigned char fa[3], fb[3];',
           '    int wallKind; unsigned char wa[3], wb[3];', '    float wallH; unsigned char sky[3]; int flags; unsigned char run[3];',
-          '    Slot slot[5];', '    unsigned char site[2][4];        /* bombsite A i B: x0, z0, x1, z1 */',
+          '    Slot slot[24];', '    unsigned char site[2][4];        /* bombsite A i B: x0, z0, x1, z1 */',
           '    unsigned char way[2][2][2];      /* [A/B][dluga/lacznik]: punkt po drodze */',
           '    unsigned char entry[2][2][2];    /* [A/B][dluga/lacznik]: wejscie na bombsite */',
           '    unsigned char mid[2];', '    unsigned char hold[2][6][2];', '    unsigned char midhold[6][2];', '    const char *row[MHMAX];',
@@ -732,7 +734,7 @@ def emit(path):
         o.append(' { /* %d */ L"%s",' % (i, m['name']))
         o.append('   FL_%s, %s, %s, WL_%s, %s, %s, %.1ff, %s, %d, %s,' % (m['floor'][0], c(m['floor'][1]), c(m['floor'][2]), m['wall'][0],
                  c(m['wall'][1]), c(m['wall'][2]), m['h'], c(m['sky']), m['flags'], c(m['run'])))
-        o.append('   { %s },' % ', '.join('{PR_%s,%d,%d}' % s for s in m['props']))
+        o.append('   { %s },' % ', '.join('{PR_%s,%d,%d}' % s for s in (list(m['props']) + [('COLUMN',1,1)] * 24)[:24]))
         o.append('   { %s },' % ', '.join('{%d,%d,%d,%d}' % r for r in z['site']))
         o.append('   { %s },' % ', '.join('{%s,%s}' % (pt(z['long'][k]), pt(z['con'][k])) for k in (0, 1)))
         o.append('   { %s },' % ', '.join('{%s,%s}' % (pt(z['longentry'][k]), pt(z['conentry'][k])) for k in (0, 1)))

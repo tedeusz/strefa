@@ -136,7 +136,7 @@ static void spawnSteps(char from, short *d)
     int head = 0, tail = 0, i;
     for (i = 0; i < NNODE; i++) {
         d[i] = -1;
-        if (i < NC && cellAt(i % MW, i / MW) == from) { d[i] = 0; q[tail++] = i; }
+        if (i < NC && cellAt(i % MW, i / MW) == from) { int s = spawnNode(i); d[s] = 0; q[tail++] = s; }
     }
     while (head < tail) {
         int c = q[head++];

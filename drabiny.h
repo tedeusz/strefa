@@ -11,7 +11,7 @@
  * W grze sieciowej drzwi nie ma (serwer ich nie zna). */
 
 #define MAXLAD 4
-#define MAXDOOR 8
+#define MAXDOOR 16
 #define LAD_SPEED 3.4f                 /* m/s po drabinie */
 #define LAD_GAP (RADIUS + 0.05f)       /* odleglosc srodka postaci od sciany uskoku */
 #define LAD_RUNG 0.55f                 /* co tyle metrow stuk szczebla */

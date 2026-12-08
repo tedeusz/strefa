@@ -48,7 +48,7 @@ static V3 spawnCenter(int side)
     int c, n = 0;
     if (!mapSet[curMap].lvl) return v3(MW * CELL / 2, 0, side == SIDE_DARK ? (MH - 4) * CELL : 7.0f);
     for (c = 0; c < NC; c++)
-        if (cellAt(c % MW, c / MW) == (side == SIDE_DARK ? 'T' : 'J')) { sum = add(sum, nodePos(c)); n++; }
+        if (cellAt(c % MW, c / MW) == (side == SIDE_DARK ? 'T' : 'J')) { sum = add(sum, nodePos(spawnNode(c))); n++; }
     return n ? mul(sum, 1.0f / n) : sum;
 }
 

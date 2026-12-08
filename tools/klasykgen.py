@@ -4,6 +4,7 @@ import random
 from collections import deque
 from klasyk import LAYOUTS, ASSIGN
 
+PK = 'ABCDEFGHIKLMNOPQRSUVWXYZ'   # litery przedmiotow na polach (J i T to spawny)
 W, H = 32, 38                  # rozmiar biezacego ukladu (ustawia setsize)
 LU = 0.25
 DIRS = ((1, 0), (-1, 0), (0, 1), (0, -1))
@@ -51,6 +52,7 @@ class Level:
                     a = units(h0) + total * i // n
                     b = units(h0) + total * (i + 1) // n
                     s.v[z][x][:3] = [min(a, b), code if total > 0 else BACK[code], abs(b - a)]
+        s.blk = set()                                          # pola zajete pelnymi dekoracjami: (x, z, pietro)
         s.ladders, s.ladlinks, s.doors = [], {}, []
         for x, z, d in L.get('ladders', []):                      # drabina: z pola u dolu na uskok do wyzszego pola
             dx, dz = DIRS[{'+x': 0, '-x': 1, '+z': 2, '-z': 3}[d]]
@@ -80,9 +82,10 @@ class Level:
         return y
     def free(s, n):
         x, z, k = n
-        if not s.walk(x, z): return False
+        if not (0 <= x < W and 0 <= z < H) or n in s.blk: return False
         h, ramp, rise, deck = s.v[z][x]
-        if k: return deck > 0
+        if k: return deck > 0 and (s.walk(x, z) or s.g[z][x] in '+' + PK + PK.lower())
+        if not s.walk(x, z): return False
         return not (deck and deck * LU - .25 - (h + (rise if ramp else 0)) * LU < 1.8)
     def y(s, n):
         x, z, k = n
@@ -135,12 +138,14 @@ def spread(rect, ch, lv):
     cx, cz = (x0 + x1 + 1) // 2, (z0 + z1) // 2
     want = [(cx, cz), (cx - 2, cz), (cx + 2, cz), (cx - 1, cz + (1 if ch == 'T' else -1)), (cx + 1, cz + (1 if ch == 'T' else -1))]
     got = []
+    up = ch == 'J' and lv.L.get('jk')                 # start na pomoscie (poddasze bez parteru pod spodem)
     for p in want + sorted(cells(rect), key=lambda c: abs(c[0] - cx) + abs(c[1] - cz)):
         if len(got) == 5: break
+        if up and not lv.v[p[1]][p[0]][3]: continue
         if x0 <= p[0] <= x1 and z0 <= p[1] <= z1 and lv.walk(*p) and not lv.v[p[1]][p[0]][1] and p not in got: got.append(p)
     assert len(got) == 5, (lv.L['name'], ch)
     for x, z in got: lv.g[z][x] = ch
-    return [(x, z, 0) for x, z in got]
+    return [(x, z, 1 if up else 0) for x, z in got]
 
 def siteNodes(lv, i):
     k = lv.L['au' if i == 0 else 'bu']
@@ -183,8 +188,18 @@ def centre(lv, i):
 def dress(lv, theme, props, seed):
     """przedmioty motywu: oslony na bombsite'ach, przy drogach i na spawnach; nic nie odcinaja"""
     rnd = random.Random(seed)
+    if lv.L.get('props') is not None:                  # uklad z recznym rozmieszczeniem (dom): (x, z, litera, obrot)
+        for x, z, k, turn in lv.L['props']:
+            name, w, d = props[PK.index(k)]
+            if turn: w, d = d, w
+            for i in range(w):
+                for j in range(d):
+                    assert lv.g[z + j][x + i] == '.', (lv.L['name'], 'przedmiot', k, (x + i, z + j), lv.g[z + j][x + i])
+                    lv.g[z + j][x + i] = '+'
+            lv.g[z][x] = k.lower() if turn else k
+        return len(lv.L['props'])
     T = [(x, z, 0) for z in range(H) for x in range(W) if lv.g[z][x] == 'T']
-    J = [(x, z, 0) for z in range(H) for x in range(W) if lv.g[z][x] == 'J']
+    J = [(x, z, 1 if lv.L.get('jk') else 0) for z in range(H) for x in range(W) if lv.g[z][x] == 'J']
     keep = {tuple(lv.L['mid'][:2])}
     for key in 'AB':
         for way, entry in lv.L[key]: keep |= {tuple(way[:2]), tuple(entry[:2])}
@@ -209,12 +224,12 @@ def dress(lv, theme, props, seed):
         for i in range(-1, w + 1):                      # z dala od ramp, pomostow i innych przedmiotow
             for j in range(-1, d + 1):
                 a, b = x + i, z + j
-                if lv.v[b][a][1] or lv.v[b][a][3] or lv.g[b][a] in '+ABCDEabcde': return False
+                if lv.v[b][a][1] or lv.v[b][a][3] or lv.g[b][a] in '+' + PK + PK.lower(): return False
         return True
 
     def put(k, x, z, turn):
         nonlocal used
-        name, w, d = props['ABCDE'.index(k)]
+        name, w, d = props[PK.index(k)]
         if turn: w, d = d, w
         if not can(x, z, w, d): return False
         old = [r[:] for r in lv.g]
@@ -238,7 +253,7 @@ def dress(lv, theme, props, seed):
         for x, z in spots:
             if done >= count: break
             k = rnd.choice('ABCDE')
-            name, w, d = props['ABCDE'.index(k)]
+            name, w, d = props[PK.index(k)]
             if put(k, x, z, w != d and rnd.random() < .5): done += 1
 
     for i in (0, 1): scatter(lv.L['ab'[i]], 5)
@@ -324,6 +339,14 @@ def classic_lines(themes):
         o.append('};')
         if lv.ladders: o.append('static const LadDef LAD_%d[%d] = { %s };' % (k, len(lv.ladders), ', '.join('{%d,%d,%d,%d,%d}' % t for t in lv.ladders)))
         if lv.doors: o.append('static const DoorDef DOOR_%d[%d] = { %s };' % (k, len(lv.doors), ', '.join('{%d,%d,%d,%d,%d,%d}' % t for t in lv.doors)))
+        if L.get('deco'):
+            o.append('static const Deco DECO_%d[%d] = {' % (k, len(L['deco'])))
+            for e in L['deco']:
+                kind, x, y, z, w, h, d, col = e[:8]
+                fl = e[8] if len(e) > 8 else 0
+                col2 = e[9] if len(e) > 9 else (0, 0, 0)
+                o.append(' {\'%s\',%d,{%d,%d,%d,%d,%d,%d},%.3ff,%.3ff,%.3ff,%.3ff,%.3ff,%.3ff},' % ((kind, fl) + tuple(col) + tuple(col2) + (x, y, z, w, h, d)))
+            o.append('};')
         if L.get('windows'): o.append('static const unsigned char WIN_%d[%d] = { %s };' % (k, 2 * len(L['windows']), ', '.join('%d,%d' % w for w in L['windows'])))
         print('  klasyczna %-12s %s  drabiny %d drzwi %d' % (L['name'], ' '.join('%s %d' % kv for kv in m.items()), len(lv.ladders), len(lv.doors)))
     if bad:
@@ -337,9 +360,18 @@ def classic_lines(themes):
         lv, _, _ = build(L)
         setsize(L)
         used = dress(lv, th, th['props'], 7000 + i)
+        for e in L.get('deco', []):                        # pelne dekoracje zajmuja pola (jak w grze, decoPrep)
+            if not (e[0] == 'B' and len(e) > 8 and e[8] & 1): continue
+            _, ex, ey, ez, ew, eh, ed = e[:7]
+            for cz in range(int((ez - ed / 2) / 2), int((ez + ed / 2) / 2) + 1):
+                for cx in range(int((ex - ew / 2) / 2), int((ex + ew / 2) / 2) + 1):
+                    ox = min(ex + ew / 2, (cx + 1) * 2) - max(ex - ew / 2, cx * 2); oz = min(ez + ed / 2, (cz + 1) * 2) - max(ez - ed / 2, cz * 2)
+                    if ox < 0.5 or oz < 0.5 or not (0 <= cx < W and 0 <= cz < H): continue
+                    dk = lv.v[cz][cx][3] * LU
+                    lv.blk.add((cx, cz, 1 if dk > 0 and ey >= dk - 0.1 else 0))
         least = min(least, used)
         T = [(x, z, 0) for z in range(H) for x in range(W) if lv.g[z][x] == 'T']
-        J = [(x, z, 0) for z in range(H) for x in range(W) if lv.g[z][x] == 'J']
+        J = [(x, z, 1 if L.get('jk') else 0) for z in range(H) for x in range(W) if lv.g[z][x] == 'J']
         errs, _ = check(lv, T, J)
         assert not errs, (i, L['name'], errs)
         dt, dj = lv.dist(T), lv.dist(J)
@@ -349,7 +381,7 @@ def classic_lines(themes):
         o.append(' { /* %d */ L"%s",' % (i, th['name']))
         o.append('   FL_%s, %s, %s, WL_%s, %s, %s, %.1ff, %s, %d, %s,' % (th['floor'][0], c(th['floor'][1]), c(th['floor'][2]), th['wall'][0],
                  c(th['wall'][1]), c(th['wall'][2]), classic_wall_h(th), c(th['sky']), th['flags'], c(th['run'])))
-        o.append('   { %s },' % ', '.join('{PR_%s,%d,%d}' % s for s in th['props']))
+        o.append('   { %s },' % ', '.join('{PR_%s,%d,%d}' % s for s in (list(th['props']) + [('COLUMN',1,1)] * 24)[:24]))
         o.append('   { %s },' % ', '.join('{%d,%d,%d,%d}' % tuple(L[s]) for s in 'ab'))
         o.append('   { %s },' % ', '.join('{%s,%s}' % (pt(node(L[s][0][0])), pt(node(L[s][1][0]))) for s in 'AB'))
         o.append('   { %s },' % ', '.join('{%s,%s}' % (pt(node(L[s][0][1])), pt(node(L[s][1][1]))) for s in 'AB'))
@@ -361,5 +393,13 @@ def classic_lines(themes):
                  'LAD_%d' % k if lv.ladders else '0', len(lv.ladders), 'DOOR_%d' % k if lv.doors else '0', len(lv.doors),
                  'WIN_%d' % k if L.get('windows') else '0', len(L.get('windows', []))))
     o.append('};')
+    o.append('static const Deco *mapDeco(const MapDef *m, int *n)')
+    o.append('{')
+    o.append('    *n = 0;')
+    for k, L in enumerate(LAYOUTS):
+        if L.get('deco'):
+            o.append('    if (m->base && !wcscmp(m->base, L"%s")) { *n = %d; return DECO_%d; }' % (L['name'], len(L['deco']), k))
+    o.append('    return 0;')
+    o.append('}')
     print('  klasyczne: %d map z %d ukladow, przedmioty min %d' % (len(themes), len(LAYOUTS), least))
     return o

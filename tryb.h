@@ -221,7 +221,7 @@ static int spawnCells(int side, V3 *out, int max)
     char want = side == SIDE_DARK ? 'T' : 'J';
     for (z = 0; z < MH; z++)
         for (x = 0; x < MW; x++)
-            if (cellAt(x, z) == want && n < max) out[n++] = cellCenter(x, z);
+            if (cellAt(x, z) == want && n < max) out[n++] = nodePos(spawnNode(z * MW + x));
     for (i = n - 1; i > 0; i--) { int j = rand() % (i + 1); V3 t = out[i]; out[i] = out[j]; out[j] = t; }
     return n;
 }

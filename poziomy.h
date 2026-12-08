@@ -13,6 +13,7 @@
 
 static short navLink[NNODEMAX][4];      /* sasiad w strone +x, -x, +z, -z albo -1 */
 static unsigned char navFree[NNODEMAX];
+static unsigned char decoBlk[NNODEMAX];     /* pole zajete pelna dekoracja (np. lozko na pietrze): [k * NC + pole] */
 static float lvlTop;                 /* najwyzsza powierzchnia na mapie */
 
 static const Lvl *lvlNow(void) { return mapSet[curMap].lvl; }
@@ -246,8 +247,18 @@ static void navFreeCell(const Lvl *l, int n)
     int free_ = walkable(n % MW, n / MW);
     float under = 0;
     if (l) under = l[n].h * LU + (l[n].ramp ? l[n].rise * LU : 0);
-    navFree[n] = (unsigned char)(free_ && !(l && l[n].deck && l[n].deck * LU - DECK_T - under < 1.8f));
-    navFree[n + NC] = (unsigned char)(free_ && l && l[n].deck);
+    navFree[n] = (unsigned char)(free_ && !decoBlk[n] && !(l && l[n].deck && l[n].deck * LU - DECK_T - under < 1.8f));
+    {                                                       /* pietro: przedmiot stojacy na parterze nie przeszkadza (stoi pod pomostem) */
+        char c = cellAt(n % MW, n / MW);
+        int up = free_ || (c == '+' || isProp(c));
+        navFree[n + NC] = (unsigned char)(up && !decoBlk[n + NC] && l && l[n].deck);
+    }
+}
+/* wezel startowy pola spawnu: jesli pod pomostem nie ma miejsca na stanie (poddasze bez parteru), start jest na pomoscie */
+static int spawnNode(int c)
+{
+    if (navFree[c + NC] && cellAt(c % MW, c / MW) == 'J' && mapSet[curMap].base && !wcscmp(mapSet[curMap].base, L"Dom")) return c + NC;  /* jasni na poddaszu */
+    return !navFree[c] && navFree[c + NC] ? c + NC : c;
 }
 static void navLinkNode(const Lvl *l, int n)
 {

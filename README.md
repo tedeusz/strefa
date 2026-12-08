@@ -6,6 +6,14 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.0
+
+- **Rezydencja przebudowana od nowa:** dom ma znów **dwie kondygnacje ze schodami**. Wchodzisz drzwiami od frontu: po lewej łazienka, wprost salon z otwartą kuchnią, po prawej gabinet z komputerem, dalej schody, a za nimi korytarz, **trzy sypialnie i dwie łazienki** na górze. Wszędzie marmur i złote akcenty.
+- **Dom widać z ulicy jak dom:** dwuspadowy dach z ciemną dachówką, dwa kominy na kalenicy, biała elewacja z antracytowym cokołem, taras nad wejściem, antracytowe drzwi z lampą i schodkami, garaż z bramą segmentową, panele fotowoltaiczne na ścianie od strony garażu.
+- **Ogród i ogrodzenie:** siatka na niskim cokole z furtką i bramą wjazdową, miskanty wzdłuż płotu, świerki i sosny karłowe, hortensje, altana, stół piknikowy, domek na palach ze zjeżdżalnią, huśtawka, trampolina, basen stelażowy, samochód na podjeździe i rząd pojemników na odpady.
+- **Jasni startują na korytarzu na piętrze**, ciemni na ulicy przed posesją (bliżej furtki niż dawniej). Bombsite A to salon, B to koniec podjazdu z samochodem.
+- Nowy mechanizm dekoracji map (dachy, kominy, meble nieprzypięte do siatki 2 m), stałe pozycje przedmiotów w układzie zamiast losowych oraz dwa razy więcej rodzajów przedmiotów na mapę (24).
+
 ## Nowości w 2.13.0
 
 - **Nowa mapa „Rezydencja”** (zastępuje mapę zawodnika Tede): dom jednorodzinny z ogrodem, dwie kondygnacje, w skali kilkukrotnie większej niż w życiu. Wnętrza i podłogi w **stylu glamour: marmur** (też w łazience), złote listwy.

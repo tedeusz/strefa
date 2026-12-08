@@ -832,7 +832,7 @@ static void drawRadar(void)
         for (z = 0; z < MH; z++)
             for (x = 0; x < MW; x++) {
                 char c = cellAt(x, z);
-                if (c >= 'A' && c <= 'E' && isCultProp(mapSet[curMap].slot[c - 'A'].type)) {
+                if (c >= 'A' && isProp(c) && c < 'a' && isCultProp(mapSet[curMap].slot[propSlot(c)].type)) {
                     float px, pz, ang;
                     if (!rdEdge(x + 0.5f, z + 0.5f, 6, &px, &pz, &ang)) continue;
                     rect(px - 1.2f, pz - 5, 2.4f, 10, 1.0f, 0.88f, 0.30f, 1); rect(px - 4, pz - 2, 8, 2.4f, 1.0f, 0.88f, 0.30f, 1);

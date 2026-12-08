@@ -1284,6 +1284,7 @@ static void drawSites(const MapDef *m)
     }
 }
 
+static void drawDeco(const MapDef *m);
 static void drawStatic(void)
 {
     const MapDef *m = &mapSet[curMap];
@@ -1329,7 +1330,7 @@ static void drawStatic(void)
                 const Slot *s;
                 float w, d;
                 if (!isProp(ch) || BAKE_OUT(x, z)) continue;
-                s = &m->slot[(ch | 32) - 'a'];
+                s = &m->slot[propSlot(ch)];
                 slotSize(s, ch, &w, &d);
                 glPushMatrix();
                 {
@@ -1343,8 +1344,70 @@ static void drawStatic(void)
                 drawProp(s->type, w, d, x * 31 + z * 17 + 5);
                 glPopMatrix();
             }
+        drawDeco(m);
     }
     if (all) { capOn = 0; capIndex(curMap); }
+}
+
+
+/* ---------------------------------------------------------------- dekoracje ukladu (dom: dach dwuspadowy, kominy, meble pietra) */
+static void decoQuad(float s, RGB8 c, float ax, float ay, float az, float bx_, float by, float bz, float cx, float cy, float cz, float dx, float dy, float dz)
+{
+    glColor3f(c.r / 255.0f * s, c.g / 255.0f * s, c.b / 255.0f * s);
+    glBegin(GL_QUADS);
+    glVertex3f(ax, ay, az); glVertex3f(bx_, by, bz); glVertex3f(cx, cy, cz); glVertex3f(dx, dy, dz);
+    glEnd();
+}
+/* dach dwuspadowy: srodek (x, z), okap na wysokosci y, wymiar sciany w x i z, wzniesienie h; kalenica wzdluz z (flaga 2: wzdluz x); c1 dachowka, c2 sciana szczytu */
+static void drawGable(const Deco *e, RGB8 c1, RGB8 c2)
+{
+    const float ov = 1.3f, th = 0.22f;
+    int alongX = e->f & 2, i, n = 12;
+    float hu = (alongX ? e->d : e->w) / 2, hv = (alongX ? e->w : e->d) / 2;
+    float slope = e->h / hu, ye = e->y - slope * ov, yr = e->y + e->h;
+    float U[2] = { -hu - ov, hu + ov }, V0 = -hv - ov, V1 = hv + ov;
+#define GP(u, y, v) (alongX ? e->x + (v) : e->x + (u)), (y), (alongX ? e->z + (u) : e->z + (v))
+    for (i = 0; i < 2; i++) {
+        float s = i ? 0.74f : 0.92f;
+        float u0 = U[i], u1 = 0;
+        decoQuad(s, c1, GP(u0, ye, V0), GP(u0, ye, V1), GP(u1, yr, V1), GP(u1, yr, V0));
+        decoQuad(0.46f, c1, GP(u0, ye - th, V0), GP(u1, yr - th, V0), GP(u1, yr - th, V1), GP(u0, ye - th, V1));          /* spod: poddasze */
+        for (int k = 1; k < n; k++) {                                                        /* rzedy dachowek */
+            float t = (float)k / n, u = u0 + (u1 - u0) * t, y = ye + (yr - ye) * t;
+            decoQuad(s * 0.72f, c1, GP(u, y + 0.015f, V0), GP(u, y + 0.015f, V1), GP(u + (u1 - u0) * 0.012f, y + (yr - ye) * 0.012f + 0.015f, V1), GP(u + (u1 - u0) * 0.012f, y + (yr - ye) * 0.012f + 0.015f, V0));
+        }
+        /* deska okapowa */
+        sbox(alongX ? e->x : e->x + u0, ye - 0.14f, alongX ? e->z + u0 : e->z, alongX ? (V1 - V0) : 0.28f, 0.28f, alongX ? 0.28f : (V1 - V0), rgb(62, 50, 44));
+    }
+    for (i = 0; i < 2; i++) {                                                               /* trojkatne szczyty */
+        float v = i ? hv : -hv, s = i ? 0.86f : 0.70f;
+        glColor3f(c2.r / 255.0f * s, c2.g / 255.0f * s, c2.b / 255.0f * s);
+        glBegin(GL_TRIANGLES);
+        glVertex3f(GP(-hu, e->y, v)); glVertex3f(GP(hu, e->y, v)); glVertex3f(GP(0, yr, v));
+        glEnd();
+    }
+    sbox(e->x, yr + 0.05f, e->z, alongX ? (V1 - V0) : 0.5f, 0.3f, alongX ? 0.5f : (V1 - V0), rgb(52, 42, 40));            /* kalenica */
+#undef GP
+}
+static void drawDeco(const MapDef *m)
+{
+    int n, i;
+    const Deco *dk = mapDeco(m, &n);
+    if (!dk) return;
+    glDisable(GL_TEXTURE_2D);
+    for (i = 0; i < n; i++) {
+        const Deco *e = &dk[i];
+        RGB8 c1 = rgb(e->c[0], e->c[1], e->c[2]), c2 = rgb(e->c[3], e->c[4], e->c[5]);
+        int cx = (int)(e->x / CELL), cz = (int)(e->z / CELL);
+        if (cx < 0) cx = 0; if (cz < 0) cz = 0; if (cx >= MW) cx = MW - 1; if (cz >= MH) cz = MH - 1;
+        if (BAKE_OUT(cx, cz)) continue;
+        switch (e->k) {
+        case 'B': sbox(e->x, e->y + e->h / 2, e->z, e->w, e->h, e->d, c1); break;
+        case 'C': tube(v3(e->x, e->y, e->z), v3(e->x, e->y + e->h, e->z), e->w, e->d, c1, 14); break;
+        case 'O': ellipsoid(e->x, e->y, e->z, e->w, e->h, e->d, c1); break;
+        case 'G': drawGable(e, c1, c2); break;
+        }
+    }
 }
 
 static void drawCeiling(void)
@@ -1417,7 +1480,7 @@ static void bakeTiles(void)
                     const Slot *sl;
                     char ch = m->row[z][x];
                     if (!isProp(ch)) continue;
-                    sl = &m->slot[(ch | 32) - 'a'];
+                    sl = &m->slot[propSlot(ch)];
                     slotSize(sl, ch, &w, &d);
                     r = (w > d ? w : d) * 1.2f + 3.0f;
                     t->used[2] = 1;
@@ -1427,6 +1490,22 @@ static void bakeTiles(void)
                     if (z * CELL + r + d > t->mx[2][2]) t->mx[2][2] = z * CELL + r + d;
                     t->mn[2][1] = -3.0f; t->mx[2][1] = top + 8.0f;
                 }
+            {                                                   /* dekoracje: obwiednia z zapasem na okapy */
+                int nd, di;
+                const Deco *dk = mapDeco(m, &nd);
+                for (di = 0; dk && di < nd; di++) {
+                    const Deco *e = &dk[di];
+                    int cx = (int)(e->x / CELL), cz = (int)(e->z / CELL);
+                    float r = 3.0f + (e->w > e->d ? e->w : e->d) * (e->k == 'B' || e->k == 'G' ? 0.5f : 1.0f);
+                    if (cx < bakeX0 || cx >= bakeX1 || cz < bakeZ0 || cz >= bakeZ1) continue;
+                    t->used[2] = 1;
+                    if (e->x - r < t->mn[2][0]) t->mn[2][0] = e->x - r;
+                    if (e->z - r < t->mn[2][2]) t->mn[2][2] = e->z - r;
+                    if (e->x + r > t->mx[2][0]) t->mx[2][0] = e->x + r;
+                    if (e->z + r > t->mx[2][2]) t->mx[2][2] = e->z + r;
+                    t->mn[2][1] = -3.0f; if (top + 14.0f > t->mx[2][1]) t->mx[2][1] = top + 14.0f;
+                }
+            }
             for (k = 0; k < 3; k++) {
                 bakeKind = KIND[k];
                 glNewList(t->list[k], GL_COMPILE);

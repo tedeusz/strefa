@@ -13,7 +13,9 @@ static int walkable(int cx, int cz)
     if (cx >= 0 && cz >= 0 && cx < MW && cz < MH && destBlock[cz * MW + cx]) return 0;
     return c == '.' || c == ',' || c == 'T' || c == 'J';
 }
-static int isProp(char c) { return (c >= 'A' && c <= 'E') || (c >= 'a' && c <= 'e'); }
+/* przedmioty: litery A-I, K-S, U-Z (J i T to spawny), mala litera = obrocony; 24 rodzaje na mape */
+static int propSlot(char c) { int u = c & ~32; return u < 'A' || u > 'Z' || u == 'J' || u == 'T' ? -1 : u < 'J' ? u - 'A' : u < 'T' ? u - 'A' - 1 : u - 'A' - 2; }
+static int isProp(char c) { return (c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z') && propSlot(c) >= 0; }
 #include "poziomy.h"
 /* wymiary pola zajmowanego przez przedmiot (metry); mala litera = obrocony */
 static void slotSize(const Slot *s, char c, float *w, float *d)
@@ -23,12 +25,38 @@ static void slotSize(const Slot *s, char c, float *w, float *d)
     *d = (turned ? s->w : s->d) * CELL;
 }
 
+/* pelne dekoracje (flaga 1): bryly kolizji i zablokowane pola nawigacji; wysoko (od 2 m nad gruntem pola) liczy sie pietro */
+static void decoPrep(int addBoxes)
+{
+    const MapDef *m = &mapSet[curMap];
+    int n, i, x, z;
+    const Deco *dk = mapDeco(m, &n);
+    memset(decoBlk, 0, sizeof(decoBlk));
+    for (i = 0; i < n; i++) {
+        const Deco *e = &dk[i];
+        float x0, x1, z0, z1;
+        if (!(e->f & 1) || e->k != 'B') continue;
+        x0 = e->x - e->w / 2; x1 = e->x + e->w / 2; z0 = e->z - e->d / 2; z1 = e->z + e->d / 2;
+        if (addBoxes && nbox < MAX_BOX) {
+            Box *b = &boxes[nbox++];
+            b->mn = v3(x0, e->y, z0); b->mx = v3(x1, e->y + e->h, z1); b->tex = 1;
+        }
+        for (z = (int)(z0 / CELL); z <= (int)(z1 / CELL); z++)
+            for (x = (int)(x0 / CELL); x <= (int)(x1 / CELL); x++) {
+                float ox = fminf(x1, (x + 1) * CELL) - fmaxf(x0, x * CELL), oz = fminf(z1, (z + 1) * CELL) - fmaxf(z0, z * CELL);
+                if (x < 0 || z < 0 || x >= MW || z >= MH || ox < 0.5f || oz < 0.5f) continue;
+                decoBlk[z * MW + x + (m->lvl && deckAt(x, z) > 0 && e->y >= deckAt(x, z) - 0.1f ? NC : 0)] = 1;
+            }
+    }
+}
+
 static void buildMap(void)
 {
     const MapDef *m = &mapSet[curMap];
     int x, z;
     nbox = 0;
     memset(destBlock, 0, sizeof(destBlock));
+    decoPrep(0);
     buildNav();
     for (z = 0; z < MH; z++)
         for (x = 0; x < MW; x++) {
@@ -56,7 +84,7 @@ static void buildMap(void)
                 b->mx = v3((x + 1) * CELL, h, (z + 1) * CELL);
                 b->tex = 0;
             } else if (isProp(c)) {
-                const Slot *s = &m->slot[(c | 32) - 'a'];
+                const Slot *s = &m->slot[propSlot(c)];
                 const PropDef *p = &PROPDEF[s->type];
                 float w, d, inx = p->inset, inz = p->inset;
                 slotSize(s, c, &w, &d);
@@ -67,6 +95,7 @@ static void buildMap(void)
                 b->tex = 1;
             }
         }
+    decoPrep(1);
 }
 
 /* wysokosc sufitu na zamknietych mapach (na otwartych nic nie ogranicza) */

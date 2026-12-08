@@ -1,7 +1,7 @@
 # Narzedzia do zapisu ukladow trybu klasycznego (patrz klasyk.py): prostokaty (x0, z0, x1, z1) wlacznie, wspolrzedne w polach 2 m.
 def U(**kw):
     kw.setdefault('lv', []); kw.setdefault('au', 0); kw.setdefault('bu', 0); kw.setdefault('wall', [])
-    kw.setdefault('ladders', []); kw.setdefault('doors', []); kw.setdefault('windows', [])
+    kw.setdefault('ladders', []); kw.setdefault('doors', []); kw.setdefault('windows', []); kw.setdefault('deco', []); kw.setdefault('props', None); kw.setdefault('jk', 0)
     return kw
 
 H = lambda r, h: ('H', r, h)                       # podloga na h metrach

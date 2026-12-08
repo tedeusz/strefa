@@ -11,7 +11,7 @@
 
 static int classicMode;                                      /* tryb klasyczny (definicja dalej w strefa.c) */
 
-#define MAX_DEST 10                                         /* 5 z losowania + 1 zapasowy + szyby z ukladu (Dom ma dwie) */
+#define MAX_DEST 16                                         /* 5 z losowania + 1 zapasowy + szyby z ukladu (Dom ma ich kilka) */
 #define DEST_PER_MAP 5
 #define NPASS 9
 #define MAX_CHUNK 240
@@ -280,8 +280,8 @@ static void destPlace(void)
     navStartDark = navStartLight = -1;
     for (c = 0; c < NC; c++) {
         char ch = cellAt(c % MW, c / MW);
-        if (ch == 'T' && navStartDark < 0) navStartDark = c;
-        if (ch == 'J' && navStartLight < 0) navStartLight = c;
+        if (ch == 'T' && navStartDark < 0) navStartDark = spawnNode(c);
+        if (ch == 'J' && navStartLight < 0) navStartLight = spawnNode(c);
     }
     reach = destReach(navStartDark, seen);
     for (i = 0; i < mapSet[curMap].nwin; i++) {                  /* szyby do rozbicia z ukladu mapy (np. Nuke): 10 HP, po rozbiciu to przejscie */
