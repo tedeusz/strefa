@@ -6,6 +6,12 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.1
+
+- Rezydencja: wierna elewacja domu (front: drzwi i okno łazienki na dole, duże okno sypialni na górze; okna po bokach i z tyłu na właściwych miejscach), garaż z zamkniętą bramą i oknem, kotłownia bez okna
+- Działka lekko przekrzywiona i zwężona ku tyłowi, basen po wschodniej stronie, domek zabaw na palach zamiast wieży obserwacyjnej
+- Płot z równych paneli
+
 ## Nowości w 2.14.0
 
 - **Rezydencja przebudowana od nowa:** dom ma znów **dwie kondygnacje ze schodami**. Wchodzisz drzwiami od frontu: po lewej łazienka, wprost salon z otwartą kuchnią, po prawej gabinet z komputerem, dalej schody, a za nimi korytarz, **trzy sypialnie i dwie łazienki** na górze. Wszędzie marmur i złote akcenty.

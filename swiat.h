@@ -872,6 +872,12 @@ static void drawProp(int type, float l, float s, int seed)
         bx(0, 0.30f, 0.345f, 0.34f, 0.05f, 0.02f, 30, 22, 14);
         for (i = 0; i < 8; i++) ball((hashf(i, seed) - 0.5f) * 1.4f, 0.4f + hashf(i, seed + 1) * 1.2f, (hashf(i, seed + 2) - 0.5f) * 1.4f, 0.04f, 0.03f, 0.03f, i & 1 ? 250 : 30, i & 1 ? 200 : 26, 20);
         break;
+    case PR_FENCE:                                   /* siatka ogrodzeniowa: cokol, slupki co 2 m, trzy poprzeczki, rowne pretu */
+        bx(0, 0, 0, 2.0f, 0.40f, 0.20f, 190, 188, 182); bx(0, 0.40f, 0, 2.0f, 0.02f, 0.24f, 150, 148, 144);
+        for (i = 0; i < 10; i++) { t = -0.9f + i * 0.2f; rod(t, 0.42f, 0, t, 2.12f, 0, 0.014f, 48, 52, 58); }
+        bx(0, 0.62f, 0, 2.0f, 0.05f, 0.05f, 40, 44, 50); bx(0, 1.30f, 0, 2.0f, 0.05f, 0.05f, 40, 44, 50); bx(0, 2.10f, 0, 2.0f, 0.07f, 0.07f, 40, 44, 50);
+        bx(-0.97f, 0, 0, 0.10f, 2.25f, 0.10f, 34, 36, 42); bx(0.97f, 0, 0, 0.10f, 2.25f, 0.10f, 34, 36, 42);
+        break;
     case PR_NET:                                     /* siatka tenisowa */
         rod(-l / 2 + 0.2f, 0, 0, -l / 2 + 0.2f, 1.12f, 0, 0.06f, 60, 64, 72);
         rod(l / 2 - 0.2f, 0, 0, l / 2 - 0.2f, 1.12f, 0, 0.06f, 60, 64, 72);

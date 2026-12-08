@@ -22,7 +22,7 @@ PROPS = {
  'SOLAR':(0.3,1.6),'PODIUM':(0.3,0.9),'BALL':(0.4,1.2),'CANNON':(0.3,1.5),'CHIMNEY':(0.4,2.3),'SKYLIGHT':(0.2,0.8),
  'PINE':(0.75,3.6),'OAK':(0.65,3.6),'LOG':(0.4,0.8),'STUMP':(0.55,0.6),'HUNTSTAND':(0.35,3.4),'BUSH':(0.25,1.2),
  'SHRINE':(0.3,2.2),'DUMPSTER':(0.3,1.3),'KUBEWHEEL':(0.2,2.1),'BLACKBOARD':(0.1,1.9),'TRIPOD':(0.45,1.7),'PARACHUTE':(0.2,0.9),
- 'SERVER':(0.2,2.3),'ANVIL':(0.45,1.0),'FURNACE':(0.2,2.4),'XMASTREE':(0.35,3.4),'GIFTS':(0.25,1.1),'BEEHIVE':(0.4,1.3),'NET':(0.1,1.1),
+ 'SERVER':(0.2,2.3),'ANVIL':(0.45,1.0),'FURNACE':(0.2,2.4),'XMASTREE':(0.35,3.4),'GIFTS':(0.25,1.1),'BEEHIVE':(0.4,1.3),'NET':(0.1,1.1),'FENCE':(0.05,2.2),
 }
 
 class Grid:
@@ -652,7 +652,7 @@ theme_map('Open space', ('PARQUET',(170,170,176),(122,122,130)), ('WAINSCOT',(22
     [('DESK',2,1),('CABINET',1,1),('SCREEN',1,2),('CHAIRS',3,1),('TABLE',2,2)], lay=dict(plaza=1, mw=4),
     extra=siteblock, site=[('A',4),('C',2),('B',2)], mid=[('C',2),('A',3)], long=[('B',2),('C',2)], spawn=[('B',2)])
 theme_map('Rezydencja', ('MARBLE',(238,234,226),(176,146,86)), ('MARBLE',(246,242,234),(204,168,76)), 3.4, (170,200,230), 0, (244,176,36),
-    [('TABLE',2,1),('BENCH',2,1),('COUNTER',1,1),('FRIDGE',1,1),('BED',1,2),('DESK',2,1),('BUSH',1,1),('PINE',1,1),('CAR',2,1),('BARS',1,1),('FOUNTAIN',2,2),('SOLAR',1,1),('BOOKCASE',2,1),('SHELF',2,1),('CABINET',1,1),('NET',2,1),('DUMPSTER',1,1),('CORN',1,1),('ROSES',1,1),('COLUMN',1,1),('STATUE',1,1),('LAMP',1,1),('CRATE',1,1),('HUNTSTAND',2,2)], lay=dict(plaza=1),
+    [('TABLE',2,1),('BENCH',2,1),('COUNTER',1,1),('FRIDGE',1,1),('BED',1,2),('DESK',2,1),('BUSH',1,1),('PINE',1,1),('CAR',2,1),('FENCE',1,1),('FOUNTAIN',2,2),('SOLAR',1,1),('BOOKCASE',2,1),('SHELF',2,1),('CABINET',1,1),('NET',2,1),('DUMPSTER',1,1),('CORN',1,1),('ROSES',1,1),('COLUMN',1,1),('STATUE',1,1),('LAMP',1,1),('CRATE',1,1),('HUNTSTAND',2,2)], lay=dict(plaza=1),
     extra=both(midisland, centerpiece('E')), site=[('A',2),('B',2),('D',2)], mid=[('B',3),('E',2)], long=[('C',2),('B',2),('E',1)], spawn=[('B',2)])
 theme_map('Bar z kebabem', ('CHECKER',(232,228,214),(180,50,40)), ('TENEMENT',(214,140,70),(90,40,30)), 4.0, (140,180,225), 0, (200,60,40),
     [('COUNTER',4,1),('STOVE',3,1),('FRIDGE',1,1),('TABLE',2,2),('LAMP',1,1)], lay=dict(plaza=1, yard=[1,0]),
