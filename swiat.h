@@ -1466,6 +1466,32 @@ static void drawGable(const Deco *e, RGB8 c1, RGB8 c2)
     sbox(e->x, yr + 0.05f, e->z, alongX ? (V1 - V0) : 0.5f, 0.3f, alongX ? 0.5f : (V1 - V0), rgb(52, 42, 40));            /* kalenica */
 #undef GP
 }
+/* szyby prawdziwych okien (dekoracje z flaga 4): polprzezroczyste, po calej scenie, bez zapisu glebokosci - widac przez nie wnetrze i ogrod */
+static void drawGlassDeco(void)
+{
+    const MapDef *m = &mapSet[curMap];
+    int n, i;
+    const Deco *dk = mapDeco(m, &n);
+    if (!dk) return;
+    glDisable(GL_TEXTURE_2D);
+    glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glDepthMask(GL_FALSE);
+    glBegin(GL_QUADS);
+    for (i = 0; i < n; i++) {
+        const Deco *e = &dk[i];
+        float x0, x1, y0, y1, z0, z1;
+        if (!(e->f & 4) || e->k != 'B') continue;
+        x0 = e->x - e->w / 2; x1 = e->x + e->w / 2; y0 = e->y; y1 = e->y + e->h; z0 = e->z - e->d / 2; z1 = e->z + e->d / 2;
+        glColor4f(0.66f, 0.82f, 0.92f, 0.28f);
+        glVertex3f(x0, y0, z0); glVertex3f(x1, y0, z0); glVertex3f(x1, y1, z0); glVertex3f(x0, y1, z0);
+        glVertex3f(x0, y0, z1); glVertex3f(x0, y1, z1); glVertex3f(x1, y1, z1); glVertex3f(x1, y0, z1);
+        glVertex3f(x0, y0, z0); glVertex3f(x0, y1, z0); glVertex3f(x0, y1, z1); glVertex3f(x0, y0, z1);
+        glVertex3f(x1, y0, z0); glVertex3f(x1, y0, z1); glVertex3f(x1, y1, z1); glVertex3f(x1, y1, z0);
+    }
+    glEnd();
+    glDepthMask(GL_TRUE);
+    glDisable(GL_BLEND);
+}
 static void drawDeco(const MapDef *m)
 {
     int n, i;
@@ -1478,6 +1504,7 @@ static void drawDeco(const MapDef *m)
         int cx = (int)(e->x / CELL), cz = (int)(e->z / CELL);
         if (cx < 0) cx = 0; if (cz < 0) cz = 0; if (cx >= MW) cx = MW - 1; if (cz >= MH) cz = MH - 1;
         if (BAKE_OUT(cx, cz)) continue;
+        if (e->f & 4) continue;                               /* szyba okna: rysowana osobno, polprzezroczysta (drawGlassDeco) */
         switch (e->k) {
         case 'B': sbox(e->x, e->y + e->h / 2, e->z, e->w, e->h, e->d, c1); break;
         case 'C': tube(v3(e->x, e->y, e->z), v3(e->x, e->y + e->h, e->z), e->w, e->d, c1, 14); break;

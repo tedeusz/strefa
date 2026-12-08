@@ -179,29 +179,45 @@ def window(face, plane, u, y0, w, h, panes=2, sill=True):
     lbox(face, plane, u, 0.06, 0.16, w, y0 - t, t, FRAME); lbox(face, plane, u, 0.06, 0.16, w, y0 + h, t, FRAME)
     for k in range(1, panes): lbox(face, plane, u - w / 2 + w * k / panes, 0.06, 0.14, 0.10, y0, h, FRAME)
     if sill: lbox(face, plane, u, 0.06, 0.34, w + 0.7, y0 - t - 0.12, 0.12, (238, 236, 230))
+# prawdziwe okno: pole muru w otworze staje sie wolne, pod parapetem i nad nadprozem pelny mur (tynk), z boku otworu murek,
+# szyba przezroczysta (flaga 4, rysowana osobno) przy licu zewnetrznym, ramy z obu stron i parapet wewnetrzny - okno widac z pokoju
+WIN_DONE = set()
+OPP = {'W': 'E', 'E': 'W', 'N': 'S', 'S': 'N'}
+def hole_window(face, plane, a, b, y0, y1, panes=2):
+    TOP = 6.8 + DK
+    if face in 'WE':
+        line = int(plane // 2) if face == 'W' else int(plane // 2) - 1
+    else:
+        line = int(plane // 2) if face == 'N' else int(plane // 2) - 1
+    lo, hi = line * 2.0, line * 2.0 + 2.0
+    inner = hi if face in 'WN' else lo
+    sgn = 1.0 if face in 'WN' else -1.0                       # kierunek do wnetrza
+    def fill(u0, u1, yb, yt):
+        if u1 - u0 < 0.02 or yt - yb < 0.02: return
+        if face in 'WE': box((lo + hi) / 2, (u0 + u1) / 2, 2.0, u1 - u0, yb, yt - yb, PLASTER, 1)
+        else: box((u0 + u1) / 2, (lo + hi) / 2, u1 - u0, 2.0, yb, yt - yb, PLASTER, 1)
+    for c in range(int(a // 2), int((b - 1e-6) // 2) + 1):
+        cx, cz = (line, c) if face in 'WE' else (c, line)
+        cv[cz][cx + SX] = '.'
+        c0, c1 = c * 2.0, c * 2.0 + 2.0
+        if (cx, cz) not in WIN_DONE:
+            fill(c0, c1, 0.0, y0); fill(c0, c1, y1, TOP)
+            if face in 'WE': lbox(face, plane, (c0 + c1) / 2, 0.0, 0.12, 2.0, 0.0, min(0.9, y0), PLINTH)
+            else: lbox(face, plane, (c0 + c1) / 2, 0.0, 0.12, 2.0, 0.0, min(0.9, y0), PLINTH)
+        WIN_DONE.add((cx, cz))
+        fill(c0, max(c0, min(c1, a)), y0, y1); fill(min(c1, max(c0, b)), c1, y0, y1)
+    gp = plane + sgn * 0.12                                   # szyba tuz za licem zewnetrznym
+    if face in 'WE': box(gp, (a + b) / 2, 0.06, b - a, y0, y1 - y0, GLASS, 5)
+    else: box((a + b) / 2, gp, b - a, 0.06, y0, y1 - y0, GLASS, 5)
+    t, w, u = 0.12, b - a, (a + b) / 2
+    for f_, pl in ((face, plane), (OPP[face], inner)):
+        lbox(f_, pl, a + t / 2, 0.0, 0.12, t, y0, y1 - y0, FRAME); lbox(f_, pl, b - t / 2, 0.0, 0.12, t, y0, y1 - y0, FRAME)
+        lbox(f_, pl, u, 0.0, 0.12, w, y0, t, FRAME); lbox(f_, pl, u, 0.0, 0.12, w, y1 - t, t, FRAME)
+        for k in range(1, panes): lbox(f_, pl, a + w * k / panes, 0.0, 0.1, 0.1, y0, y1 - y0, FRAME)
+    lbox(OPP[face], inner, u, 0.0, 0.3, w + 0.3, y0 - 0.08, 0.08, (238, 236, 230))     # parapet wewnetrzny
 def doorframe(face, plane, u, y, h, w=2.2):
     lbox(face, plane, u - w / 2, 0.0, 0.2, 0.2, y, h + 0.2, FRAME); lbox(face, plane, u + w / 2, 0.0, 0.2, 0.2, y, h + 0.2, FRAME)
     lbox(face, plane, u, 0.0, 0.2, w + 0.2, y + h, 0.2, FRAME)
-_faces = {}
-for z in range(H_):
-    for x in range(W_):
-        if cv[z][x] != '#' or not FOOT(x, z): continue
-        top = wall_top(x, z)
-        for face, dx, dz in (('S', 0, 1), ('N', 0, -1), ('E', 1, 0), ('W', -1, 0)):
-            nx, nz = x + dx, z + dz
-            if 0 <= nx < W_ and 0 <= nz < H_ and not FOOT(nx, nz) and cv[nz][nx] == '.':
-                if face in 'SN': _faces.setdefault((face, 2 * (z + 1) if face == 'S' else 2 * z, top), []).append(x - SX)
-                else: _faces.setdefault((face, 2 * (x - SX + 1) if face == 'E' else 2 * (x - SX), top), []).append(z)
-for (face, plane, top), ps in sorted(_faces.items()):
-    ps.sort()
-    i = 0
-    while i < len(ps):
-        j = i
-        while j + 1 < len(ps) and ps[j + 1] == ps[j] + 1 and j + 1 - i < 3: j += 1      # odcinki do 3 pol: pelne pudelka nie znikaja z widoku
-        u0, u1 = ps[i] * 2.0, (ps[j] + 1) * 2.0
-        lbox(face, plane, (u0 + u1) / 2, 0, 0.06, u1 - u0, 0, top, PLASTER)
-        lbox(face, plane, (u0 + u1) / 2, 0, 0.12, u1 - u0, 0, 0.9, PLINTH)
-        i = j + 1
 # ---- przegrody dzialowe wg planow (dekoracje z kolizja; osobno parter i pietro, bo uklady sie roznia). Wsp. w polach domu; grubosc 1,2 m.
 T_, PLC = 1.2, (238, 236, 230)
 TB = 0.9                                                   # sciana na linii miedzy polami: nie blokuje zadnego z nich (naloz < 0.5)
@@ -318,12 +334,12 @@ for _px in (24.7, 29.3): box(_px, 57.6, 0.5, 0.5, 0.0, 3.5, (150, 120, 108))    
 box(27.0, 57.6, 5.4, 0.3, 3.5, 0.22, WOODC)
 for _k in range(9): box(24.9 + _k * 0.55, 58.8, 0.18, 2.6, 3.72, 0.18, WOODC)
 # --- zachod (x = 14)
-window('W', 14.0, 64.0, 1.5, 3.0, 1.4, 2)                                          # salon
+hole_window('W', 14.0, 62.5, 65.5, 1.5, 2.9, 2)                                          # salon
 doorframe('W', 14.0, 70.0, 0.5, 3.4, 4.0); box(15.0, 70.0, 2.0, 4.0, 7.3, 3.0, PLASTER)    # podwojne drzwi tarasowe salonu
-window('W', 14.0, 78.0, 1.5, 3.0, 1.4, 2)                                          # kuchnia (nad zlewem)
-window('W', 14.0, 85.5, 1.8, 4.6, 1.2, 3, False)                                   # okno narozne lazienki (wokol rogu)
+hole_window('W', 14.0, 76.5, 79.5, 1.5, 2.9, 2)                                          # kuchnia (nad zlewem)
+hole_window('W', 14.0, 83.2, 90.0, 1.8, 3.0, 3)                                   # okno narozne lazienki (wokol rogu)
 # --- poludnie (front, z = 90)
-window('S', 90.0, 17.5, 1.8, 4.6, 1.2, 3, False)                                   # okno narozne: ciagnie sie od zachodniej sciany
+hole_window('S', 90.0, 14.0, 19.8, 1.8, 3.0, 3)                                   # okno narozne: ciagnie sie od zachodniej sciany
 doorframe('S', 90.0, 27.0, 0.5, 3.4)
 box(28.6, 90.25, 0.3, 0.2, 2.9, 0.35, (230, 226, 210))                           # kinkiet przy wejsciu
 doorframe('S', 90.0, 26.0, DK, 3.0, 4.0)                                           # podwojne drzwi balkonowe sypialni (otwieralne) nad wejsciem
@@ -333,11 +349,11 @@ box(25.0, 93.0, 0.25, 6.3, DK - 0.35, 0.35, (232, 230, 224))
 box(29.0, 96.25, 0.3, 0.2, 2.9, 0.35, (230, 226, 210))   # garaz: drewno przy bramie, lampa
 for _px in (24.2, 24.2): box(_px, 95.8, 0.3, 0.3, 0.0, DK - 0.3, (240, 238, 232))   # slup pod plyta (naroznik ganku)
 # --- wschod (x = 40): kotlownia, drzwi boczne, klatka schodowa (okno z balustrada), okno garazu, panele PV
-window('E', 40.0, 62.4, 1.6, 4.2, 1.2, 2, False); window('N', 60.0, 37.0, 1.6, 5.6, 1.2, 2, False)   # okno narozne gabinetu Z1
+hole_window('E', 40.0, 60.0, 64.5, 1.6, 2.8, 2); hole_window('N', 60.0, 34.2, 40.0, 1.6, 2.8, 3)   # okno narozne gabinetu Z1
 doorframe('E', 40.0, 77.0, 0.5, 3.4); box(39.0, 77.0, 2.0, 2.0, 7.3, 3.0, PLASTER)
-window('E', 40.0, 85.0, 1.8, 4.4, 1.2, 3, False)                                # okno garazu 180/90
-window('E', 40.0, 76.0, DK + 0.9, 1.8, 2.4, 1)                                   # okno klatki 100/210 z balustrada
-rail(40.4, 74.0, 40.4, 78.0, 3.9, 0.9)
+hole_window('E', 40.0, 82.8, 87.2, 1.8, 3.0, 3)                                # okno garazu 180/90
+hole_window('E', 40.0, 74.1, 75.9, DK + 0.9, DK + 3.3, 1)                                   # okno klatki 100/210 z balustrada
+rail(40.4, 74.0, 40.4, 76.0, DK + 0.4, 0.9)
 for _u in (89.9, 92.2, 94.5):                                                       # 3 panele fotowoltaiczne pionowo na wschodniej scianie garazu (zdjecia)
     lbox('E', 40.0, _u, 0.06, 0.10, 2.1, 0.4, 2.7, (22, 26, 38)); lbox('E', 40.0, _u, 0.16, 0.02, 2.1, 1.75, 0.04, (70, 80, 104))
     for _q in (-1, 1): lbox('E', 40.0, _u + _q * 1.03, 0.16, 0.03, 0.05, 0.4, 2.7, (150, 156, 164))
@@ -362,13 +378,14 @@ PINKB, GREYC, DARK = (230, 96, 150), (168, 162, 146), (26, 26, 30)
 FL = HF
 def vein(x, z, w, d, y, k=0): box(x, z, w, d, y, 0.004, MARBV)
 # -- kuchnia (wiersze 38-39, x 16-28): zlew pod oknem zachodnim, ciag szafek pod sciana poludniowa, wieza z piekarnikiem i mikrofala
-box(16.9, 79.0, 1.5, 2.0, FL, 0.85, WHT, 1); box(16.9, 79.0, 1.6, 2.1, FL + 0.85, 0.05, MARB)                      # szafka ze zlewem
-cyl(16.9, 79.0, 0.5, FL + 0.9, 0.025, (236, 220, 176)); cyl(16.9, 79.0, 0.38, FL + 0.915, 0.012, (214, 196, 150))        # okragly zlew
-box(16.4, 79.0, 0.06, 0.06, FL + 0.9, 0.5, GOLD); box(16.55, 79.0, 0.3, 0.06, FL + 1.34, 0.06, GOLD); box(16.7, 79.0, 0.05, 0.05, FL + 0.95, 0.2, GOLD)   # zloty kran
+box(16.8, 78.4, 1.6, 4.0, FL, 0.85, WHT, 1); box(16.85, 78.4, 1.7, 4.0, FL + 0.85, 0.05, MARB)              # kuchnia L: ramie zachodnie pod oknem
+cyl(16.9, 78.0, 0.5, FL + 0.9, 0.025, (236, 220, 176)); cyl(16.9, 78.0, 0.38, FL + 0.915, 0.012, (214, 196, 150))        # okragly zlew pod oknem
+box(16.2, 78.0, 0.06, 0.06, FL + 0.9, 0.5, GOLD); box(16.4, 78.0, 0.4, 0.06, FL + 1.34, 0.06, GOLD); box(16.6, 78.0, 0.05, 0.05, FL + 0.95, 0.2, GOLD)   # zloty kran
+box(16.5, 76.8, 0.8, 0.8, FL + 0.9, 0.9, WHT); box(16.85, 76.8, 0.1, 0.7, FL + 0.95, 0.75, (34, 32, 38))               # szafka na wino przy oknie
 box(20.1, 79.55, 4.8, 1.7, FL, 0.85, WHT, 1); box(20.1, 79.5, 4.9, 1.8, FL + 0.85, 0.05, MARB)                       # ciag szafek przy scianie poludniowej
 for _dy in (0.3, 0.55): box(20.1, 78.69, 4.4, 0.03, FL + _dy, 0.03, (200, 200, 198))
 vein(19.0, 79.9, 1.8, 0.03, FL + 0.9); vein(21.0, 79.6, 0.04, 0.9, FL + 0.9)
-box(21.5, 79.8, 0.55, 0.45, FL + 0.9, 0.7, (236, 236, 238)); box(21.5, 79.55, 0.45, 0.04, FL + 1.2, 0.3, (60, 64, 72)); box(21.5, 79.5, 0.5, 0.35, FL + 0.9, 0.06, (210, 210, 214))   # ekspres do kawy
+box(18.0, 79.8, 0.55, 0.45, FL + 0.9, 0.7, (236, 236, 238)); box(18.0, 79.55, 0.45, 0.04, FL + 1.2, 0.3, (60, 64, 72)); box(18.0, 79.5, 0.5, 0.35, FL + 0.9, 0.06, (210, 210, 214))   # ekspres do kawy
 cyl(19.4, 79.6, 0.17, FL + 0.9, 0.32, (24, 24, 28)); cyl(19.8, 79.6, 0.02, FL + 0.9, 0.34, GOLD); cyl(19.8, 79.6, 0.15, FL + 0.9, 0.02, GOLD); cyl(19.8, 79.6, 0.12, FL + 0.95, 0.26, (250, 250, 248))   # czajnik
 box(20.1, 80.38, 4.8, 0.04, FL + 1.0, 0.9, (196, 212, 224))                                                            # lustrzana plytka nad blatem
 box(20.1, 80.05, 4.8, 0.7, FL + 1.95, 0.9, WHT)                                                                         # szafka gorna
@@ -380,15 +397,15 @@ lbox('N', 78.8, 23.2, 0.0, 0.07, 1.4, FL + 0.45, 0.75, (232, 232, 236)); lbox('N
 lbox('E', 16.0, 78.0, 0.05, 0.07, 2.8, 2.0, 0.9, (244, 242, 236))                                                       # biala zaluzja przy zachodnim oknie
 for _k in range(7): lbox('E', 16.0, 78.0, 0.12, 0.015, 2.8, 2.05 + _k * 0.115, 0.02, (206, 202, 190))
 # -- wyspa (polwysep, wiersz 37) z plyta indukcyjna i zlotym okapem; wolne przejscie z salonu przy zachodniej scianie
-box(20.3, 75.0, 8.6, 1.7, FL, 0.9, WHT, 1); box(20.3, 75.15, 8.9, 2.2, FL + 0.9, 0.06, MARB)
+box(22.0, 75.0, 5.2, 1.7, FL, 0.9, WHT, 1); box(22.0, 75.15, 5.5, 2.2, FL + 0.9, 0.06, MARB)
 box(24.65, 75.15, 0.1, 2.2, FL, 0.96, MARB)
-for _dx in (-3.0, -1.0, 1.0): lbox('N', 74.15, 22.0 + _dx, 0.0, 0.03, 0.03, FL + 0.1, 0.8, (198, 198, 196))
-vein(19.5, 75.4, 0.04, 1.6, FL + 0.96); vein(21.5, 75.2, 0.04, 1.8, FL + 0.96); vein(20.5, 75.8, 2.0, 0.03, FL + 0.96)
-box(20.5, 74.9, 2.6, 1.1, FL + 0.96, 0.02, DARK)
-for _hx in (19.7, 21.3):
+for _dx in (-1.6, 0.0, 1.6): lbox('N', 74.15, 22.0 + _dx, 0.0, 0.03, 0.03, FL + 0.1, 0.8, (198, 198, 196))
+vein(20.6, 75.4, 0.04, 1.6, FL + 0.96); vein(23.0, 75.2, 0.04, 1.8, FL + 0.96); vein(22.0, 75.8, 2.0, 0.03, FL + 0.96)
+box(22.0, 74.9, 2.6, 1.1, FL + 0.96, 0.02, DARK)
+for _hx in (21.2, 22.8):
     for _hz in (74.6, 75.2): cyl(_hx, _hz, 0.22, FL + 0.98, 0.006, (92, 94, 104))
-cyl(20.5, 74.9, 0.40, 2.75, 0.55, GOLD); cyl(20.5, 74.9, 0.40, 3.2, 0.3, GOLD2); cyl(20.5, 74.9, 0.65, 2.45, 0.3, GOLD)        # zloty okap-walec
-for dx in (-1.5, 1.5): cyl(20.5 + dx, 75.0, 0.02, 2.2, 1.3, GOLD); ball(20.5 + dx, 2.15, 75.0, 0.3, (250, 214, 120))
+cyl(22.0, 74.9, 0.40, 2.75, 0.55, GOLD); cyl(22.0, 74.9, 0.40, 3.2, 0.3, GOLD2); cyl(22.0, 74.9, 0.65, 2.45, 0.3, GOLD)        # zloty okap-walec
+for dx in (-1.5, 1.5): cyl(22.0 + dx, 75.0, 0.02, 2.2, 1.3, GOLD); ball(22.0 + dx, 2.15, 75.0, 0.3, (250, 214, 120))
 # -- jadalnia: bialy stol z krzeslami przy drzwiach tarasowych (zachod) i zyrandol
 box(21.5, 71.0, 1.5, 3.4, FL + 0.7, 0.08, (242, 240, 236), 1)
 for _lx in (20.9, 22.1):
@@ -420,11 +437,11 @@ ball(22.4, FL + 2.55, 63.0, 0.16, (250, 214, 120))
 for _i in range(24):
     _t = _i * 2.4; _h = 0.45 + (_i % 8) * 0.28; _r = 1.05 - _h * 0.36
     ball(22.4 + math.cos(_t) * _r, FL + 0.2 + _h, 63.0 + math.sin(_t) * _r, 0.09, (PINKB, (250, 214, 120), (240, 70, 80), (255, 240, 220))[_i % 4])
-box(28.3, 65.0, 0.1, 2.0, 1.4, 1.15, (16, 16, 20)); box(27.7, 65.0, 1.0, 2.0, FL, 0.6, WHT, 1); box(27.7, 65.0, 1.1, 2.1, FL + 0.6, 0.04, MARB)   # TV i komoda
-box(28.05, 69.2, 0.7, 1.8, FL, 0.8, WHT, 1); box(28.05, 69.2, 0.6, 1.6, FL + 0.8, 0.9, (110, 186, 210)); box(28.05, 69.2, 0.6, 1.6, FL + 0.8, 0.12, (216, 196, 150))   # akwarium na szafce
-for _k, _pz in enumerate((68.7, 69.2, 69.7)): box(28.1, _pz, 0.15, 0.2, FL + 0.92, 0.3 + _k * 0.1, (40, 140, 70))
-ball(28.0, FL + 1.1, 68.9, 0.18, (70, 70, 76)); box(28.05, 69.2, 0.7, 1.7, FL + 1.72, 0.06, (238, 238, 242))
-for _fx, _fz, _fy in ((27.9, 68.7, 1.45), (28.1, 69.5, 1.65), (28.0, 69.1, 1.9)): DECO.append(('O', _fx + SXM, FL + _fy, _fz, 0.09, 0.05, 0.03, (226, 170, 50), 0, (0, 0, 0)))
+box(28.3, 63.6, 0.1, 2.0, 2.45, 1.15, (16, 16, 20))                                                                   # TV na scianie wschodniej salonu
+box(28.05, 63.6, 0.7, 1.8, FL, 0.8, WHT, 1); box(28.05, 63.6, 0.6, 1.6, FL + 0.8, 0.9, (110, 186, 210)); box(28.05, 63.6, 0.6, 1.6, FL + 0.8, 0.12, (216, 196, 150))   # akwarium pod TV
+for _k, _pz in enumerate((63.1, 63.6, 64.1)): box(28.1, _pz, 0.15, 0.2, FL + 0.92, 0.3 + _k * 0.1, (40, 140, 70))
+ball(28.0, FL + 1.1, 63.3, 0.18, (70, 70, 76)); box(28.05, 63.6, 0.7, 1.7, FL + 1.72, 0.06, (238, 238, 242))
+for _fx, _fz, _fy in ((27.9, 63.1, 1.45), (28.1, 63.9, 1.65), (28.0, 63.5, 1.9)): DECO.append(('O', _fx + SXM, FL + _fy, _fz, 0.09, 0.05, 0.03, (226, 170, 50), 0, (0, 0, 0)))
 box(28.05, 71.0, 0.7, 0.9, FL, 2.1, (236, 238, 240), 1); box(27.68, 71.0, 0.03, 0.03, FL + 0.8, 0.6, GOLD)                # lodowka (sciana wschodnia, wiersz 35)
 for _dy in (0.7, 1.2): box(27.68, 70.7, 0.03, 0.03, FL + _dy, 0.5, (190, 192, 196))
 box(17.6, 71.0, 0.4, 3.4, FL, 2.7, (112, 100, 96)); box(17.6, 62.4, 0.4, 0.4, FL, 2.7, (112, 100, 96))                 # zaslony przy drzwiach tarasowych (poludniowa strona i polnocny rog)
@@ -437,7 +454,9 @@ box(17.0, 87.2, 0.9, 0.9, FL, 0.4, WHT); box(16.6, 87.2, 0.3, 0.8, FL + 0.4, 0.5
 # -- kotlownia (x 30-38, z 62-70): kociol z zasobnikiem
 box(36.6, 72.6, 1.3, 1.1, FL, 1.5, (236, 238, 240), 1); cyl(32.0, 73.4, 0.85, FL, 2.4, (222, 226, 232)); box(36.6, 72.1, 0.06, 0.06, FL + 1.5, 0.7, (150, 100, 60))
 # -- gabinet 1/07 (x 30-38, z 62-70): biurko z krzeslem
-box(35.0, 63.2, 2.4, 1.0, FL + 0.7, 0.05, (190, 150, 110), 1); box(33.9, 63.2, 0.08, 0.8, FL, 0.7, (60, 60, 64)); box(36.1, 63.2, 0.08, 0.8, FL, 0.7, (60, 60, 64)); chair(35.0, 64.4, 'N')
+box(30.15, 63.8, 1.0, 2.6, FL + 0.7, 0.05, (190, 150, 110), 1); box(30.15, 62.6, 0.8, 0.08, FL, 0.7, (60, 60, 64)); box(30.15, 65.0, 0.8, 0.08, FL, 0.7, (60, 60, 64))   # biurko przy scianie z drzwiami, na lewo od wejscia
+box(29.75, 63.8, 0.08, 1.2, FL + 0.95, 0.65, (24, 24, 28)); box(30.0, 63.8, 0.3, 0.5, FL + 0.75, 0.2, (40, 40, 44)); box(30.4, 64.9, 0.5, 0.25, FL, 0.6, (34, 34, 38))   # monitor, podstawka, komputer
+chair(31.3, 63.8, 'E')
 # -- garaz (x 30-38, z 82-96): polka wzdluz sciany wschodniej, rowery
 box(37.5, 86.0, 0.9, 3.0, FL - 0.25, 1.8, (150, 122, 92), 1); box(31.0, 94.0, 0.9, 0.9, FL - 0.25, 0.6, (186, 188, 192))
 
@@ -505,6 +524,76 @@ for _r, _z in enumerate((9.5, 13.0)):
 # domek gospodarczy z tylu (5,8 x 6,0 m, okno i drzwi od strony ogrodu)
 box(51.0, 6.0, 5.8, 6.0, 0.0, 2.8, (232, 226, 214), 1); gable(51.0, 6.0, 6.4, 6.6, 2.8, 1.5, 1, ROOF)
 lbox('S', 9.0, 49.5, 0.0, 0.06, 1.0, 0.0, 2.1, (70, 50, 40)); lbox('S', 9.0, 52.6, 0.0, 0.06, 1.2, 1.0, 1.1, (150, 190, 220))
+
+def close_gaps():
+    """domkniecie szczelin: konce scian dzialowych i skrzydel drzwi dochodza do najblizszej sciany/muru (szczeliny do 0,7 m)"""
+    parts = []
+    for e in DECO:
+        k, x, y, z, w, h, d, col, fl = e[:9]
+        if k != 'B' or not (fl & 1) or col != PLC: continue
+        lvl = 0 if y < DK - 0.5 else 1
+        if abs(h - (DK - y)) > 0.3 and abs(h - 6.8) > 0.3: continue
+        parts.append((x - w / 2, x + w / 2, z - d / 2, z + d / 2, lvl, y, h))
+    doors = []
+    for x0, z0, x1, z1, ax, kind in DOORS:
+        if kind[0] in 'GPS': continue
+        lvl = 1 if 'U' in kind else 0
+        X0, X1, Z0, Z1 = (x0 + SX) * 2.0, (x1 + SX + 1) * 2.0, z0 * 2.0, (z1 + 1) * 2.0
+        if ax == 'x': doors.append(('x', (Z0 + Z1) / 2, X0, X1, lvl))
+        else: doors.append(('z', (X0 + X1) / 2, Z0, Z1, lvl))
+    def solid(px, pz, lvl, skip):
+        c, r = int(px // 2), int(pz // 2)
+        if 0 <= r < H_ and 0 <= c < W_ and cv[r][c] == '#': return True
+        for q in parts:
+            if q is skip or q[4] != lvl: continue
+            if q[0] - 0.01 <= px <= q[1] + 0.01 and q[2] - 0.01 <= pz <= q[3] + 0.01: return True
+        return False
+    ends = []
+    for q in parts:
+        x0, x1, z0, z1, lvl, y, h = q
+        if x1 - x0 >= z1 - z0: ends += [('x', (z0 + z1) / 2, x0, -1, lvl, y, h, z1 - z0, q), ('x', (z0 + z1) / 2, x1, 1, lvl, y, h, z1 - z0, q)]
+        else: ends += [('z', (x0 + x1) / 2, z0, -1, lvl, y, h, x1 - x0, q), ('z', (x0 + x1) / 2, z1, 1, lvl, y, h, x1 - x0, q)]
+    for ax, line, a, b, lvl in doors:
+        y, h = (HF, DK - HF) if lvl == 0 else (DK, 6.8)
+        ends += [(ax, line, a, -1, lvl, y, h, T_, None), (ax, line, b, 1, lvl, y, h, T_, None)]
+    n = 0
+    for ax, line, e, dr, lvl, y, h, th, q in ends:
+        hit = None
+        for i in range(1, 15):
+            dd = i * 0.05
+            px, pz = (e + dr * dd, line) if ax == 'x' else (line, e + dr * dd)
+            if solid(px, pz, lvl, q): hit = dd; break
+        if hit is None or hit < 0.08: continue
+        u0, u1 = sorted((e, e + dr * hit))
+        if ax == 'x': DECO.append(('B', (u0 + u1) / 2, y, line, u1 - u0 + 0.04, h, th, PLC, 1, (0, 0, 0)))
+        else: DECO.append(('B', line, y, (u0 + u1) / 2, th, h, u1 - u0 + 0.04, PLC, 1, (0, 0, 0)))
+        n += 1
+    return n
+NGAPS = close_gaps()
+
+def facade():
+    """tynk i cokol na licach murow obrysu (po wycieciu okien: otwory nie dostaja okladziny)"""
+    _faces = {}
+    for z in range(H_):
+        for x in range(W_):
+            if cv[z][x] != '#' or not FOOT(x, z): continue
+            top = wall_top(x, z)
+            for face, dx, dz in (('S', 0, 1), ('N', 0, -1), ('E', 1, 0), ('W', -1, 0)):
+                nx, nz = x + dx, z + dz
+                if 0 <= nx < W_ and 0 <= nz < H_ and not FOOT(nx, nz) and cv[nz][nx] == '.':
+                    if face in 'SN': _faces.setdefault((face, 2 * (z + 1) if face == 'S' else 2 * z, top), []).append(x - SX)
+                    else: _faces.setdefault((face, 2 * (x - SX + 1) if face == 'E' else 2 * (x - SX), top), []).append(z)
+    for (face, plane, top), ps in sorted(_faces.items()):
+        ps.sort()
+        i = 0
+        while i < len(ps):
+            j = i
+            while j + 1 < len(ps) and ps[j + 1] == ps[j] + 1 and j + 1 - i < 3: j += 1      # odcinki do 3 pol: pelne pudelka nie znikaja z widoku
+            u0, u1 = ps[i] * 2.0, (ps[j] + 1) * 2.0
+            lbox(face, plane, (u0 + u1) / 2, 0, 0.06, u1 - u0, 0, top, PLASTER)
+            lbox(face, plane, (u0 + u1) / 2, 0, 0.12, u1 - u0, 0, 0.9, PLINTH)
+            i = j + 1
+facade()
 
 LAYOUT = U(name='Dom', w=W_, h=H_,
   t=_sh((7, 52, 11, 52)), j=(21, 3, 25, 3), a=_sh((8, 33, 10, 36)), b=(19, 13, 23, 15), au=0, bu=0, jk=0, slack=19,

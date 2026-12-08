@@ -6,6 +6,18 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.8
+
+Tylko mapa Rezydencja (reszta bez zmian):
+
+- Okna parteru są prawdziwymi otworami w murze z przezroczystą szybą, ramami z obu stron i parapetem wewnętrznym. Widać je z pomieszczeń: łazienka (narożne), salon, kuchnia, gabinet (narożne), garaż, okno klatki schodowej.
+- Okna narożne łazienki i gabinetu schodzą się w narożniku bez słupka.
+- Domknięte szczeliny w ścianach działowych przy stykach ścian i przy drzwiach.
+- Kuchnia w kształcie L: blat ze zlewem pod oknem zachodnim i zabudowa przy ścianie południowej z piekarnikiem i mikrofalą; wyspa z przejściem od strony okna.
+- Salon: telewizor na ścianie, akwarium pod nim, na prawo drzwi do gabinetu.
+- Gabinet: biurko z komputerem przy ścianie z drzwiami, na lewo od wejścia.
+- Silnik: szyby okien rysowane półprzezroczyście (bez cieni).
+
 ## Nowości w 2.14.7
 
 Tylko mapa Rezydencja (reszta bez zmian) - poprawki po porównaniu mapy z projektem (rzuty, przekrój, elewacje, zestawienie stolarki):

@@ -2916,6 +2916,7 @@ static void scenePassInner(int shadow)
     if (gltfHook) gltfHook();
 #endif
     drawDest();
+    if (!shadow) drawGlassDeco();                                   /* szyby okien (Rezydencja) */
     drawItems();
     drawDrops();
     drawBombWorld(sceneYaw);
