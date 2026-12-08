@@ -1,7 +1,7 @@
 /* swiat.h - wyglad map: tekstury podlog i scian, przedmioty, otoczenie.
  * Wymaga mapy.h, postacie.h i bron.h oraz funkcji drawBox() ze strefa.c. */
 
-static GLuint texFloor, texWall, texLeaf, texHay, texBark, texCard, texStone, texMarb, texCloth;
+static GLuint texGrass, texFloor, texWall, texLeaf, texHay, texBark, texCard, texStone, texMarb, texCloth;
 static GLuint worldList;
 
 static RGB8 col3(const unsigned char *c) { return rgb(c[0], c[1], c[2]); }
@@ -396,6 +396,12 @@ static void drawProp(int type, float l, float s, int seed)
     case PR_CAR: {
         static const int c[5][3] = { {180,30,30}, {40,110,70}, {220,222,226}, {40,44,52}, {220,170,30} };
         k = seed % 5;
+        if (curMap == 35) {                                              /* mapa Rezydencja: czarny Opel Vectra C GTS z boxem dachowym */
+            float ww = s - 1.5f < 1.8f ? s - 1.4f : s - 1.5f;
+            carBody(l - 0.7f, ww, 22, 24, 28);
+            bx(-(l - 0.7f) * 0.06f, 1.38f, 0, (l - 0.7f) * 0.36f, 0.24f, ww * 0.42f, 92, 96, 104);
+            break;
+        }
         carBody(l - 0.7f, s - 1.5f < 1.8f ? s - 1.4f : s - 1.5f, c[k][0], c[k][1], c[k][2]);
         break; }
     case PR_FIRETRUCK:
@@ -660,6 +666,14 @@ static void drawProp(int type, float l, float s, int seed)
         for (i = -2; i <= 2; i++) tube(v3(0, 0.6f, i * 0.16f - 0.02f), v3(0, 0.6f, i * 0.16f + 0.02f), 0.44f, 0.44f, rgb(200, 110, 50), 16);
         break;
     case PR_CORN:
+        if (curMap == 35) {                                              /* Rezydencja: miskant chinski - kepa jasnych lodyg z puszystymi kloskami */
+            for (i = 0; i < 24; i++) {
+                float a = hashf(i, seed) * 6.2832f, r = hashf(i, 3) * 0.55f, h = 2.3f + hashf(i, 9) * 0.9f, px = cosf(a) * r, pz = sinf(a) * r, tx = px + cosf(a) * 0.5f, tz = pz + sinf(a) * 0.5f;
+                rod(px, 0, pz, tx, h, tz, 0.03f, 172, 134, 80);
+                ball(tx, h, tz, 0.1f, 0.32f, 0.1f, 234, 218, 186);
+            }
+            break;
+        }
         for (i = 0; i < (int)(l / 0.3f); i++) for (k = -1; k <= 1; k++) {
             float px = -(l - 0.4f) / 2 + i * 0.3f + hashf(i, k + seed) * 0.1f, pz = k * 0.45f + hashf(k + 5, i) * 0.14f, h = 1.7f + hashf(i, k + 9) * 0.45f;
             rod(px, 0, pz, px, h, pz, 0.022f, 120, 150, 50);
@@ -1310,6 +1324,20 @@ static void drawStatic(void)
         glTexCoord2f(MW, MH); glVertex3f(MW * CELL, 0, MH * CELL);
         glTexCoord2f(MW, 0); glVertex3f(MW * CELL, 0, 0);
         glEnd();
+        if (curMap == 35 && m->lvl && texGrass) {                       /* Rezydencja: trawnik na dzialce (pola na poziomie gruntu, bez ulicy) */
+            glBindTexture(GL_TEXTURE_2D, texGrass);
+            glBegin(GL_QUADS);
+            for (z = 0; z < 55 && z < MH; z++)
+                for (x = 0; x < MW; x++) {
+                    float x0 = x * CELL, z0 = z * CELL;
+                    if (cellAt(x, z) == '#' || m->lvl[z * MW + x].h || m->lvl[z * MW + x].ramp) continue;
+                    glTexCoord2f((float)x, (float)z); glVertex3f(x0, 0.012f, z0);
+                    glTexCoord2f((float)x, z + 1.0f); glVertex3f(x0, 0.012f, z0 + CELL);
+                    glTexCoord2f(x + 1.0f, z + 1.0f); glVertex3f(x0 + CELL, 0.012f, z0 + CELL);
+                    glTexCoord2f(x + 1.0f, (float)z); glVertex3f(x0 + CELL, 0.012f, z0);
+                }
+            glEnd();
+        }
     }
     if (all || bakeKind == BK_BOX) {
         if (!all) { glEnable(GL_TEXTURE_2D); glColor3f(1, 1, 1); }
@@ -1531,6 +1559,9 @@ static void loadMapGraphics(void)
     if (texWall) glDeleteTextures(1, &texWall);
     paintFloor(m->floorKind, col3(m->fa), col3(m->fb));
     texFloor = cvUpload(1);
+    if (texGrass) glDeleteTextures(1, &texGrass);
+    texGrass = 0;
+    if (curMap == 35) { RGB8 ga = { 78, 116, 56 }, gb = { 96, 134, 64 }; paintFloor(FL_GRASS, ga, gb); texGrass = cvUpload(1); paintFloor(m->floorKind, col3(m->fa), col3(m->fb)); }
     paintWall(m->wallKind, col3(m->wa), col3(m->wb));
     texWall = cvUpload(1);
     if (!worldList) worldList = glGenLists(1);

@@ -312,6 +312,22 @@ static void modelFreeB(const DestDef *D, float dm, int broken, float t, int seed
         dcracks(0, 0.7f, 0.13f, 0.4f, 0.5f, dm, dark, seed);
         break;
     }
+    case SH_TRAMP: {                                                                              /* trampolina z siatka ochronna (po zniszczeniu zostaje sama mata) */
+        float R = D->w * 0.5f - 0.1f;
+        int n = 14, k;
+        dcy(0, 0.6f, 0, R, R, 0.1f, cc); dcy(0, 0.58f, 0, R + 0.1f, R + 0.1f, 0.06f, dtn(ca, 0.8f)); dcy(0, 0.71f, 0, R * 0.4f, R * 0.4f, 0.01f, dtn(cc, 1.25f));
+        for (k = 0; k < 8; k++) { float a = k * 0.7854f; drd(cosf(a) * R, 0, sinf(a) * R, cosf(a) * R, 0.62f, sinf(a) * R, 0.045f, ca); }
+        if (!broken) {
+            float H = D->h - 0.08f;
+            for (k = 0; k < n; k++) {
+                float a = k * 6.2832f / n, a2 = (k + 1) * 6.2832f / n, px = cosf(a) * R, pz = sinf(a) * R, qx = cosf(a2) * R, qz = sinf(a2) * R;
+                drd(px, 0.7f, pz, px, H, pz, 0.035f, ca);
+                if (dh(k, seed) > dm * 0.8f) { drd(px, H, pz, qx, H, qz, 0.03f, ca); drd(px, 1.4f, pz, qx, 1.4f, qz, 0.012f, cb); drd(px, 2.1f, pz, qx, 2.1f, qz, 0.012f, cb); drd(px, 2.7f, pz, qx, 2.7f, qz, 0.012f, cb); }
+                for (i = 1; i < 3; i++) if (dh(k * 3 + i, seed) > dm * 0.9f) { float b = a + i * (a2 - a) / 3; drd(cosf(b) * R, 0.7f, sinf(b) * R, cosf(b) * R, H, sinf(b) * R, 0.008f, cb); }
+            }
+        }
+        break;
+    }
     case SH_SOLAR: {
         dbx(-0.5f, 0, -0.1f, 0.07f, 0.6f, 0.07f, ca); dbx(0.5f, 0, -0.1f, 0.07f, 0.6f, 0.07f, ca); dbx(0, 0, -0.35f, 1.1f, 0.05f, 0.08f, ca); drd(-0.5f, 0.1f, -0.35f, 0, 0.8f, 0.1f, 0.025f, ca); drd(0.5f, 0.1f, -0.35f, 0, 0.8f, 0.1f, 0.025f, ca);
         glPushMatrix(); glTranslatef(0, 0.65f, 0); glRotatef(-35, 1, 0, 0);

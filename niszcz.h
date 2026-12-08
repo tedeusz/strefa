@@ -24,7 +24,7 @@ enum {
     SH_LAMP, SH_SNOWMAN, SH_SIGN, SH_MIRROR, SH_DISCO, SH_NEON, SH_SACKS, SH_BIN, SH_TIRES, SH_PAINT,
     SH_TARGET, SH_DUMMY, SH_BOARDS, SH_SOLAR, SH_SHELF, SH_MUSH, SH_LOGS, SH_GLOBE, SH_CLOCK, SH_COOP,
     SH_DISH, SH_POT, SH_STALL, SH_INSUL, SH_CART, SH_WINDSH, SH_HYDRANT, SH_COPIER, SH_SCALES, SH_PLANT,
-    SH_BENCH, SH_ORNAMENT, SH_XTREE, SH_CANDLES, SH_PIPES, SH_CABINET, SH_COUNT
+    SH_BENCH, SH_ORNAMENT, SH_XTREE, SH_CANDLES, SH_PIPES, SH_CABINET, SH_TRAMP, SH_COUNT
 };
 
 /* opis rodzaju; kolory jako 0xRRGGBB: a - rama/podstawa, b - glowny material, c - dodatek */
@@ -287,9 +287,9 @@ static void destPlace(void)
     for (i = 0; i < mapSet[curMap].nwin; i++) {                  /* szyby do rozbicia z ukladu mapy (np. Nuke): 10 HP, po rozbiciu to przejscie */
         int before = ndest, rr = reach;
         destForce = 1;
-        destRegister(DD_WIN_PASS, mapSet[curMap].win[i * 2 + 1] * MW + mapSet[curMap].win[i * 2], 0, &rr);
+        destRegister(mapSet[curMap].win[i * 3 + 2] == 1 ? DD_TRAMP : DD_WIN_PASS, mapSet[curMap].win[i * 3 + 1] * MW + mapSet[curMap].win[i * 3], 0, &rr);
         destForce = 0;
-        if (ndest > before) { reach = rr; dest[before].hpMax = dest[before].hp = 10.0f; }
+        if (ndest > before) { reach = rr; dest[before].hpMax = dest[before].hp = mapSet[curMap].win[i * 3 + 2] == 1 ? 100.0f : 10.0f; }
     }
     spawnSteps('T', itemSteps[0]);                              /* punkt odniesienia po szybach z ukladu (stoja zawsze), dalej liczy sie tylko to, co dolozy losowanie */
     spawnSteps('J', itemSteps[1]);

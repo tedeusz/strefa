@@ -652,7 +652,7 @@ theme_map('Open space', ('PARQUET',(170,170,176),(122,122,130)), ('WAINSCOT',(22
     [('DESK',2,1),('CABINET',1,1),('SCREEN',1,2),('CHAIRS',3,1),('TABLE',2,2)], lay=dict(plaza=1, mw=4),
     extra=siteblock, site=[('A',4),('C',2),('B',2)], mid=[('C',2),('A',3)], long=[('B',2),('C',2)], spawn=[('B',2)])
 theme_map('Rezydencja', ('MARBLE',(238,234,226),(176,146,86)), ('MARBLE',(246,242,234),(204,168,76)), 3.4, (170,200,230), 0, (244,176,36),
-    [('TABLE',2,1),('BENCH',2,1),('COUNTER',1,1),('FRIDGE',1,1),('BED',1,2),('DESK',2,1),('BUSH',1,1),('PINE',1,1),('CAR',2,1),('FENCE',1,1),('FOUNTAIN',2,2),('SOLAR',1,1),('BOOKCASE',2,1),('SHELF',2,1),('CABINET',1,1),('NET',2,1),('DUMPSTER',1,1),('CORN',1,1),('ROSES',1,1),('COLUMN',1,1),('STATUE',1,1),('LAMP',1,1),('CRATE',1,1),('HUNTSTAND',2,2)], lay=dict(plaza=1),
+    [('TABLE',2,1),('BENCH',2,1),('COUNTER',1,1),('FRIDGE',1,1),('BED',1,2),('DESK',2,1),('BUSH',1,1),('PINE',1,1),('CAR',3,2),('FENCE',1,1),('FOUNTAIN',2,2),('SOLAR',1,1),('BOOKCASE',2,1),('SHELF',2,1),('CABINET',1,1),('NET',2,1),('DUMPSTER',1,1),('CORN',1,1),('ROSES',1,1),('COLUMN',1,1),('STATUE',1,1),('LAMP',1,1),('CRATE',1,1),('HUNTSTAND',2,2)], lay=dict(plaza=1),
     extra=both(midisland, centerpiece('E')), site=[('A',2),('B',2),('D',2)], mid=[('B',3),('E',2)], long=[('C',2),('B',2),('E',1)], spawn=[('B',2)])
 theme_map('Bar z kebabem', ('CHECKER',(232,228,214),(180,50,40)), ('TENEMENT',(214,140,70),(90,40,30)), 4.0, (140,180,225), 0, (200,60,40),
     [('COUNTER',4,1),('STOVE',3,1),('FRIDGE',1,1),('TABLE',2,2),('LAMP',1,1)], lay=dict(plaza=1, yard=[1,0]),
@@ -711,7 +711,7 @@ def emit(path):
          '/* drabina: pole u dolu, kierunek do wyzszego pola (0 +x, 1 -x, 2 +z, 3 -z), wysokosc dolu i gory (0,25 m) */',
          'typedef struct { unsigned char x, z, dir, y0, y1; } LadDef;',
          '/* drzwi: prostokat pol w poprzek przejscia, os skrzydel (0 wzdluz x, 1 wzdluz z), rodzaj (0 otwierane, 1 uchylona brama) */',
-         'typedef struct { unsigned char x0, z0, x1, z1, axis, kind; } DoorDef;',
+         'typedef struct { unsigned char x0, z0, x1, z1, axis, kind, fl; } DoorDef;',
          'typedef struct { float inset, h; } PropDef;',
          'static const PropDef PROPDEF[PR_COUNT] = {']
     for k in names: o.append('    { %.2ff, %.2ff },   /* %s */' % (PROPS[k][0], PROPS[k][1], k))
@@ -726,7 +726,7 @@ def emit(path):
           '    unsigned char mid[2];', '    unsigned char hold[2][6][2];', '    unsigned char midhold[6][2];', '    const char *row[MHMAX];',
           '    const Lvl *lvl;                  /* NULL: mapa plaska */', '    const wchar_t *base;             /* uklad, na ktorym sie wzoruje (tryb klasyczny) */',
           '    unsigned char siteUp[2];         /* bombsite na pomoscie */', '    int w, h;                        /* rozmiar mapy w polach */',
-          '    const LadDef *lad; int nlad;     /* drabiny (tryb klasyczny) */', '    const DoorDef *door; int ndoor;  /* drzwi i bramy */', '    const unsigned char *win; int nwin;     /* szyby do rozbicia w przejsciu (HP 10): pary x, z */', '} MapDef;', 'static const MapDef MAPS[NMAPS] = {']
+          '    const LadDef *lad; int nlad;     /* drabiny (tryb klasyczny) */', '    const DoorDef *door; int ndoor;  /* drzwi i bramy */', '    const unsigned char *win; int nwin;     /* do rozbicia z ukladu: trojki x, z, rodzaj (0 szyba w przejsciu HP 10, 1 trampolina z siatka HP 100) */', '} MapDef;', 'static const MapDef MAPS[NMAPS] = {']
     c = lambda t: '{%d,%d,%d}' % t
     pt = lambda p: '{%d,%d}' % tuple(p)
     for i, m in enumerate(MAPS):

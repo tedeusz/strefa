@@ -108,6 +108,7 @@ enum {
     DD_XTREE,
     DD_CANDLES,
     DD_PIPES,
+    DD_TRAMP,
     DD_COUNT
 };
 
@@ -193,6 +194,7 @@ static const DestDef DESTDEF[DD_COUNT] = {
     [DD_TARGET] = { L"Tarcza strzelnicza", L"W DZIESIĄTKĘ!", SH_TARGET, 0, DM_FREE, DS_WOOD, 0, 0, 0x8a6a3a, 0xf0f0e0, 0xd03030, 0xe0d0b0, 0x000000, 1.00f, 1.80f, 0.40f, 0.00f, 0.00f, L"Kołek z tarczy", O_STICK, 2, 0x8a6a3a, 0xd03030, 1.2f },
     [DD_DUMMY] = { L"Kukła treningowa", L"KRAKS!", SH_DUMMY, 0, DM_FREE, DS_WOOD, 0, 0, 0x8a6a3a, 0xc8a870, 0x6a4a2a, 0xc8a870, 0x000000, 0.90f, 1.90f, 0.50f, 0.00f, 0.00f, L"Ramię kukły", O_CLUB, 0, 0xc8a870, 0x8a6a3a, 3.0f },
     [DD_BOARDS] = { L"Deski do łamania", L"HAI-YA!", SH_BOARDS, 0, DM_FREE, DS_WOOD, 0, 0, 0x8a6a40, 0xe8c888, 0xd8b878, 0xe8c888, 0x000000, 1.00f, 1.40f, 0.40f, 0.00f, 0.00f, L"Deska", O_BOARD, 1, 0xe8c888, 0x8a6a40, 1.2f },
+    [DD_TRAMP] = { L"Trampolina z siatką", L"TRZASK! SIATKA!", SH_TRAMP, 0, DM_FREE, DS_SOFT, 1, 0, 0x2a2e38, 0x30343e, 0x58708c, 0xe0e0e0, 0x000000, 3.00f, 3.30f, 3.00f, 0.00f, 0.00f, L"Pręt ze słupka", O_SHARD, 2, 0x2a2e38, 0x30343e, 1.5f },
     [DD_SOLAR] = { L"Panel słoneczny", L"KRZZZ!", SH_SOLAR, 0, DM_FREE, DS_GLASS, 0, DF_SPARKS, 0x8a8f98, 0x1a3a7a, 0xc8d4e0, 0x58a0e8, 0x000000, 1.40f, 1.50f, 0.70f, 0.00f, 0.00f, L"Szklana płyta panelu", O_PANEL, 2, 0x1a3a7a, 0xc8d4e0, 2.0f },
     [DD_CABINET] = { L"Szafa sterownicza", L"ZZZAP!", SH_CABINET, 0, DM_FREE, DS_ZAP, 0, DF_SPARKS, 0x8a9098, 0x707880, 0xff5030, 0x888e96, 0x000000, 1.00f, 2.00f, 0.60f, 0.00f, 0.00f, L"Drzwiczki szafy", O_PANEL, 1, 0x8a9098, 0xff5030, 2.0f },
     [DD_CABINET_PV] = { L"Akumulator z falownikiem", L"ZZZAP! Iskry!", SH_CABINET, 1, DM_FREE, DS_ZAP, 0, DF_SPARKS, 0x2a3a50, 0x3a5a80, 0x50e070, 0x888e96, 0x000000, 1.00f, 1.60f, 0.60f, 0.00f, 0.00f, L"Ogniwo akumulatora", O_BATTERY, 1, 0x3a5a80, 0x50e070, 3.0f },

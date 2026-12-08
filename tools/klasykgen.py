@@ -65,10 +65,11 @@ class Level:
             s.ladlinks.setdefault((x, z, 0), []).append((ux, uz, 0))
             s.ladlinks.setdefault((ux, uz, 0), []).append((x, z, 0))
         for x0, z0, x1, z1, axis, kind in L.get('doors', []):
-            assert (x0 == x1 or z0 == z1) and axis in 'xz' and kind in 'DG', (L['name'], 'drzwi', (x0, z0, x1, z1))
+            assert (x0 == x1 or z0 == z1) and axis in 'xz' and kind in 'DGUS', (L['name'], 'drzwi', (x0, z0, x1, z1))
             for x, z in cells((x0, z0, x1, z1)):
-                assert s.g[z][x] == '.' and s.v[z][x][1] == 0 and s.v[z][x][3] == 0, (L['name'], 'drzwi na polu', (x, z))
-            s.doors.append((x0, z0, x1, z1, 0 if axis == 'x' else 1, 0 if kind == 'D' else 1))
+                assert s.g[z][x] == '.' and s.v[z][x][1] == 0 and (s.v[z][x][3] == 0 or kind in 'DUS'), (L['name'], 'drzwi na polu', (x, z))
+                assert kind != 'U' or s.v[z][x][3] > 0, (L['name'], 'drzwi na pietrze bez pomostu', (x, z))
+            s.doors.append((x0, z0, x1, z1, 0 if axis == 'x' else 1, 1 if kind == 'G' else 0, (1 if kind == 'U' else 0) | (2 if kind == 'S' else 0)))
 
     # ---- to samo co w grze (poziomy.h)
     def walk(s, x, z): return 0 <= x < W and 0 <= z < H and s.g[z][x] in '.,TJ'
@@ -175,7 +176,7 @@ def check(lv, T, J):
         if centre(lv, i) not in dt: errs.append('srodek site %s zajety %s' % (key, centre(lv, i)))
         m['T' + key] = min(dt.get(c, 999) for c in sc)
         m['J' + key] = min(dj.get(c, 999) for c in sc)
-        if m['J' + key] > m['T' + key] - 2: errs.append('jasni nie sa pierwsi na %s (J %d, T %d)' % (key, m['J' + key], m['T' + key]))
+        if m['J' + key] > m['T' + key] - 2 + lv.L.get('slack', 0): errs.append('jasni nie sa pierwsi na %s (J %d, T %d)' % (key, m['J' + key], m['T' + key]))
     seen = [(a, b) for a in T for b in J if lv.sight(a, b)]
     if seen: errs.append('widok spawn-spawn %d %s' % (len(seen), seen[:2]))
     return errs, m
@@ -205,7 +206,7 @@ def dress(lv, theme, props, seed):
         for way, entry in lv.L[key]: keep |= {tuple(way[:2]), tuple(entry[:2])}
     keep |= {centre(lv, 0)[:2], centre(lv, 1)[:2]}
     for x, z, d, y0, y1 in lv.ladders: keep |= {(x, z), (x + DIRS[d][0], z + DIRS[d][1])}
-    for x0, z0, x1, z1, a, k in lv.doors: keep |= set(cells((x0, z0, x1, z1)))
+    for x0, z0, x1, z1, a, k, fl in lv.doors: keep |= set(cells((x0, z0, x1, z1)))
     keep = {(x + i, z + j) for x, z in keep for i in (-1, 0, 1) for j in (-1, 0, 1)}
     base = [lv.dist(T), lv.dist(J)]
     goals = [centre(lv, 0), centre(lv, 1)]
@@ -338,7 +339,7 @@ def classic_lines(themes):
         for row in lv.v: o.append(' ' + ''.join('{%d,%d,%d,%d},' % tuple(c) for c in row))
         o.append('};')
         if lv.ladders: o.append('static const LadDef LAD_%d[%d] = { %s };' % (k, len(lv.ladders), ', '.join('{%d,%d,%d,%d,%d}' % t for t in lv.ladders)))
-        if lv.doors: o.append('static const DoorDef DOOR_%d[%d] = { %s };' % (k, len(lv.doors), ', '.join('{%d,%d,%d,%d,%d,%d}' % t for t in lv.doors)))
+        if lv.doors: o.append('static const DoorDef DOOR_%d[%d] = { %s };' % (k, len(lv.doors), ', '.join('{%d,%d,%d,%d,%d,%d,%d}' % t for t in lv.doors)))
         if L.get('deco'):
             o.append('static const Deco DECO_%d[%d] = {' % (k, len(L['deco'])))
             for e in L['deco']:
@@ -347,7 +348,7 @@ def classic_lines(themes):
                 col2 = e[9] if len(e) > 9 else (0, 0, 0)
                 o.append(' {\'%s\',%d,{%d,%d,%d,%d,%d,%d},%.3ff,%.3ff,%.3ff,%.3ff,%.3ff,%.3ff},' % ((kind, fl) + tuple(col) + tuple(col2) + (x, y, z, w, h, d)))
             o.append('};')
-        if L.get('windows'): o.append('static const unsigned char WIN_%d[%d] = { %s };' % (k, 2 * len(L['windows']), ', '.join('%d,%d' % w for w in L['windows'])))
+        if L.get('windows'): o.append('static const unsigned char WIN_%d[%d] = { %s };' % (k, 3 * len(L['windows']), ', '.join('%d,%d,%d' % ((w + (0,))[:3]) for w in L['windows'])))
         print('  klasyczna %-12s %s  drabiny %d drzwi %d' % (L['name'], ' '.join('%s %d' % kv for kv in m.items()), len(lv.ladders), len(lv.doors)))
     if bad:
         for name, errs in bad: print('BLAD', name, errs)

@@ -6,6 +6,10 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.2
+
+Tylko mapa Rezydencja (reszta bez zmian): działka wg mapy geodezyjnej (równoległobok), dom stoi prosto do ulicy; trawnik zamiast marmuru w ogrodzie; zachodnia część ogrodu to miskanty z dwiema ścieżkami (przy domu i środkowa); przejście po prawej stronie domu z polną drogą, czarnym Oplem Vectrą C GTS (blokuje połowę przejścia) i kubłami przy miskantach; Jasni startują w ogrodzie przy tylnej bramie (palety z kostką, betoniarka, konstrukcja PV, słup, domek gospodarczy); bombsite B przy domku zabaw, A w salonie; trampolina z siatką ochronną (100 HP, da się rozbić); brama garażowa sekcyjna otwiera się do góry; drzwi tarasowe i drzwi na piętrze są otwieralne.
+
 ## Nowości w 2.14.1
 
 - Rezydencja: wierna elewacja domu (front: drzwi i okno łazienki na dole, duże okno sypialni na górze; okna po bokach i z tyłu na właściwych miejscach), garaż z zamkniętą bramą i oknem, kotłownia bez okna
