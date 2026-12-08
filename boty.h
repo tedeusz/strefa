@@ -1049,6 +1049,7 @@ static int botMelee(int i, int target, float dt)
 static void updateBots(float dt)
 {
     V3 from[MAX_BOTS];
+    char climbed[MAX_BOTS];
     int i, j;
     for (i = 0; i < 2; i++) { if (siteNoise[i] > 0) siteNoise[i] -= dt; if (smokedEntry[i][0] > 0) smokedEntry[i][0] -= dt; if (smokedEntry[i][1] > 0) smokedEntry[i][1] -= dt; }
     for (i = 0; i <= MAX_BOTS; i++) if (spotT[i] > 0) spotT[i] -= dt;
@@ -1070,7 +1071,7 @@ static void updateBots(float dt)
     if (jumpLoud > 0 && !pdead) playerRunning = 1;
     botsSettle(dt);
     doorsUpdate(dt);
-    for (i = 0; i < nbots; i++) from[i] = bots[i].pos;
+    for (i = 0; i < nbots; i++) { from[i] = bots[i].pos; climbed[i] = 0; }
     for (i = 0; i < nbots; i++) {
         Bot *b = &bots[i];
         int target, heard;
@@ -1079,7 +1080,7 @@ static void updateBots(float dt)
         if (!b->alive) { if (b->dead < 1) b->dead += dt * 3; continue; }
         if (phase == PH_FREEZE) continue;
         if (stunned(i)) { b->lad = 0; b->target = -1; b->react = 0; b->running = 0; b->still = 0; continue; }     /* przewrocony: nic nie robi */
-        if (b->lad) { botClimb(b, dt); b->running = 0; b->still = 0; b->vel = v3(0, 0, 0); continue; }        /* wisi na drabinie */
+        if (b->lad) { botClimb(b, dt); climbed[i] = 1; b->running = 0; b->still = 0; b->vel = v3(0, 0, 0); continue; }        /* wisi na drabinie */
         if (b->cool > 0) b->cool -= dt;
         if (b->hunt > 0) b->hunt -= dt;
         if (b->blind > 0) { b->blind -= dt; b->target = -1; b->react = 0; continue; }       /* oslepiony stoi */
@@ -1195,6 +1196,7 @@ static void updateBots(float dt)
         float gone;
         if (!b->alive || phase == PH_FREEZE) { b->vel = v3(0, 0, 0); b->turnV = 0; continue; }
         if (stunned(i) || b->blind > 0) { b->vel = v3(0, 0, 0); b->turnV = 0; b->running = 0; b->still = 0; continue; }
+        if (climbed[i]) { climbed[i] = 0; b->vel = v3(0, 0, 0); b->turnV = 0; continue; }     /* ruszal sie po drabinie (takze zeszedl z niej w tej klatce): rusza go tylko botClimb, bo wygladzanie ruchu cofalo go na pozycje sprzed klatki */
         if (defuser == i || (bombCarrier == i && plantT > 0)) b->vel = v3(0, 0, 0);
         botSmooth(i, start, dt);
         gone = flatDist(start, b->pos);

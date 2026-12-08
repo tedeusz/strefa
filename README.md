@@ -6,6 +6,10 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.10.1
+
+- **Boty już nie blokują się na drabinie Venta** przy rotacji A na B (i B na A). Przyczyną było wygładzanie ruchu botów, które w tej samej klatce cofało bota z drabiny na pozycję sprzed klatki: schodzący bot zostawał u góry, a wspinający się spadał z podestu i zaczynał od nowa. Dotyczyło to wszystkich drabin w grze (też Mirage, Vertigo, Overpass). Sprawdzone w teście: trzech jasnych botów z A dochodzi na B i rozbraja bombę, i w drugą stronę.
+
 ## Nowości w 2.10.0
 
 - **Nuke zbudowana od nowa** (pięć map na tym układzie): z dworu (Outside) wchodzi się do **Main**, który prowadzi pod górę do **Quad**, a stąd jednymi pojedynczymi drzwiami na **A** (pomost 3 m nad B). **A i B są zamknięte w budynku**, mają tylko wejścia. Zaraz po prawej za drzwiami na A jest **Vent** z drabiną w dół do tunelu, który wychodzi na korytarz przy B: z jednej strony podwójne drzwi do **Phoenixa**, z drugiej dwoje pojedynczych drzwi na bombsite B. **Phoenix** prowadzi z dworu prosto korytarzami w budynku na B, **Secret** wchodzi na B od wschodu. Z lewej strony Quad korytarze (Rafters) schodzą rampą na korytarz przy B, a dalej, nad A, jest drabina na **Nest** (gzyms 6 m), z którego można zeskoczyć na A. Nazwy miejscówek jak w CS (Outside, Main, Quad, Vent, Phoenix, Secret, Nest). Okno do rozbijania przy podwójnych drzwiach jeszcze nie jest zrobione.
