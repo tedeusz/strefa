@@ -2067,9 +2067,7 @@ static void drawWorld(int ceiling)
                 if (wTile[t].used[k] && cullSeen(wTile[t].mn[k], wTile[t].mx[k])) { ids[n++] = wTile[t].list[k]; if (k == 0) seen++; }
         }
         tilesSeen = seen; tilesAll = nTileX * nTileZ;
-#ifndef STREFA_ANDROID
-        glCallLists(n, GL_UNSIGNED_INT, ids);
-#endif
+        for (t = 0; t < n; t++) glCallList(ids[t]);      /* nie glCallLists: ta dodaje glListBase (używany przez tekst) */
     } else
         glCallList(worldList);
     if (ceiling && (mapSet[curMap].flags & MF_CEILING)) drawCeiling();

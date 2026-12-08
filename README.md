@@ -6,6 +6,10 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.9.1
+
+- **Poprawka znikającego świata (błąd z 2.9.0):** na Windows ściany, podłoga i podgląd mapy w menu znikały po pierwszej klatce z tekstem, a pokazywały się tylko na chwilę po przełączeniu F9 lub w pauzie; ślady po kulach wisiały wtedy „w powietrzu”. Przyczyna: listy kafelków świata były wywoływane zbiorczo (`glCallLists`), a to dodaje przesunięcie list ustawiane przez rysowanie tekstu. Teraz każda lista jest wywoływana osobno. Test z celowo ustawionym przesunięciem list nie wykazuje różnic w obrazie.
+
 ## Nowości w 2.9.0
 
 - **Wyższe ściany i wirtualny sufit, jak w CS:** ściany map klasycznych są od razu wyższe (zamknięte budynki: wysokość wnętrza + 1,6 m, czyli 4,8–6,0 m; mapy na zewnątrz: 6,8 m), a nad nimi jest niewidzialny sufit dla rzutów: w mapach otwartych 9 m wyżej niż ściany, tak że w otwartym niebie granat i przedmiot wciąż mają dokąd lecieć, ale nie uciekają z mapy. Mapy tematyczne (nie klasyczne) bez zmian.
