@@ -6,6 +6,16 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.5
+
+Tylko mapa Rezydencja (reszta bez zmian):
+
+- Dom przebudowany wg obu rzutów: parter (salon z jadalnią, kuchnia z wyspą, przedpokój, łazienka, kotłownia, garaż) i piętro (sypialnie, korytarz, WC, łazienka, garderoba, sypialnia rodziców) z prawdziwymi ścianami działowymi; schody biegną na wschód.
+- Elewacje dopasowane do układu: okno narożne z przodu po lewej, podwójne okno-drzwi balkonowe sypialni, daszek nad wejściem połączony ze stropem garażu (balkon na płycie), zgodne okna i drzwi na wszystkich ścianach, drzwi tarasowe salonu podwójne, otwieralne i rozbijalne (50 HP) od zachodu i od północy.
+- Przy płocie prawego przejścia za bramą stoją kosze: 3 brązowe, 2 czarne, żółty i zielony.
+- Błąd w silniku (dotyczy map z dekoracjami, np. Rezydencji): kule przelatywały przez ściany działowe, meble i żywopłoty, bo ich bryły do strzałów były zapisywane w złym miejscu. Teraz zatrzymują je tak jak widać.
+- Żywopłoty w ogrodzie przerywają długie linie strzału wzdłuż zachodniej ściany domu. Zmieniony układ stref bomb i tras Ciemnych; w testach botów Ciemni wygrywają ok. 1 rundy na 5 — to jeszcze do dostrojenia.
+
 ## Nowości w 2.14.4
 
 Tylko mapa Rezydencja (reszta bez zmian):

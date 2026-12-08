@@ -24,31 +24,22 @@ def dig(x0, z0, x1, z1):                 # wspolrzedne domu (jak w projekcie), p
 def wall(x0, z0, x1, z1):
     for z in range(z0, z1 + 1):
         for x in range(x0 + SX, x1 + SX + 1): cv[z][x] = '#'
-FOOT = lambda x, z: (7 <= x - SX <= 17 and 24 <= z <= 44) or (17 <= x - SX <= 21 and 24 <= z <= 49)
+# obrys domu wg planow: 13 x 15 pol (kolumny 7..19, wiersze 30..44); garaz i wejscie wystaja pod plyta do wiersza 47
+FOOT = lambda x, z: (7 <= x - SX <= 19 and 30 <= z <= 44) or (12 <= x - SX <= 19 and 45 <= z <= 47)
 # dzialka wg mapy geodezyjnej: rownoleglobok o nachyleniu ok. 15 stopni (granice biegna na wschod ku tylowi), dom stoi prosto do ulicy;
 # szerokosc od frontu 37 pol (26,5 m w oryginale), ulica z przodu
 LEAN = 0.27
 XL = lambda z: int(round(2.3 + LEAN * (54 - z)))
 XR = lambda z: XL(z) + 37
 
-# dom: wnetrza parteru (wspolrzedne projektu; dig() przesuwa je o SX)
-dig(8, 25, 11, 32); dig(13, 25, 16, 32)             # salon, jadalnia z kuchnia
-dig(12, 27, 12, 28); dig(12, 31, 12, 31)            # przejscia w scianie dzialowej
-dig(8, 34, 17, 34)                                  # korytarz (na pietrze) i przejscie na parterze
-dig(9, 33, 9, 33); dig(14, 33, 14, 33)              # wejscia z korytarza do salonu i jadalni
-dig(9, 35, 9, 35); dig(12, 35, 12, 35); dig(15, 35, 15, 35)
-dig(8, 36, 9, 43); dig(11, 36, 13, 43); dig(15, 36, 16, 43)    # lazienka, przedpokoj, gabinet
-dig(10, 41, 10, 41); dig(14, 40, 14, 40)            # drzwi do lazienki i gabinetu
-dig(13, 44, 13, 44)                                 # drzwi wejsciowe (okna frontu sa tylko wizualne)
-dig(8, 24, 8, 24); dig(15, 24, 15, 24); dig(10, 24, 11, 24)   # wyjscia na balkony (pietro), drzwi tarasowe
-dig(18, 25, 20, 30); dig(19, 31, 19, 31)            # kotlownia i jej drzwi
-dig(18, 32, 20, 39); dig(19, 40, 19, 40)            # klatka schodowa, drzwi do garazu
-dig(18, 41, 20, 48)                                 # garaz (brama sekcyjna jest zamknieta)
-dig(21, 33, 21, 33)                                 # drzwi boczne do klatki (kotlownia bez okna)
-dig(18, 49, 20, 49)                                 # brama garazowa sekcyjna (unosi sie do gory)
-dig(7, 28, 7, 29)                                   # drzwi tarasowe od zachodu (salon)
-dig(17, 34, 17, 34)                                 # przejscie do klatki
-dig(10, 45, 16, 47)                                 # ganek ze schodkami (juz w trawniku, dla porzadku)
+# wnetrze: jeden wielki pokoj, przegrody dzialowe sa dekoracjami (osobno na parterze i pietrze, nizej); tylko obwod to mur
+dig(8, 31, 18, 43)
+dig(11, 30, 12, 30); dig(9, 30, 9, 30); dig(15, 30, 15, 30)      # tylem: drzwi tarasowe salonu (parter) i dwa wyjscia z sypialni na balkony (pietro)
+dig(7, 34, 7, 35)                                                # drzwi tarasowe salonu od zachodu
+dig(19, 37, 19, 37)                                              # drzwi boczne do klatki schodowej
+dig(12, 44, 13, 44)                                              # front: wejscie (parter) i podwojne drzwi na balkon (pietro)
+dig(12, 45, 13, 47)                                              # ganek pod plyta
+dig(14, 44, 19, 47)                                              # garaz: pod plyta, sciany boczne to dekoracje (sa tylko do wysokosci plyty)
 for _z in range(1, 55):                  # dzialka bez obrysu domu
     for _x in range(XL(_z), XR(_z) + 1):
         if not FOOT(_x, _z): cv[_z][_x] = '.'
@@ -71,34 +62,25 @@ def rects():
     return out
 
 # ---- wysokosci
-def cells_of(*rs):
-    return [r for r in rs]
 lv = [
-    H((7, 24, 17, 44), HF),                          # parter
-    H((10, 45, 16, 46), HF), H((10, 47, 16, 47), 0.25),    # ganek i schodek
-    H((17, 41, 21, 49), 0.25),                       # garaz nizej o jeden schodek
-    H((7, 22, 21, 23), 0.25),                        # patio z tylu
-    H((22, 33, 22, 33), 0.25),                       # stopien przed drzwiami bocznymi
-    H((6, 28, 6, 29), 0.25),                         # stopien przed drzwiami tarasowymi salonu od zachodu
-    H((18, 35, 18, 39), 0.75),                       # pas przy schodach (obejscie na dol)
-    H((18, 25, 21, 40), HF),                         # kotlownia i klatka na poziomie parteru
-    R((19, 35, 20, 39), HF, DK, '-z'),               # schody na pietro
-    D((8, 25, 16, 43), DK),                          # pietro nad lewa czescia domu
-    D((17, 34, 17, 34), DK), D((18, 32, 20, 34), DK),   # korytarz do klatki i podest
-    D((8, 24, 8, 24), DK), D((8, 22, 9, 23), DK),       # balkon sypialni zachodniej
-    D((15, 24, 15, 24), DK), D((14, 22, 16, 23), DK),   # balkon sypialni wschodniej
-        D((12, 33, 12, 33), 0),
-    R((6, 15, 9, 15), 0.0, 2.5, '+x'), D((10, 15, 16, 15), 2.5),   # domek zabaw: schody, wieza, mostek, domek
-    D((13, 44, 13, 44), DK), D((12, 45, 14, 46), DK),   # balkon nad wejsciem (drzwi tarasowe sypialni, szklana balustrada)
+    H((7, 30, 19, 44), HF),                          # parter (razem z murami: od tego zalezy wysokosc murow)
+    H((12, 45, 13, 46), HF), H((12, 47, 13, 47), 0.25),   # ganek pod plyta i schodek
+    H((14, 41, 19, 48), 0.25),                       # garaz o jeden schodek nizej (od wiersza 41 do podjazdu)
+    H((8, 28, 16, 29), 0.25),                        # taras z tylu domu
+    H((20, 37, 20, 37), 0.25),                       # stopien przed drzwiami bocznymi
+    H((6, 34, 6, 35), 0.25),                         # stopien przed drzwiami tarasowymi od zachodu
+    R((14, 37, 17, 38), HF, DK, '+x'),               # schody na pietro biegna na wschod (wolna przestrzen nad nimi)
+    D((8, 31, 18, 36), DK), D((8, 37, 13, 38), DK), D((18, 37, 18, 38), DK), D((8, 39, 18, 43), DK),   # pietro, bez otworu nad schodami (kolumny 14-17, wiersze 37-38)
+    D((9, 30, 9, 30), DK), D((8, 28, 10, 29), DK),   # balkon sypialni zachodniej
+    D((15, 30, 15, 30), DK), D((14, 28, 16, 29), DK),   # balkon sypialni wschodniej
+    D((12, 44, 13, 44), DK), D((12, 45, 18, 47), DK), D((15, 44, 18, 44), DK),   # plyta: daszek nad wejsciem, balkon sypialni i strop garazu
 ]
-# korytarz: komorki w scianach dzialowych bez przejsc nie sa wolne, wiec pomost nad nimi nic nie zmienia
-DOORS = [(13, 44, 13, 44, 'x', 'D'), (10, 24, 11, 24, 'x', 'DT'), (21, 33, 21, 33, 'z', 'D'), (10, 41, 10, 41, 'z', 'D'),
-         (14, 40, 14, 40, 'z', 'D'), (19, 31, 19, 31, 'x', 'D'), (19, 40, 19, 40, 'x', 'D'),
-         (18, 49, 20, 49, 'x', 'S'), (7, 28, 7, 29, 'z', 'DT'),                       # brama garazowa i drzwi tarasowe salonu
-         # pietro (U): sypialnie, lazienka, garderoba, balkony; to samo pole ma osobno drzwi na parterze (D)
-         (9, 33, 9, 33, 'x', 'D'), (14, 33, 14, 33, 'x', 'D'), (9, 35, 9, 35, 'x', 'D'), (12, 35, 12, 35, 'x', 'D'), (15, 35, 15, 35, 'x', 'D'),
-         (9, 33, 9, 33, 'x', 'U'), (14, 33, 14, 33, 'x', 'U'), (9, 35, 9, 35, 'x', 'U'), (12, 35, 12, 35, 'x', 'U'), (15, 35, 15, 35, 'x', 'U'),
-         (8, 24, 8, 24, 'x', 'UT'), (15, 24, 15, 24, 'x', 'UT'), (13, 44, 13, 44, 'x', 'UT'), (14, 15, 14, 15, 'z', 'U')] + GAPS
+DOORS = [(7, 34, 7, 35, 'z', 'DT'), (11, 30, 12, 30, 'x', 'DT'), (19, 37, 19, 37, 'z', 'D'), (13, 44, 13, 44, 'x', 'D'),
+         (14, 33, 14, 33, 'z', 'D'), (14, 42, 14, 42, 'z', 'D'), (11, 42, 11, 42, 'z', 'D'), (15, 47, 18, 47, 'x', 'S'),
+         # pietro (U)
+         (12, 35, 12, 35, 'x', 'U'), (15, 35, 15, 35, 'x', 'U'), (11, 36, 11, 36, 'z', 'U'), (11, 38, 11, 38, 'z', 'U'),
+         (11, 42, 11, 42, 'z', 'U'), (13, 39, 13, 39, 'x', 'U'),
+         (9, 30, 9, 30, 'x', 'UT'), (15, 30, 15, 30, 'x', 'UT'), (12, 44, 13, 44, 'x', 'UT')] + GAPS
 WINDOWS = [(26, 17, 1)]                             # trampolina z siatka (100 HP); okna elewacji sa tylko wizualne
 
 # ---- przedmioty ('litera' = rodzaj z motywu, male = obrocony): (x, z, litera, obrot)
@@ -114,7 +96,7 @@ for z in range(24, 47):
     for x in range(40, XR(z) + 1):
         if x == 40 and 26 <= z < 40 and z % 2 == 0: putn(x, z, 'R')
         else: putn(x, z, 'S')
-putn(38, 26, 'I', 1)                                   # Opel Vectra C GTS (3 x 2 pola), stoi wzdluz przejscia przy tylnej czesci domu, zajmuje prawa polowe
+putn(36, 33, 'I', 1)                                   # Opel Vectra C GTS (3 x 2 pola), stoi wzdluz przejscia przy tylnej czesci domu, zajmuje prawa polowe
 # auto na koncu podjazdu, pergola
 # ogrod: basen z pojemnikiem, domek na palach, huśtawka, stol piknikowy
 put(19, 12, 'L'); put(22, 10, 'Y'); put(7, 17, 'A'); put(8, 19, 'B')
@@ -132,15 +114,8 @@ for _z in range(24, 51):
     for _x in range(XL(_z), 19):
         if _x in (XL(_z) + 5, XL(_z) + 6) or (_x, _z) in _occ: continue
         putn(_x, _z, 'S')
-put(9, 46, 'U'); put(16, 46, 'U'); put(12, 50, 'G'); put(10, 50, 'G'); put(16, 50, 'G'); put(7, 48, 'H')
+put(8, 46, 'U'); put(12, 50, 'G'); put(10, 50, 'G'); put(16, 50, 'G'); put(7, 48, 'H')
 # salon i kuchnia
-put(16, 29, 'D')                                         # lodowka; reszta wyposazenia salonu i kuchni to pelne dekoracje (nizej)
-# przedpokoj, gabinet, lazienka
-put(11, 38, 'P'); put(13, 37, 'X'); put(11, 37, 'W')
-put(15, 37, 'F'); put(16, 39, 'n', 1) if False else put(16, 39, 'N', 1)
-put(8, 37, 'L')
-# kotlownia, garaz
-put(18, 26, 'O', 1); put(18, 42, 'O', 1); put(20, 45, 'F', 1); put(18, 47, 'G')
 
 # ---- dekoracje bez siatki (m): dach, kominy, meble pietra, detale elewacji
 DECO = []
@@ -154,15 +129,10 @@ def gable(x, z, w, d, y, h, along_x=0, col=(62, 54, 56)):
     DECO.append(('G', x + SXM, y, z, w, h, d, col, 2 if along_x else 0, (246, 242, 234)))
 C2 = lambda c: c * 2.0
 EAVE = 6.8 + DK
-# dach glowny, wykusz klatki, kotlownia
-gable(25.0, 69.0, 22.0, 42.0, EAVE, 8.0)
-gable(40.0, 72.0, 8.0, 20.0, EAVE, 4.5, 1)
-gable(40.0, 56.0, 8.0, 16.0, 7.3, 2.6)
-# komin duzy i maly na kalenicy
-box(25.0, 68.6, 2.8, 2.8, EAVE + 5.5, 5.0, (112, 110, 108)); box(25.0, 68.6, 3.3, 3.3, EAVE + 10.3, 0.35, (60, 58, 60))
-box(25.0, 75.7, 1.5, 1.5, EAVE + 6.0, 3.2, (150, 148, 144)); cyl(25.0, 75.7, 0.35, EAVE + 9.1, 1.4, (190, 192, 196))
-# plaski dach garazu z attyka
-box(39.0, 95.0, 10.4, 10.4, 6.9, 0.35, (60, 62, 68)); box(39.0, 95.0, 9.6, 9.6, 7.2, 0.15, (234, 232, 226))
+# dach dwuspadowy z kalenica polnoc-poludnie nad calym domem (x 14-40, z 60-90), maly kominy
+gable(27.0, 75.0, 26.4, 30.4, EAVE, 8.0)
+box(27.0, 70.0, 2.8, 2.8, EAVE + 5.5, 5.0, (112, 110, 108)); box(27.0, 70.0, 3.3, 3.3, EAVE + 10.3, 0.35, (60, 58, 60))
+box(27.0, 80.0, 1.5, 1.5, EAVE + 6.0, 3.2, (150, 148, 144)); cyl(27.0, 80.0, 0.35, EAVE + 9.1, 1.4, (190, 192, 196))
 # ---- elewacje: biala elewacja z antracytowym cokolem (nakladki bez kolizji, przylegle do murow), okna, drzwi, brama, panele PV
 def _cells(r): return [(x, z) for z in range(r[1], r[3] + 1) for x in range(r[0], r[2] + 1)]
 _hv = {}
@@ -208,9 +178,9 @@ def window(face, plane, u, y0, w, h, panes=2, sill=True):
     lbox(face, plane, u, 0.06, 0.16, w, y0 - t, t, FRAME); lbox(face, plane, u, 0.06, 0.16, w, y0 + h, t, FRAME)
     for k in range(1, panes): lbox(face, plane, u - w / 2 + w * k / panes, 0.06, 0.14, 0.10, y0, h, FRAME)
     if sill: lbox(face, plane, u, 0.06, 0.34, w + 0.7, y0 - t - 0.12, 0.12, (238, 236, 230))
-def doorframe(face, plane, u, y, h):
-    lbox(face, plane, u - 1.1, 0.0, 0.2, 0.2, y, h + 0.2, FRAME); lbox(face, plane, u + 1.1, 0.0, 0.2, 0.2, y, h + 0.2, FRAME)
-    lbox(face, plane, u, 0.0, 0.2, 2.4, y + h, 0.2, FRAME)
+def doorframe(face, plane, u, y, h, w=2.2):
+    lbox(face, plane, u - w / 2, 0.0, 0.2, 0.2, y, h + 0.2, FRAME); lbox(face, plane, u + w / 2, 0.0, 0.2, 0.2, y, h + 0.2, FRAME)
+    lbox(face, plane, u, 0.0, 0.2, w + 0.2, y + h, 0.2, FRAME)
 _faces = {}
 for z in range(H_):
     for x in range(W_):
@@ -231,43 +201,31 @@ for (face, plane, top), ps in sorted(_faces.items()):
         lbox(face, plane, (u0 + u1) / 2, 0, 0.06, u1 - u0, 0, top, PLASTER)
         lbox(face, plane, (u0 + u1) / 2, 0, 0.12, u1 - u0, 0, 0.9, PLINTH)
         i = j + 1
-# front (ulica, z = 90): okno lazienki z lewej, drzwi pod daszkiem, wielkie okno sypialni nad wejsciem
-window('S', 90.0, 18.0, 1.6, 2.6, 1.2, 2)
-doorframe('S', 90.0, 27.0, 0.5, 3.4)
-# balkon nad wejsciem: szklana balustrada (nizej pomost D), drzwi tarasowe sypialni to drzwi U w polu (13, 44)
-GLB = (170, 204, 220)
-box(27.0, 93.9, 6.0, 0.14, DK, 1.15, GLB); box(27.0, 93.9, 6.1, 0.18, DK + 1.15, 0.08, FRAME)
-for _sx in (24.1, 29.9): box(_sx, 92.0, 0.14, 4.0, DK, 1.15, GLB); box(_sx, 92.0, 0.18, 4.1, DK + 1.15, 0.08, FRAME)
-doorframe('S', 90.0, 27.0, DK, 3.0)
-box(29.6, 90.2, 0.3, 0.2, 2.9, 0.35, (230, 226, 210))
-doorframe('W', 14.0, 58.0, 0.5, 3.4); box(15.0, 58.0, 2.0, 4.0, 7.3, 3.0, PLASTER)        # drzwi tarasowe salonu od zachodu: nadproze
-# zachod (x = 14): okna salonu na parterze, okna sypialni i lazienki na pietrze
-window('W', 14.0, 57.0, 1.5, 2.6, 1.4, 2); window('W', 14.0, 63.0, 1.5, 2.6, 1.4, 2)
-window('W', 14.0, 60.0, 5.0, 2.4, 1.6, 2); window('W', 14.0, 76.0, 5.0, 2.0, 1.6, 1); window('W', 14.0, 84.0, 5.0, 1.6, 1.4, 1, False)
-# tyl (z = 48): duze okno kuchni obok drzwi tarasowych, okna pietra, wyjscia na balkony (lacznie ze szklanymi balustradami)
-window('N', 48.0, 27.0, 1.5, 2.6, 1.4, 2); window('N', 48.0, 22.0, 5.0, 3.0, 2.0, 2); window('N', 48.0, 27.0, 5.0, 2.6, 2.0, 2)
-doorframe('N', 48.0, 22.0, 0.5, 3.4); box(22.0, 47.0, 4.0, 2.0, 7.3, 3.0, PLASTER)
-for bx_, wx0, wx1 in ((17.0, 16.0, 20.0), (31.0, 28.0, 34.0)):
-    box(bx_, 47.0, 2.0, 2.0, 0.5, 3.0, PLASTER, 1)                                   # parter pod wyjsciem na balkon jest zamkniety
-    doorframe('N', 48.0, bx_, 3.5, 2.8); box(bx_, 47.0, 2.0, 2.0, 6.7, 3.6, PLASTER)
-    GL2 = (190, 215, 230)
-    box((wx0 + wx1) / 2, 44.0, wx1 - wx0, 0.1, 3.5, 1.0, GL2); box(wx0, 46.0, 0.1, 4.0, 3.5, 1.0, GL2); box(wx1, 46.0, 0.1, 4.0, 3.5, 1.0, GL2)
-    box((wx0 + wx1) / 2, 44.0, wx1 - wx0, 0.14, 4.45, 0.08, FRAME)
-# garaz: zamknieta brama segmentowa, lampa
-box(41.4, 100.2, 0.5, 0.25, 4.9, 0.35, (230, 226, 210))
-# bok z podjazdem (x = 44): okno garazu, panele fotowoltaiczne na scianie, drzwi boczne z waskim oknem klatki
-window('E', 44.0, 86.0, 1.5, 2.6, 1.2, 2)
-for k in range(3):
-    py = 1.2 + k * 1.95
-    lbox('E', 44.0, 94.0, 0.06, 0.10, 2.4, py, 1.8, (22, 26, 38)); lbox('E', 44.0, 94.0, 0.16, 0.02, 0.06, py, 1.8, (70, 80, 104))
-    lbox('E', 44.0, 94.0, 0.16, 0.02, 2.4, py + 0.9, 0.04, (70, 80, 104))
-doorframe('E', 44.0, 67.0, 0.5, 3.4)
-lbox('E', 44.0, 67.0, 0.0, 0.06, 2.0, 3.9, 6.4, PLASTER); box(43.0, 67.0, 2.0, 2.0, 7.3, 3.0, PLASTER)
-window('E', 44.0, 67.0, 5.2, 1.6, 2.6, 1, False)
-box(45.0, 64.9, 0.3, 0.2, 2.9, 0.35, (230, 226, 210))
-# pergola: belka na slupach
-box(47.0, 47.0, 6.4, 0.55, 3.45, 0.28, (246, 244, 240)); box(47.0, 47.0, 5.0, 0.3, 3.73, 0.2, (246, 244, 240))
-box(47.0, 46.5, 0.4, 1.6, 3.4, 0.12, (246, 244, 240)); box(47.0, 47.5, 0.4, 1.6, 3.4, 0.12, (246, 244, 240))
+# ---- przegrody dzialowe wg planow (dekoracje z kolizja; osobno parter i pietro, bo uklady sie roznia). Wsp. w polach domu; grubosc 1,2 m.
+T_, PLC = 1.2, (238, 236, 230)
+def _runs(cells):
+    out = []
+    for c in sorted(cells):
+        if out and out[-1][1] == c - 1: out[-1][1] = c
+        else: out.append([c, c])
+    return out
+def ptn(axis, fixed, a, b, skip, y, h, col=PLC):
+    """przegroda: axis 'x' w wierszu `fixed` od kolumny a do b, axis 'z' w kolumnie `fixed` od wiersza a do b; skip - pola z drzwiami"""
+    for u0, u1 in _runs([c for c in range(a, b + 1) if c not in skip]):
+        if axis == 'x': box((u0 + u1 + 1) * 1.0, fixed * 2 + 1.0, (u1 - u0 + 1) * 2.0, T_, y, h, col, 1)
+        else: box(fixed * 2 + 1.0, (u0 + u1 + 1) * 1.0, T_, (u1 - u0 + 1) * 2.0, y, h, col, 1)
+PG = lambda axis, fixed, a, b, skip=(): ptn(axis, fixed, a, b, skip, HF, DK - HF)           # parter: od podlogi do stropu
+PU = lambda axis, fixed, a, b, skip=(): ptn(axis, fixed, a, b, skip, DK, 6.8)               # pietro: od podlogi do stropu
+# parter: salon z jadalnia (8-13 x 31-36) | kotlownia (15-18 x 31-34, drzwi w 14,33) | klatka (15-18 x 36-39, schody do przodu w wierszach 37-38)
+PG('z', 14, 31, 36, (33,)); PG('z', 14, 39, 43, (42,)); PG('x', 35, 15, 18); PG('x', 40, 8, 11); PG('x', 40, 14, 18)
+PG('z', 11, 41, 43, (42,))                                        # lazienka z WC (8-10 x 41-43), przedpokoj (12-13 x 41-43) i garaz (15-18)
+# garaz: sciany boczne pod plyta (tylko do jej wysokosci), wiersze 44-47
+box(29.0, 92.0, T_, 8.0, 0.25, DK - 0.25, PLC, 1); box(39.0, 92.0, 2.0, 8.0, 0.25, DK - 0.25, PLC, 1)
+# pietro: sypialnie (8-12 / 14-18 x 31-34), korytarz, WC, lazienka, garderoba, sypialnia rodzicow (12-18 x 40-43)
+PU('z', 13, 31, 34); PU('x', 35, 8, 18, (12, 15)); PU('z', 11, 36, 43, (36, 38, 42)); PU('x', 37, 8, 10); PU('x', 41, 8, 10); PU('x', 39, 12, 18, (13,))
+box(34.0, 89.0, 12.0, 2.0, DK, 6.8, PLC, 1)                                                                                         # sciana frontu sypialni nad garazem (kolumny 14-19, wiersz 44)
+# zaslepki parteru w polach otwartych na pietrze (wyjscia na balkony od polnocy i podwojne drzwi frontu): pelny kawalek sciany do stropu parteru
+for _cx, _cz in ((9, 30), (15, 30), (12, 44)): box(_cx * 2 + 1.0, _cz * 2 + 1.0, 2.0, 2.0, HF, DK - HF, PLC, 1)
 ARCH = (246, 244, 240)
 for _ax in (44.0, 50.0):                                                         # luk z kratownicy: dwa slupy, na nich siatka listew, lampa na belce
     box(_ax, 47.0, 0.32, 0.32, 0.0, 3.45, ARCH)
@@ -318,30 +276,11 @@ for _sx in (17.2, 18.8): box(_sx, 40.0, 0.04, 0.04, 0.7, 1.8, (60, 60, 64)); box
 box(8.0, 42.0, 3.2, 1.4, 0.0, 0.8, WOOD)                                           # stol piknikowy (ławki w prop A)
 cyl(40.0, 26.0, 2.3, 0.15, 1.15, (60, 130, 200)); cyl(40.0, 26.0, 2.1, 0.2, 1.1, (140, 200, 240))
 # wnetrza: okap i lampy nad wyspa, zyrandol, telewizor, monitor, kociol z zasobnikiem, zabawki
-for dx in (-2.0, 0.0, 2.0): cyl(29.0 + dx, 61.0, 0.02, 2.2, 1.0, (214, 170, 76)); ball(29.0 + dx, 2.1, 61.0, 0.3, (250, 214, 120))
-ball(20.0, 2.6, 58.0, 0.6, (250, 214, 120)); cyl(20.0, 58.0, 0.03, 2.8, 0.5, (214, 170, 76))
-box(32.0, 75.0, 0.9, 0.12, 1.0, 0.6, (30, 30, 34)); box(32.0, 75.4, 0.9, 0.5, 0.95, 0.05, (20, 20, 24))
-box(41.0, 50.5, 1.1, 0.7, 0.6, 1.6, (236, 236, 238), 0); box(36.9, 58.0, 1.2, 1.5, HF, 2.2, (186, 192, 200), 1); box(41.5, 61.0, 1.0, 1.2, HF, 1.2, (246, 246, 246), 1)
-for i, (cx, cz, cc) in enumerate(((17.6, 63.4, (220, 60, 50)), (18.4, 63.0, (60, 120, 220)), (17.2, 62.5, (240, 200, 50)))): box(cx, cz, 0.5, 0.5, HF, 0.5, cc)
-box(37.2, 90.0, 1.1, 0.6, HF + 0.25, 0.9, (60, 60, 66)); box(41.0, 86.0, 0.5, 1.8, HF + 0.25, 1.0, (210, 40, 40))
-box(20.0, 80.0, 0.9, 0.9, DK + 0.7, 0.2, (240, 240, 244)); box(32.5, 52.0, 0.9, 0.9, DK + 0.7, 0.2, (240, 240, 244)); box(26.0, 83.0, 0.9, 0.9, DK + 0.7, 0.2, (240, 240, 244))
-box(16.15, 82.0, 0.08, 1.6, DK + 1.0, 1.4, (214, 170, 76)); box(33.85, 78.0, 0.08, 1.4, DK + 1.0, 1.4, (214, 170, 76))
-# zamkniecie gornych przegrod w polach otwartych na parterze (przejscia salon-jadalnia, lazienka-gabinet): pelne pudelko tylko na pietrze
-for _cx, _cz in ((12, 27), (12, 28), (12, 31), (10, 41), (14, 40)): box(_cx * 2 + 1.0, _cz * 2 + 1.0, 2.0, 2.0, DK, 6.8, (238, 236, 230), 1)
-# meble pietra (pelne, kolizyjne): sypialnie, lazienki
-def bed(x, z, w, d):
-    box(x, z, w, d, DK, 0.55, (238, 236, 240), 1); box(x, z, w, d * 0.3, DK + 0.55, 0.15, (214, 170, 76), 0)
-bed(20.5, 58.0, 3.2, 4.0); box(16.6, 62.0, 1.0, 5.0, DK, 2.6, (200, 190, 170), 1)
-bed(32.0, 59.0, 3.2, 4.0); box(33.6, 53.0, 1.0, 5.0, DK, 2.6, (200, 190, 170), 1)
-bed(27.0, 77.0, 2.0, 3.6); box(22.6, 82.6, 1.0, 3.0, DK, 2.6, (200, 190, 170), 1)
-box(17.0, 84.0, 2.2, 4.2, DK, 0.8, (248, 248, 250), 1); box(19.5, 86.5, 0.9, 0.9, DK, 0.5, (240, 240, 242), 0)
-box(33.2, 85.0, 1.6, 3.0, DK, 2.2, (170, 205, 225), 1); box(33.4, 76.0, 1.2, 2.4, DK, 0.9, (214, 170, 76), 1)
-
 # polna droga (dwie koleiny) od furtki wjazdowej wzdluz domu po prawej, przed samochodem: zakreca (jak na zdjeciach)
 import math
 DIRT, RUT = (118, 88, 62), (84, 62, 44)
-for _zc in range(104, 46, -2):
-    _t = (_zc - 46) / 58.0                                          # 0 przy aucie .. 1 przy furtce
+for _zc in range(104, 62, -2):
+    _t = (_zc - 62) / 42.0                                          # 0 przy aucie .. 1 przy furtce
     _cx = 53.0 + 6.5 * math.sin(_t * 3.0) - 3.0 * _t                    # zakret: najpierw w prawo, potem w lewo
     box(_cx, _zc, 10.0, 2.2, 0.0, 0.03, DIRT)
     for _o in (-2.2, 1.8): box(_cx + _o, _zc, 1.1, 2.2, 0.03, 0.02, RUT)
@@ -351,71 +290,118 @@ WOODC, WOODD, GOLD = (200, 148, 86), (150, 104, 64), (222, 176, 70)
 def wood(face, plane, u, w, y0, h, col=WOODC):
     lbox(face, plane, u, 0.0, 0.1, w, y0, h, col)
     for _k in range(1, int(h / 0.45)): lbox(face, plane, u, 0.08, 0.03, w, y0 + _k * 0.45, 0.04, tuple(int(c * 0.72) for c in col))
-wood('S', 90.0, 15.2, 2.4, 0.9, 2.6)                          # front: drewno z lewej pod oknem
-wood('S', 90.0, 24.6, 1.8, 0.0, 3.5); wood('S', 90.0, 29.4, 1.8, 0.0, 3.5)   # portal wejscia: drewno po obu stronach drzwi
-wood('S', 100.0, 35.0, 2.0, 0.0, 4.6)                         # drewno po lewej od bramy garazowej
-wood('N', 48.0, 17.0, 5.6, 0.0, 2.6); wood('N', 48.0, 32.2, 3.6, 0.0, 2.6)   # tyl: drewno po bokach drzwi tarasowych
-wood('W', 14.0, 90.0, 6.0, 0.0, 3.0, WOODD)                   # zachodni bok: ciemniejsze drewno od strony garazu
 def roof_window(side, zc, w=1.3):
-    surf = lambda s: EAVE + 8.0 - s * 8.0 / 11.0
+    surf = lambda s: EAVE + 8.0 - s * 8.0 / 13.2
     for _i in range(5):
         s = 5.6 + _i * 0.3
-        box(25.0 + side * s, zc, 0.30, w, surf(s) - 0.1, 0.2, (116, 164, 208))
+        box(27.0 + side * s, zc, 0.30, w, surf(s) - 0.1, 0.2, (116, 164, 208))
     for s in (5.45, 7.25):
-        box(25.0 + side * s, zc, 0.22, w + 0.3, surf(s) - 0.12, 0.26, (60, 64, 72))
-    for dz in (-w / 2 - 0.08, w / 2 + 0.08): box(25.0 + side * 6.4, zc + dz, 2.1, 0.14, surf(6.4) - 0.14, 0.26, (60, 64, 72))
-for _z in (81.6, 78.2, 56.8): roof_window(1, _z)
-for _z in (82.9, 74.9, 58.9): roof_window(-1, _z)
-# pergola z drewna nad drzwiami tarasowymi od ogrodu: slupy z cegly, belki poprzeczne
-for _px in (16.5, 27.5): box(_px, 44.4, 0.5, 0.5, 0.0, 3.5, (150, 120, 108))
-box(22.0, 44.4, 11.4, 0.3, 3.5, 0.22, WOODC)
-for _k in range(9): box(17.0 + _k * 1.25, 46.0, 0.18, 4.0, 3.72, 0.18, WOODC)
-# lustro w zlotej ramie i obrazy na scianach korytarza gornego (korytarz biegnie wzdluz z = 68..70)
-lbox('N', 70.0, 22.0, 0.0, 0.06, 2.6, DK + 0.45, 2.3, GOLD)
-lbox('N', 70.0, 22.0, 0.06, 0.02, 2.3, DK + 0.58, 2.04, (196, 212, 224))
-for _u, _c in ((22.0, (150, 120, 170)), (32.0, (70, 110, 150))):
-    lbox('S', 66.0, _u, 0.0, 0.05, 1.3, DK + 1.1, 1.5, GOLD); lbox('S', 66.0, _u, 0.05, 0.02, 1.0, DK + 1.25, 1.2, _c)
+        box(27.0 + side * s, zc, 0.22, w + 0.3, surf(s) - 0.12, 0.26, (60, 64, 72))
+    for dz in (-w / 2 - 0.08, w / 2 + 0.08): box(27.0 + side * 6.4, zc + dz, 2.1, 0.14, surf(6.4) - 0.14, 0.26, (60, 64, 72))
+# ---------------------------------------------------------------- elewacje zgodne z ukladem pomieszczen (platy: W x=14, E x=40, N z=60, S z=90; garaz z=96)
+WHT = (246, 246, 244)
+GL2 = (190, 215, 230)
+def rail(x0, z0, x1, z1, y=DK, h=1.0):                         # szklana balustrada (pelna kolizja nie jest potrzebna: balkon ma tylko 1 m)
+    cx, cz, w, d = (x0 + x1) / 2, (z0 + z1) / 2, max(abs(x1 - x0), 0.1), max(abs(z1 - z0), 0.1)
+    box(cx, cz, w, d, y, h, GL2, 1 if min(w, d) < 0.2 and max(w, d) > 0.2 else 0); box(cx, cz, w + 0.04, d + 0.04, y + h, 0.08, FRAME)
+# --- polnoc (tyl, z = 60): drzwi tarasowe salonu pod pergola, dwa wyjscia z sypialni na balkony ze szklanymi balustradami, okna pietra
+doorframe('N', 60.0, 24.0, 0.5, 3.4, 4.0); box(24.0, 61.0, 4.0, 2.0, 7.3, 3.0, PLASTER)
+for _u in (19.0, 31.0): doorframe('N', 60.0, _u, DK, 2.8)
+window('N', 60.0, 24.0, DK + 1.2, 2.6, 1.6, 2); window('N', 60.0, 36.0, DK + 1.2, 2.6, 1.6, 2)
+for _x0, _x1 in ((16.0, 22.0), (28.0, 34.0)):
+    rail(_x0, 56.0, _x1, 56.0); rail(_x0, 56.0, _x0, 60.0); rail(_x1, 56.0, _x1, 60.0)
+wood('N', 60.0, 17.0, 5.6, 0.0, 2.6); wood('N', 60.0, 36.5, 5.0, 0.0, 2.6)
+for _px in (22.7, 27.3): box(_px, 57.6, 0.5, 0.5, 0.0, 3.5, (150, 120, 108))                          # pergola nad drzwiami tarasowymi: slupy z cegly, belka, zebra
+box(25.0, 57.6, 5.4, 0.3, 3.5, 0.22, WOODC)
+for _k in range(9): box(22.9 + _k * 0.55, 58.8, 0.18, 2.6, 3.72, 0.18, WOODC)
+# --- zachod (x = 14)
+window('W', 14.0, 64.0, 1.5, 3.0, 1.4, 2)                                          # salon
+doorframe('W', 14.0, 70.0, 0.5, 3.4, 4.0); box(15.0, 70.0, 2.0, 4.0, 7.3, 3.0, PLASTER)    # podwojne drzwi tarasowe salonu
+window('W', 14.0, 78.0, 1.5, 3.0, 1.4, 2)                                          # kuchnia (nad zlewem)
+wood('W', 14.0, 80.5, 3.0, 0.0, 3.4, WOODD); wood('W', 14.0, 85.5, 5.0, 0.0, 1.6, WOODD); wood('W', 14.0, 85.5, 5.0, 3.0, 0.5, WOODD)
+window('W', 14.0, 85.5, 1.8, 4.6, 1.2, 3, False)                                   # okno narozne lazienki (wokol rogu)
+window('W', 14.0, 66.0, DK + 1.5, 3.0, 1.6, 2); window('W', 14.0, 73.0, DK + 2.0, 1.2, 1.0, 1, False)
+window('W', 14.0, 79.0, DK + 1.7, 2.4, 1.4, 1, False); window('W', 14.0, 86.0, DK + 1.5, 2.6, 1.6, 2)
+# --- poludnie (front, z = 90)
+window('S', 90.0, 17.5, 1.8, 4.6, 1.2, 3, False)                                   # okno narozne: ciagnie sie od zachodniej sciany
+window('S', 90.0, 22.0, 2.0, 1.4, 0.9, 1, False)                                   # WC
+wood('S', 90.0, 25.0, 1.9, 0.0, 3.4); wood('S', 90.0, 29.0, 1.9, 0.0, 3.4)         # portal wejscia: drewno po obu stronach
+doorframe('S', 90.0, 27.0, 0.5, 3.4)
+box(28.6, 90.25, 0.3, 0.2, 2.9, 0.35, (230, 226, 210))                           # kinkiet przy wejsciu
+doorframe('S', 90.0, 26.0, DK, 3.0, 4.0)                                           # podwojne drzwi balkonowe sypialni (otwieralne) nad wejsciem
+window('S', 90.0, 18.0, DK + 1.5, 3.0, 1.6, 2); window('S', 90.0, 35.0, DK + 1.5, 3.6, 1.6, 2)
+rail(24.0, 96.0, 38.0, 96.0); rail(24.0, 90.0, 24.0, 96.0); rail(38.0, 90.0, 38.0, 96.0)      # balkon sypialni na plycie nad garazem i wejsciem
+box(31.0, 96.15, 18.0 * 0.0 + 15.0, 0.25, DK - 0.35, 0.35, (232, 230, 224))        # krawedz plyty (daszek) od frontu
+box(25.0, 93.0, 0.25, 6.3, DK - 0.35, 0.35, (232, 230, 224))
+wood('S', 96.0, 29.0, 1.8, 0.0, 3.4); box(29.0, 96.25, 0.3, 0.2, 2.9, 0.35, (230, 226, 210))   # garaz: drewno przy bramie, lampa
+for _px in (24.2, 24.2): box(_px, 95.8, 0.3, 0.3, 0.0, DK - 0.3, (240, 238, 232))   # slup pod plyta (naroznik ganku)
+# --- wschod (x = 40): kotlownia, drzwi boczne, klatka schodowa (okno z balustrada), okno garazu, panele PV
+window('E', 40.0, 65.0, 1.6, 2.0, 1.2, 1); doorframe('E', 40.0, 75.0, 0.5, 3.4); box(39.0, 75.0, 2.0, 2.0, 7.3, 3.0, PLASTER)
+window('E', 40.0, 85.0, 1.8, 4.4, 1.2, 3, False); wood('E', 40.0, 94.0, 8.0, 0.0, 3.4)
+window('E', 40.0, 76.0, DK + 0.9, 1.8, 2.4, 1); window('E', 40.0, 66.0, DK + 1.5, 2.4, 1.6, 2)
+rail(40.4, 74.0, 40.4, 78.0, 3.9, 0.9)
+for _u in (81.5, 84.9):                                                              # panele fotowoltaiczne na sciennie sypialni (dwa na dwa)
+    for _k in range(2):
+        py = DK + 0.7 + _k * 2.0
+        lbox('E', 40.0, _u, 0.06, 0.10, 3.2, py, 1.8, (22, 26, 38)); lbox('E', 40.0, _u, 0.16, 0.02, 0.06, py, 1.8, (70, 80, 104)); lbox('E', 40.0, _u, 0.16, 0.02, 3.2, py + 0.9, 0.04, (70, 80, 104))
+box(40.9, 92.0, 0.2, 7.0, DK - 0.3, 0.3, (232, 230, 224))
+# okna dachowe (po trzy na polac) i lustro z obrazami w korytarzu pietra
+for _z in (65.0, 83.6, 86.8): roof_window(1, _z)
+for _z in (68.0, 80.0, 86.5): roof_window(-1, _z)
+lbox('S', 71.6, 33.0, 0.0, 0.06, 2.6, DK + 0.45, 2.3, GOLD); lbox('S', 71.6, 33.0, 0.06, 0.02, 2.3, DK + 0.58, 2.04, (196, 212, 224))      # lustro w zlotej ramie
+lbox('E', 23.6, 75.0, 0.0, 0.05, 1.3, DK + 1.1, 1.5, GOLD); lbox('E', 23.6, 75.0, 0.05, 0.02, 1.0, DK + 1.25, 1.2, (150, 120, 170))
+lbox('E', 23.6, 73.2, 0.0, 0.05, 1.3, DK + 1.1, 1.5, GOLD); lbox('E', 23.6, 73.2, 0.05, 0.02, 1.0, DK + 1.25, 1.2, (70, 110, 150))
+# korytarz i klatka na pietrze: polscianka przy otworze schodowym (biala z zlotym raczekiem), otwarta bramka dla kota, okno z zaluzja i drapak
+box(32.0, 74.0, 8.0, 0.14, DK, 0.95, WHT, 1); box(32.0, 74.0, 8.2, 0.18, DK + 0.95, 0.05, GOLD)
+box(28.0, 76.0, 0.14, 4.0, DK, 0.95, WHT, 1); box(28.0, 76.0, 0.18, 4.2, DK + 0.95, 0.05, GOLD)
+box(36.9, 74.0, 1.8, 0.05, DK + 0.1, 0.85, (214, 214, 212)); box(37.8, 73.2, 0.05, 1.6, DK + 0.1, 0.85, (214, 214, 212))
+for _k in range(6): box(36.1 + _k * 0.3, 74.0, 0.03, 0.03, DK + 0.1, 0.8, (186, 186, 184))
+window('W', 38.0, 76.0, DK + 0.9, 1.6, 1.5, 1)
+lbox('W', 38.0, 76.0, 0.14, 0.07, 1.6, DK + 1.35, 1.0, (244, 242, 236))
+for _k in range(6): lbox('W', 38.0, 76.0, 0.21, 0.015, 1.6, DK + 1.4 + _k * 0.15, 0.02, (206, 202, 190))
+cyl(36.8, 76.0, 0.1, DK, 1.9, (206, 184, 140))
+for _k, _py in enumerate((0.55, 1.15, 1.75)): box(36.8, 76.0, 0.7, 0.7, DK + _py, 0.1, (150, 120, 100))
+box(36.8, 76.0, 0.55, 0.55, DK + 1.25, 0.45, (200, 176, 140))
 
-# ---- wnetrza wg panoramy: salon (kanapa narozna, choinka, TV, akwarium), kuchnia (zlew, ekspres, wyspa z plyta i okapem, wieza z piekarnikiem), jadalnia
+# ---------------------------------------------------------------- wnetrza wg planow i panoramy (parter)
 import math
-MARB, MARBV, WHT, SOFA, SOFA2, GOLD2 = (238, 236, 232), (170, 172, 182), (246, 246, 244), (122, 104, 128), (104, 88, 112), (196, 150, 56)
+MARB, MARBV, SOFA, SOFA2, GOLD2 = (238, 236, 232), (170, 172, 182), (122, 104, 128), (104, 88, 112), (196, 150, 56)
 PINKB, GREYC, DARK = (230, 96, 150), (168, 162, 146), (26, 26, 30)
 FL = HF
-def vein(x, z, w, d, y, k):                                   # zylki marmuru: cienkie jasnoszare paski na blacie
-    box(x, z, w, d, y, 0.004, MARBV)
-# -- kuchnia: ciag szafek pod oknem (zlew, kran, ekspres, czajnik, kuchenny reczniczek), mirrored splashback, szafka gorna z kratownica
-box(28.2, 50.65, 4.4, 1.3, FL, 0.85, WHT, 1); box(28.2, 50.7, 4.5, 1.4, FL + 0.85, 0.05, MARB)      # cztery pola do x=30,5; pole (15,25) zostaje wolne (dojscie do drzwi balkonu)
-box(28.1, 51.33, 0.03, 0.03, FL + 0.05, 0.75, (200, 200, 198))
-for _dy in (0.3, 0.55): box(29.3, 51.33, 2.3, 0.03, FL + _dy, 0.03, (200, 200, 198))
-vein(29.0, 50.9, 1.8, 0.03, FL + 0.9, 0); vein(30.2, 50.5, 0.04, 0.9, FL + 0.9, 0)
-cyl(27.2, 50.85, 0.55, FL + 0.9, 0.025, (236, 220, 176)); cyl(27.2, 50.85, 0.40, FL + 0.915, 0.012, (214, 196, 150))        # okragly zlew
-box(27.2, 50.3, 0.06, 0.06, FL + 0.9, 0.5, GOLD); box(27.2, 50.52, 0.06, 0.5, FL + 1.34, 0.06, GOLD); box(27.4, 50.3, 0.05, 0.05, FL + 0.95, 0.2, GOLD)   # zloty kran
-box(29.9, 50.75, 0.55, 0.45, FL + 0.9, 0.7, (236, 236, 238)); box(29.9, 51.0, 0.45, 0.04, FL + 1.2, 0.3, (60, 64, 72)); box(29.9, 50.9, 0.5, 0.35, FL + 0.9, 0.06, (210, 210, 214))   # ekspres do kawy
-cyl(28.4, 50.8, 0.17, FL + 0.9, 0.32, (24, 24, 28)); cyl(29.0, 50.8, 0.02, FL + 0.9, 0.34, GOLD); cyl(29.0, 50.8, 0.15, FL + 0.9, 0.02, GOLD); cyl(29.0, 50.8, 0.12, FL + 0.95, 0.26, (250, 250, 248))
-box(29.6, 50.08, 2.4, 0.04, FL + 1.0, 0.9, (196, 212, 224))                             # lustrzana plytka nad blatem
-box(30.7, 50.37, 3.6, 0.74, FL + 1.95, 0.9, WHT)                                        # szafka gorna
+def vein(x, z, w, d, y, k=0): box(x, z, w, d, y, 0.004, MARBV)
+# -- kuchnia (wiersze 38-39, x 16-28): zlew pod oknem zachodnim, ciag szafek pod sciana poludniowa, wieza z piekarnikiem i mikrofala
+box(16.9, 79.0, 1.5, 2.0, FL, 0.85, WHT, 1); box(16.9, 79.0, 1.6, 2.1, FL + 0.85, 0.05, MARB)                      # szafka ze zlewem
+cyl(16.9, 79.0, 0.5, FL + 0.9, 0.025, (236, 220, 176)); cyl(16.9, 79.0, 0.38, FL + 0.915, 0.012, (214, 196, 150))        # okragly zlew
+box(16.4, 79.0, 0.06, 0.06, FL + 0.9, 0.5, GOLD); box(16.55, 79.0, 0.3, 0.06, FL + 1.34, 0.06, GOLD); box(16.7, 79.0, 0.05, 0.05, FL + 0.95, 0.2, GOLD)   # zloty kran
+box(20.1, 79.55, 4.8, 1.7, FL, 0.85, WHT, 1); box(20.1, 79.5, 4.9, 1.8, FL + 0.85, 0.05, MARB)                       # ciag szafek przy scianie poludniowej
+for _dy in (0.3, 0.55): box(20.1, 78.69, 4.4, 0.03, FL + _dy, 0.03, (200, 200, 198))
+vein(19.0, 79.9, 1.8, 0.03, FL + 0.9); vein(21.0, 79.6, 0.04, 0.9, FL + 0.9)
+box(21.5, 79.8, 0.55, 0.45, FL + 0.9, 0.7, (236, 236, 238)); box(21.5, 79.55, 0.45, 0.04, FL + 1.2, 0.3, (60, 64, 72)); box(21.5, 79.5, 0.5, 0.35, FL + 0.9, 0.06, (210, 210, 214))   # ekspres do kawy
+cyl(19.4, 79.6, 0.17, FL + 0.9, 0.32, (24, 24, 28)); cyl(19.8, 79.6, 0.02, FL + 0.9, 0.34, GOLD); cyl(19.8, 79.6, 0.15, FL + 0.9, 0.02, GOLD); cyl(19.8, 79.6, 0.12, FL + 0.95, 0.26, (250, 250, 248))   # czajnik
+box(20.1, 80.38, 4.8, 0.04, FL + 1.0, 0.9, (196, 212, 224))                                                            # lustrzana plytka nad blatem
+box(20.1, 80.05, 4.8, 0.7, FL + 1.95, 0.9, WHT)                                                                         # szafka gorna
 for _i in range(2):
-    for _j in range(3): box(29.8 + _i * 0.7, 50.76, 0.55, 0.02, FL + 2.05 + _j * 0.27, 0.22, (34, 32, 38))        # kratownica na butelki
-window('S', 50.0, 27.0, 1.65, 2.6, 1.3, 2)
-lbox('S', 50.0, 27.0, 0.14, 0.07, 2.6, 2.05, 0.9, (244, 242, 236))                      # biala zaluzja drewniana, opuszczona do polowy
-for _k in range(7): lbox('S', 50.0, 27.0, 0.21, 0.015, 2.6, 2.1 + _k * 0.115, 0.02, (206, 202, 190))
-# -- wieza z piekarnikiem i mikrofala przy wschodniej scianie
-box(33.4, 54.1, 1.2, 7.8, FL, 2.5, WHT, 1)
-for _jz in (52.0, 56.2): lbox('W', 32.8, _jz, 0.0, 0.02, 0.03, FL + 0.05, 2.4, (198, 198, 196))
-lbox('W', 32.8, 54.1, 0.0, 0.07, 2.0, FL + 1.25, 0.6, (232, 232, 236)); lbox('W', 32.8, 53.9, 0.07, 0.015, 1.1, FL + 1.3, 0.5, (28, 30, 38)); lbox('W', 32.8, 55.0, 0.07, 0.015, 0.4, FL + 1.3, 0.5, (60, 64, 72))   # mikrofala
-lbox('W', 32.8, 54.1, 0.0, 0.07, 2.0, FL + 0.45, 0.75, (232, 232, 236)); lbox('W', 32.8, 54.1, 0.07, 0.015, 1.6, FL + 0.55, 0.5, (22, 22, 28)); lbox('W', 32.8, 54.1, 0.085, 0.04, 1.7, FL + 1.1, 0.04, (190, 192, 198))   # piekarnik
-# -- wyspa z plyta indukcyjna i zlotym okapem
-box(29.0, 59.2, 6.0, 1.7, FL, 0.9, WHT, 1); box(29.0, 59.45, 6.3, 2.3, FL + 0.9, 0.06, MARB)
-for _sx in (25.95, 32.05): box(_sx, 59.45, 0.1, 2.3, FL, 0.96, MARB)
-vein(27.5, 60.0, 0.04, 1.6, FL + 0.96, 0); vein(30.6, 59.7, 0.04, 1.8, FL + 0.96, 0); vein(30.0, 60.4, 2.0, 0.03, FL + 0.96, 0)
-box(29.0, 59.1, 2.6, 1.1, FL + 0.96, 0.02, DARK)
-for _hx in (28.2, 29.8):
-    for _hz in (58.8, 59.4): cyl(_hx, _hz, 0.22, FL + 0.98, 0.006, (92, 94, 104))
-cyl(29.0, 59.1, 0.40, 2.75, 0.55, GOLD); cyl(29.0, 59.1, 0.40, 3.2, 0.5, GOLD2); cyl(29.0, 59.1, 0.65, 2.45, 0.3, GOLD)   # zloty okap-walec
-# -- jadalnia: bialy stol z krzeslami i zyrandolem
-box(28.3, 55.2, 3.4, 1.5, FL + 0.7, 0.08, (242, 240, 236), 1)
-for _lx in (26.8, 29.8):
-    for _lz in (54.6, 55.8): box(_lx, _lz, 0.14, 0.14, FL, 0.7, WHT)
+    for _j in range(3): box(18.4 + _i * 0.7, 79.68, 0.55, 0.02, FL + 2.05 + _j * 0.27, 0.22, (34, 32, 38))
+box(23.2, 79.6, 1.6, 1.6, FL, 2.5, WHT, 1)                                                                              # wieza: piekarnik i mikrofala
+lbox('N', 78.8, 23.2, 0.0, 0.07, 1.4, FL + 1.25, 0.6, (232, 232, 236)); lbox('N', 78.8, 23.0, 0.07, 0.015, 0.8, FL + 1.3, 0.5, (28, 30, 38)); lbox('N', 78.8, 23.65, 0.07, 0.015, 0.3, FL + 1.3, 0.5, (60, 64, 72))
+lbox('N', 78.8, 23.2, 0.0, 0.07, 1.4, FL + 0.45, 0.75, (232, 232, 236)); lbox('N', 78.8, 23.2, 0.07, 0.015, 1.1, FL + 0.55, 0.5, (22, 22, 28)); lbox('N', 78.8, 23.2, 0.085, 0.04, 1.2, FL + 1.1, 0.04, (190, 192, 196))
+lbox('E', 16.0, 78.0, 0.05, 0.07, 2.8, 2.0, 0.9, (244, 242, 236))                                                       # biala zaluzja przy zachodnim oknie
+for _k in range(7): lbox('E', 16.0, 78.0, 0.12, 0.015, 2.8, 2.05 + _k * 0.115, 0.02, (206, 202, 190))
+# -- wyspa (polwysep, wiersz 37) z plyta indukcyjna i zlotym okapem; wolne przejscie z salonu przy zachodniej scianie
+box(22.0, 75.0, 4.0, 1.7, FL, 0.9, WHT, 1); box(22.0, 75.15, 4.3, 2.2, FL + 0.9, 0.06, MARB)
+for _sx in (19.95, 24.05): box(_sx, 75.15, 0.1, 2.2, FL, 0.96, MARB)
+box(26.0, 75.0, 4.0, 1.7, FL, 2.4, WHT, 1)                                                                              # wysoka zabudowa (spizarnia) przy scianie wschodniej: zaslania widok z salonu do przedpokoju
+for _dx in (-1.0, 1.0): lbox('N', 74.15, 26.0 + _dx, 0.0, 0.03, 0.03, FL + 0.1, 2.2, (198, 198, 196)); lbox('S', 75.85, 26.0 + _dx, 0.0, 0.03, 0.03, FL + 0.1, 2.2, (198, 198, 196))
+vein(21.0, 75.4, 0.04, 1.6, FL + 0.96); vein(23.0, 75.2, 0.04, 1.8, FL + 0.96); vein(22.0, 75.8, 2.0, 0.03, FL + 0.96)
+box(22.0, 74.9, 2.6, 1.1, FL + 0.96, 0.02, DARK)
+for _hx in (21.2, 22.8):
+    for _hz in (74.6, 75.2): cyl(_hx, _hz, 0.22, FL + 0.98, 0.006, (92, 94, 104))
+cyl(22.0, 74.9, 0.40, 2.75, 0.55, GOLD); cyl(22.0, 74.9, 0.40, 3.2, 0.3, GOLD2); cyl(22.0, 74.9, 0.65, 2.45, 0.3, GOLD)        # zloty okap-walec
+for dx in (-1.5, 1.5): cyl(22.0 + dx, 75.0, 0.02, 2.2, 1.3, GOLD); ball(22.0 + dx, 2.15, 75.0, 0.3, (250, 214, 120))
+# -- jadalnia: bialy stol z krzeslami przy drzwiach tarasowych (zachod) i zyrandol
+box(21.5, 71.0, 1.5, 3.4, FL + 0.7, 0.08, (242, 240, 236), 1)
+for _lx in (20.9, 22.1):
+    for _lz in (69.5, 72.5): box(_lx, _lz, 0.14, 0.14, FL, 0.7, WHT)
 def chair(x, z, f):
     box(x, z, 0.55, 0.55, FL + 0.42, 0.1, GREYC)
     for _dx, _dz in ((-0.24, -0.24), (0.24, -0.24), (-0.24, 0.24), (0.24, 0.24)): box(x + _dx, z + _dz, 0.06, 0.06, FL, 0.42, (208, 204, 196))
@@ -423,46 +409,70 @@ def chair(x, z, f):
         bz = z + (0.24 if f == 'N' else -0.24); box(x, bz, 0.55, 0.08, FL + 0.52, 0.62, (150, 144, 130)); box(x, bz + (0.045 if f == 'N' else -0.045), 0.4, 0.015, FL + 0.9, 0.04, GOLD)
     else:
         bx_ = x + (0.24 if f == 'W' else -0.24); box(bx_, z, 0.08, 0.55, FL + 0.52, 0.62, (150, 144, 130)); box(bx_ + (0.045 if f == 'W' else -0.045), z, 0.015, 0.4, FL + 0.9, 0.04, GOLD)
-for _cx in (27.4, 29.2): chair(_cx, 53.7, 'S'); chair(_cx, 56.7, 'N')
-chair(30.5, 55.2, 'E')
-box(28.3, 55.2, 3.0, 0.7, 2.75, 0.35, GOLD); box(28.3, 55.2, 2.7, 0.5, 2.5, 0.25, (214, 226, 236))
-for _hx in (27.2, 29.4): cyl(_hx, 55.2, 0.02, 3.1, 0.3, GOLD)
-# -- salon: kanapa narozna, stolik z marmuru, choinka, TV na komodzie, akwarium, zaslony
-box(17.0, 63.1, 1.9, 5.5, FL, 0.5, SOFA, 1); box(16.3, 63.1, 0.5, 5.5, FL + 0.5, 0.55, SOFA2)
-box(18.95, 65.0, 1.9, 1.3, FL, 0.5, SOFA, 1); box(18.95, 65.75, 1.9, 0.5, FL + 0.5, 0.55, SOFA2)
-for _z in (61.2, 62.8, 64.4): box(17.35, _z, 1.1, 1.5, FL + 0.5, 0.18, (136, 118, 142))                       # poduchy siedziska
-box(17.0, 60.2, 1.9, 0.3, FL + 0.5, 0.45, SOFA2); box(19.85, 65.0, 0.3, 1.3, FL + 0.5, 0.45, SOFA2)              # podlokietniki
-ball(17.55, FL + 1.0, 61.0, 0.24, PINKB); ball(17.5, FL + 1.0, 64.8, 0.24, (240, 238, 232)); ball(19.0, FL + 0.95, 65.2, 0.2, (214, 170, 76))
-box(19.4, 60.5, 1.3, 1.3, FL, 0.45, (130, 112, 136))                                                             # pufa
-box(19.3, 62.4, 1.4, 1.0, FL, 0.45, MARB, 1); box(19.3, 62.4, 1.5, 1.1, FL + 0.45, 0.04, GOLD)                   # stolik kawowy
-box(21.0, 55.0, 1.0, 1.0, FL, 2.4, (70, 54, 40), 1)                                                              # pien choinki (kolizja)
-DECO.append(('C', 21.0 + SXM, FL + 0.15, 55.0, 1.25, 1.0, 0.5, (246, 246, 248), 0, (0, 0, 0)))
-DECO.append(('C', 21.0 + SXM, FL + 0.95, 55.0, 1.0, 0.9, 0.3, (240, 240, 244), 0, (0, 0, 0)))
-DECO.append(('C', 21.0 + SXM, FL + 1.7, 55.0, 0.75, 0.8, 0.06, (246, 246, 248), 0, (0, 0, 0)))
-ball(21.0, FL + 2.55, 55.0, 0.16, (250, 214, 120))
+for _cz in (70.0, 72.0): chair(20.2, _cz, 'E'); chair(22.8, _cz, 'W')
+chair(21.5, 68.7, 'S'); chair(21.5, 73.3, 'N')
+box(21.5, 71.0, 1.0, 2.8, 2.75, 0.35, GOLD); box(21.5, 71.0, 0.8, 2.5, 2.5, 0.25, (214, 226, 236))
+for _hz in (70.0, 72.0): cyl(21.5, _hz, 0.02, 3.1, 0.4, GOLD)
+# -- salon: kanapa narozna w polnocno-zachodnim rogu, TV na komodzie przy scianie wschodniej, choinka, akwarium, lodowka, zaslony
+box(17.05, 65.1, 1.9, 5.9, FL, 0.5, SOFA, 1); box(16.35, 65.1, 0.5, 5.9, FL + 0.5, 0.55, SOFA2)                    # dluzsze ramie przy scianie zachodniej
+box(19.6, 63.05, 3.2, 1.9, FL, 0.5, SOFA, 1); box(19.6, 62.35, 3.2, 0.5, FL + 0.5, 0.55, SOFA2)                    # krotsze ramie przy polnocnej
+for _z in (63.6, 65.2, 66.8): box(17.45, _z, 1.1, 1.5, FL + 0.5, 0.18, (136, 118, 142))                              # poduchy siedziska
+for _x in (19.0, 20.6): box(_x, 63.45, 1.5, 1.1, FL + 0.5, 0.18, (136, 118, 142))
+ball(17.5, FL + 1.0, 63.3, 0.24, PINKB); ball(17.5, FL + 1.0, 67.0, 0.24, (240, 238, 232)); ball(21.0, FL + 0.95, 63.4, 0.2, (214, 170, 76))
+box(20.6, 66.3, 1.2, 1.0, FL, 0.45, MARB); box(20.6, 66.3, 1.3, 1.1, FL + 0.45, 0.04, GOLD)                              # stolik kawowy (bez kolizji)
+box(19.6, 68.3, 1.2, 1.2, FL, 0.45, (130, 112, 136))                                                                    # pufa
+box(26.9, 63.0, 1.0, 1.0, FL, 2.4, (70, 54, 40), 1)                                                                      # pien choinki (kolizja)
+DECO.append(('C', 26.9 + SXM, FL + 0.15, 63.0, 1.25, 1.0, 0.5, (246, 246, 248), 0, (0, 0, 0)))
+DECO.append(('C', 26.9 + SXM, FL + 0.95, 63.0, 1.0, 0.9, 0.3, (240, 240, 244), 0, (0, 0, 0)))
+DECO.append(('C', 26.9 + SXM, FL + 1.7, 63.0, 0.75, 0.8, 0.06, (246, 246, 248), 0, (0, 0, 0)))
+ball(26.9, FL + 2.55, 63.0, 0.16, (250, 214, 120))
 for _i in range(24):
     _t = _i * 2.4; _h = 0.45 + (_i % 8) * 0.28; _r = 1.05 - _h * 0.36
-    ball(21.0 + math.cos(_t) * _r, FL + 0.2 + _h, 55.0 + math.sin(_t) * _r, 0.09, (PINKB, (250, 214, 120), (240, 70, 80), (255, 240, 220))[_i % 4])
-box(23.93, 60.0, 0.1, 2.6, 1.4, 1.2, (16, 16, 20)); box(23.4, 60.0, 1.2, 3.4, FL, 0.6, WHT, 1); box(23.4, 60.0, 1.3, 3.5, FL + 0.6, 0.04, MARB)   # TV i komoda
-box(23.3, 53.0, 1.4, 2.4, FL, 0.8, WHT, 1); box(23.3, 53.0, 1.2, 2.2, FL + 0.8, 0.9, (110, 186, 210)); box(23.3, 53.0, 1.2, 2.2, FL + 0.8, 0.12, (216, 196, 150))   # akwarium na szafce
-for _k, _pz in enumerate((52.3, 53.0, 53.6)): box(23.5, _pz, 0.15, 0.2, FL + 0.92, 0.3 + _k * 0.1, (40, 140, 70))
-ball(23.2, FL + 1.1, 52.7, 0.18, (70, 70, 76)); box(23.3, 53.0, 1.3, 2.3, FL + 1.72, 0.06, (238, 238, 242))
-for _fx, _fz, _fy in ((23.0, 52.4, 1.45), (23.2, 53.4, 1.65), (23.1, 52.9, 1.9)): DECO.append(('O', _fx + SXM, FL + _fy, _fz, 0.09, 0.05, 0.03, (226, 170, 50), 0, (0, 0, 0)))
-box(20.3, 50.3, 0.6, 0.4, FL, 2.7, (112, 100, 96)); box(23.7, 50.3, 0.6, 0.4, FL, 2.7, (112, 100, 96))              # zaslony przy drzwiach tarasowych
-# -- pietro: polpietrzna scianka i bramka przy schodach, okno z zaluzja i drapak dla kota na koncu korytarza, kartony
-for _i in range(5):
-    _zc = 79.0 - 2.0 * _i; _y0 = HF + (DK - HF) * (80.0 - _zc) / 10.0
-    box(37.9, _zc, 0.12, 2.0, _y0, 0.95, WHT); box(37.9, _zc, 0.16, 2.0, _y0 + 0.95, 0.05, GOLD)
-box(38.1, 69.6, 0.1, 1.0, DK, 0.9, WHT)
-for _k in range(6): box(38.1, 69.15 + _k * 0.18, 0.04, 0.04, DK, 0.9, (214, 214, 212))
-window('E', 16.0, 69.0, DK + 0.9, 1.6, 1.5, 1)
-lbox('E', 16.0, 69.0, 0.14, 0.07, 1.6, DK + 1.35, 1.0, (244, 242, 236))
-for _k in range(6): lbox('E', 16.0, 69.0, 0.21, 0.015, 1.6, DK + 1.4 + _k * 0.15, 0.02, (206, 202, 190))
-cyl(17.2, 68.7, 0.1, DK, 1.9, (206, 184, 140))
-for _k, _py in enumerate((0.55, 1.15, 1.75)): box(17.2, 68.7, 0.7, 0.7, DK + _py, 0.1, (150, 120, 100))
-box(17.2, 68.7, 0.55, 0.55, DK + 1.25, 0.45, (200, 176, 140))
-box(23.4, 68.5, 1.0, 0.8, DK, 0.7, (190, 160, 120)); box(23.4, 68.45, 0.8, 0.6, DK + 0.7, 0.5, (178, 148, 108)); box(23.4, 68.5, 0.1, 0.8, DK + 0.5, 0.05, (220, 210, 190))
-box(24.4, 68.55, 0.7, 0.6, DK, 0.5, (186, 156, 116))
+    ball(26.9 + math.cos(_t) * _r, FL + 0.2 + _h, 63.0 + math.sin(_t) * _r, 0.09, (PINKB, (250, 214, 120), (240, 70, 80), (255, 240, 220))[_i % 4])
+box(28.3, 65.0, 0.1, 2.0, 1.4, 1.15, (16, 16, 20)); box(27.7, 65.0, 1.0, 2.0, FL, 0.6, WHT, 1); box(27.7, 65.0, 1.1, 2.1, FL + 0.6, 0.04, MARB)   # TV i komoda
+box(27.3, 69.2, 1.4, 1.8, FL, 0.8, WHT, 1); box(27.3, 69.2, 1.2, 1.6, FL + 0.8, 0.9, (110, 186, 210)); box(27.3, 69.2, 1.2, 1.6, FL + 0.8, 0.12, (216, 196, 150))   # akwarium na szafce
+for _k, _pz in enumerate((68.7, 69.2, 69.7)): box(27.5, _pz, 0.15, 0.2, FL + 0.92, 0.3 + _k * 0.1, (40, 140, 70))
+ball(27.2, FL + 1.1, 68.9, 0.18, (70, 70, 76)); box(27.3, 69.2, 1.3, 1.7, FL + 1.72, 0.06, (238, 238, 242))
+for _fx, _fz, _fy in ((27.0, 68.7, 1.45), (27.2, 69.5, 1.65), (27.1, 69.1, 1.9)): DECO.append(('O', _fx + SXM, FL + _fy, _fz, 0.09, 0.05, 0.03, (226, 170, 50), 0, (0, 0, 0)))
+box(27.2, 71.0, 1.3, 1.7, FL, 2.1, (236, 238, 240), 1); box(26.54, 71.0, 0.03, 0.03, FL + 0.8, 0.6, GOLD)                # lodowka (sciana wschodnia, wiersz 35)
+for _dy in (0.7, 1.2): box(26.55, 70.5, 0.03, 0.03, FL + _dy, 0.5, (190, 192, 196))
+box(17.6, 71.0, 0.4, 3.4, FL, 2.7, (112, 100, 96)); box(17.6, 62.4, 0.4, 0.4, FL, 2.7, (112, 100, 96))                 # zaslony przy drzwiach tarasowych (poludniowa strona i polnocny rog)
+box(22.0, 62.45, 0.6, 0.4, FL, 2.7, (112, 100, 96)); box(26.0, 62.45, 0.6, 0.4, FL, 2.7, (112, 100, 96))
+ball(20.0, 2.6, 66.0, 0.6, (250, 214, 120)); cyl(20.0, 66.0, 0.03, 2.8, 0.5, GOLD)                                       # lampa nad kanapa
+# -- przedpokoj (x 24-28, z 82-88): lawka i wieszak; lazienka z WC (x 16-22, z 82-88): umywalka i toaleta
+box(25.0, 85.0, 0.7, 2.4, FL, 0.5, (150, 112, 80)); box(24.6, 85.0, 0.1, 2.4, FL + 1.5, 0.08, (60, 60, 64))
+box(16.9, 85.0, 1.0, 1.4, FL, 0.85, WHT, 1); cyl(16.9, 85.0, 0.4, FL + 0.9, 0.04, (236, 236, 240))
+box(17.0, 87.2, 0.9, 0.9, FL, 0.4, WHT); box(16.6, 87.2, 0.3, 0.8, FL + 0.4, 0.5, WHT)
+# -- kotlownia (x 30-38, z 62-70): kociol z zasobnikiem
+box(36.6, 63.5, 1.3, 1.1, FL, 1.5, (236, 238, 240), 1); cyl(34.2, 64.0, 0.85, FL, 2.4, (222, 226, 232)); box(36.6, 63.0, 0.06, 0.06, FL + 1.5, 0.7, (150, 100, 60))
+# -- garaz (x 30-38, z 82-96): polka wzdluz sciany wschodniej, rowery
+box(37.5, 86.0, 0.9, 3.0, FL - 0.25, 1.8, (150, 122, 92), 1); box(31.0, 94.0, 0.9, 0.9, FL - 0.25, 0.6, (186, 188, 192))
+
+# ---------------------------------------------------------------- pietro
+def bed(x, z, w, d):
+    box(x, z, w, d, DK, 0.55, (238, 236, 240), 1); box(x, z, w, d * 0.3, DK + 0.55, 0.15, (214, 170, 76), 0)
+bed(22.5, 65.5, 3.2, 4.0); box(16.6, 64.2, 1.0, 3.6, DK, 2.6, (200, 190, 170), 1)            # sypialnia 2/07: lozko, szafa
+bed(34.5, 66.0, 3.2, 4.0); box(37.4, 64.8, 1.0, 4.6, DK, 2.6, (200, 190, 170), 1)            # sypialnia 2/08
+bed(35.8, 85.0, 3.6, 4.4); box(30.4, 80.7, 2.8, 1.0, DK, 2.6, (200, 190, 170), 1)            # sypialnia rodzicow
+box(36.6, 87.0, 1.6, 0.5, DK, 0.6, (214, 170, 76), 1)                                         # kufer
+box(19.0, 81.4, 4.0, 1.5, DK, 0.6, (248, 248, 250), 1); box(16.8, 78.2, 1.0, 1.6, DK, 0.85, (248, 248, 250), 1)   # lazienka pietra: wanna, umywalka
+box(17.0, 73.0, 0.9, 0.7, DK, 0.45, (248, 248, 250), 1)                                       # WC pietra
+for _bx, _bz in ((17.2, 86.5), (18.2, 87.2), (17.6, 85.2), (21.0, 87.2)): box(_bx, _bz, 0.9, 0.8, DK, 0.7, (186, 150, 108), 1)   # kartony w garderobie
+box(16.6, 85.5, 0.6, 3.0, DK, 2.2, (214, 170, 76), 1)                                         # regal w garderobie
+
+# ---- zywoplot w zachodniej czesci ogrodu: przerywa dlugie linie strzalu z tylu dzialki wzdluz zachodniej sciany domu (50-60 m), z przerwami na przejscie
+HGRN = (58, 104, 46)
+for _hx, _hz, _hw in ((12.0, 46.5, 10.0), (-2.0, 66.0, 8.0), (-8.0, 80.0, 6.0)):
+    box(_hx, _hz, _hw, 1.0, 0.0, 1.9, HGRN, 1)
+    for _k in range(int(_hw // 2)): ball(_hx - _hw / 2 + 1.0 + 2.0 * _k, 1.7, _hz, 0.7, (74, 124, 56))
+
+# ---- pojemniki na odpady przy plocie prawego przejscia, tuz za brama wjazdowa: 3 brazowe, 2 czarne, zolty, zielony (stoja rzedem wzdluz ogrodzenia)
+for _i, _c in enumerate(((112, 72, 42), (112, 72, 42), (112, 72, 42), (44, 44, 48), (44, 44, 48), (236, 200, 44), (62, 134, 64))):
+    _bz = 102.0 - _i * 1.55
+    box(49.6, _bz, 0.8, 1.0, 0.18, 0.95, _c, 1)                                   # korpus
+    box(49.6, _bz, 0.9, 1.1, 1.13, 0.1, tuple(int(c * 0.78) for c in _c))          # pokrywa
+    box(49.2, _bz, 0.06, 0.8, 0.4, 0.04, tuple(min(255, int(c * 1.15)) for c in _c))   # uchwyt od strony przejscia
+    for _wz in (-0.35, 0.35): box(49.9, _bz + _wz, 0.2, 0.12, 0.0, 0.2, (24, 24, 26))   # kolka
 
 # ---- tyl dzialki: czarna brama dwuskrzydlowa z lampa, palety z kostka, betoniarka, konstrukcja PV (spawn Jasnych)
 BLK, CON = (28, 30, 34), (176, 176, 172)
@@ -496,7 +506,8 @@ box(51.0, 6.0, 5.8, 6.0, 0.0, 2.8, (232, 226, 214), 1); gable(51.0, 6.0, 6.4, 6.
 lbox('S', 9.0, 49.5, 0.0, 0.06, 1.0, 0.0, 2.1, (70, 50, 40)); lbox('S', 9.0, 52.6, 0.0, 0.06, 1.2, 1.0, 1.1, (150, 190, 220))
 
 LAYOUT = U(name='Dom', w=W_, h=H_,
-  t=_sh((3, 55, 12, 55)), j=(21, 3, 25, 3), a=_sh((8, 26, 11, 31)), b=(19, 13, 23, 15), au=0, bu=0, jk=0, slack=16,
+  t=_sh((7, 52, 11, 52)), j=(21, 3, 25, 3), a=_sh((8, 33, 10, 36)), b=(19, 13, 23, 15), au=0, bu=0, jk=0, slack=19,
   dig=rects(), wall=[], lv=lv, ladders=[], doors=[_sh(d[:4]) + tuple(d[4:]) for d in DOORS], windows=WINDOWS,
-  A=[((13 + SX, 38), (9 + SX, 33)), ((14 + SX, 34), (12 + SX, 28))], B=[((19, 40), (19, 20)), ((13, 34), (20, 17))], mid=(13 + SX, 40),
+  A=[((13 + SX, 42), (10 + SX, 33)), ((13 + SX, 41), (9 + SX, 35))], B=[((19, 40), (19, 20)), ((13, 34), (20, 17))], mid=(13 + SX, 41),
   props=P, deco=DECO)
+

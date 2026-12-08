@@ -1415,6 +1415,7 @@ static void drawStatic(void)
                 propInterior = 0;
                 glPopMatrix();
             }
+        capIdentity();                                  /* przeksztalcenie ostatniego rekwizytu nie moze przesuwac dekoracji (kule przechodzily przez sciany dzialowe i meble) */
         drawDeco(m);
     }
     if (all) { capOn = 0; capIndex(curMap); }
