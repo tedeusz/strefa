@@ -878,6 +878,20 @@ static void say(const wchar_t *s) { wcsncpy(msg, s, 127); msgT = 2.5f; }
 static int aliveOf(int id) { return id == PLAYER ? !pdead : id >= 0 && id < nbots && bots[id].alive; }
 static int sideOf(int id) { return id == PLAYER ? playerSide : bots[id].side; }
 static V3 posOf(int id) { return id == PLAYER ? ppos : bots[id].pos; }
+/* trampolina (dekoracja 'T'): skok z membrany dwa razy wyzszy (predkosc x pierwiastek z 2) */
+static float trampBoost(V3 p)
+{
+    int n, i;
+    const Deco *dk = mapDeco(&mapSet[curMap], &n);
+    for (i = 0; dk && i < n; i++) {
+        const Deco *e = &dk[i];
+        float dx, dz;
+        if (e->k != 'T') continue;
+        dx = p.x - e->x; dz = p.z - e->z;
+        if (dx * dx + dz * dz < (e->w - 0.2f) * (e->w - 0.2f) && p.y > e->y - 0.15f) return 1.4142f;
+    }
+    return 1.0f;
+}
 static const wchar_t *nameOf(int id) { return CHARS[id == PLAYER ? playerChar : bots[id].ch].name; }
 /* skad slychac dzwieki: gracz albo obserwowany kolega */
 static V3 listener(void) { return pdead && spectate >= 0 && spectate < nbots ? bots[spectate].pos : ppos; }   /* tez przez chwile po jego smierci */
@@ -1897,7 +1911,7 @@ static void updatePlayer(float dt)
         if (!overlaps(p, height)) { ppos.z = p.z; ppos.y = p.y; }
     }
 
-    if (!frozen && (keys[VK_SPACE] || keys[VK_LMENU]) && onGround && carryId < 0) { pvy = JUMP_SPEED; onGround = 0; play(S_JUMP, 0.45f); jumpLoud = 0.9f; }
+    if (!frozen && (keys[VK_SPACE] || keys[VK_LMENU]) && onGround && carryId < 0) { pvy = JUMP_SPEED * trampBoost(ppos); onGround = 0; play(S_JUMP, 0.45f); jumpLoud = 0.9f; }
     wasAir = !onGround;
     fall = pvy;
     p = ppos;

@@ -161,7 +161,7 @@ DOORS = [(7, 34, 7, 35, 'z', 'DT'), (12, 30, 13, 30, 'x', 'DT'), (20, 38, 20, 38
          (11, 43, 11, 43, 'z', 'U'), (13, 39, 13, 40, 'x', 'U'),
          (11, 30, 11, 30, 'x', 'UT'), (15, 30, 15, 30, 'x', 'UT'), (12, 44, 13, 44, 'x', 'UT'), (20, 38, 20, 38, 'z', 'UT'), (11, 15, 11, 16, 'z', 'U')] + GAPS
 DOORS = [d[:5] + ((d[5] + 'H') if d[5][0] not in 'GP' else d[5],) for d in DOORS]   # wysokie drzwi (skala domu)
-WINDOWS = [(23, 10, 1)]                             # trampolina z siatka (100 HP); okna elewacji sa tylko wizualne
+WINDOWS = []                                         # trampolina jest dekoracja 'T' (stala, z kolizja), nie rozbijalna                             # trampolina z siatka (100 HP); okna elewacji sa tylko wizualne
 
 # ---- przedmioty ('litera' = rodzaj z motywu, male = obrocony): (x, z, litera, obrot)
 P = []
@@ -180,7 +180,7 @@ def norect(x0, z0, x1, z1):                       # pola bez przedmiotow (layout
         for r in range(int(z0 // 2), int(z1 // 2) + 1): NOPROP.add((c, r))
 NOPROP = set()
 POOLZ = 26.0                                                                  # basen: 0,5 m od wschodniego plotu (miedzy miskantami a plotem)
-POOLX = XE(POOLZ) - 2.0 * K_ - 0.5 * K_ - 1.0
+POOLX = XE(POOLZ) - 2.0 * K_ - 0.5 * K_ - 1.0 - 2.0 * K_                  # 2 m dalej na zachod od plotu (wg uzytkownika)
 norect(POOLX - 2.1 * K_, POOLZ - 2.1 * K_, POOLX + 2.1 * K_, POOLZ + 2.1 * K_)
 SP1, SP2 = (70.3, 105.6), (51.0, 106.2)                                       # swierki przy plocie frontowym (wsp. bezwzgl.)
 norect(SP1[0] - 1.5, SP1[1] - 1.5, SP1[0] + 1.5, SP1[1] + 1.5); norect(SP2[0] - 2.0, SP2[1] - 2.0, SP2[0] + 2.0, SP2[1] + 2.5)
@@ -561,6 +561,19 @@ for _wz, _baby in ((24.3, 0), (27.6, 1)):
 vscale(_i0, 2.0)                                                                 # hustawki: belka ok. 2,2 m
 box(8.0, 42.0, 4.4, 3.6, 0.0, 2.1, WOOD)                                           # stol piknikowy ok. 1,6 x 1,3 x 0,75 m (ławki w prop A)
 cyl(POOLX - SXM, POOLZ, 2.0 * K_, 0.0, 1.2 * K_, (60, 130, 200)); cyl(POOLX - SXM, POOLZ, 1.93 * K_, 0.05, 1.15 * K_, (140, 200, 240))   # basen stelazowy sr. ok. 4 m, wys. 1,2 m, prawie przy plocie wsch.
+def solid_disc(xa, z, r, h):
+    """niewidoczna kolizja okraglego obiektu: trzy prostokaty wpisane w kolo (flaga 64 = tylko kolizja)"""
+    for _w, _d in ((1.414, 1.414), (1.84, 0.78), (0.78, 1.84)):
+        DECO.append(('B', xa, 0.0, z, r * _w, h, r * _d, (0, 0, 0), 1 | 64, (0, 0, 0)))
+solid_disc(POOLX, POOLZ, 2.0 * K_, 1.1 * K_)                                    # basen blokuje ruch
+# trampolina z siatka ochronna (sr. 3,05 m, mata 0,62 m, siatka do 2,45 m), wejscie od poludnia (od placu zabaw); z membrany skok 2 x wyzszy
+_tx, _tz, _tr = 2.0 * TRAMP[0] + 1.0, 2.0 * TRAMP[1] + 1.0, 1.52 * K_
+DECO.append(('T', _tx, 0.62 * K_, _tz, _tr, 2.45 * K_, _tr, (40, 104, 196), 0, (0, 0, 0)))
+for _k in range(24):                                                            # siatka: kolizja dookola poza wejsciem (kat 90 st. = poludnie)
+    _a = math.radians(7.5 + 15.0 * _k)
+    if abs(math.degrees(_a) - 90.0) < 10.0: continue
+    DECO.append(('B', _tx + math.cos(_a) * (_tr + 0.1), 0.0, _tz + math.sin(_a) * (_tr + 0.1), 0.35 * K_, 2.45 * K_, 0.35 * K_, (0, 0, 0), 1 | 64, (0, 0, 0)))
+solid_disc(_tx, _tz, _tr - 0.15 * K_, 0.62 * K_)                                # mata (stoi sie na niej)
 # wnetrza: okap i lampy nad wyspa, zyrandol, telewizor, monitor, kociol z zasobnikiem, zabawki
 # polna droga (dwie koleiny) od furtki wjazdowej wzdluz domu po prawej, przed samochodem: zakreca (jak na zdjeciach)
 import math

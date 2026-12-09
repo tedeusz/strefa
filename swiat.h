@@ -1509,6 +1509,42 @@ static void drawGlassDeco(void)
     glDepthMask(GL_TRUE);
     glDisable(GL_BLEND);
 }
+/* trampolina ogrodowa z siatka ochronna (dekoracja 'T'): x,z srodek, w promien, y mata, h gora siatki; wejscie w siatce od poludnia (+z) */
+static void drawTrampolineDeco(const Deco *e)
+{
+    float R = e->w, H = e->h, M = e->y, X = e->x, Z = e->z;
+    RGB8 frame = rgb(42, 46, 56), pad = rgb(40, 104, 196), net = rgb(40, 42, 48), foam = rgb(34, 90, 170), dark = rgb(22, 24, 30);
+    int n = 16, k, q, i;
+#define TD(x0, y0, z0, x1, y1, z1, r, c) tube(v3(X + (x0), y0, Z + (z0)), v3(X + (x1), y1, Z + (z1)), r, r, c, 7)
+#define TC(y, r0, r1, h, c) tube(v3(X, y, Z), v3(X, (y) + (h), Z), r0, r1, c, 18)
+    for (k = 0; k < 6; k++) {                                                                  /* nogi W */
+        float a = k * 1.0472f, a2 = a + 0.35f;
+        TD(cosf(a) * R, 0, sinf(a) * R, cosf(a) * R, M, sinf(a) * R, 0.03f, frame);
+        TD(cosf(a2) * R, 0, sinf(a2) * R, cosf(a2) * R, M, sinf(a2) * R, 0.03f, frame);
+        TD(cosf(a) * R, 0.02f, sinf(a) * R, cosf(a2) * R, 0.02f, sinf(a2) * R, 0.03f, frame);
+    }
+    TC(M - 0.08f, R + 0.04f, R + 0.04f, 0.05f, frame);
+    TC(M - 0.03f, R + 0.12f, R + 0.12f, 0.05f, pad);                                          /* oslona sprezyn */
+    TC(M + 0.025f, R - 0.22f, R - 0.22f, 0.012f, dark);                                       /* mata */
+    for (k = 0; k < n; k++) {
+        float a = k * 6.2832f / n, a2 = (k + 1) * 6.2832f / n, am = (a + a2) * 0.5f, rr = R - 0.05f;
+        float px = cosf(a) * rr, pz = sinf(a) * rr, qx = cosf(a2) * rr, qz = sinf(a2) * rr;
+        int door = fabsf(am - 1.5708f) < 0.25f;                                                /* wejscie od poludnia */
+        if (k % 2 == 0) {                                                                      /* slupki w piance */
+            TD(px, M, pz, px, H, pz, 0.025f, frame); TD(px, M + 0.05f, pz, px, H - 0.08f, pz, 0.05f, foam);
+            TD(px, H, pz, px * 0.96f, H + 0.08f, pz * 0.96f, 0.025f, frame);
+        }
+        TD(px, H, pz, qx, H, qz, 0.022f, frame);                                               /* gorna lina */
+        if (door) {                                                                            /* zamek wejscia: obramowanie otworu */
+            TD(px, M + 0.06f, pz, px, H - 0.05f, pz, 0.02f, rgb(220, 220, 226)); TD(qx, M + 0.06f, qz, qx, H - 0.05f, qz, 0.02f, rgb(220, 220, 226));
+            continue;
+        }
+        for (q = 0; q < 16; q++) { float y = M + 0.08f + q * (H - M - 0.08f) / 16.0f; TD(px, y, pz, qx, y, qz, 0.008f, net); }   /* siatka: oczka ok. 11 cm */
+        for (i = 0; i < 6; i++) { float b = a + i * (a2 - a) / 6, cx = cosf(b) * rr, cz = sinf(b) * rr; TD(cx, M + 0.06f, cz, cx, H, cz, 0.008f, net); }
+    }
+#undef TD
+#undef TC
+}
 /* panel ogrodzenia (dekoracja 'F'): srodek x,z, wektor panelu (w, d), wysokosc panelu h nad cokolem; slupek na poczatku panelu */
 static void drawFencePanel(const Deco *e)
 {
@@ -1540,7 +1576,8 @@ static void drawDeco(const MapDef *m)
         if (BAKE_OUT(cx, cz)) continue;
         if ((e->f & 4) || (e->k == 'B' && (e->f & 16))) continue;   /* szyba okna / balustrady: rysowana osobno, polprzezroczysta (drawGlassDeco) */
         switch (e->k) {
-        case 'B': sbox(e->x, e->y + e->h / 2, e->z, e->w, e->h, e->d, c1); break;
+        case 'B': if (!(e->f & 64)) sbox(e->x, e->y + e->h / 2, e->z, e->w, e->h, e->d, c1); break;   /* 64: sama kolizja (niewidoczna) */
+        case 'T': drawTrampolineDeco(e); break;
         case 'C': tube(v3(e->x, e->y, e->z), v3(e->x, e->y + e->h, e->z), e->w, e->d, c1, 14); break;
         case 'O': ellipsoid(e->x, e->y, e->z, e->w, e->h, e->d, c1); break;
         case 'G': drawGable(e, c1, c2); break;

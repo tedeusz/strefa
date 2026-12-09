@@ -6,6 +6,13 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.22
+
+Rezydencja (pozostałe mapy bez zmian):
+
+- Basen blokuje ruch i stoi 2 m dalej na zachód od płotu.
+- Trampolina nie jest już obiektem do zniszczenia (po zestrzeleniu zostawała sama mata bez siatki): ma stałą siatkę ochronną, blokuje ruch, a wejście w siatce jest od południa, od placu zabaw. Na macie da się stanąć, a skok z membrany jest dwa razy wyższy.
+
 ## Nowości w 2.14.21
 
 Rezydencja (pozostałe mapy bez zmian):
