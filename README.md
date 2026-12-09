@@ -6,6 +6,20 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.17
+
+Rezydencja w skali 1:1 – etap 3: działka i ogród (pozostałe mapy bez zmian):
+
+- Działka w prawdziwych wymiarach z mapki: front 26,50 m, boki 89,11 i 89,93 m, tył 26,44 m, boki odchylone o ok. 18,5° (wynika z odległości domu: 5,00 m od frontu, 8,05 m od zachodu, 4,10 m od wschodu). Mapa ma teraz ok. 62 x 101 m.
+- Ulica przed płotem ok. 8 m, a za tylnym płotem polna droga ok. 6 m; za płotami bocznymi ogrody sąsiadów (niedostępne).
+- Płot panelowy w panelach po 2,5 m (wys. ok. 1,5 m na cokole, skrajne panele krótsze) wzdłuż całej granicy – panele już nie nachodzą na siebie.
+- Brama wjazdowa 4 m: skrzydło zachodnie 2/3, wschodnie 1/3; furtka bez zmian. Bramy mają wysokość płotu.
+- Tylna brama panelowa 4 m przy budynku gospodarczym, zamknięta na starcie, otwierana E (do ogrodu); Jaśni startują na drodze za nią.
+- Budynek gospodarczy 5,80 x 6,00 m, 3,10 m od zachodniej i 5,00 m od tylnej granicy.
+- Miskant olbrzymi naturalnej wysokości (3–4 m z wiechami), także ściana miskantów przy pergoli.
+- Ogród w prawdziwych wymiarach: auto 4,8 x 1,8 m, pojemniki 240 l, basen 305 x 76 cm, pergola ok. 2,2 m, fotel, stół, huśtawki, domek zabaw z pomostem ok. 1,3 m, palety, betoniarka, konstrukcja PV, droga dojazdowa ok. 1,9 m.
+- Jaśni mają teraz dużo dalej do bombsite'ów (ok. 90 m działki) – balans do zrobienia osobno.
+
 ## Nowości w 2.14.16
 
 Rezydencja w skali 1:1 – etap 1 z 3 (pozostałe mapy bez zmian):

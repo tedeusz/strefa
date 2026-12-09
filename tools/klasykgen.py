@@ -78,11 +78,11 @@ class Level:
             s.ladlinks.setdefault((x, z, 0), []).append((ux, uz, 0))
             s.ladlinks.setdefault((ux, uz, 0), []).append((x, z, 0))
         for x0, z0, x1, z1, axis, kind in L.get('doors', []):
-            assert (x0 == x1 or z0 == z1) and axis in 'xz' and set(kind) <= set('DGPUSTFH'), (L['name'], 'drzwi', (x0, z0, x1, z1))
+            assert (x0 == x1 or z0 == z1) and axis in 'xz' and set(kind) <= set('DGPUSTFHWN'), (L['name'], 'drzwi', (x0, z0, x1, z1))
             for x, z in cells((x0, z0, x1, z1)):
                 assert s.g[z][x] == '.' and s.v[z][x][1] == 0 and (s.v[z][x][3] == 0 or kind[0] in 'DUS'), (L['name'], 'drzwi na polu', (x, z))
                 assert 'U' not in kind or s.v[z][x][3] > 0, (L['name'], 'drzwi na pietrze bez pomostu', (x, z))
-            s.doors.append((x0, z0, x1, z1, 0 if axis == 'x' else 1, {'G': 1, 'P': 2}.get(kind[0], 0), (1 if 'U' in kind else 0) | (2 if 'S' in kind else 0) | (4 if 'T' in kind else 0) | (8 if 'F' in kind else 0) | (32 if 'H' in kind else 0)))     # H: wysokie drzwi (dom w skali ok. 2,8x: skrzydlo do 5,8 m)     # T: przeszklone drzwi tarasowe - rozbijalne (50 HP)
+            s.doors.append((x0, z0, x1, z1, 0 if axis == 'x' else 1, {'G': 1, 'P': 2}.get(kind[0], 0), (1 if 'U' in kind else 0) | (2 if 'S' in kind else 0) | (4 if 'T' in kind else 0) | (8 if 'F' in kind else 0) | (16 if 'W' in kind else 0) | (64 if 'N' in kind else 0) | (32 if 'H' in kind else 0)))     # H: wysokie drzwi (dom w skali ok. 2,8x: skrzydlo do 5,8 m)     # T: przeszklone drzwi tarasowe - rozbijalne (50 HP)
 
     # ---- to samo co w grze (poziomy.h)
     def walk(s, x, z): return 0 <= x < W and 0 <= z < H and s.g[z][x] in '.,TJ'
@@ -173,7 +173,8 @@ def check(lv, T, J):
     L = lv.L
     errs = []
     dt, dj = lv.dist(T), lv.dist(J)
-    lost = [n for n in lv.nodes() if n not in dt]
+    closed = L.get('closed', set())                    # pola zamkniete z zalozenia (ogrody sasiadow za plotem)
+    lost = [n for n in lv.nodes() if n not in dt and (n[0], n[1]) not in closed]
     if lost: errs.append('nieosiagalne %d: %s' % (len(lost), lost[:6]))
     # w obie strony: z kazdego pola da sie tez wrocic (wezel bez powrotu to pulapka)
     for n in lv.nodes():
@@ -202,6 +203,11 @@ def centre(lv, i):
     x0, z0, x1, z1 = lv.L['ab'[i]]
     k = lv.L['au' if i == 0 else 'bu']
     return ((x0 + x1) // 2, (z0 + z1) // 2, k)
+
+def slots_of(th, L):
+    """rozmiary przedmiotow motywu, z nadpisaniem w ukladzie (mapa realna: auto 7 x 3 pola)"""
+    o = L.get('slots', {})
+    return [(n,) + tuple(o.get(n, (w, d))) for n, w, d in th['props']]
 
 def dress(lv, theme, props, seed):
     """przedmioty motywu: oslony na bombsite'ach, przy drogach i na spawnach; nic nie odcinaja"""
@@ -377,7 +383,7 @@ def classic_lines(themes):
         k, L = byName[of[i]]
         lv, _, _ = build(L)
         setsize(L)
-        used = dress(lv, th, th['props'], 7000 + i)
+        used = dress(lv, th, slots_of(th, lv.L), 7000 + i)
         for e in L.get('deco', []):                        # pelne dekoracje zajmuja pola (jak w grze, decoPrep)
             if not (e[0] == 'B' and len(e) > 8 and e[8] & 1): continue
             _, ex, ey, ez, ew, eh, ed = e[:7]
@@ -399,7 +405,7 @@ def classic_lines(themes):
         o.append(' { /* %d */ L"%s",' % (i, th['name']))
         o.append('   FL_%s, %s, %s, WL_%s, %s, %s, %.1ff, %s, %d, %s,' % (th['floor'][0], c(th['floor'][1]), c(th['floor'][2]), th['wall'][0],
                  c(th['wall'][1]), c(th['wall'][2]), classic_wall_h(th), c(th['sky']), th['flags'], c(th['run'])))
-        o.append('   { %s },' % ', '.join('{PR_%s,%d,%d}' % s for s in (list(th['props']) + [('COLUMN',1,1)] * 24)[:24]))
+        o.append('   { %s },' % ', '.join('{PR_%s,%d,%d}' % s for s in (slots_of(th, L) + [('COLUMN',1,1)] * 24)[:24]))
         o.append('   { %s },' % ', '.join('{%d,%d,%d,%d}' % tuple(L[s]) for s in 'ab'))
         o.append('   { %s },' % ', '.join('{%s,%s}' % (pt(node(L[s][0][0])), pt(node(L[s][1][0]))) for s in 'AB'))
         o.append('   { %s },' % ', '.join('{%s,%s}' % (pt(node(L[s][0][1])), pt(node(L[s][1][1]))) for s in 'AB'))

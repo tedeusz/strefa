@@ -29,6 +29,7 @@ typedef struct {
     float cx, cz, y, len, h;           /* srodek, wysokosc podlogi, dlugosc w poprzek przejscia, wysokosc skrzydel */
     float ux, uz, nx, nz;              /* wzdluz drzwi i grubosc */
     int kind, nleaf, sect;              /* sect: brama garazowa sekcyjna - unosi sie do gory */
+    float split;                        /* czesc dlugosci na skrzydlo 0 (zachodnie/polnocne); 0,5 - rowne skrzydla */
     float ang, tgt;                    /* 0 zamkniete .. 1 otwarte; cel */
     float swing;                       /* +1 / -1: ktora strona (wzdluz n) skrzydla sie odchylaja */
     float autoT;                       /* >0: otworzyl bot, zamknie sie sam po tylu sekundach bez nikogo */
@@ -198,7 +199,8 @@ static int botClimb(Bot *b, float dt)
 }
 
 /* ---------------------------------------------------------------- drzwi: dane i pudelka */
-static float doorLeafLen(const DoorR *d) { return d->nleaf == 2 ? d->len * 0.5f : d->len; }
+static float doorLeafLenK(const DoorR *d, int k) { return d->nleaf == 2 ? d->len * (k ? 1.0f - d->split : d->split) : d->len; }
+#define doorLeafLen(d) doorLeafLenK(d, 0)
 static float doorTheta(const DoorR *d) { return d->sect ? 0.0f : d->kind == 1 ? GATE_ANG : d->ang * (PI * 0.5f); }   /* kind 1: brama na stale uchylona, kind 2: brama/furtka otwierana (E) */
 
 /* zawias, kierunek skrzydla k (przy kacie theta) */
@@ -223,6 +225,7 @@ static void doorBoxes(int i)
         k = code / DOOR_SEG; s = code % DOOR_SEG;
         if (off || k >= d->nleaf) { boxes[n].mn = v3(-100, -100, -100); boxes[n].mx = v3(-99, -99, -99); continue; }
         doorLeaf(d, k, &h, &dv);
+        L = doorLeafLenK(d, k);
         {
             float x0 = h.x + dv.x * L * s / DOOR_SEG, x1 = h.x + dv.x * L * (s + 1) / DOOR_SEG;
             float z0 = h.z + dv.z * L * s / DOOR_SEG, z1 = h.z + dv.z * L * (s + 1) / DOOR_SEG, p = DOOR_T * 0.5f;
@@ -287,7 +290,9 @@ static void doorsBuild(void)
         d->len = e->axis == 0 ? x1 - x0 : z1 - z0;
         d->glass = (e->fl & 4) != 0; d->dst = -1;
         d->kind = e->kind; d->sect = (e->fl & 2) != 0;
-        if (d->kind == 2 && (e->fl & 8)) d->len = MSC < 1.0f ? CELL : 1.5f;                    /* furtka: 1,5 m w srodku pola (szersza, zeby boty sie nie klinowaly) */
+        if (d->kind == 2 && (e->fl & 8)) d->len = MSC < 1.0f ? CELL : 1.5f;                    /* furtka: 1,5 m w srodku pola (w mapie realnej cale pole) */
+        else if (d->kind == 2 && MSC < 1.0f && d->len > 3.0f) d->len = 4.0f;                /* mapa realna: brama 4 m (reszta pola to slupki) */
+        d->split = (e->fl & 16) ? 2.0f / 3.0f : 0.5f;                                        /* 16: brama frontowa - skrzydlo zachodnie 2/3, wschodnie 1/3 */
         d->nleaf = d->len > 3.0f && !d->sect ? 2 : 1;
         d->y = (e->fl & 1) ? deckAt(e->x0, e->z0) : groundAt(e->x0, e->z0, d->cx, d->cz);
         d->swing = 1.0f;
@@ -297,7 +302,7 @@ static void doorsBuild(void)
         { float rf = decoRoofAt(d->cx, d->cz, d->y + 2.0f); if (rf < wall) wall = rf; }       /* pod dachem poddasza: nadproze konczy sie pod polacia */
         { float cap = (e->fl & 32) ? (d->sect ? 6.0f : 5.8f) * MSC : (d->sect ? 4.6f : 3.4f);       /* 32: wysokie drzwi (Rezydencja w skali domu) */
           d->h = wall - d->y < cap ? wall - d->y : cap; }  /* wysokosc skrzydla liczona od progu (drzwi pod stropem/dachem nie przebijaja go) */
-        if (d->kind == 2) { d->h = 2.12f * MSC; wall = d->y + d->h; d->swing = -1.0f; }          /* brama panelowa: wysokosc plotu, otwiera sie do wewnatrz, bez nadproza */
+        if (d->kind == 2) { d->h = MSC < 1.0f ? 1.55f : 2.12f; wall = d->y + d->h; d->swing = (e->fl & 64) ? 1.0f : -1.0f; }   /* 64: brama w plocie tylnym - otwiera sie na poludnie (do ogrodu) */          /* brama panelowa: wysokosc plotu, otwiera sie do wewnatrz, bez nadproza */
         base = d->y + d->h;
         if (wall > base + 0.05f && nbox < MAX_BOX - 2 * DOOR_SEG - 2) {            /* nadproze */
             Box *b = &boxes[nbox++];
@@ -342,6 +347,7 @@ static int doorBlocked(const DoorR *d)
             float sg = k ? -1.0f : 1.0f;
             float hx = d->cx - sg * d->ux * d->len * 0.5f, hz = d->cz - sg * d->uz * d->len * 0.5f;
             float a = (p.x - hx) * sg * d->ux + (p.z - hz) * sg * d->uz, b = ((p.x - hx) * d->nx + (p.z - hz) * d->nz) * d->swing;
+            L = doorLeafLenK(d, k);
             if (a > -0.4f && a < L + 0.4f && b > -0.55f && sqrtf(fmaxf(a, 0) * fmaxf(a, 0) + fmaxf(b, 0) * fmaxf(b, 0)) < L + 0.35f) return 1;
         }
     }
@@ -501,6 +507,7 @@ static void drawDoors(void)
             V3 h, dv;
             float a;
             doorLeaf(d, k, &h, &dv);
+            L = doorLeafLenK(d, k);
             a = atan2f(-dv.z, dv.x) * 180.0f / PI;
             glPushMatrix();
             glTranslatef(h.x, h.y, h.z);

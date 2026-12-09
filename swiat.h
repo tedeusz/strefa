@@ -399,9 +399,9 @@ static void drawProp(int type, float l, float s, int seed)
         static const int c[5][3] = { {180,30,30}, {40,110,70}, {220,222,226}, {40,44,52}, {220,170,30} };
         k = seed % 5;
         if (curMap == 35) {                                              /* mapa Rezydencja: czarny Opel Vectra C GTS z boxem dachowym */
-            float ww = s - 1.5f < 1.8f ? s - 1.4f : s - 1.5f;
-            carBody(l - 0.7f, ww, 22, 24, 28);
-            bx(-(l - 0.7f) * 0.06f, 1.38f, 0, (l - 0.7f) * 0.36f, 0.24f, ww * 0.42f, 92, 96, 104);
+            float ll = 4.80f, ww = 1.80f;                                  /* wymiary realne (slot 7 x 3 pola po 0,72 m) */
+            carBody(ll, ww, 22, 24, 28);
+            bx(-ll * 0.06f, 1.38f, 0, ll * 0.36f, 0.24f, ww * 0.42f, 92, 96, 104);
             break;
         }
         carBody(l - 0.7f, s - 1.5f < 1.8f ? s - 1.4f : s - 1.5f, c[k][0], c[k][1], c[k][2]);
@@ -673,7 +673,7 @@ static void drawProp(int type, float l, float s, int seed)
             if (capOn) capPrim();
             glBegin(GL_TRIANGLES);
             for (i = 0; i < n; i++) {
-                float a = hashf(i, seed) * 6.2832f, r = hashf(i, 3) * 0.4f, h = 2.0f + hashf(i, 9) * 0.8f, ca = cosf(a), sa = sinf(a);
+                float a = hashf(i, seed) * 6.2832f, r = hashf(i, 3) * 0.4f, h = 2.9f + hashf(i, 9) * 0.8f, ca = cosf(a), sa = sinf(a);
                 float bx0 = ca * r, bz0 = sa * r, tx = bx0 + ca * 0.38f, tz = bz0 + sa * 0.38f, py = h - 0.05f, qx = tx + ca * 0.12f, qz = tz + sa * 0.12f, qy = h + 0.45f, o;
                 glColor3f(0.62f, 0.50f, 0.30f);
                 for (o = 0; o < 2; o++) {
@@ -904,7 +904,8 @@ static void drawProp(int type, float l, float s, int seed)
         for (i = 0; i < 8; i++) ball((hashf(i, seed) - 0.5f) * 1.4f, 0.4f + hashf(i, seed + 1) * 1.2f, (hashf(i, seed + 2) - 0.5f) * 1.4f, 0.04f, 0.03f, 0.03f, i & 1 ? 250 : 30, i & 1 ? 200 : 26, 20);
         break;
     case PR_FENCE:                                   /* siatka ogrodzeniowa: cokol, slupki co 2 m, trzy poprzeczki, rowne pretu */
-        if (curMap == 35) {                          /* Rezydencja: plot panelowy - spawane panele 3D w kolorze antracytu na betonowym cokole, kwadratowe slupki */
+        if (curMap == 35) break;                     /* Rezydencja: panele 2,5 m rysuje dekoracja 'F' (pola K to tylko kolizja) */
+        if (0) {                                     /* dawniej: plot panelowy - spawane panele 3D w kolorze antracytu na betonowym cokole, kwadratowe slupki */
             for (i = 0; i < 14; i++) bx(0, 0.52f + i * 0.115f, 0, 1.90f, 0.018f, 0.018f, 58, 64, 70);
             for (i = 0; i < 9; i++) { t = -0.80f + i * 0.20f; bx(t, 0.40f, 0, 0.012f, 1.72f, 0.012f, 50, 56, 62); }
             bx(0, 0.34f, 0, 1.90f, 0.06f, 0.05f, 44, 48, 54); bx(0, 2.06f, 0, 1.90f, 0.06f, 0.05f, 44, 48, 54);
@@ -1064,7 +1065,7 @@ static void drawStairs(const Lvl *l, int x, int z, int pass)
 
 /* ---- kafelki swiata: swiat budowany jest takze jako osobne listy kafelkow TILE x TILE pol (culling widoku i cienia) ---- */
 #define TILE 8
-#define TILE_MAX 96
+#define TILE_MAX 256
 enum { BK_ALL, BK_FLOOR, BK_BOX, BK_TERRAIN, BK_SITES, BK_PROP };
 static int bakeKind = BK_ALL, bakeX0, bakeZ0, bakeX1, bakeZ1;
 #define BAKE_OUT(x, z) (bakeKind != BK_ALL && ((x) < bakeX0 || (x) >= bakeX1 || (z) < bakeZ0 || (z) >= bakeZ1))
@@ -1354,7 +1355,7 @@ static void drawStatic(void)
         if (curMap == 35 && m->lvl && texGrass) {                       /* Rezydencja: trawnik na dzialce (pola na poziomie gruntu, bez ulicy) */
             glBindTexture(GL_TEXTURE_2D, texGrass);
             glBegin(GL_QUADS);
-            for (z = 0; z < 55 && z < MH; z++)
+            for (z = 9; z < 128 && z < MH; z++)                      /* wiersze dzialki i ogrodow sasiadow (1:1): bez drogi z tylu i ulicy */
                 for (x = 0; x < MW; x++) {
                     float x0 = x * CELL, z0 = z * CELL;
                     if (cellAt(x, z) == '#' || m->lvl[z * MW + x].h || m->lvl[z * MW + x].ramp) continue;
@@ -1495,6 +1496,23 @@ static void drawGlassDeco(void)
     glDepthMask(GL_TRUE);
     glDisable(GL_BLEND);
 }
+/* panel ogrodzenia (dekoracja 'F'): srodek x,z, wektor panelu (w, d), wysokosc panelu h nad cokolem; slupek na poczatku panelu */
+static void drawFencePanel(const Deco *e)
+{
+    float L = sqrtf(e->w * e->w + e->d * e->d), a, H = e->h, P = 0.25f, y0 = e->y;
+    RGB8 wire = rgb(58, 64, 70), post = rgb(40, 44, 50), con = rgb(182, 180, 174);
+    int i, n;
+    if (L < 0.05f) return;
+    a = atan2f(-e->d, e->w) * 180.0f / PI;
+    glPushMatrix(); glTranslatef(e->x, 0, e->z); glRotatef(a, 0, 1, 0);
+    sbox(0, y0 + P * 0.5f, 0, L, P, 0.06f, con);                                       /* cokol betonowy */
+    n = (int)(L / 0.1f + 0.5f); if (n < 1) n = 1;
+    for (i = 1; i < n; i++) sbox(-L * 0.5f + i * L / n, y0 + P + H * 0.5f, 0, 0.006f, H, 0.006f, wire);    /* druty pionowe co ok. 10 cm */
+    for (i = 0; i <= 7; i++) sbox(0, y0 + P + 0.02f + i * (H - 0.04f) / 7.0f, 0, L, 0.006f, 0.008f, wire);
+    for (i = 1; i <= 3; i++) sbox(0, y0 + P + H * i / 4.0f, 0.025f, L, 0.10f, 0.006f, wire);         /* przetloczenia V (panel 3D) */
+    sbox(-L * 0.5f, y0 + (P + H + 0.08f) * 0.5f, 0, 0.06f, P + H + 0.08f, 0.06f, post);             /* slupek */
+    glPopMatrix();
+}
 static void drawDeco(const MapDef *m)
 {
     int n, i;
@@ -1513,6 +1531,7 @@ static void drawDeco(const MapDef *m)
         case 'C': tube(v3(e->x, e->y, e->z), v3(e->x, e->y + e->h, e->z), e->w, e->d, c1, 14); break;
         case 'O': ellipsoid(e->x, e->y, e->z, e->w, e->h, e->d, c1); break;
         case 'G': drawGable(e, c1, c2); break;
+        case 'F': drawFencePanel(e); break;
         }
     }
 }
@@ -1603,7 +1622,7 @@ static void bakeTiles(void)
                 for (di = 0; dk && di < nd; di++) {
                     const Deco *e = &dk[di];
                     int cx = (int)(e->x / CELL), cz = (int)(e->z / CELL);
-                    float r = 3.0f + (e->w > e->d ? e->w : e->d) * (e->k == 'B' || e->k == 'G' ? 0.5f : 1.0f);
+                    float r = 3.0f + (fabsf(e->w) > fabsf(e->d) ? fabsf(e->w) : fabsf(e->d)) * (e->k == 'B' || e->k == 'G' || e->k == 'F' ? 0.5f : 1.0f);
                     if (cx < bakeX0 || cx >= bakeX1 || cz < bakeZ0 || cz >= bakeZ1) continue;
                     t->used[2] = 1;
                     if (e->x - r < t->mn[2][0]) t->mn[2][0] = e->x - r;

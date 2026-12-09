@@ -91,6 +91,7 @@ static void buildMap(void)
                 const PropDef *p = &PROPDEF[s->type];
                 float w, d, inx = p->inset, inz = p->inset;
                 slotSize(s, c, &w, &d);
+                if (MSC < 1.0f) { if (inx > w * 0.3f) inx = w * 0.3f; if (inz > d * 0.3f) inz = d * 0.3f; }   /* mapa realna: pola 0,72 m - wciecie nie moze odwrocic pudelka (sosna) */
                 b = &boxes[nbox++];
                 float base = groundAt(x, z, (x + 0.5f) * CELL, (z + 0.5f) * CELL);
                 b->mn = v3(x * CELL + inx, base, z * CELL + inz);

@@ -27,8 +27,8 @@ static int listBuild;
 #endif
 
 #define PI 3.14159265f
-#define MWMAX 72                /* najwieksza mapa: pola */
-#define MHMAX 80
+#define MWMAX 96                /* najwieksza mapa: pola */
+#define MHMAX 160
 #define MW (mapSet[curMap].w)   /* rozmiar biezacej mapy; tryb szybki 32 x 38, klasyczny wiekszy */
 #define MH (mapSet[curMap].h)
 static float MSC = 1.0f;     /* skala mapy do metrow: 1, a dla Rezydencji 1/2,78 (dom w skali projektu, siatka pol 0,72 m, ludzie i bron w metrach) */

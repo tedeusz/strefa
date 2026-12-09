@@ -15,13 +15,49 @@ WT = 1.3                   # grubosc murow zewnetrznych: 44-50 cm z projektu w s
 # ---- plansza: '#' mur, '.' wolne; budujemy z prostokatow
 SX = 14                    # przesuniecie domu na wschod: dzialka (rownoleglobok) jest szersza po zachodniej stronie domu
 SXM = 2.0 * SX             # to samo w metrach
-W_, H_ = 58, 60
+# ---- dzialka 1:1 wg mapki (rownoleglobok): front 26,50, tyl 26,44, boki 89,11 (zach.) i 89,93 (wsch.); dom prosto do ulicy,
+# garaz 5,00 m od granicy frontowej, NW rog 8,05 m od zachodniej, SE rog garazu 4,10 m od wschodniej (odleglosci prostopadle do bokow).
+# Nachylenie bokow wynika z tych liczb (front 26,5 m). Uklad liczony w starej ramce (wiersz 54 = plot frontowy), na koncu przesuwany o (DX, SZ).
+import math as _m
+K_ = S_V
+ZF = 96.0 + 5.00 * K_                                   # granica frontowa (lico garazu z = 96 + 5,00 m)
+def _front(t): return 26.0 + 12.15 * K_ * _m.sqrt(1 + t * t) + 36.0 * t - 26.5 * K_
+_lo, _hi = 0.0, 1.0
+for _i in range(60):
+    _mid = (_lo + _hi) / 2
+    if _front(_mid) > 0: _hi = _mid
+    else: _lo = _mid
+LEAN_T = (_lo + _hi) / 2; COSL = 1 / _m.sqrt(1 + LEAN_T ** 2)
+XW = lambda z: 42.0 - 8.05 * K_ / COSL + LEAN_T * (60.0 - z)          # granica zachodnia (x od z), boki biegna na wschod ku tylowi
+XE = lambda z: 68.0 + 4.10 * K_ / COSL + LEAN_T * (96.0 - z)          # granica wschodnia
+ZBW, ZBE = ZF - 89.11 * COSL * K_, ZF - 89.93 * COSL * K_           # tylne narozniki (bok * cos)
+XBW, XBE = XW(ZBW), XE(ZBE)
+ZB = lambda x: ZBW + (ZBE - ZBW) * (x - XBW) / (XBE - XBW)           # granica tylna (przedluzona na cala szerokosc: plot sasiadow)
+FZL = 109.0                                                           # linia plotu frontowego (srodek wiersza 54)
+ULICA_M, DROGA_M = 8.0, 6.0                                           # ulica przed plotem i droga za tylna brama (szerokosci przyjete)
+INSIDE = lambda c, r: XW(2 * r + 1) < 2 * c + 1 < XE(2 * r + 1) and ZB(2 * c + 1) < 2 * r + 1 < ZF
+_rows_back = [int((ZB(2 * c + 1)) // 2) for c in range(int(XBW // 2), int(XBE // 2) + 1)]
+RB_MIN = min(_rows_back)                                              # najdalej wysuniety wiersz tylnego plotu
+ZLO = RB_MIN - int(round(DROGA_M * K_ / 2)) - 1                       # pierwszy wiersz (mur graniczny) w starej ramce
+ZHI = 55 + int(round(ULICA_M * K_ / 2)) + 1                           # za ostatnim wierszem (mur graniczny ulicy)
+XLO = int(XW(FZL) // 2) - 4                                           # pas sasiada (3 pola) i mur graniczny
+XHI = int(XE(ZBE) // 2) + 5
+SZ, DX = -ZLO, -XLO
+W_, H_ = XHI - XLO, ZHI - ZLO
 _H, _D, _R = H, D, R
 _sh = lambda r: (r[0] + SX, r[1], r[2] + SX, r[3])
 H = lambda r, h: _H(_sh(r), h)
 D = lambda r, h: _D(_sh(r), h)
 R = lambda r, h0, h1, d: _R(_sh(r), h0, h1, d)
-cv = [['#'] * W_ for _ in range(H_)]
+class _Row:
+    def __init__(s_, r): s_.r = r
+    def __getitem__(s_, x): return s_.r[x + DX]
+    def __setitem__(s_, x, v): s_.r[x + DX] = v
+class _Cv:
+    def __init__(s_): s_.rows = [['#'] * W_ for _ in range(H_)]
+    def __getitem__(s_, z): return _Row(s_.rows[z + SZ])
+cv = _Cv()
+INB = lambda x, z: XLO <= x < XHI and ZLO <= z < ZHI
 def dig(x0, z0, x1, z1):                 # wspolrzedne domu (jak w projekcie), przesuniete o SX
     for z in range(z0, z1 + 1):
         for x in range(x0 + SX, x1 + SX + 1): cv[z][x] = '.'
@@ -30,11 +66,45 @@ def wall(x0, z0, x1, z1):
         for x in range(x0 + SX, x1 + SX + 1): cv[z][x] = '#'
 # obrys domu wg planow: 13 x 15 pol (kolumny 7..19, wiersze 30..44); garaz i wejscie wystaja pod plyta do wiersza 47
 FOOT = lambda x, z: (7 <= x - SX <= 19 and 30 <= z <= 44) or (12 <= x - SX <= 19 and 45 <= z <= 47) or (x - SX == 20 and 38 <= z <= 39)   # z wykuszem klatki na wschodzie
-# dzialka wg mapy geodezyjnej: rownoleglobok o nachyleniu ok. 15 stopni (granice biegna na wschod ku tylowi), dom stoi prosto do ulicy;
-# szerokosc od frontu 37 pol (26,5 m w oryginale), ulica z przodu
-LEAN = 0.27
-XL = lambda z: int(round(2.3 + LEAN * (54 - z)))
-XR = lambda z: XL(z) + 37
+# budynek gospodarczy 5,80 x 6,00 m (5,80 wzdluz x): 3,10 m od granicy zachodniej, 5,00 m od tylnej; tylna brama 4 m tuz na wschod od niego
+SHW, SHD = 5.80 * K_, 6.00 * K_
+SH_Z0 = ZBW + 5.00 * K_
+for _i in range(3):
+    SH_X0 = XW(SH_Z0) + 3.10 * K_ / COSL
+    SH_Z0 = ZB(SH_X0 + SHW / 2) + 5.00 * K_
+SH_X0 = XW(SH_Z0) + 3.10 * K_ / COSL
+GC0 = int(_m.ceil((SH_X0 + SHW + 0.6 * K_) / 2))                     # tylna brama: 6 pol (4,32 m), skrzydla 2 x 2,0 m
+GCOLS = range(GC0, GC0 + 6)
+GR = int(ZB(2 * GC0 + 6) // 2)                                        # wiersz tylnego plotu w miejscu bramy
+def INS(c, r):
+    """pole w obrebie dzialki (z plotem)"""
+    if not (XW(2 * r + 1) < 2 * c + 1 < XE(2 * r + 1)) or r > 54: return False
+    if c in GCOLS: return r >= GR
+    return ZB(2 * c + 1) < 2 * r + 1
+ROADC = lambda c, r: r < GR if c in GCOLS else 2 * r + 1 < ZB(2 * c + 1)
+FRONT_GATE = {(13 + SX, 54), } | {(x + SX, 54) for x in range(14, 20)}   # furtka (pole 13) i brama 4 m (14-19)
+BACK_GATE = {(c, GR) for c in GCOLS}
+FENCE = []
+for _z in range(ZLO, ZHI):
+    for _x in range(XLO, XHI):
+        if _z in (ZLO, ZHI - 1) or _x in (XLO, XHI - 1): continue          # mur graniczny planszy
+        if _z >= 55: cv[_z][_x] = '.'; continue                            # ulica
+        if INS(_x, _z):
+            if FOOT(_x, _z): continue
+            cv[_z][_x] = '.'
+            if (_x, _z) in FRONT_GATE or (_x, _z) in BACK_GATE: continue
+            if any(not INS(_x + dx, _z + dz) for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))): FENCE.append((_x, _z))
+            continue
+        cv[_z][_x] = '.'
+        if ROADC(_x, _z): continue                                          # droga za tylna brama
+        if _z == 54 or ROADC(_x, _z - 1): FENCE.append((_x, _z))            # ploty sasiadow (pas sasiada zamkniety)
+_FS = set(FENCE)
+_INT = {}
+for _z in range(ZLO, 55):
+    _cs = [c for c in range(XLO, XHI) if INS(c, _z) and (c, _z) not in _FS]
+    if _cs: _INT[_z] = (_cs[0], _cs[-1])
+XL = lambda z: _INT[z][0] if z in _INT else int(XW(2 * z + 1) // 2) + 1     # pierwsze i ostatnie wolne pole dzialki w wierszu
+XR = lambda z: _INT[z][1] if z in _INT else int(XE(2 * z + 1) // 2) - 1
 
 # wnetrze: jeden wielki pokoj, przegrody dzialowe sa dekoracjami (osobno na parterze i pietrze, nizej); tylko obwod to mur
 dig(8, 31, 18, 43)
@@ -44,22 +114,18 @@ dig(19, 38, 19, 39); dig(20, 38, 20, 38)                         # wykusz klatki
 dig(12, 44, 13, 44)                                              # front: wejscie (parter) i podwojne drzwi na balkon (pietro)
 dig(12, 45, 13, 47)                                              # ganek pod plyta
 dig(14, 44, 19, 47)                                              # garaz: pod plyta, sciany boczne to dekoracje (sa tylko do wysokosci plyty)
-for _z in range(1, 55):                  # dzialka bez obrysu domu
-    for _x in range(XL(_z), XR(_z) + 1):
-        if not FOOT(_x, _z): cv[_z][_x] = '.'
-for _z in range(55, 59):                 # ulica
-    for _x in range(1, W_ - 1): cv[_z][_x] = '.'
-GAPS = [(13, 54, 13, 54, 'x', 'PF'), (14, 54, 15, 54, 'x', 'P')]                  # furtka 1,5 m (w realu 1 m, poszerzona dla botow) naprzeciw drzwi wejsciowych i brama dwuskrzydlowa 4 m tuz na prawo (oba otwierane E)
+GAPS = [(13, 54, 13, 54, 'x', 'PF'), (14, 54, 19, 54, 'x', 'PW'),             # furtka (bez zmian) naprzeciw drzwi wejsciowych i brama 4 m tuz na prawo: skrzydlo zach. 2/3, wsch. 1/3
+        (GC0 - SX, GR, GC0 + 5 - SX, GR, 'x', 'PN')]                          # tylna brama panelowa 4 m (dwa rowne skrzydla), za nia droga i spawn Jasnych
 
 def rects():
     """prostokaty wolnych pol (pasy w wierszach)"""
     out = []
-    for z in range(H_):
-        x = 0
-        while x < W_:
+    for z in range(ZLO, ZHI):
+        x = XLO
+        while x < XHI:
             if cv[z][x] == '.':
                 x1 = x
-                while x1 + 1 < W_ and cv[z][x1 + 1] == '.': x1 += 1
+                while x1 + 1 < XHI and cv[z][x1 + 1] == '.': x1 += 1
                 out.append((x, z, x1, z))
                 x = x1 + 1
             else: x += 1
@@ -74,7 +140,7 @@ lv = [
     H((18, 38, 20, 39), 0.25),                       # przedsionek boczny na poziomie garazu (-0.38 w projekcie)
     H((21, 38, 21, 38), 0.25),                       # stopien przed drzwiami bocznymi
     H((6, 34, 6, 35), 0.25),
-    R((14, 15, 16, 15), 0.0, 2.5, '-x'), D((8, 15, 13, 15), 2.5),   # domek zabaw: schody od wschodu, otwarta wieza (12-13), domek (8-10) z drzwiami w kol. 11                         # stopien przed drzwiami tarasowymi od zachodu
+    R((14, 15, 16, 15), 0.0, 3.5, '-x'), D((8, 15, 13, 15), 3.5),   # domek zabaw: schody od wschodu, otwarta wieza (12-13), domek (8-10) z drzwiami w kol. 11                         # stopien przed drzwiami tarasowymi od zachodu
     R((14, 39, 16, 39), HF, LND, '+x'), H((17, 38, 17, 39), LND), R((14, 38, 16, 38), LND, DK, '-x'),   # schody: pierwszy bieg na wschod (wiersz 39), spocznik (kol. 17), drugi bieg na zachod (wiersz 38)
     D((8, 31, 18, 36), DK), D((8, 37, 13, 43), DK), D((14, 37, 18, 37), DK), D((18, 38, 19, 39), LND), D((20, 38, 20, 38), LND), D((14, 40, 18, 43), DK),   # pietro, z otworem nad schodami (kolumny 14-17, wiersze 38-39)
     D((11, 30, 11, 30), DK), D((10, 28, 12, 29), DK),   # balkon sypialni zachodniej (nad drzwiami tarasowymi)
@@ -94,34 +160,51 @@ WINDOWS = [(26, 17, 1)]                             # trampolina z siatka (100 H
 
 # ---- przedmioty ('litera' = rodzaj z motywu, male = obrocony): (x, z, litera, obrot)
 P = []
-def put(x, z, k, t=0): P.append((x + SX, z, k, t))
-def putn(x, z, k, t=0): P.append((x, z, k, t))     # wspolrzedne bezwzgledne (po przesunieciu)
-# ogrodzenie od ulicy: siatka na cokole (BARS), z przerwami na furtke i brame
-for x in range(XL(54) - SX + 1, XR(54) - SX):
-    if x in (13, 14, 15): continue
-    put(x, 54, 'K')
-# przejscie po prawej stronie domu (x 36-39): zarosniete miskantami przy plocie, smietniki przed nimi, czarna Vectra zaparkowana obok domu
+_OCC = set()
+def _cellsof(x, z, k, t):
+    w, d = {'I': (7, 3), 'L': (2, 2), 'A': (2, 1), 'B': (2, 1)}.get(k, (1, 1))
+    if t: w, d = d, w
+    return [(x + i, z + j) for i in range(w) for j in range(d)]
+def putn(x, z, k, t=0):                           # wspolrzedne bezwzgledne (po przesunieciu); pola zajete/zablokowane pomija
+    cs = _cellsof(x, z, k, t)
+    if any(c in _OCC or c in NOPROP or not INB(*c) or cv[c[1]][c[0]] != '.' for c in cs): return False
+    _OCC.update(cs); P.append((x, z, k, t)); return True
+def put(x, z, k, t=0): return putn(x + SX, z, k, t)
+def norect(x0, z0, x1, z1):                       # pola bez przedmiotow (layout bezwzgl., m): budynki, brama, palety
+    for c in range(int(x0 // 2), int(x1 // 2) + 1):
+        for r in range(int(z0 // 2), int(z1 // 2) + 1): NOPROP.add((c, r))
+NOPROP = set()
+# ---- tyl dzialki (wymiary realne): budynek gospodarczy, brama tylna z lampa, palety z kostka, betoniarka, konstrukcja PV
+GX0, GX1 = 2.0 * GC0, 2.0 * (GC0 + 6)                                       # brama tylna (bezwzgl.)
+GZ = 2.0 * GR + 1.0
+PV_X0 = GX1 + 2.5 * K_                                                       # PV na wschod od bramy
+norect(SH_X0 - 1, SH_Z0 - 1, SH_X0 + SHW + 1, SH_Z0 + SHD + 1)               # budynek gospodarczy
+norect(GX0 - 1, GZ - 1, GX1 + 1, GZ + 3.0 * K_)                              # przejazd za brama
+norect(GX0, GZ + 3.0 * K_, GX1 + 1.0 * K_, GZ + 6.0 * K_)                    # palety i betoniarka
+norect(PV_X0 - 1, GZ + 2.0 * K_, PV_X0 + 4.0 * K_, GZ + 7.5 * K_)            # konstrukcja PV
+# ogrodzenie: pola K (kolizja) na granicach dzialki i plotach sasiadow; panele 2,5 m rysuja dekoracje 'F' (nizej)
+for _c, _r in FENCE: _OCC.add((_c, _r)); P.append((_c, _r, 'K', 0))          # zawsze (takze przy bramie, mimo NOPROP)
+# przejscie po prawej stronie domu: zarosniete miskantami przy plocie, czarna Vectra (4,8 x 1,8 m) przy plocie z miskantow, przodem na polnoc
+CARX, CARZ = 38, 31                                                          # pola 38-40 x 31-37 (tuz za linia sciany polnocnej)
+putn(CARX, CARZ, 'I', 1)
 for z in range(24, 47):
-    for x in range(40, XR(z) + 1):
-        if x == 40 and 26 <= z < 40 and z % 2 == 0: putn(x, z, 'R')
-        else: putn(x, z, 'S')
-putn(36, 33, 'I', 1)                                   # Opel Vectra C GTS (3 x 2 pola), stoi wzdluz przejscia przy tylnej czesci domu, zajmuje prawa polowe
-# auto na koncu podjazdu, pergola
+    for x in range(40, XR(z) + 1): putn(x, z, 'S')
 # ogrod: basen z pojemnikiem, domek na palach, huśtawka, stol piknikowy
 put(19, 12, 'L'); put(22, 10, 'Y'); put(7, 17, 'A'); put(8, 19, 'B')
 put(3, 18, 'H'); put(21, 17, 'H'); put(25, 3, 'H'); put(9, 6, 'H'); put(14, 2, 'H'); put(19, 2, 'H')
-# palety z kostka przy furtce z tylu
-# miskanty wzdluz plotow, hortensje przy domu, krzewy
+for _hz in range(RB_MIN + 8, -2, 9): putn(XL(_hz) + 3, _hz, 'H'); putn(XR(_hz) - 3, _hz + 4, 'H')   # drzewa w glebi dzialki
+# miskanty wzdluz plotow (zachod, wschod, tyl), hortensje przy domu, krzewy
 for z in range(26, 52, 3): putn(XL(z) + 1, z, 'S')
-for z in range(5, 24, 3): putn(XL(z) + 1, z, 'S'); putn(XR(z) - 1, z, 'S')
-for x in range(XL(1) + 6, XR(1) - 1, 3): putn(x, 1, 'S')
+for z in range(RB_MIN + 4, 24, 2): putn(XL(z), z, 'S'); putn(XR(z), z, 'S')
+for x in range(XLO, XHI, 2):                                                 # wzdluz tylnego plotu
+    _r = min((r for r in range(ZLO, 55) if (x, r) in _FS and INS(x, r)), default=None)
+    if _r is not None and x not in GCOLS and XL(_r + 1) + 2 <= x <= XR(_r + 1) - 2: putn(x, _r + 1, 'S')
 for x in (-8, -4, 0, 4, 8, 12): put(x, 53, 'S')
 # zachodnia czesc ogrodu: miskanty (trawy) z dwiema sciezkami - przy samym domu (x 19-20) i srodkowa (rownolegla do plotu),
 # obie prowadza na tyl w okolice domku zabaw (bombsite B)
-_occ = {(p[0], p[1]) for p in P}
 for _z in range(17, 51):                 # linia traw od domku zabaw az do frontu; przejscie w poprzek na wysokosci sciany polnocnej domu (wiersz 30)
     for _x in range(XL(_z), 19):
-        if _x in (XL(_z) + 5, XL(_z) + 6) or (_x, _z) in _occ: continue
+        if _x in (XL(_z) + 5, XL(_z) + 6): continue
         if _z == 30 and _x > XL(_z) + 6: continue
         if _x in (17, 18) and _z in (20, 21): continue             # stol piknikowy
         putn(_x, _z, 'S')
@@ -161,6 +244,14 @@ def ball(x, y, z, r, col):
 def gable(x, z, w, d, y, h, along_x=0, col=(62, 54, 56)):
     DECO.append(('G', x + SXM, y, z, w, h, d, col, 2 if along_x else 0, (246, 242, 234)))
 C2 = lambda c: c * 2.0
+def vscale(i0, f):
+    """dekoracje od indeksu i0 (ogrod, zapisane w metrach czlowieka): wysokosci razy f (od gruntu)"""
+    for i in range(i0, len(DECO)):
+        e = DECO[i]; DECO[i] = (e[0], e[1], e[2] * f, e[3], e[4], e[5] * f) + tuple(e[6:])
+def scale_about(i0, ax, az, f):
+    """dekoracje od i0: cale w skali f wokol punktu (ax, az) na gruncie (wsp. bezwzgl.)"""
+    for i in range(i0, len(DECO)):
+        e = DECO[i]; DECO[i] = (e[0], ax + (e[1] - ax) * f, e[2] * f, az + (e[3] - az) * f, e[4] * f, e[5] * f, e[6] * f) + tuple(e[7:])
 # poddasze wg projektu: sciana kolankowa (okap +3,65 przy podlodze +3,15) i kalenica +8,43 - w pionie skala ok. 1,08 jak parter
 EAVE = YR(3.65)                                # okap (+3,65), sciana kolankowa ok. 1,4 m nad podloga pietra
 KNEE = EAVE - DK
@@ -209,7 +300,7 @@ def wall_top(x, z):
     for dz in (-1, 0, 1):
         for dx in (-1, 0, 1):
             cx, cz = x + dx, z + dz
-            if not (0 <= cx < W_ and 0 <= cz < H_) or cv[cz][cx] == '#': continue
+            if not INB(cx, cz) or cv[cz][cx] == '#': continue
             h, rp, rs, dk = _hv.get((cx, cz), [0, 0, 0, 0])
             t = (h + (rs if rp else 0)) * 0.25
             base = max(base, t, dk * 0.25)
@@ -318,6 +409,7 @@ box(34.0, 90 - WT / 2, 12.0, WT, DK, 6.8, PLC, 1); box(40 - WT / 2, 88.35, WT, 0
 for _cx, _cz, _o in ((11, 30, 1), (15, 30, 1), (12, 44, -1)): box(_cx * 2 + 1.0, _cz * 2 + 1.0 + _o * (WT / 2 - 1.0), 2.0, WT, HF, DK - HF, PLC, 1)
 ARCH = (246, 244, 240)
 # pergola (bialy luk z kratownica) na linii sciany polnocnej domu, miedzy sciana a autem; obok fotel rattanowy i plot z miskantow do plotu dzialki
+_i0 = len(DECO)
 PZ = 60.3
 for _ax in (41.4, 44.4):
     box(_ax, PZ, 0.16, 0.16, 0.0, 2.9, ARCH); box(_ax, PZ + 0.5, 0.16, 0.16, 0.0, 2.9, ARCH)
@@ -327,13 +419,17 @@ for _ax in (41.4, 44.4):
 for _dz in (0.0, 0.5): box(42.9, PZ + _dz, 3.6, 0.12, 2.9, 0.14, ARCH)
 for _k in range(6): box(41.4 + _k * 0.6, PZ + 0.25, 0.07, 0.8, 3.04, 0.07, ARCH)
 box(42.9, PZ + 0.25, 0.5, 0.3, 2.72, 0.18, (58, 60, 64)); box(42.9, PZ + 0.1, 0.4, 0.05, 2.62, 0.12, (230, 228, 210))   # lampa na belce
+vscale(_i0, 2.1)                                                                 # pergola: realne ok. 2,2 m
 # fotel rattanowy (czarna plecionka) przy scianie, przed pergola
+_i0 = len(DECO)
 FZ = 62.0                                                                       # przed pergola, od strony podjazdu
 for _lx in (40.8, 41.4):
     for _lz in (FZ - 0.3, FZ + 0.3): box(_lx, _lz, 0.04, 0.04, 0.0, 0.42, (24, 24, 26))
 box(41.1, FZ, 0.85, 0.75, 0.38, 0.08, (30, 30, 34)); box(40.7, FZ, 0.1, 0.8, 0.45, 0.55, (30, 30, 34))
 for _k in range(4): box(40.66, FZ, 0.03, 0.8, 0.5 + _k * 0.13, 0.03, (70, 70, 76))
+scale_about(_i0, 40.0 + SXM, FZ, K_)                                            # fotel w skali realnej (ok. 0,85 x 0,75 m)
 # plot z miskantow: gesta sciana traw od pergoli do plotu dzialki (z kolizja), wiechy na gorze; po zachodniej stronie luku nizsze kepy
+_i0 = len(DECO)
 MISC, MISCD, PLUME = (196, 168, 116), (164, 134, 86), (236, 230, 214)
 _xe = (XR(30) - SX) * 2.0 + 1.0
 for _x0, _x1 in ((40.05, 41.25), (44.6, _xe)):                                     # miedzy domem a luku i od luku do plotu dzialki
@@ -345,9 +441,11 @@ for _x0, _x1 in ((40.05, 41.25), (44.6, _xe)):                                  
             box(_x + (_b - 1) * 0.1, _bz, 0.06, 0.06, 0.0, _bh, MISCD if _b % 2 else MISC)
             box(_x + (_b - 1) * 0.1, _bz, 0.1, 0.18, _bh, 0.45, PLUME)
         _x += 0.5
+vscale(_i0, 3.4)                                                                 # miskant olbrzymi: sciana ok. 3 m, wiechy do ok. 3,7 m
 # ogrod: trampolina, huśtawka, zjezdzalnia domku, basen z drabinka
 # domek zabaw (wg zdjec): schody na wieze z dachem (otwarta, balustrada), dalej mostek i domek z otwieranymi drzwiami i oknami po bokach,
 # do ktorych mozna strzelac; zjezdzalnia z mostka, huśtawka obok. Poziom pomostu 2,5 m: rampa-schody (komorki 6..9), wieza 10-11, mostek 12-13, drzwi 14, domek 15-16 (wsp. domu, wiersz 15)
+_i0 = len(DECO)
 WOOD, ROOF, PINK, GREEN = (246, 244, 240), (96, 98, 104), (230, 96, 150), (44, 150, 112)
 CAB, CABD, DH_ = (236, 214, 224), (204, 168, 188), 2.5
 ZC = 31.0                                                                       # srodek wiersza 15 (oś z)
@@ -392,7 +490,9 @@ gable(19.5, ZC, 7.6, 2.9, DH_ + 2.4, 1.1, 1, (214, 216, 222)); box(15.7, ZC, 0.1
 for _k in range(8): box(27.2, ZC + 1.35 + _k * 0.6, 0.9, 0.65, DH_ - 0.3 - _k * 0.3, 0.1, GREEN)
 for _k in range(8):
     for _sx in (26.72, 27.68): box(_sx, ZC + 1.35 + _k * 0.6, 0.06, 0.65, DH_ - 0.2 - _k * 0.3, 0.18, GREEN)
+vscale(_i0, 1.4)                                                                 # domek zabaw: pomost ok. 1,26 m (realnie)
 # hustawki od polnocy: belka z wiezy na polnoc do ramy A, fotelik i deska (rozowe)
+_i0 = len(DECO)
 SWW = (242, 240, 236)
 box(26.0, 25.75, 0.22, 8.5, 3.0, 0.22, SWW)
 for _k in range(8):
@@ -402,8 +502,9 @@ for _wz, _baby in ((24.3, 0), (27.6, 1)):
     for _rx in (-0.3, 0.3): box(26.0 + _rx, _wz, 0.03, 0.03, 0.75, 2.25, (150, 150, 156))
     box(26.0, _wz, 0.75, 0.42 if not _baby else 0.6, 0.62, 0.1 if not _baby else 0.3, PINK)
     if _baby: box(26.0, _wz + 0.25, 0.75, 0.08, 0.72, 0.45, PINK)
-box(8.0, 42.0, 3.2, 1.4, 0.0, 0.8, WOOD)                                           # stol piknikowy (ławki w prop A)
-cyl(40.0, 26.0, 2.3, 0.15, 1.15, (60, 130, 200)); cyl(40.0, 26.0, 2.1, 0.2, 1.1, (140, 200, 240))
+vscale(_i0, 2.0)                                                                 # hustawki: belka ok. 2,2 m
+box(8.0, 42.0, 4.4, 3.6, 0.0, 2.1, WOOD)                                           # stol piknikowy ok. 1,6 x 1,3 x 0,75 m (ławki w prop A)
+cyl(40.0, 26.0, 1.52 * K_, 0.0, 0.76 * K_, (60, 130, 200)); cyl(40.0, 26.0, 1.45 * K_, 0.05, 0.74 * K_, (140, 200, 240))   # basen stelazowy 305 x 76 cm
 # wnetrza: okap i lampy nad wyspa, zyrandol, telewizor, monitor, kociol z zasobnikiem, zabawki
 # polna droga (dwie koleiny) od furtki wjazdowej wzdluz domu po prawej, przed samochodem: zakreca (jak na zdjeciach)
 import math
@@ -417,9 +518,9 @@ _road += [_bez((44.4, 80.0), (44.4, 75.5), (46.0, 77.5), (46.0, 72.5), _k / 12.0
 for _i, (_rx, _rz) in enumerate(_road):
     _nx, _nz = _road[min(_i + 1, len(_road) - 1)]; _px, _pz = _road[max(_i - 1, 0)]
     _dx, _dz = _nx - _px, _nz - _pz; _l = max(math.hypot(_dx, _dz), 1e-3); _ox, _oz = -_dz / _l, _dx / _l      # w bok od osi drogi
-    box(_rx, _rz, 3.6, 3.6, 0.0, 0.03, DIRT)
-    for _s in (-1.05, 1.05): box(_rx + _ox * _s, _rz + _oz * _s, 0.7, 0.7, 0.03, 0.02, RUT)
-    box(_rx, _rz, 0.8, 0.8, 0.03, 0.015, GRASSM)
+    box(_rx, _rz, 1.9 * K_, 1.9 * K_, 0.0, 0.03, DIRT)                              # droga ok. 1,9 m, koleiny co ok. 1,5 m
+    for _s in (-0.75 * K_, 0.75 * K_): box(_rx + _ox * _s, _rz + _oz * _s, 0.35 * K_, 0.35 * K_, 0.03, 0.02, RUT)
+    box(_rx, _rz, 0.5 * K_, 0.5 * K_, 0.03, 0.015, GRASSM)
 # ---- elewacje wg projektu: drewniane okladziny, okna dachowe (po trzy na kazdej polaci), pergola z tylu, lustro i obrazy na gorze
 WOODC, WOODD, GOLD = (200, 148, 86), (150, 104, 64), (222, 176, 70)
 def wood(face, plane, u, w, y0, h, col=WOODC):
@@ -649,44 +750,75 @@ for _sx in (26.125, 27.875):
     for _fy in (0.92, 1.40, 1.88): box(_sx, 109.0, 0.25, 0.045, _fy, 0.035, (66, 72, 78))
     box(_sx, 109.0, 0.012, 0.012, 0.40, 1.72, _DK)
 
-# ---- pojemniki na odpady przy plocie prawego przejscia, tuz za brama wjazdowa: 3 brazowe, 2 czarne, zolty, zielony (stoja rzedem wzdluz ogrodzenia)
+# brama frontowa 4 m (pola 14-19 = 4,32 m): slupki po bokach skrzydel (2/3 + 1/3)
+_GPOST = (0.25 + 1.55 + 0.1) * K_
+for _px in (28.0 + 0.22, 40.0 - 0.22): box(_px, 109.0, 0.44, 0.1 * K_, 0.0, _GPOST, (40, 44, 50), 1)
+# ---- pojemniki na odpady (240 l: 0,58 x 0,73 x 1,07 m) rzedem przy wschodnim plocie, tuz za brama wjazdowa: 3 brazowe, 2 czarne, zolty, zielony
 for _i, _c in enumerate(((112, 72, 42), (112, 72, 42), (112, 72, 42), (44, 44, 48), (44, 44, 48), (236, 200, 44), (62, 134, 64))):
-    _bz = 102.0 - _i * 1.55
-    box(49.6, _bz, 0.8, 1.0, 0.18, 0.95, _c, 1)                                   # korpus
-    box(49.6, _bz, 0.9, 1.1, 1.13, 0.1, tuple(int(c * 0.78) for c in _c))          # pokrywa
-    box(49.2, _bz, 0.06, 0.8, 0.4, 0.04, tuple(min(255, int(c * 1.15)) for c in _c))   # uchwyt od strony przejscia
-    for _wz in (-0.35, 0.35): box(49.9, _bz + _wz, 0.2, 0.12, 0.0, 0.2, (24, 24, 26))   # kolka
+    _bz = 104.0 - 1.3 - _i * 0.64 * K_
+    _bx = XE(_bz) - 0.95 * K_ - SXM                                               # 0,6 m od plotu
+    box(_bx, _bz, 0.73 * K_, 0.58 * K_, 0.05 * K_, 0.95 * K_, _c, 1)                    # korpus
+    box(_bx, _bz, 0.78 * K_, 0.62 * K_, 1.0 * K_, 0.06 * K_, tuple(int(c * 0.78) for c in _c))   # pokrywa
+    box(_bx - 0.38 * K_, _bz, 0.04 * K_, 0.4 * K_, 0.9 * K_, 0.05 * K_, tuple(min(255, int(c * 1.15)) for c in _c))   # uchwyt od strony przejscia
+    for _wz in (-0.22, 0.22): box(_bx + 0.3 * K_, _bz + _wz * K_, 0.1 * K_, 0.06 * K_, 0.0, 0.2 * K_, (24, 24, 26))   # kolka
 
-# ---- tyl dzialki: czarna brama dwuskrzydlowa z lampa, palety z kostka, betoniarka, konstrukcja PV (spawn Jasnych)
+# ---- tyl dzialki (wymiary realne, m * K_): lampa przy tylnej bramie, palety z kostka, betoniarka, wiadro, konstrukcja PV
 BLK, CON = (28, 30, 34), (176, 176, 172)
-GX = 18.0                                                                       # srodek bramy (90 m od lewej krawedzi planszy)
-box(GX, 2.3, 8.6, 0.35, 0.0, 0.5, CON)                                          # cokol
-for _s in (-1, 1):
-    box(GX + _s * 4.4, 2.3, 0.4, 0.4, 0.0, 2.3, BLK)                             # slupki
-    box(GX + _s * 2.2, 2.3, 4.0, 0.06, 0.5, 0.06, BLK); box(GX + _s * 2.2, 2.3, 4.0, 0.06, 1.95, 0.06, BLK)
-    for _i in range(9): box(GX + _s * (0.25 + 0.45 * _i), 2.3, 0.04, 0.04, 0.5, 1.5, BLK)   # siatka skrzydla (pretami)
-cyl(GX - 6.2, 2.6, 0.07, 0.0, 3.4, (40, 42, 48)); ball(GX - 6.2, 3.55, 2.6, 0.25, (250, 236, 190))   # lampa przy bramie
-for _k in range(2):                                                             # dwie palety kostki brukowej z niebieskimi tasmami
-    _px = GX + 8.0 + _k * 1.8
-    box(_px, 8.0, 1.5, 1.0, 0.0, 0.15, (190, 160, 110), 1)
-    box(_px, 8.0, 1.4, 0.9, 0.15, 0.95, (150, 152, 150), 1)
-    for _o in (-0.4, 0.4): box(_px + _o, 8.0, 0.05, 0.95, 0.4, 0.5, (40, 90, 200))
-box(GX + 11.0, 9.6, 0.5, 0.35, 0.0, 0.08, (160, 160, 156)); box(GX + 11.7, 9.4, 0.5, 0.35, 0.0, 0.08, (160, 160, 156))   # luzem kostki
-box(GX - 8.0, 5.0, 0.15, 0.15, 0.0, 1.7, (150, 100, 60)); box(GX - 8.0, 5.0, 0.3, 0.2, 1.1, 0.4, (236, 236, 236), 1); cyl(GX - 8.0, 5.3, 0.03, 0.2, 1.2, (50, 90, 200))   # slup z puszka i niebieska rura
-cyl(GX - 3.2, 12.6, 0.55, 0.45, 0.8, (236, 120, 24)); ball(GX - 3.2, 1.4, 12.6, 0.5, (236, 120, 24)); box(GX - 3.2, 12.6, 0.9, 0.9, 0.0, 0.5, (60, 60, 64), 1)   # betoniarka
-cyl(GX - 4.5, 13.6, 0.22, 0.0, 0.4, (24, 24, 26))                                # czarne wiadro
-# konstrukcja PV: dwa rzedy po 3 panele pochylone (stopniowane plastry + pelna plyta za nimi)
+R_ = lambda v: v * K_
+_gx0, _gx1, _gz = GX0 - SXM, GX1 - SXM, GZ
+_gc = (_gx0 + _gx1) / 2
+for _px in (_gx0 + 0.22, _gx1 - 0.22): box(_px, _gz, 0.44, R_(0.1), 0.0, _GPOST, (40, 44, 50), 1)   # slupki bramy tylnej
+cyl(_gx0 - R_(0.4), _gz + R_(0.5), R_(0.05), 0.0, R_(2.5), (40, 42, 48)); ball(_gx0 - R_(0.4), R_(2.6), _gz + R_(0.5), R_(0.15), (250, 236, 190))   # lampa przy bramie
+for _k in range(2):                                                             # dwie palety kostki brukowej (1,2 x 0,8 m) z niebieskimi tasmami
+    _px, _pz = _gx0 + R_(0.8 + _k * 1.4), _gz + R_(4.0)
+    box(_px, _pz, R_(1.2), R_(0.8), 0.0, R_(0.14), (190, 160, 110), 1)
+    box(_px, _pz, R_(1.15), R_(0.78), R_(0.14), R_(0.75), (150, 152, 150), 1)
+    for _o in (-0.3, 0.3): box(_px + R_(_o), _pz, R_(0.03), R_(0.8), R_(0.3), R_(0.4), (40, 90, 200))
+box(_gx0 + R_(3.4), _pz + R_(0.8), R_(0.2), R_(0.1), 0.0, R_(0.08), (160, 160, 156)); box(_gx0 + R_(3.7), _pz + R_(0.6), R_(0.2), R_(0.1), 0.0, R_(0.08), (160, 160, 156))   # luzem kostki
+_mx, _mz = _gx0 + R_(4.6), _gz + R_(5.2)                                         # betoniarka (beben ok. 0,8 m, wys. ok. 1,3 m)
+box(_mx, _mz, R_(0.9), R_(0.7), 0.0, R_(0.55), (60, 60, 64), 1); cyl(_mx, _mz, R_(0.4), R_(0.55), R_(0.5), (236, 120, 24)); ball(_mx, R_(1.15), _mz, R_(0.3), (236, 120, 24))
+cyl(_mx - R_(0.9), _mz + R_(0.3), R_(0.15), 0.0, R_(0.35), (24, 24, 26))          # czarne wiadro
+# konstrukcja PV: dwa rzedy po 3 panele (1,13 x 1,72 m) pochylone ok. 30 stopni, dolna krawedz 0,5 m (stopniowane plastry + stelaz)
 PVC, PVF = (22, 44, 96), (180, 184, 190)
-for _r, _z in enumerate((9.5, 13.0)):
-    _x0 = GX - 17.0
+_x0 = PV_X0 - SXM
+for _r, _z in enumerate((_gz + R_(2.5), _gz + R_(5.0))):
     for _i in range(3):
-        _cx = _x0 + 1.15 * _i * 1.0 + 0.6
-        for _q in range(4): box(_cx, _z + 0.38 * _q, 1.08, 0.38, 0.5 + 0.2 * (3 - _q) * 1.0, 0.07, PVC)
-        box(_cx, _z + 0.6, 1.1, 0.06, 0.0, 0.95, PVF)
-    box(_x0 + 1.8, _z + 1.1, 3.5, 0.2, 0.0, 1.35, PVF, 1)
-# domek gospodarczy z tylu (5,8 x 6,0 m, okno i drzwi od strony ogrodu)
-box(51.0, 6.0, 5.8, 6.0, 0.0, 2.8, (232, 226, 214), 1); gable(51.0, 6.0, 6.4, 6.6, 2.8, 1.5, 1, ROOF)
-lbox('S', 9.0, 49.5, 0.0, 0.06, 1.0, 0.0, 2.1, (70, 50, 40)); lbox('S', 9.0, 52.6, 0.0, 0.06, 1.2, 1.0, 1.1, (150, 190, 220))
+        _cx = _x0 + R_(0.6 + 1.17 * _i)
+        for _q in range(5): box(_cx, _z + R_(0.3 * _q), R_(1.13), R_(0.3), R_(0.5 + 0.17 * (4 - _q)), R_(0.05), PVC)
+        box(_cx, _z + R_(0.75), R_(0.05), R_(0.05), 0.0, R_(1.0), PVF)
+    box(_x0 + R_(1.77), _z + R_(1.4), R_(3.5), R_(0.06), 0.0, R_(0.6), PVF, 1)
+# budynek gospodarczy 5,80 x 6,00 m, sciany ok. 2,4 m, dach dwuspadowy; drzwi i okno od strony ogrodu (poludnie)
+_shx, _shz = SH_X0 + SHW / 2 - SXM, SH_Z0 + SHD / 2
+box(_shx, _shz, SHW, SHD, 0.0, R_(2.4), (232, 226, 214), 1); gable(_shx, _shz, SHW + R_(0.4), SHD + R_(0.4), R_(2.4), R_(1.1), 1, ROOF)
+lbox('S', SH_Z0 + SHD, _shx + R_(1.4), 0.0, 0.06, R_(0.9), 0.0, R_(2.0), (70, 50, 40)); lbox('S', SH_Z0 + SHD, _shx - R_(1.3), 0.0, 0.06, R_(1.0), R_(1.0), R_(0.8), (150, 190, 220))
+
+# ---- nawierzchnie: ulica (asfalt) przed plotem i polna droga za tylna brama
+box((2.0 * XLO + 2.0 * XHI) / 2 - SXM, (110.0 + 2.0 * (ZHI - 1)) / 2, 2.0 * (XHI - XLO - 2), 2.0 * (ZHI - 56), 0.0, 0.02, (88, 90, 94))
+for _c in range(XLO + 1, XHI - 1):
+    _r1 = max([r for r in range(ZLO, 55) if ROADC(_c, r)], default=ZLO)
+    box(2.0 * _c + 1.0 - SXM, (2.0 * (ZLO + 1) + 2.0 * (_r1 + 1)) / 2, 2.02, 2.0 * (_r1 - ZLO), 0.0, 0.02, (122, 100, 74))
+# ---- ogrodzenie panelowe: panele 2,5 m na cokole (linie granic jak na mapce; skrajne panele krotsze), slupek na poczatku kazdego panelu
+PANEL, PH = 2.5 * K_, 1.53 * K_
+def fence_line(p0, p1, from_end=False):
+    """panele od p0 do p1 (wsp. bezwzgl.); od poczatku pelne panele, ostatni krotszy (from_end: krotszy na poczatku)"""
+    (x0, z0), (x1, z1) = p0, p1
+    L = math.hypot(x1 - x0, z1 - z0)
+    if L < 0.05: return
+    n = int(L / PANEL - 1e-6) + 1
+    cuts = [min(L, i * PANEL) for i in range(n)] + [L]
+    if from_end: cuts = [0.0] + [L - c for c in reversed(cuts[1:-1])] + [L]
+    ux, uz = (x1 - x0) / L, (z1 - z0) / L
+    for a, b in zip(cuts, cuts[1:]):
+        if b - a < 0.02: continue
+        DECO.append(('F', x0 + ux * (a + b) / 2, 0.0, z0 + uz * (a + b) / 2, ux * (b - a), PH, uz * (b - a), (58, 64, 70), 0, (0, 0, 0)))
+    DECO.append(('B', x1, 0.0, z1, R_(0.06), (0.25 + 1.53 + 0.08) * K_, R_(0.06), (40, 44, 50), 0, (0, 0, 0)))   # slupek koncowy
+_FW, _FE = (XW(FZL), FZL), (XE(FZL), FZL)
+_BW, _BE = (XBW, ZBW), (XBE, ZBE)
+fence_line(_FW, _BW); fence_line(_FE, _BE)                                                  # boki dzialki od frontu
+fence_line(_FW, (26.25 - 0.06 + SXM, FZL)); fence_line(_FE, (40.0 - 0.44 + SXM, FZL))      # front: do furtki i od bramy (krotsze przy furtce/bramie)
+fence_line(_BW, (GX0 + 0.44, ZB(GX0))); fence_line(_BE, (GX1 - 0.44, ZB(GX1)))             # tyl: do bramy z obu stron
+fence_line((2.0 * XLO + 2.0, FZL), _FW, True); fence_line((2.0 * XHI - 2.0, FZL), _FE, True)   # ploty sasiadow od ulicy
+fence_line((2.0 * XLO + 2.0, ZB(2.0 * XLO + 2.0)), _BW, True); fence_line((2.0 * XHI - 2.0, ZB(2.0 * XHI - 2.0)), _BE, True)   # i od drogi z tylu
 
 def close_gaps():
     """domkniecie szczelin: konce scian dzialowych i skrzydel drzwi dochodza do najblizszej sciany/muru (szczeliny do 0,7 m)"""
@@ -706,7 +838,7 @@ def close_gaps():
         else: doors.append(('z', (X0 + X1) / 2, Z0, Z1, lvl))
     def solid(px, pz, lvl, skip):
         c, r = int(px // 2), int(pz // 2)
-        if 0 <= r < H_ and 0 <= c < W_ and cv[r][c] == '#': return True
+        if INB(c, r) and cv[r][c] == '#': return True
         for q in WALLS:
             if q[0] - 0.01 <= px <= q[1] + 0.01 and q[2] - 0.01 <= pz <= q[3] + 0.01: return True
         for q in parts:
@@ -740,13 +872,13 @@ NGAPS = close_gaps()
 def facade():
     """tynk i cokol na licach murow obrysu (po wycieciu okien: otwory nie dostaja okladziny)"""
     _faces = {}
-    for z in range(H_):
-        for x in range(W_):
+    for z in range(25, 50):
+        for x in range(SX + 5, SX + 23):
             if cv[z][x] != '#' or not FOOT(x, z): continue
             top = wall_top(x, z)
             for face, dx, dz in (('S', 0, 1), ('N', 0, -1), ('E', 1, 0), ('W', -1, 0)):
                 nx, nz = x + dx, z + dz
-                if 0 <= nx < W_ and 0 <= nz < H_ and not FOOT(nx, nz) and cv[nz][nx] == '.':
+                if INB(nx, nz) and not FOOT(nx, nz) and cv[nz][nx] == '.':
                     if face in 'SN': _faces.setdefault((face, 2 * (z + 1) if face == 'S' else 2 * z, top), []).append(x - SX)
                     else: _faces.setdefault((face, 2 * (x - SX + 1) if face == 'E' else 2 * (x - SX), top), []).append(z)
     for (face, plane, top), ps in sorted(_faces.items()):
@@ -783,11 +915,11 @@ def thin_walls():
     """mury obrysu grubosci WT (zamiast pelnego pola 2 m): pole muru staje sie wolne, od strony zewnetrznej pas muru WT,
     osobno ponizej i powyzej stropu (blokuje oba poziomy), nad wewnetrznym pasem strop/podloga pietra jak w sasiednim pokoju"""
     cells = []
-    for z in range(H_):
-        for x in range(W_):
+    for z in range(25, 50):
+        for x in range(SX + 5, SX + 23):
             if cv[z][x] != '#' or not FOOT(x, z): continue
             outs = [(dx, dz) for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))
-                    if 0 <= x + dx < W_ and 0 <= z + dz < H_ and not FOOT(x + dx, z + dz) and cv[z + dz][x + dx] == '.']
+                    if INB(x + dx, z + dz) and not FOOT(x + dx, z + dz) and cv[z + dz][x + dx] == '.']
             if outs: cells.append((x, z, outs, wall_top(x, z), cell_deck(x, z)))
     for x, z, outs, top, dk in cells:
         cv[z][x] = '.'
@@ -824,9 +956,26 @@ for _u0 in (22.0, 30.0): fill_over(_u0, _u0 + 2.0, 60.0, 62.0, 'N', DK + 6.8)   
 fill_over(24.0, 28.0, 88.0, 90.0, 'S', DK + 6.8)                                   # nad drzwiami balkonowymi pld.
 NGAPS += close_gaps()
 
-LAYOUT = U(name='Dom', w=W_, h=H_, real=S_V,
-  t=_sh((12, 56, 16, 56)), j=(21, 3, 25, 3), a=_sh((8, 33, 10, 36)), b=(19, 13, 23, 15), au=0, bu=0, jk=0, slack=19,
+def _shift(L):
+    """stara ramka (wiersz 54 = plot frontowy, mogace byc ujemne wiersze/kolumny) -> plansza od (0, 0)"""
+    rc = lambda r: (r[0] + DX, r[1] + SZ, r[2] + DX, r[3] + SZ)
+    pt = lambda p: (p[0] + DX, p[1] + SZ) + tuple(p[2:])
+    L['dig'] = [rc(r) for r in L['dig']]
+    for k in 'tjab': L[k] = rc(L[k])
+    L['lv'] = [(o[0], rc(o[1])) + tuple(o[2:]) for o in L['lv']]
+    L['doors'] = [rc(d[:4]) + tuple(d[4:]) for d in L['doors']]
+    L['windows'] = [pt(w) for w in L['windows']]
+    for k in 'AB': L[k] = [(pt(w), pt(e)) for w, e in L[k]]
+    L['mid'] = pt(L['mid'])
+    L['props'] = [pt(q) for q in L['props']]
+    L['deco'] = [(e[0], e[1] + 2.0 * DX, e[2], e[3] + 2.0 * SZ) + tuple(e[4:]) for e in L['deco']]
+    return L
+JROW = max(ZLO + 2, GR - 4)
+LAYOUT = _shift(U(name='Dom', w=W_, h=H_, real=S_V,
+  t=_sh((12, 56, 16, 56)), j=(GC0, JROW, GC0 + 5, JROW), a=_sh((8, 33, 10, 36)), b=(19, 13, 23, 15), au=0, bu=0, jk=0, slack=120,   # Jasni startuja za tylna brama (1:1, ok. 90 m od ulicy): przewage Ciemnych wyrowna balans (odlozony)
+ 
   dig=rects(), wall=[], lv=lv, ladders=[], doors=[_sh(d[:4]) + tuple(d[4:]) for d in DOORS], windows=WINDOWS,
-  A=[((13 + SX, 42), (10 + SX, 33)), ((13 + SX, 41), (9 + SX, 35))], B=[((19, 40), (19, 20)), ((13, 34), (20, 17))], mid=(13 + SX, 41),
-  props=P, deco=DECO)
+  A=[((13 + SX, 42), (10 + SX, 33)), ((13 + SX, 41), (9 + SX, 35))], B=[((19, 40), (19, 20)), ((XL(34) + 5, 34), (20, 17))], mid=(13 + SX, 41),
+  props=P, deco=DECO, slots={'CAR': (7, 3)},
+  closed={(x + DX, z + SZ) for z in range(ZLO, 55) for x in range(XLO, XHI) if not INS(x, z) and not ROADC(x, z)}))
 
