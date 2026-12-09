@@ -28,6 +28,16 @@ static double pfT0[PF_N], pfAcc[PF_N], pfFreq;
 static ProfWin pfCur, pfShow, pfLog;
 static int pfLogSec, pfHaveShow, pfHeader;
 
+#ifdef STREFA_ANDROID
+static double profNow(void)
+{
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (double)t.tv_sec * 1000.0 + (double)t.tv_nsec / 1.0e6;
+}
+static double pfGAcc[PFG_N];                       /* GPU: na Androidzie bez pomiaru, tablice dla wspolnego kodu */
+static int pfGCnt[PFG_N];
+#else
 static double profNow(void)
 {
     LARGE_INTEGER t;
@@ -35,6 +45,7 @@ static double profNow(void)
     QueryPerformanceCounter(&t);
     return (double)t.QuadPart / pfFreq;
 }
+#endif
 #define PROF_B(p) do { if (profOn) pfT0[p] = profNow(); } while (0)
 #define PROF_E(p) do { if (profOn) pfAcc[p] += profNow() - pfT0[p]; } while (0)
 
