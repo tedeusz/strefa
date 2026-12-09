@@ -6,6 +6,13 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.23
+
+Rezydencja (pozostałe mapy bez zmian):
+
+- Tunel foliowy skrócony do 4 m i przesunięty na zachód, duża sosna też trochę na zachód – tylna furtka jest widoczna z ogrodu.
+- Usunięte miskanty przy płocie wschodnim za linią miskantów (w tylnej części działki).
+
 ## Nowości w 2.14.22
 
 Rezydencja (pozostałe mapy bez zmian):

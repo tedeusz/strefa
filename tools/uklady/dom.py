@@ -194,8 +194,8 @@ GZ = 2.0 * GR + 1.0
 # betoniarka, dwa rzedy paneli PV, latarnia uliczna za brama
 PATHX = lambda z: (XW(z) + XE(z)) / 2                                         # os sciezki
 PATH_Z0, PATH_Z1 = GZ + 1.5, 15.0
-TUN_X0, TUN_X1, TUN_Z0, TUN_Z1 = 131.4, 148.1, -125.6, -125.6 + 2.5 * K_     # tunel foliowy 6 x 2,5 m
-PINE = (125.6, -122.0)
+TUN_X0, TUN_X1, TUN_Z0, TUN_Z1 = 128.4, 128.4 + 4.0 * K_, -125.6, -125.6 + 2.5 * K_   # tunel foliowy 4 x 2,5 m (furtka na wschod od niego widoczna)
+PINE = (121.2, -122.0)
 PAVS = ((119.6, -117.6), (123.2, -117.6))
 MIXP = (121.0, -110.5)
 PVX, PVRZ = 136.0, (-112.0, -106.8)
@@ -207,7 +207,7 @@ HEAP = (PATHX(-50.0) + 4.5, -50.5)
 RPINE = (PATHX(-4.0) - 9.0, -3.0)
 norect(SH_X0 - 1, SH_Z0 - 1, SH_X0 + SHW + 1, SH_Z0 + SHD + 1)               # budynek gospodarczy
 norect(GX0 - 1, GZ - 1, GX1 + 1, GZ + 3.0 * K_)                              # przejazd za brama
-norect(TUN_X0 - 1.5, TUN_Z0 - 1.5, 2.0 * WKC + 3.0, TUN_Z1 + 1.5)            # tunel i dojscie od furtki
+norect(TUN_X0 - 1.5, TUN_Z0 - 1.5, 2.0 * WKC + 3.0, TUN_Z1 + 1.5)            # tunel i dojscie od furtki (bez miskantow)
 norect(PINE[0] - 2.5, PINE[1] - 2.5, PINE[0] + 2.5, PINE[1] + 2.5)
 norect(117.0, -120.0, 125.8, -115.5); norect(MIXP[0] - 2.5, MIXP[1] - 2.5, MIXP[0] + 2.5, MIXP[1] + 2.5)
 norect(PVX - 6.5, PVRZ[0] - 3.0, PVX + 6.5, PVRZ[1] + 3.0)
@@ -237,7 +237,9 @@ while True:
     if (int(_lx // 2), int(_lz // 2)) not in _lc: _lc.append((int(_lx // 2), int(_lz // 2)))
     _u += 0.5
 for _c, _r in _lc: putn(_c, _r, 'S')
-for z in range(RB_MIN + 4, 24, 2): putn(XL(z), z, 'S'); putn(XR(z), z, 'S')
+for z in range(RB_MIN + 4, 24, 2):
+    putn(XL(z), z, 'S')
+    if z > -4: putn(XR(z), z, 'S')                                            # przy plocie wsch. za linia miskantow - bez miskantow (wg uzytkownika)
 for x in range(XLO, XHI, 2):                                                 # wzdluz tylnego plotu
     _r = min((r for r in range(ZLO, 55) if (x, r) in _FS and INS(x, r)), default=None)
     if _r is not None and x not in GCOLS and XL(_r + 1) + 2 <= x <= XR(_r + 1) - 2: putn(x, _r + 1, 'S')
