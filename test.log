@@ -1,0 +1,18 @@
+Performing Streamed Install
+Success
+Starting: Intent { cmp=pl.tedeusz.strefa/.StrefaActivity }
+Status: ok
+LaunchState: COLD
+Activity: pl.tedeusz.strefa/.StrefaActivity
+TotalTime: 2078
+WaitTime: 2084
+Complete
+
+ekran 2204 1080 gra 1469 720 przesuniecie 136
+przed ruchem (1, 55.0, 109.0, 0.0, 20)
+po ruchu (1, 55.0, 106.81, 0.0, 20)
+po obrocie (1, 55.0, 106.81, 0.34, 20)
+po strzale (1, 55.0, 106.81, 0.34, 19)
+po przycisku glosnosci (1, 55.0, 106.81, 0.34, 18)
+bledy GL: 0
+OK

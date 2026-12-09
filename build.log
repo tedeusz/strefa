@@ -1,0 +1,120 @@
+== x86_64
+In file included from strefa.c:254:
+./postacie.h:447:83: warning: using floating point absolute value function 'fabsf' when argument is of integer type [-Wabsolute-value]
+  447 |             cvPix(x, y, d, clampf(0.22f * sinf(x * 0.21f + sinf(y * 0.05f) * 2) + fabsf(x - 64) / 260.0f - 0.04f, 0, 0.5f));
+      |                                                                                   ^
+./postacie.h:447:83: note: use function 'abs' instead
+  447 |             cvPix(x, y, d, clampf(0.22f * sinf(x * 0.21f + sinf(y * 0.05f) * 2) + fabsf(x - 64) / 260.0f - 0.04f, 0, 0.5f));
+      |                                                                                   ^~~~~
+      |                                                                                   abs
+In file included from strefa.c:800:
+./kolizje.h:18:46: warning: '&&' within '||' [-Wlogical-op-parentheses]
+   18 | static int isProp(char c) { return (c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z') && propSlot(c) >= 0; }
+      |                                     ~~~~~~~~~^~~~~~~~~~~ ~~
+./kolizje.h:18:46: note: place parentheses around the '&&' expression to silence this warning
+   18 | static int isProp(char c) { return (c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z') && propSlot(c) >= 0; }
+      |                                              ^
+      |                                     (                   )
+./kolizje.h:18:70: warning: '&&' within '||' [-Wlogical-op-parentheses]
+   18 | static int isProp(char c) { return (c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z') && propSlot(c) >= 0; }
+      |                                                          ~~ ~~~~~~~~~^~~~~~~~~~~
+./kolizje.h:18:70: note: place parentheses around the '&&' expression to silence this warning
+   18 | static int isProp(char c) { return (c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z') && propSlot(c) >= 0; }
+      |                                                                      ^          
+      |                                                             (                   )
+strefa.c:1910:9: warning: variable 'wasAir' is used uninitialized whenever 'if' condition is false [-Wsometimes-uninitialized]
+ 1910 |     if (!laddered) {
+      |         ^~~~~~~~~
+strefa.c:1943:9: note: uninitialized use occurs here
+ 1943 |     if (wasAir && onGround && fall - 14.0f * dt < -3.5f) { play(S_LAND, 0.55f); jumpLoud = 0.4f; landPen = MOVEACC[weapon][2] / 1000.0f; }
+      |         ^~~~~~
+strefa.c:1910:5: note: remove the 'if' if its condition is always true
+ 1910 |     if (!laddered) {
+      |     ^~~~~~~~~~~~~~
+strefa.c:1773:15: note: initialize the variable 'wasAir' to silence this warning
+ 1773 |     int wasAir;
+      |               ^
+      |                = 0
+4 warnings generated.
+== java i zasoby
+== UWAGA: podpis kluczem jednorazowym
+-rw-r--r-- 1 runner runner 30667347 Dec  9 22:38 android/build/Strefa-2.14.40.apk
+== arm64-v8a
+In file included from strefa.c:254:
+./postacie.h:447:83: warning: using floating point absolute value function 'fabsf' when argument is of integer type [-Wabsolute-value]
+  447 |             cvPix(x, y, d, clampf(0.22f * sinf(x * 0.21f + sinf(y * 0.05f) * 2) + fabsf(x - 64) / 260.0f - 0.04f, 0, 0.5f));
+      |                                                                                   ^
+./postacie.h:447:83: note: use function 'abs' instead
+  447 |             cvPix(x, y, d, clampf(0.22f * sinf(x * 0.21f + sinf(y * 0.05f) * 2) + fabsf(x - 64) / 260.0f - 0.04f, 0, 0.5f));
+      |                                                                                   ^~~~~
+      |                                                                                   abs
+In file included from strefa.c:800:
+./kolizje.h:18:46: warning: '&&' within '||' [-Wlogical-op-parentheses]
+   18 | static int isProp(char c) { return (c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z') && propSlot(c) >= 0; }
+      |                                     ~~~~~~~~~^~~~~~~~~~~ ~~
+./kolizje.h:18:46: note: place parentheses around the '&&' expression to silence this warning
+   18 | static int isProp(char c) { return (c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z') && propSlot(c) >= 0; }
+      |                                              ^
+      |                                     (                   )
+./kolizje.h:18:70: warning: '&&' within '||' [-Wlogical-op-parentheses]
+   18 | static int isProp(char c) { return (c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z') && propSlot(c) >= 0; }
+      |                                                          ~~ ~~~~~~~~~^~~~~~~~~~~
+./kolizje.h:18:70: note: place parentheses around the '&&' expression to silence this warning
+   18 | static int isProp(char c) { return (c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z') && propSlot(c) >= 0; }
+      |                                                                      ^          
+      |                                                             (                   )
+strefa.c:1910:9: warning: variable 'wasAir' is used uninitialized whenever 'if' condition is false [-Wsometimes-uninitialized]
+ 1910 |     if (!laddered) {
+      |         ^~~~~~~~~
+strefa.c:1943:9: note: uninitialized use occurs here
+ 1943 |     if (wasAir && onGround && fall - 14.0f * dt < -3.5f) { play(S_LAND, 0.55f); jumpLoud = 0.4f; landPen = MOVEACC[weapon][2] / 1000.0f; }
+      |         ^~~~~~
+strefa.c:1910:5: note: remove the 'if' if its condition is always true
+ 1910 |     if (!laddered) {
+      |     ^~~~~~~~~~~~~~
+strefa.c:1773:15: note: initialize the variable 'wasAir' to silence this warning
+ 1773 |     int wasAir;
+      |               ^
+      |                = 0
+4 warnings generated.
+== armeabi-v7a
+In file included from strefa.c:254:
+./postacie.h:447:83: warning: using floating point absolute value function 'fabsf' when argument is of integer type [-Wabsolute-value]
+  447 |             cvPix(x, y, d, clampf(0.22f * sinf(x * 0.21f + sinf(y * 0.05f) * 2) + fabsf(x - 64) / 260.0f - 0.04f, 0, 0.5f));
+      |                                                                                   ^
+./postacie.h:447:83: note: use function 'abs' instead
+  447 |             cvPix(x, y, d, clampf(0.22f * sinf(x * 0.21f + sinf(y * 0.05f) * 2) + fabsf(x - 64) / 260.0f - 0.04f, 0, 0.5f));
+      |                                                                                   ^~~~~
+      |                                                                                   abs
+In file included from strefa.c:800:
+./kolizje.h:18:46: warning: '&&' within '||' [-Wlogical-op-parentheses]
+   18 | static int isProp(char c) { return (c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z') && propSlot(c) >= 0; }
+      |                                     ~~~~~~~~~^~~~~~~~~~~ ~~
+./kolizje.h:18:46: note: place parentheses around the '&&' expression to silence this warning
+   18 | static int isProp(char c) { return (c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z') && propSlot(c) >= 0; }
+      |                                              ^
+      |                                     (                   )
+./kolizje.h:18:70: warning: '&&' within '||' [-Wlogical-op-parentheses]
+   18 | static int isProp(char c) { return (c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z') && propSlot(c) >= 0; }
+      |                                                          ~~ ~~~~~~~~~^~~~~~~~~~~
+./kolizje.h:18:70: note: place parentheses around the '&&' expression to silence this warning
+   18 | static int isProp(char c) { return (c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z') && propSlot(c) >= 0; }
+      |                                                                      ^          
+      |                                                             (                   )
+strefa.c:1910:9: warning: variable 'wasAir' is used uninitialized whenever 'if' condition is false [-Wsometimes-uninitialized]
+ 1910 |     if (!laddered) {
+      |         ^~~~~~~~~
+strefa.c:1943:9: note: uninitialized use occurs here
+ 1943 |     if (wasAir && onGround && fall - 14.0f * dt < -3.5f) { play(S_LAND, 0.55f); jumpLoud = 0.4f; landPen = MOVEACC[weapon][2] / 1000.0f; }
+      |         ^~~~~~
+strefa.c:1910:5: note: remove the 'if' if its condition is always true
+ 1910 |     if (!laddered) {
+      |     ^~~~~~~~~~~~~~
+strefa.c:1773:15: note: initialize the variable 'wasAir' to silence this warning
+ 1773 |     int wasAir;
+      |               ^
+      |                = 0
+4 warnings generated.
+== java i zasoby
+== UWAGA: podpis kluczem jednorazowym
+-rw-r--r-- 1 runner runner 61248184 Dec  9 22:39 android/build/Strefa-2.14.40.apk
