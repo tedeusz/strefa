@@ -144,9 +144,13 @@ static float rayBox(V3 o, V3 d, V3 mn, V3 mx)
 static float rayWorld(V3 o, V3 d, float maxd)
 {
     int i;
-    float best = maxd;
-    for (i = 0; i < nbox; i++) {
-        float t = rayBox(o, d, boxes[i].mn, boxes[i].mx);
+    float best = maxd, ex = o.x + d.x * maxd, ey = o.y + d.y * maxd, ez = o.z + d.z * maxd;
+    float lx = fminf(o.x, ex), hx = fmaxf(o.x, ex), ly = fminf(o.y, ey), hy = fmaxf(o.y, ey), lz = fminf(o.z, ez), hz = fmaxf(o.z, ez);
+    for (i = 0; i < nbox; i++) {                                 /* najpierw tanie odrzucenie: pudelko poza obwiednia odcinka */
+        const Box *bx = &boxes[i];
+        float t;
+        if (bx->mx.x < lx || bx->mn.x > hx || bx->mx.z < lz || bx->mn.z > hz || bx->mx.y < ly || bx->mn.y > hy) continue;
+        t = rayBox(o, d, bx->mn, bx->mx);
         if (t >= 0 && t < best) best = t;
     }
     if (d.y < -1e-6f) {

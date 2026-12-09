@@ -6,6 +6,17 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.10
+
+Tylko mapa Rezydencja (reszta bez zmian):
+
+- Pergola: usunięte kępy traw pod łukiem (dało się w nie strzelać, a nie blokowały ruchu); fotel rattanowy stoi przed pergolą od strony podjazdu; między domem a pergolą też ściana miskantów.
+- Start Ciemnych na ulicy, naprzeciw bramy i furtki.
+- Spocznik: bez rolety.
+- Łazienka na parterze: szyba prysznica walk-in ciągnie się aż do ściany z drzwiami, na niej złota deszczownica z baterią.
+- Gabinet: pikowana kanapa pod oknem na ścianie wschodniej.
+- Wydajność: mniej geometrii w miskantach; promienie (wzrok botów, strzały, ruch) najpierw tanio odrzucają bryły spoza swojej drogi.
+
 ## Nowości w 2.14.9
 
 Tylko mapa Rezydencja (reszta bez zmian):

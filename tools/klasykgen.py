@@ -53,6 +53,11 @@ class Level:
                     b = units(h0) + total * (i + 1) // n
                     s.v[z][x][:3] = [min(a, b), code if total > 0 else BACK[code], abs(b - a)]
         s.blk = set()                                          # pola zajete pelnymi dekoracjami: (x, z, pietro)
+        s.dshut = {}                                           # pola z pelnymi drzwiami parteru: do jakiej wysokosci zaslaniaja
+        for x0, z0, x1, z1, ax, kind in L.get('doors', []):
+            if kind[0] in 'GPS' or 'T' in kind or 'U' in kind: continue
+            for zz in range(z0, z1 + 1):
+                for xx in range(x0, x1 + 1): s.dshut[(xx, zz)] = 99.0
         s.dsee = {}                                            # pelne dekoracje z kolizja (mury, przegrody) zaslaniaja widok: pole -> pudelka (m)
         for e in L.get('deco', []):
             if not (e[0] == 'B' and len(e) > 8 and e[8] & 1) or e[5] < 1.6: continue
@@ -126,6 +131,7 @@ class Level:
     def blockedAt(s, x, y, z):
         cx, cz = int(x), int(z)
         if s.g[cz][cx] == '#': return True
+        if (cx, cz) in s.dshut and y < s.dshut[(cx, cz)]: return True       # zamkniete drzwi pelne (nie szklane, nie furtki) zaslaniaja widok
         for q in s.dsee.get((cx, cz), ()):
             if q[0] <= x * 2 <= q[3] and q[1] <= y <= q[4] and q[2] <= z * 2 <= q[5]: return True
         if y < s.ground(cx, cz, x - cx, z - cz): return True

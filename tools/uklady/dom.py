@@ -278,22 +278,23 @@ for _dz in (0.0, 0.5): box(42.9, PZ + _dz, 3.6, 0.12, 2.9, 0.14, ARCH)
 for _k in range(6): box(41.4 + _k * 0.6, PZ + 0.25, 0.07, 0.8, 3.04, 0.07, ARCH)
 box(42.9, PZ + 0.25, 0.5, 0.3, 2.72, 0.18, (58, 60, 64)); box(42.9, PZ + 0.1, 0.4, 0.05, 2.62, 0.12, (230, 228, 210))   # lampa na belce
 # fotel rattanowy (czarna plecionka) przy scianie, przed pergola
+FZ = 62.0                                                                       # przed pergola, od strony podjazdu
 for _lx in (40.8, 41.4):
-    for _lz in (58.9, 59.5): box(_lx, _lz, 0.04, 0.04, 0.0, 0.42, (24, 24, 26))
-box(41.1, 59.2, 0.85, 0.75, 0.38, 0.08, (30, 30, 34)); box(40.7, 59.2, 0.1, 0.8, 0.45, 0.55, (30, 30, 34))
-for _k in range(4): box(40.66, 59.2, 0.03, 0.8, 0.5 + _k * 0.13, 0.03, (70, 70, 76))
+    for _lz in (FZ - 0.3, FZ + 0.3): box(_lx, _lz, 0.04, 0.04, 0.0, 0.42, (24, 24, 26))
+box(41.1, FZ, 0.85, 0.75, 0.38, 0.08, (30, 30, 34)); box(40.7, FZ, 0.1, 0.8, 0.45, 0.55, (30, 30, 34))
+for _k in range(4): box(40.66, FZ, 0.03, 0.8, 0.5 + _k * 0.13, 0.03, (70, 70, 76))
 # plot z miskantow: gesta sciana traw od pergoli do plotu dzialki (z kolizja), wiechy na gorze; po zachodniej stronie luku nizsze kepy
 MISC, MISCD, PLUME = (196, 168, 116), (164, 134, 86), (236, 230, 214)
 _xe = (XR(30) - SX) * 2.0 + 1.0
-box((44.7 + _xe) / 2, PZ + 0.25, _xe - 44.7, 0.8, 0.0, 2.4, MISC, 1)
-_x = 45.0
-while _x < _xe:
-    for _b in range(5):                                                              # zdzbla wystajace z kepy na boki i do gory
-        _bz = PZ + 0.25 + (_b - 2) * 0.24; _bh = 2.5 + ((int(_x * 7) + _b * 3) % 6) * 0.12
-        box(_x + ((_b * 37) % 5 - 2) * 0.06, _bz, 0.05, 0.05, 0.0, _bh, MISCD if _b % 2 else MISC)
-        box(_x + ((_b * 37) % 5 - 2) * 0.06, _bz, 0.08, 0.16, _bh, 0.45, PLUME)
-    _x += 0.35
-for _gx in (41.9, 43.0): box(_gx, PZ - 0.6, 0.7, 0.7, 0.0, 1.3, MISC); ball(_gx, 1.5, PZ - 0.6, 0.3, PLUME)
+for _x0, _x1 in ((40.05, 41.25), (44.6, _xe)):                                     # miedzy domem a luku i od luku do plotu dzialki
+    box((_x0 + _x1) / 2, PZ + 0.25, _x1 - _x0, 0.8, 0.0, 2.4, MISC, 1)
+    _x = _x0 + 0.2
+    while _x < _x1:
+        for _b in range(3):                                                          # zdzbla z wiechami nad sciana traw
+            _bz = PZ + 0.25 + (_b - 1) * 0.3; _bh = 2.5 + ((int(_x * 7) + _b * 3) % 6) * 0.12
+            box(_x + (_b - 1) * 0.1, _bz, 0.06, 0.06, 0.0, _bh, MISCD if _b % 2 else MISC)
+            box(_x + (_b - 1) * 0.1, _bz, 0.1, 0.18, _bh, 0.45, PLUME)
+        _x += 0.5
 # ogrod: trampolina, huśtawka, zjezdzalnia domku, basen z drabinka
 # domek zabaw (wg zdjec): schody na wieze z dachem (otwarta, balustrada), dalej mostek i domek z otwieranymi drzwiami i oknami po bokach,
 # do ktorych mozna strzelac; zjezdzalnia z mostka, huśtawka obok. Poziom pomostu 2,5 m: rampa-schody (komorki 6..9), wieza 10-11, mostek 12-13, drzwi 14, domek 15-16 (wsp. domu, wiersz 15)
@@ -415,7 +416,6 @@ box(28.0, 79.0, 0.14, 2.0, DK, 0.95, WHT, 1); box(28.0, 79.0, 0.18, 2.2, DK + 0.
 cyl(37.9, 79.3, 0.1, LND, 1.9, (206, 184, 140))                                     # drapak dla kota na spoczniku przy oknie tarasowym
 for _k, _py in enumerate((0.55, 1.15, 1.75)): box(37.9, 79.3, 0.7, 0.7, LND + _py, 0.1, (150, 120, 100))
 box(37.9, 79.3, 0.55, 0.55, LND + 1.25, 0.45, (200, 176, 140))
-for _k in range(9): box(38.72, 77.0, 0.03, 1.9, LND + 2.5 - _k * 0.06, 0.04, (236, 234, 228))       # roleta podciagnieta nad oknem spocznika
 for _nz in (78.6, 79.0): box(38.55, _nz, 0.18, 0.18, LND, 0.5, (170, 40, 40)); ball(38.55, LND + 0.62, _nz, 0.1, (232, 200, 170))   # dziadki do orzechow
 
 # ---------------------------------------------------------------- wnetrza wg planow i panoramy (parter)
@@ -515,15 +515,21 @@ box(15.6, 85.15, 0.65, 7.1, FL + 1.15, 0.05, MARB)                              
 box(16.1, 85.6, 0.62, 0.42, FL + 0.3, 0.12, WHT); box(16.2, 85.6, 0.45, 0.38, FL + 0.42, 0.04, (238, 238, 240))   # WC podwieszane
 box(15.83, 85.6, 0.02, 0.28, FL + 0.85, 0.18, GOLD)                                                            # przycisk spluczki
 for _pz, _pc in ((83.0, (214, 170, 76)), (84.0, (240, 238, 232)), (86.8, (170, 200, 210)), (87.6, PINKB)): box(15.6, _pz, 0.25, 0.25, FL + 1.2, 0.3, _pc)   # drobiazgi na polce
-box(18.6, 82.45, 4.0, 1.7, FL, 0.03, MARB); box(18.6, 82.45, 2.6, 0.06, FL + 0.03, 0.005, DARK)                # prysznic walk-in przy prawej scianie: posadzka, odplyw liniowy
-box(19.4, 83.32, 2.4, 0.03, FL, 2.1, (200, 222, 232)); box(19.4, 83.32, 2.4, 0.05, FL + 2.1, 0.04, GOLD)      # stala szyba
-cyl(17.4, 81.85, 0.03, FL + 1.0, 1.25, GOLD); cyl(17.4, 82.1, 0.16, FL + 2.2, 0.02, GOLD)                      # deszczownica
+box(21.3, 82.45, 6.2, 1.7, FL, 0.03, MARB); box(21.3, 82.45, 3.0, 0.06, FL + 0.03, 0.005, DARK)                # prysznic walk-in przy prawej scianie: posadzka, odplyw liniowy
+box(21.3, 83.32, 6.2, 0.03, FL, 2.1, (200, 222, 232)); box(21.3, 83.32, 6.2, 0.05, FL + 2.1, 0.04, GOLD)      # stala szyba od wejscia do kabiny az do sciany z drzwiami      # stala szyba
+box(24.33, 82.45, 0.05, 0.05, FL + 0.9, 1.45, GOLD); box(24.0, 82.45, 0.7, 0.04, FL + 2.33, 0.04, GOLD); cyl(23.65, 82.45, 0.28, FL + 2.28, 0.03, GOLD)   # zlota deszczownica na scianie z drzwiami
+box(24.36, 82.45, 0.04, 0.2, FL + 1.1, 0.2, GOLD)                                                            # bateria
 # -- kotlownia (x 30-38, z 62-70): kociol z zasobnikiem
 box(37.3, 72.6, 1.3, 1.1, FL, 1.5, (236, 238, 240), 1); cyl(32.0, 73.4, 0.85, FL, 2.4, (222, 226, 232)); box(37.3, 72.1, 0.06, 0.06, FL + 1.5, 0.7, (150, 100, 60))
 # -- gabinet 1/07 (x 30-38, z 62-70): biurko z krzeslem
 box(30.15, 63.8, 1.0, 2.6, FL + 0.7, 0.05, (190, 150, 110), 1); box(30.15, 62.6, 0.8, 0.08, FL, 0.7, (60, 60, 64)); box(30.15, 65.0, 0.8, 0.08, FL, 0.7, (60, 60, 64))   # biurko przy scianie z drzwiami, na lewo od wejscia
 box(29.75, 63.8, 0.08, 1.2, FL + 0.95, 0.65, (24, 24, 28)); box(30.0, 63.8, 0.3, 0.5, FL + 0.75, 0.2, (40, 40, 44)); box(30.4, 64.9, 0.5, 0.25, FL, 0.6, (34, 34, 38))   # monitor, podstawka, komputer
 chair(31.3, 63.8, 'E')
+SOFB, SOFC = (190, 166, 146), (176, 152, 132)                                                                  # kanapa pikowana (chesterfield) pod oknem na scianie wschodniej
+box(37.95, 65.0, 1.5, 4.6, FL, 0.5, SOFB, 1); box(37.85, 65.0, 1.2, 4.0, FL + 0.5, 0.15, SOFC)
+box(38.5, 65.0, 0.4, 4.6, FL + 0.5, 0.55, SOFB)
+for _sz in (62.85, 67.15): box(37.95, _sz, 1.5, 0.35, FL + 0.5, 0.35, SOFB); cyl(37.95, _sz, 0.2, FL + 0.82, 0.08, SOFB)
+for _k in range(8): ball(38.3, FL + 0.85, 63.2 + _k * 0.52, 0.04, (150, 126, 106))
 # -- garaz (x 30-38, z 82-96): polka wzdluz sciany wschodniej, rowery
 box(38.2, 86.0, 0.9, 3.0, FL - 0.25, 1.8, (150, 122, 92), 1); box(31.0, 94.0, 0.9, 0.9, FL - 0.25, 0.6, (186, 188, 192))
 
@@ -691,7 +697,7 @@ NTHIN = thin_walls()
 NGAPS += close_gaps()
 
 LAYOUT = U(name='Dom', w=W_, h=H_,
-  t=_sh((7, 52, 11, 52)), j=(21, 3, 25, 3), a=_sh((8, 33, 10, 36)), b=(19, 13, 23, 15), au=0, bu=0, jk=0, slack=19,
+  t=_sh((12, 56, 16, 56)), j=(21, 3, 25, 3), a=_sh((8, 33, 10, 36)), b=(19, 13, 23, 15), au=0, bu=0, jk=0, slack=19,
   dig=rects(), wall=[], lv=lv, ladders=[], doors=[_sh(d[:4]) + tuple(d[4:]) for d in DOORS], windows=WINDOWS,
   A=[((13 + SX, 42), (10 + SX, 33)), ((13 + SX, 41), (9 + SX, 35))], B=[((19, 40), (19, 20)), ((13, 34), (20, 17))], mid=(13 + SX, 41),
   props=P, deco=DECO)

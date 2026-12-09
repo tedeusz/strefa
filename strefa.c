@@ -782,11 +782,17 @@ static float rayShot(V3 o, V3 d, float maxd)
     x = (int)floorf(o.x / CELL);
     z = (int)floorf(o.z / CELL);
     if (capMap != curMap || x < 0 || x >= MW || z < 0 || z >= MH) return rayWorld(o, d, maxd);
+    {
+    float ex = o.x + d.x * maxd, ey = o.y + d.y * maxd, ez = o.z + d.z * maxd;
+    float lx = fminf(o.x, ex), hx = fmaxf(o.x, ex), ly = fminf(o.y, ey), hy = fmaxf(o.y, ey), lz = fminf(o.z, ez), hz = fmaxf(o.z, ez);
     for (i = 0; i < nbox; i++) {
+        const Box *bx = &boxes[i];
         float t;
-        if (boxes[i].tex != 0 && boxes[i].tex < 100) continue;           /* mury i drzwi (tex >= 100) */
-        t = rayBox(o, d, boxes[i].mn, boxes[i].mx);
+        if (bx->tex != 0 && bx->tex < 100) continue;                 /* mury i drzwi (tex >= 100) */
+        if (bx->mx.x < lx || bx->mn.x > hx || bx->mx.z < lz || bx->mn.z > hz || bx->mx.y < ly || bx->mn.y > hy) continue;   /* poza obwiednia odcinka */
+        t = rayBox(o, d, bx->mn, bx->mx);
         if (t >= 0 && t < best) best = t;
+    }
     }
     if (d.y < -1e-6f) {
         float t = -o.y / d.y;
