@@ -6,6 +6,20 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.9
+
+Tylko mapa Rezydencja (reszta bez zmian):
+
+- Wszystkie okna da się rozbić: stałe mają 25 HP, otwierane (drzwi tarasowe i balkonowe) 50 HP.
+- Mury zewnętrzne mają grubość ok. 1,3 m (44–50 cm z projektu w skali gry) zamiast 2 m. Meble przy murach przesunięte do nowego lica.
+- Łazienka na parterze: umywalka na szafce z lustrem po lewej przy drzwiach, WC podwieszane w zabudowie z półką przez całą ścianę na wprost, prysznic walk-in ze stałą szybą po prawej.
+- Schody: prosty spocznik nad przedsionkiem bocznym, w nim drzwi tarasowe (otwierane E, szyba 50 HP) na nowy balkon ze szklaną balustradą, jak od północy. Ze spocznika nie ma przejścia do kotłowni – drzwi do niej są w przedsionku pod spocznikiem.
+- Na spoczniku: roleta, drapak dla kota i dziadki do orzechów.
+- Usunięta zasłona przy zachodnich drzwiach tarasowych salonu (dało się przez nią przechodzić).
+- Podjazd: kręta polna droga z koleinami – od bramy skosem do narożnika garażu, wzdłuż wschodniej ściany i zakrętem w prawo do auta.
+- Na linii północnej ściany domu: biała pergola z kratownicą i lampą, obok czarny fotel rattanowy, a od pergoli do płotu ściana miskantów (nie da się przez nią przejść).
+- Silnik: rozbita szyba okna znika razem z kolizją i wraca w kolejnej rundzie.
+
 ## Nowości w 2.14.8
 
 Tylko mapa Rezydencja (reszta bez zmian):

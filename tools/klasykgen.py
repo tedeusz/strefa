@@ -53,6 +53,13 @@ class Level:
                     b = units(h0) + total * (i + 1) // n
                     s.v[z][x][:3] = [min(a, b), code if total > 0 else BACK[code], abs(b - a)]
         s.blk = set()                                          # pola zajete pelnymi dekoracjami: (x, z, pietro)
+        s.dsee = {}                                            # pelne dekoracje z kolizja (mury, przegrody) zaslaniaja widok: pole -> pudelka (m)
+        for e in L.get('deco', []):
+            if not (e[0] == 'B' and len(e) > 8 and e[8] & 1) or e[5] < 1.6: continue
+            _, ex, ey, ez, ew, eh, ed = e[:7]
+            bx = (ex - ew / 2, ey, ez - ed / 2, ex + ew / 2, ey + eh, ez + ed / 2)
+            for cz in range(int(bx[2] // 2), int(bx[5] // 2) + 1):
+                for cx in range(int(bx[0] // 2), int(bx[3] // 2) + 1): s.dsee.setdefault((cx, cz), []).append(bx)
         s.ladders, s.ladlinks, s.doors = [], {}, []
         for x, z, d in L.get('ladders', []):                      # drabina: z pola u dolu na uskok do wyzszego pola
             dx, dz = DIRS[{'+x': 0, '-x': 1, '+z': 2, '-z': 3}[d]]
@@ -119,6 +126,8 @@ class Level:
     def blockedAt(s, x, y, z):
         cx, cz = int(x), int(z)
         if s.g[cz][cx] == '#': return True
+        for q in s.dsee.get((cx, cz), ()):
+            if q[0] <= x * 2 <= q[3] and q[1] <= y <= q[4] and q[2] <= z * 2 <= q[5]: return True
         if y < s.ground(cx, cz, x - cx, z - cz): return True
         deck = s.v[cz][cx][3] * LU
         return bool(deck) and deck - .25 < y < deck

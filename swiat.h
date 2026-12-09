@@ -1480,7 +1480,7 @@ static void drawGlassDeco(void)
     for (i = 0; i < n; i++) {
         const Deco *e = &dk[i];
         float x0, x1, y0, y1, z0, z1;
-        if (!(e->f & 4) || e->k != 'B') continue;
+        if (!(e->f & 4) || e->k != 'B' || glassDecoBroken(i)) continue;
         x0 = e->x - e->w / 2; x1 = e->x + e->w / 2; y0 = e->y; y1 = e->y + e->h; z0 = e->z - e->d / 2; z1 = e->z + e->d / 2;
         glColor4f(0.66f, 0.82f, 0.92f, 0.28f);
         glVertex3f(x0, y0, z0); glVertex3f(x1, y0, z0); glVertex3f(x1, y1, z0); glVertex3f(x0, y1, z0);
