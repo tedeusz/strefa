@@ -354,6 +354,114 @@ static int doorBlocked(const DoorR *d)
     return 0;
 }
 
+/* ---------------------------------------------------------------- zamykanie zawsze mozliwe: kto/co stoi na drodze skrzydla, zostaje przesuniete */
+/* czy punkt p lezy w obszarze ruchu skrzydla (cwiartka kola wokol zawiasu albo pas pod brama sekcyjna); pad: promien postaci/przedmiotu */
+static int doorSweepK(const DoorR *d, V3 p, float pad, int *leaf, float *pa, float *pb)
+{
+    int k;
+    if (d->sect) {
+        float al = (p.x - d->cx) * d->ux + (p.z - d->cz) * d->uz, ac = (p.x - d->cx) * d->nx + (p.z - d->cz) * d->nz;
+        if (fabsf(al) < d->len * 0.5f + pad && fabsf(ac) < 0.6f + pad) { *leaf = -1; *pa = al; *pb = ac; return 1; }
+        return 0;
+    }
+    for (k = 0; k < d->nleaf; k++) {
+        float sg = k ? -1.0f : 1.0f, L = doorLeafLenK(d, k);
+        float hx = d->cx - sg * d->ux * d->len * 0.5f, hz = d->cz - sg * d->uz * d->len * 0.5f;
+        float a = (p.x - hx) * sg * d->ux + (p.z - hz) * sg * d->uz, b = ((p.x - hx) * d->nx + (p.z - hz) * d->nz) * d->swing;
+        if (a > -pad && a < L + pad && b > -0.15f - pad && sqrtf(fmaxf(a, 0) * fmaxf(a, 0) + fmaxf(b, 0) * fmaxf(b, 0)) < L + pad) { *leaf = k; *pa = a; *pb = b; return 1; }
+    }
+    return 0;
+}
+/* wolne miejsce poza obszarem skrzydla: na druga strone przejscia albo dalej od zawiasu; w ostatecznosci najblizsze wolne pole wokol */
+static V3 doorClearSpot(const DoorR *d, V3 p, float pad, int actor)
+{
+    int leaf, k, r;
+    float a, b;
+    V3 c[2], best = p;
+    float bd = 1e9f;
+    if (!doorSweepK(d, p, pad, &leaf, &a, &b)) return p;
+    if (leaf < 0) {                                       /* brama sekcyjna: przed nia albo za nia */
+        float s = b >= 0 ? 1.0f : -1.0f;
+        c[0] = add(p, v3(d->nx * (s * (0.6f + pad + 0.1f) - b), 0, d->nz * (s * (0.6f + pad + 0.1f) - b)));
+        c[1] = add(p, v3(d->nx * (-s * (0.6f + pad + 0.1f) - b), 0, d->nz * (-s * (0.6f + pad + 0.1f) - b)));
+    } else {
+        float sg = leaf ? -1.0f : 1.0f, L = doorLeafLenK(d, leaf);
+        float hx = d->cx - sg * d->ux * d->len * 0.5f, hz = d->cz - sg * d->uz * d->len * 0.5f;
+        float ua = sg * d->ux, uza = sg * d->uz, nb = d->nx * d->swing, nzb = d->nz * d->swing;
+        float aa = clampf(a, 0.3f, fmaxf(0.3f, L - 0.3f)), bb = -0.15f - pad - 0.1f;           /* przez przejscie na druga strone */
+        float r0 = sqrtf(fmaxf(a, 0.05f) * fmaxf(a, 0.05f) + fmaxf(b, 0.05f) * fmaxf(b, 0.05f)), rr = L + pad + 0.15f;
+        float ea = fmaxf(a, 0.05f) / r0 * rr, eb = fmaxf(b, 0.05f) / r0 * rr;                  /* dalej od zawiasu, za zasieg skrzydla */
+        c[0] = v3(hx + ua * aa + nb * bb, p.y, hz + uza * aa + nzb * bb);
+        c[1] = v3(hx + ua * ea + nb * eb, p.y, hz + uza * ea + nzb * eb);
+    }
+    for (k = 0; k < 2; k++) {
+        float dd = flatDist(p, c[k]);
+        if (actor && overlaps(c[k], 1.7f)) continue;
+        if (doorSweepK(d, c[k], pad, &leaf, &a, &b)) continue;
+        if (dd < bd) { bd = dd; best = c[k]; }
+    }
+    if (bd < 1e8f) return best;
+    for (r = 1; r <= 12; r++)                              /* oba wyjscia zajete: najblizsze wolne miejsce wokol */
+        for (k = 0; k < 16; k++) {
+            float an = k * PI / 8;
+            V3 q = v3(p.x + cosf(an) * r * 0.25f, p.y, p.z + sinf(an) * r * 0.25f);
+            if ((actor && overlaps(q, 1.7f)) || doorSweepK(d, q, pad, &leaf, &a, &b)) continue;
+            return q;
+        }
+    return p;
+}
+static V3 doorNudgeTo[MAX_BOTS + 1];
+static int doorNudgeOn[MAX_BOTS + 1];
+static float doorHoldT[MAXDOOR];
+/* zamykane drzwi: postacie na drodze same odsuwaja sie (plynnie), przedmioty, bron i zwloki sa przesuwane przez skrzydlo; 1 - ktos jeszcze stoi na drodze */
+static int doorClearWay(DoorR *d, float dt)
+{
+    int i, held = 0, leaf;
+    float a, b;
+    for (i = 0; i <= nbots; i++) {
+        int id = i == nbots ? PLAYER : i;
+        V3 p;
+        if (id != PLAYER && id >= nbots) continue;
+        if (id == PLAYER ? pdead : !bots[id].alive) {       /* zwloki: przesuwa je skrzydlo */
+            if (id == PLAYER) continue;
+            if (body[id].st != BD_NONE) continue;
+            p = bots[id].pos;
+            if (fabsf(p.y - d->y) > 2.0f || !doorSweepK(d, p, 0.25f, &leaf, &a, &b)) continue;
+            {
+                V3 to = doorClearSpot(d, p, 0.25f, 0), v = sub(to, p);
+                float l = len(v3(v.x, 0, v.z)), st = 3.0f * dt;
+                bots[id].pos = l <= st ? to : add(p, mul(v3(v.x, 0, v.z), st / l));
+            }
+            continue;
+        }
+        p = posOf(id);
+        if (fabsf(p.y - d->y) > 2.0f) continue;
+        if (!doorSweepK(d, p, 0.4f, &leaf, &a, &b)) { if (doorNudgeOn[i]) doorNudgeOn[i] = 0; continue; }
+        held = 1;
+        if (!doorNudgeOn[i]) { doorNudgeTo[i] = doorClearSpot(d, p, 0.4f, 1); doorNudgeOn[i] = 1; }
+        {
+            V3 v = sub(doorNudgeTo[i], p);
+            float l = len(v3(v.x, 0, v.z)), st = 2.6f * dt;                 /* samoczynny krok w bok, ok. 2,6 m/s */
+            V3 q = l <= st ? doorNudgeTo[i] : add(p, mul(v3(v.x, 0, v.z), st / l));
+            if (l < 0.02f) { doorNudgeOn[i] = 0; continue; }
+            if (id == PLAYER) { ppos.x = q.x; ppos.z = q.z; } else { bots[id].pos.x = q.x; bots[id].pos.z = q.z; }
+        }
+    }
+    for (i = 0; i < MAX_DROPS; i++) {                        /* bron na ziemi */
+        V3 to, v; float l, st = 3.0f * dt;
+        if (!drops[i].on || fabsf(drops[i].p.y - d->y) > 2.0f || !doorSweepK(d, drops[i].p, 0.15f, &leaf, &a, &b)) continue;
+        to = doorClearSpot(d, drops[i].p, 0.15f, 0); v = sub(to, drops[i].p); l = len(v3(v.x, 0, v.z));
+        if (l > 1e-4f) { drops[i].p = l <= st ? v3(to.x, drops[i].p.y, to.z) : add(drops[i].p, mul(v3(v.x, 0, v.z), st / l)); drops[i].a = drops[i].p; }
+    }
+    for (i = 0; i < MAX_ITEMS; i++) {                        /* przedmioty */
+        V3 to, v; float l, st = 3.0f * dt;
+        if (!ground[i].on || fabsf(ground[i].p.y - d->y) > 2.0f || !doorSweepK(d, ground[i].p, 0.15f, &leaf, &a, &b)) continue;
+        to = doorClearSpot(d, ground[i].p, 0.15f, 0); v = sub(to, ground[i].p); l = len(v3(v.x, 0, v.z));
+        if (l > 1e-4f) ground[i].p = l <= st ? v3(to.x, ground[i].p.y, to.z) : add(ground[i].p, mul(v3(v.x, 0, v.z), st / l));
+    }
+    return held;
+}
+
 static void doorSet(int i, int open, V3 from, int bySound)
 {
     DoorR *d = &door[i];
@@ -408,7 +516,10 @@ static void doorsUpdate(float dt)
             if (d->autoT <= 0) { if (doorBlocked(d)) d->autoT = 1.0f; else doorSet(i, 0, v3(d->cx, 0, d->cz), 0); }
         }
         if (d->ang < d->tgt) d->ang = fminf(d->tgt, d->ang + step);
-        else if (d->ang > d->tgt) d->ang = fmaxf(d->tgt, d->ang - step);
+        else if (d->ang > d->tgt) {                           /* zamyka sie: kto stoi na drodze, odsuwa sie sam; skrzydlo czeka na niego najwyzej 1,5 s */
+            if (doorClearWay(d, dt) && doorHoldT[i] < 1.5f) doorHoldT[i] += dt;
+            else d->ang = fmaxf(d->tgt, d->ang - step);
+        } else doorHoldT[i] = 0;
         if (d->ang != was) doorBoxes(i);
         if (d->sound && d->ang == d->tgt) {
             d->sound = 0;
@@ -455,7 +566,7 @@ static void doorToggle(int i)
     DoorR *d = &door[i];
     if (d->broken) return;
     int open = d->tgt < 0.5f;
-    if (!open && doorBlocked(d)) { say(L"Ktoś stoi w drzwiach"); return; }
+    if (!open) doorHoldT[i] = 0;                         /* zamykanie zawsze mozliwe: stojacy w drzwiach sam sie odsunie */
     d->autoT = 0;
     doorSet(i, open, ppos, 1);
 }

@@ -666,6 +666,7 @@ static void r2Frame(V3 cam, float near_, float far_, void (*sceneFn)(int pass), 
         PROF_GE(0); PROF_E(PF_SHADOW);
     }
 shadowDone:
+    if (r2Q >= 2) { r2KindCur = 0; r2Hd = 1; }        /* jak po przebiegu cienia: glowy 2.0 takze w klatkach bez nowej mapy cienia */
 
     /* --- glowny przebieg do bufora HDR */
     PROF_B(PF_SCENE); PROF_GB(1);

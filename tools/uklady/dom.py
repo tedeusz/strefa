@@ -232,12 +232,12 @@ def _crs(pts, step=0.8):
     out.append(pts[-1])
     return out
 FIELD = _crs(FIELD_PTS)
+CARX, CARZ = 38, 31                                                          # pola 38-40 x 31-37 (tuz za linia sciany polnocnej)
+assert putn(CARX, CARZ, 'I', 1), 'Vectra nie stoi'                           # auto przed sciezka: sciezka zaczyna sie przy nim (2.14.26-29 zgubila auto)
 for _fx, _fz in FIELD: norect(_fx - 1.8, _fz - 1.8, _fx + 1.8, _fz + 1.8)          # sciezka bez przedmiotow
 # ogrodzenie: pola K (kolizja) na granicach dzialki i plotach sasiadow; panele 2,5 m rysuja dekoracje 'F' (nizej)
 for _c, _r in FENCE: _OCC.add((_c, _r)); P.append((_c, _r, 'K', 0))          # zawsze (takze przy bramie, mimo NOPROP)
 # przejscie po prawej stronie domu: zarosniete miskantami przy plocie, czarna Vectra (4,8 x 1,8 m) przy plocie z miskantow, przodem na polnoc
-CARX, CARZ = 38, 31                                                          # pola 38-40 x 31-37 (tuz za linia sciany polnocnej)
-putn(CARX, CARZ, 'I', 1)
 for z in range(24, 47):
     for x in range(40, XR(z) + 1): putn(x, z, 'S')
 # ogrod: basen z pojemnikiem, domek na palach, huśtawka, stol piknikowy
@@ -783,8 +783,6 @@ def chair(x, z, f):
         bx_ = x + (0.24 if f == 'W' else -0.24); box(bx_, z, 0.08, 0.55, FL + 0.52, 0.62, (236, 234, 228)); box(bx_ + (0.045 if f == 'W' else -0.045), z, 0.015, 0.4, FL + 0.9, 0.04, GOLD)
 for _cz in (70.0, 72.0): chair(20.2, _cz, 'E'); chair(22.8, _cz, 'W')
 chair(21.5, 68.7, 'S'); chair(21.5, 73.3, 'N')
-box(21.5, 71.0, 1.0, 2.8, 2.75, 0.35, GOLD); box(21.5, 71.0, 0.8, 2.5, 2.5, 0.25, (214, 226, 236))
-for _hz in (70.0, 72.0): cyl(21.5, _hz, 0.02, 3.1, DK - 3.1, GOLD)
 # -- salon: kanapa narozna w polnocno-zachodnim rogu, TV na komodzie przy scianie wschodniej, choinka, akwarium, lodowka, zaslony
 _m = len(DECO)
 box(17.05, 65.1, 1.9, 5.9, FL, 0.5, SOFA, 1); box(16.35, 65.1, 0.5, 5.9, FL + 0.5, 0.55, SOFA2)                    # dluzsze ramie przy scianie zachodniej
@@ -834,7 +832,29 @@ ball(28.0, FL + 1.1, 63.3, 0.18, (70, 70, 76)); box(28.05, 63.6, 0.7, 1.7, FL + 
 for _fx, _fz, _fy in ((27.9, 63.1, 1.45), (28.1, 63.9, 1.65), (28.0, 63.5, 1.9)): DECO.append(('O', _fx + SXM, FL + _fy, _fz, 0.09, 0.05, 0.03, (226, 170, 50), 0, (0, 0, 0)))
 # lodowka jest w zabudowie kuchennej (sciana poludniowa kuchni)
                  # zaslony przy drzwiach tarasowych (poludniowa strona i polnocny rog)
-ball(20.0, 2.6, 66.0, 0.6, (250, 214, 120)); cyl(20.0, 66.0, 0.03, 2.8, DK - 2.8, GOLD)                                       # lampa nad kanapa
+# zyrandole glamour (krysztalowe kaskady na zlotej ramie): okragly nad kanapa narozna, prostokatny w tym samym stylu nad stolem
+CRYS, CRYS2 = (226, 236, 246), (246, 250, 255)
+def strands(pts, y_top, lens):
+    for (_sx, _sz), _ln in zip(pts, lens):
+        box(_sx, _sz, 0.022, 0.022, y_top - _ln, _ln, CRYS); ball(_sx, y_top - _ln - 0.025, _sz, 0.03, CRYS2)
+def chand_round(x, z, y=2.62):
+    cyl(x, z, 0.035, y + 0.05, 3.25 - y - 0.05, GOLD); cyl(x, z, 0.14, 3.08, 0.17, GOLD)  # trzon i rozeta pod sufitem (wysokosc czlowieka, docina sie do sufitu)
+    cyl(x, z, 0.55, y, 0.05, GOLD); cyl(x, z, 0.5, y - 0.01, 0.02, CRYS2)               # rama (zloty dysk) i jasny spod
+    for _r, _n, _l in ((0.5, 26, 0.30), (0.36, 18, 0.42), (0.22, 12, 0.55), (0.08, 5, 0.66)):     # kaskada: im blizej srodka, tym dluzsze
+        strands([(x + math.cos(_k * 2 * math.pi / _n + _r) * _r, z + math.sin(_k * 2 * math.pi / _n + _r) * _r) for _k in range(_n)], y, [_l] * _n)
+    ball(x, y - 0.22, z, 0.12, (255, 242, 214))                                         # zarowki w srodku kaskady
+def chand_rect(x, z, w, d, y=2.62):
+    box(x, z, w + 0.1, d + 0.1, y, 0.05, GOLD); box(x, z, w, d, y - 0.01, 0.02, CRYS2)
+    for _hz in (z - d * 0.35, z + d * 0.35): cyl(x, _hz, 0.02, y + 0.05, 3.25 - y - 0.05, GOLD); cyl(x, _hz, 0.09, 3.08, 0.17, GOLD)
+    for _ring, _l in ((0.0, 0.30), (0.13, 0.42), (0.26, 0.55)):                          # pierscienie prostokatne do srodka, coraz dluzsze krysztaly
+        _w, _d = w / 2 - _ring, d / 2 - _ring
+        if _w <= 0.05 or _d <= 0.05: continue
+        _pts = [(x + _u * 2 * _w / 7 - _w, z - _d) for _u in range(8)] + [(x + _u * 2 * _w / 7 - _w, z + _d) for _u in range(8)]
+        _pts += [(x - _w, z + _v * 2 * _d / 14 - _d) for _v in range(1, 14)] + [(x + _w, z + _v * 2 * _d / 14 - _d) for _v in range(1, 14)]
+        strands(_pts, y, [_l] * len(_pts))
+    for _lz in (z - d * 0.25, z, z + d * 0.25): ball(x, y - 0.22, _lz, 0.08, (255, 242, 214))
+chand_round(19.0, 65.0)                                                                    # nad kanapa narozna (zamiast zlotej kuli)
+chand_rect(21.5, 71.0, 0.8, 2.4)                                                           # nad stolem w jadalni
 # -- przedpokoj (x 24-28, z 82-88): lawka i wieszak; lazienka z WC (x 16-22, z 82-88): umywalka i toaleta
 box(28.0, 86.9, 0.5, 2.0, FL, 0.5, (150, 112, 80)); box(28.3, 86.9, 0.1, 2.0, FL + 1.5, 0.08, (60, 60, 64))
 # lazienka 1/02 (x 15.3-24.4, z 81.6-88.7; drzwi od wschodu, wiersz 42): umywalka na szafce po lewej na scianie z drzwiami, na wprost WC w zabudowie

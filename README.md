@@ -6,6 +6,14 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.30
+
+- Naprawione miganie w grafice 2.0 pełnej (F9 1/4): w klatkach bez nowej mapy cienia rysowały się uproszczone głowy i stary model broni. Teraz każda klatka wygląda tak samo.
+- Drzwi, furtki, bramy i brama garażowa zawsze dają się zamknąć: kto stoi na drodze skrzydła, sam odsuwa się płynnie (na drugą stronę przejścia albo poza zasięg skrzydła, w ostateczności na najbliższe wolne miejsce), skrzydło czeka na niego najwyżej 1,5 s. Broń na ziemi, przedmioty i zwłoki skrzydło przesuwa. Samoczynne zamykanie po botach bez zmian.
+- Rezydencja:
+  - Przywrócona Opel Vectra przy płocie z miskantów (od 2.14.26 nie stała, bo ścieżka zajmowała jej pola).
+  - Zamiast złotej kuli żyrandol glamour: okrągły (kryształowa kaskada na złotej ramie) nad kanapą narożną, nad stołem prostokątny w tym samym stylu.
+
 ## Nowości w 2.14.29
 
 - Dym naprawdę zasłania: w grafice 2.0 przez chmurę nie widać już konturów przedmiotów ani postaci (gęstość liczona na każdym pikselu, także od środka chmury i dla obiektów w samym dymie). Kontury z cieniowania SSAO nie przebijają przez dym. W środku chmury szara zasłona na cały ekran, broń zostaje widoczna.
