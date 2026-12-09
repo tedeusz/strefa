@@ -6,6 +6,16 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.29
+
+- Dym naprawdę zasłania: w grafice 2.0 przez chmurę nie widać już konturów przedmiotów ani postaci (gęstość liczona na każdym pikselu, także od środka chmury i dla obiektów w samym dymie). Kontury z cieniowania SSAO nie przebijają przez dym. W środku chmury szara zasłona na cały ekran, broń zostaje widoczna.
+- Boty rzadziej używają dymu taktycznego (pod podkładanie bomby i na snajpera): każdy bot decyduje raz na rundę, z szansą 25%.
+- Wydajność: mapa cienia rysowana co drugą klatkę (cienie postaci spóźniają się o 1 klatkę, niewidoczne), położenia uniformów shaderów zapamiętywane.
+- Rezydencja:
+  - Wszystkie okna rozbijalne, także 6 okien dachowych (każde jako jedna szyba).
+  - Daszek zachodni wg projektu: przedłużenie dachu ok. 2 m wzdłuż ściany zachodniej, okap ok. +2,30, dwa murowane słupy na rogach i belka; pod daszkiem bez traw.
+  - Kuchnia: od kolumny z obrazkami kolejno lodówka z zamrażarką (biały dzielony front), spiżarka, słupek z mikrofalą nad piekarnikiem; nad słupkami zabudowa do sufitu połączona z kolumną.
+
 ## Nowości w 2.14.28
 
 - Boty współpracują dymem: ciemny z bombą (albo kolega obok niego) pod ostrzałem przy strefie rzuca dymny między siebie a strzelającego i podkłada bombę w dymie. Ciemni częściej kupują dymne.

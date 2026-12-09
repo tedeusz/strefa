@@ -1396,7 +1396,7 @@ static void drawHud(void)
         return;
     }
 
-    if (!pdead && smoked(add(ppos, v3(0, eye, 0)), add(ppos, v3(0, eye, 0)))) rect(0, 0, (float)winW, (float)winH, 0.70f, 0.70f, 0.72f, 0.82f);
+    /* kamera w dymie: zaslona rysowana w scenie przed bronia (smokeVeil), bron zostaje widoczna */
     if (zoom) drawScope();
     if (whiteT > 0) rect(0, 0, (float)winW, (float)winH, 1, 1, 1, clampf(whiteT / 1.4f, 0, 1));
     if (nukeT > 0) rect(0, 0, (float)winW, (float)winH, 1.0f, 0.8f, 0.45f, clampf((nukeT - 0.9f) * 1.2f, 0, 0.85f));

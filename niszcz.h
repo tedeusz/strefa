@@ -40,7 +40,7 @@ typedef struct {
 } DestDef;
 
 typedef struct {
-    int def, cell, alive, blocks, box, door;       /* door: numer drzwi + 1, gdy to szyba drzwi tarasowych; -(numer deco + 1), gdy szyba okna z ukladu (obie nie rysowane tu) */
+    int def, cell, alive, blocks, box, door, grp;   /* grp: ile kolejnych deco nalezy do tej szyby (okno dachowe z kilku pasow) */       /* door: numer drzwi + 1, gdy to szyba drzwi tarasowych; -(numer deco + 1), gdy szyba okna z ukladu (obie nie rysowane tu) */
     float hp, hpMax, x, y, z, yaw, wob, wobT, t, hitT;
     V3 c;
 } Dest;
@@ -53,7 +53,7 @@ static int ndest;
 static int glassDecoBroken(int k)                             /* czy szyba okna z ukladu (deco k) jest juz rozbita */
 {
     int i;
-    for (i = 0; i < ndest; i++) if (dest[i].door == -(k + 1)) return !dest[i].alive;
+    for (i = 0; i < ndest; i++) if (dest[i].door < 0 && k >= -dest[i].door - 1 && k < -dest[i].door - 1 + (dest[i].grp > 1 ? dest[i].grp : 1)) return !dest[i].alive;
     return 0;
 }
 static Chunk chunk[MAX_CHUNK];
@@ -325,11 +325,21 @@ static void destPlace(void)
             const Deco *e = &dk[k];
             Dest *d;
             float tx, tz;
-            if (!(e->f & 4) || e->k != 'B' || ndest >= MAX_DEST || nbox >= MAX_BOX) continue;
+            if (!(e->f & 4) || e->k != 'B') continue;
             tx = e->w < 0.16f ? 0.08f : e->w / 2; tz = e->d < 0.16f ? 0.08f : e->d / 2;
+            if ((e->f & 128) && ndest > 0 && dest[ndest - 1].door < 0 && -dest[ndest - 1].door - 1 + dest[ndest - 1].grp == k) {   /* 128: dalszy pas tej samej szyby */
+                Box *g = &boxes[dest[ndest - 1].box];
+                if (e->x - tx < g->mn.x) g->mn.x = e->x - tx; if (e->x + tx > g->mx.x) g->mx.x = e->x + tx;
+                if (e->y < g->mn.y) g->mn.y = e->y; if (e->y + e->h > g->mx.y) g->mx.y = e->y + e->h;
+                if (e->z - tz < g->mn.z) g->mn.z = e->z - tz; if (e->z + tz > g->mx.z) g->mx.z = e->z + tz;
+                dest[ndest - 1].grp++;
+                dest[ndest - 1].c = mul(add(g->mn, g->mx), 0.5f); dest[ndest - 1].x = dest[ndest - 1].c.x; dest[ndest - 1].z = dest[ndest - 1].c.z;
+                continue;
+            }
+            if (ndest >= MAX_DEST || nbox >= MAX_BOX) continue;
             d = &dest[ndest];
             memset(d, 0, sizeof(*d));
-            d->def = DD_WIN_PASS; d->alive = 1; d->door = -(k + 1);
+            d->def = DD_WIN_PASS; d->alive = 1; d->door = -(k + 1); d->grp = 1;
             d->x = e->x; d->z = e->z; d->y = e->y; d->c = v3(e->x, e->y + e->h * 0.5f, e->z);
             d->cell = (int)(e->z / CELL) * MW + (int)(e->x / CELL);
             d->box = nbox; boxes[nbox].mn = v3(e->x - tx, e->y, e->z - tz); boxes[nbox].mx = v3(e->x + tx, e->y + e->h, e->z + tz); boxes[nbox].tex = 2; nbox++;

@@ -673,6 +673,15 @@ static int holdsSniper(int id)
 }
 /* wspolpraca dymem: (1) Ciemni pod ostrzalem przy podkladaniu - dym na miejsce podkladania (nosiciel sam albo kolega obok niego),
  * nosiciel podklada w chmurze; (2) kazdy pod ogniem snajpera z daleka - dym w pol drogi, odcina mu widok */
+/* 25% szansy: kazdy bot losuje raz na runde dla kazdego z dwoch przypadkow, czy w ogole uzyje dymu taktycznie */
+static int coverRollRound[16][2], coverRollOk[16][2];
+static int coverAllowed(int i, int k)
+{
+    int key = roundNo * 4 + 1 + (int)(phase == PH_LIVE);
+    if (i < 0 || i >= 16) return 0;
+    if (coverRollRound[i][k] != key) { coverRollRound[i][k] = key; coverRollOk[i][k] = rand() % 100 < 25; }
+    return coverRollOk[i][k];
+}
 static void botCoverSmoke(int i, int target, int hit)
 {
     Bot *b = &bots[i];
@@ -683,13 +692,13 @@ static void botCoverSmoke(int i, int target, int hit)
     if (b->side == SIDE_DARK && bombState == BOMB_CARRIED && (c = bombCarrier) >= 0 && aliveOf(c)) {
         V3 cp = posOf(c);
         int carrierFire = c == i ? have : (c != PLAYER && (bots[c].target >= 0 || bots[c].hide > 0));
-        if (carrierFire && siteNear(cp) >= 0 && flatDist(cp, siteCenter(siteNear(cp))) < 9.0f && flatDist(b->pos, cp) < 12.0f) {
+        if (carrierFire && siteNear(cp) >= 0 && flatDist(cp, siteCenter(siteNear(cp))) < 9.0f && flatDist(b->pos, cp) < 12.0f && coverAllowed(i, 0)) {
             V3 dir = norm(v3(threat.x - cp.x, 0, threat.z - cp.z));
             spot = add(cp, mul(dir, 1.2f));
             if (cloudAt(spot, 1.5f) < 0 && botThrowSmokeAt(i, spot)) { coverSmokes[0]++; return; }
         }
     }
-    if (target >= 0 && holdsSniper(target) && flatDist(b->pos, threat) > 18.0f) {
+    if (target >= 0 && holdsSniper(target) && flatDist(b->pos, threat) > 18.0f && coverAllowed(i, 1)) {
         V3 dir = sub(threat, b->pos);
         float dd = flatDist(b->pos, threat), go = dd * 0.4f < 16.0f ? dd * 0.4f : 16.0f;
         dir = norm(v3(dir.x, 0, dir.z));

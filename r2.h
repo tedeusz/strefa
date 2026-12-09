@@ -102,6 +102,7 @@ static const char *R2_FS_LIT =
 "uniform mat4 uInvView, uLightVP;\n"
 "uniform vec3 uSunDir, uSunCol, uSkyCol, uGroundCol, uCam, uFogCol;\n"
 "uniform float uShadowOn, uFogDen, uTexel, uLdr;\n"
+"uniform vec4 uSmoke[8]; uniform float uSmokeK[8]; uniform int uSmokeN; uniform vec3 uSmokeCol;\n"
 "in vec3 vView; in vec3 vWorld; in vec4 vCol; in vec2 vUV; in vec3 vNrm; in vec3 vNO; in vec3 vObj;\n"
 "out vec4 oCol;\n"
 "vec3 toLin(vec3 c) { return pow(c, vec3(2.2)); }\n"
@@ -241,8 +242,20 @@ static const char *R2_FS_LIT =
 "  float fog = 1.0 - exp(-uFogDen * V);\n"
 "  oCol = vec4(mix(col, uFogCol, clamp(fog, 0.0, 0.9)), c.a);\n"
 "}\n"
+"float smokeT() {\n"                                              /* przepuszczalnosc dymu na odcinku kamera-fragment: dlugosc cieciwy przez kule chmur */
+"  vec3 d = vWorld - uCam; float L = length(d); d /= max(L, 1e-4); float tr = 1.0;\n"
+"  for (int i = 0; i < 8; i++) {\n"
+"    if (i >= uSmokeN) break;\n"
+"    vec3 oc = uCam - uSmoke[i].xyz; float b = dot(oc, d), cc = dot(oc, oc) - uSmoke[i].w * uSmoke[i].w, h = b * b - cc;\n"
+"    if (h <= 0.0) continue;\n"
+"    h = sqrt(h); float seg = min(-b + h, L) - max(-b - h, 0.0);\n"
+"    if (seg > 0.0) tr *= exp(-uSmokeK[i] * seg);\n"
+"  }\n"
+"  return tr;\n"
+"}\n"
 "void main() {\n"                                                 /* uLdr: portrety w interfejsie rysuja sie od razu na ekran, wiec tonemapping robi ten shader */
 "  shade();\n"
+"  if (uSmokeN > 0 && uLdr < 0.5) oCol.rgb = mix(uSmokeCol, oCol.rgb, smokeT());\n"
 "  if (uLdr > 0.5) {\n"
 "    vec3 x = oCol.rgb * 0.85;\n"
 "    x = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);\n"
@@ -293,6 +306,7 @@ static const char *R2_FS_GRADE =
 "uniform sampler2D uScene, uDepth, uBloomA, uBloomB;\n"
 "uniform vec2 uPx; uniform vec4 uProj;\n"   /* x: 1/proj00, y: 1/proj11, z: near, w: far */
 "uniform float uAo, uExposure, uBloomOn;\n"
+"uniform mat4 uInvView; uniform vec4 uSmoke[8]; uniform float uSmokeK[8]; uniform int uSmokeN;\n"
 "in vec2 vUV; out vec4 oCol;\n"
 "float lin(float d) { float n = uProj.z, f = uProj.w; return 2.0 * n * f / (f + n - (2.0 * d - 1.0) * (f - n)); }\n"
 "vec3 posAt(vec2 uv) { float z = lin(texture(uDepth, uv).r); return vec3((uv * 2.0 - 1.0) * uProj.xy * z, -z); }\n"
@@ -319,10 +333,21 @@ static const char *R2_FS_GRADE =
 "  }\n"
 "  return clamp(1.0 - occ / 12.0 * 1.4, 0.0, 1.0);\n"
 "}\n"
+"float smokeT(vec3 pv) {\n"                                       /* dym miedzy kamera a pikselem: SSAO nie rysuje konturow schowanych przedmiotow */
+"  vec3 cam = uInvView[3].xyz, w = (uInvView * vec4(pv, 1.0)).xyz, d = w - cam; float L = length(d), tr = 1.0; d /= max(L, 1e-4);\n"
+"  for (int i = 0; i < 8; i++) {\n"
+"    if (i >= uSmokeN) break;\n"
+"    vec3 oc = cam - uSmoke[i].xyz; float b = dot(oc, d), h = b * b - dot(oc, oc) + uSmoke[i].w * uSmoke[i].w;\n"
+"    if (h <= 0.0) continue;\n"
+"    h = sqrt(h); float seg = min(-b + h, L) - max(-b - h, 0.0);\n"
+"    if (seg > 0.0) tr *= exp(-uSmokeK[i] * seg);\n"
+"  }\n"
+"  return tr;\n"
+"}\n"
 "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\n"
 "void main() {\n"
 "  vec3 c = texture(uScene, vUV).rgb;\n"
-"  float ao = uAo > 0.001 ? mix(1.0, ssao(), uAo) : 1.0;\n"
+"  float ao = uAo > 0.001 ? mix(1.0, ssao(), uAo * (uSmokeN > 0 ? smokeT(posAt(vUV)) : 1.0)) : 1.0;\n"
 "  c *= ao;\n"
 "  if (uBloomOn > 0.5) c += (texture(uBloomA, vUV).rgb * 0.5 + texture(uBloomB, vUV).rgb * 0.8) * 0.35;\n"
 "  c = aces(c * uExposure);\n"
@@ -567,9 +592,24 @@ static void r2Quad(void)
 }
 
 static void r2Tex2(int unit, unsigned tex) { r2ActiveTexture(GL_TEXTURE0 + unit); glBindTexture(GL_TEXTURE_2D, tex); }
-#define R2U(p, n) r2GetUniformLocation(p, n)
+static int r2UCached(unsigned p, const char *n)           /* polozenie uniformu z pamieci (nazwy to stale napisy: klucz to program i wskaznik) */
+{
+    static struct { unsigned p; const char *n; int loc; } c[256];
+    unsigned h = ((unsigned)(size_t)n * 2654435761u ^ p * 40503u) & 255u;
+    int k;
+    for (k = 0; k < 256; k++, h = (h + 1) & 255u) {
+        if (c[h].n == n && c[h].p == p) return c[h].loc;
+        if (!c[h].n) { c[h].p = p; c[h].n = n; c[h].loc = r2GetUniformLocation(p, n); return c[h].loc; }
+    }
+    return r2GetUniformLocation(p, n);
+}
+#define R2U(p, n) r2UCached(p, n)
 
 /* pass: 0 glowny, 1 cien; sceneFn rysuje swiat, weaponFn bron (po skopiowaniu glebi) */
+static int r2ShadowForce;                            /* 1: nastepna klatka rysuje mape cienia na pewno (zmiana mapy) */
+static float r2Smoke[8][5];                          /* chmury dymu: srodek, promien, gestosc (1/m); wypelnia gra przed klatka */
+static int r2SmokeN;
+static float r2SmokeCol = 0.15f;
 static void r2Frame(V3 cam, float near_, float far_, void (*sceneFn)(int pass), void (*weaponFn)(void), const float sky[3])
 {
     float proj[16], view[16], inv[16], lightV[16], lightP[16], lightVP[16], L[3], up[3] = { 0, 1, 0 }, X[3], Y[3], c[3];
@@ -602,6 +642,13 @@ static void r2Frame(V3 cam, float near_, float far_, void (*sceneFn)(int pass), 
         for (k = 0; k < 4; k++) s += lightP[k * 4 + j] * lightV[i * 4 + k];
         lightVP[i * 4 + j] = s;
     }
+    {                                                   /* mapa cienia co druga klatke: swiat stoi, a cienie postaci spozniaja sie o 1 klatke (niewidoczne); macierz z klatki, w ktorej powstala */
+        static float shadowVP[16]; static int shadowOdd, shadowW;
+        static V3 shadowCam;
+        if (fabsf(cam.x - shadowCam.x) + fabsf(cam.z - shadowCam.z) > 2.0f) r2ShadowForce = 1;     /* skok kamery (odrodzenie, obserwacja): od razu nowa mapa */
+        if (r2Q < 2 || !shadowW || !(shadowOdd ^= 1) || r2ShadowForce) { shadowW = r2Q >= 2; r2ShadowForce = 0; shadowCam = cam; memcpy(shadowVP, lightVP, sizeof shadowVP); }
+        else { memcpy(lightVP, shadowVP, sizeof shadowVP); goto shadowDone; }
+    }
     if (r2Q >= 2) {                                     /* mapa cienia: tylko w pelnej jakosci */
         PROF_B(PF_SHADOW); PROF_GB(0);
         r2BindFramebuffer(GL_FRAMEBUFFER, r2fShadow);
@@ -618,6 +665,7 @@ static void r2Frame(V3 cam, float near_, float far_, void (*sceneFn)(int pass), 
         glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
         PROF_GE(0); PROF_E(PF_SHADOW);
     }
+shadowDone:
 
     /* --- glowny przebieg do bufora HDR */
     PROF_B(PF_SCENE); PROF_GB(1);
@@ -648,6 +696,16 @@ static void r2Frame(V3 cam, float near_, float far_, void (*sceneFn)(int pass), 
     r2Uniform1f(R2U(r2pLit, "uShadowOn"), r2Q >= 2 ? 1.0f : 0.0f);
     r2Uniform1f(R2U(r2pLit, "uFogDen"), r2Env.fogDen);
     r2Uniform1f(R2U(r2pLit, "uTexel"), 1.0f / R2_SHADOW);
+    {
+        static const char *sn[8] = { "uSmoke[0]", "uSmoke[1]", "uSmoke[2]", "uSmoke[3]", "uSmoke[4]", "uSmoke[5]", "uSmoke[6]", "uSmoke[7]" };
+        static const char *sk[8] = { "uSmokeK[0]", "uSmokeK[1]", "uSmokeK[2]", "uSmokeK[3]", "uSmokeK[4]", "uSmokeK[5]", "uSmokeK[6]", "uSmokeK[7]" };
+        for (i = 0; i < r2SmokeN; i++) {
+            r2Uniform4f(R2U(r2pLit, sn[i]), r2Smoke[i][0], r2Smoke[i][1], r2Smoke[i][2], r2Smoke[i][3]);
+            r2Uniform1f(R2U(r2pLit, sk[i]), r2Smoke[i][4]);
+        }
+        r2Uniform1i(R2U(r2pLit, "uSmokeN"), r2SmokeN);
+        r2Uniform3f(R2U(r2pLit, "uSmokeCol"), r2SmokeCol, r2SmokeCol, r2SmokeCol * 1.04f);
+    }
     r2ActiveTexture(GL_TEXTURE0);
     r2Mat(1.0f, 0.0f, 0); r2TexFlag(0);
     sceneFn(0);
@@ -655,6 +713,7 @@ static void r2Frame(V3 cam, float near_, float far_, void (*sceneFn)(int pass), 
     r2BindFramebuffer(GL_FRAMEBUFFER, r2fScene);
     if (weaponFn) {                                  /* bron w przednim 2% glebi (bez czyszczenia bufora): SSAO liczy cien z broni, nie ze swiata za nia */
         r2Uniform1f(R2U(r2pLit, "uShadowOn"), 0.0f);
+        r2Uniform1i(R2U(r2pLit, "uSmokeN"), 0);          /* bron widac w dymie (jak w CS) */
         r2Mat(0.55f, 0.0f, 0);
         weaponKeepDepth = 1; glDepthRange(0.0, 0.02);
         weaponFn();
@@ -702,6 +761,13 @@ static void r2Frame(V3 cam, float near_, float far_, void (*sceneFn)(int pass), 
     r2Uniform1f(R2U(r2pGrade, "uAo"), r2Q >= 2 ? AOVAL : 0.0f);
     r2Uniform1f(R2U(r2pGrade, "uBloomOn"), r2Q >= 1 ? 1.0f : 0.0f);
     r2Uniform1f(R2U(r2pGrade, "uExposure"), r2Env.exposure);
+    r2UniformMatrix4fv(R2U(r2pGrade, "uInvView"), 1, 0, inv);
+    r2Uniform1i(R2U(r2pGrade, "uSmokeN"), r2SmokeN);
+    {
+        static const char *sn[8] = { "uSmoke[0]", "uSmoke[1]", "uSmoke[2]", "uSmoke[3]", "uSmoke[4]", "uSmoke[5]", "uSmoke[6]", "uSmoke[7]" };
+        static const char *sk[8] = { "uSmokeK[0]", "uSmokeK[1]", "uSmokeK[2]", "uSmokeK[3]", "uSmokeK[4]", "uSmokeK[5]", "uSmokeK[6]", "uSmokeK[7]" };
+        for (i = 0; i < r2SmokeN; i++) { r2Uniform4f(R2U(r2pGrade, sn[i]), r2Smoke[i][0], r2Smoke[i][1], r2Smoke[i][2], r2Smoke[i][3]); r2Uniform1f(R2U(r2pGrade, sk[i]), r2Smoke[i][4]); }
+    }
     r2Quad();
 
     /* --- FXAA na ekran */

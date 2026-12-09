@@ -2965,6 +2965,33 @@ static void scenePass(int shadow)
     scenePassInner(shadow);
     cullActive = 0;
 }
+/* kamera w chmurze: szara zaslona na caly kadr (niebo i to, czego klaby z bliska nie zakryja); bron rysuje sie na niej */
+static void smokeVeil(void)
+{
+    int i;
+    float a = 0, sh = 0.57f;
+    for (i = 0; i < MAX_CLOUDS; i++) {
+        float r, d, k;
+        if (clouds[i].t <= 0 || (r = cloudRadius(&clouds[i])) < 0.05f) continue;
+        d = len(sub(sceneCamPos, add(clouds[i].p, v3(0, 1.3f, 0))));
+        k = clampf((r * 1.15f - d) / (r * 0.45f), 0, 1) * clampf(clouds[i].t / 1.2f, 0, 1);
+        if (k > a) a = k;
+    }
+    if (a <= 0.001f) return;
+#ifdef R2_BUILD
+    if (r2Ok && r2On) sh = 0.34f;
+#endif
+    glPushMatrix(); glLoadIdentity();
+    glDisable(GL_DEPTH_TEST); glDisable(GL_TEXTURE_2D);
+    glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glDepthMask(GL_FALSE);
+    glColor4f(sh, sh, sh + 0.01f, a * 0.985f);
+    glBegin(GL_QUADS);
+    glVertex3f(-1, -1, -0.06f); glVertex3f(1, -1, -0.06f); glVertex3f(1, 1, -0.06f); glVertex3f(-1, 1, -0.06f);
+    glEnd();
+    glDepthMask(GL_TRUE); glDisable(GL_BLEND); glEnable(GL_DEPTH_TEST);
+    glPopMatrix();
+}
 /* bron zawsze w zwyklym kacie widzenia */
 static void sceneWeapon(void)
 {
@@ -2972,6 +2999,7 @@ static void sceneWeapon(void)
     glLoadIdentity();
     glFrustum(-0.05f * tanf(37.0f * PI / 180) * sceneAspect, 0.05f * tanf(37.0f * PI / 180) * sceneAspect, -0.05f * tanf(37.0f * PI / 180), 0.05f * tanf(37.0f * PI / 180), 0.05, 420);
     glMatrixMode(GL_MODELVIEW);
+    smokeVeil();
     if (carryId >= 0) return;                       /* niesie ciało: bron schowana, rece sa pod cialem */
     drawWeapon();
 }
@@ -3006,6 +3034,7 @@ static void drawGfxMode(void)
 
 static void render(void)
 {
+    int i;
     float aspect = (float)winW / (float)(winH > 0 ? winH : 1);
     int menuCam = state == ST_MENU || state == ST_SELECT || state == ST_MAP || state == ST_NET || state == ST_LOBBY;
     float half = menuCam || pdead ? 37.0f : viewHalf();
@@ -3058,6 +3087,15 @@ static void render(void)
         float sk[3];
         sk[0] = mapSet[curMap].sky[0] / 255.0f; sk[1] = mapSet[curMap].sky[1] / 255.0f; sk[2] = mapSet[curMap].sky[2] / 255.0f;
         bombLightUpdate();
+        r2SmokeN = 0;
+        for (i = 0; i < MAX_CLOUDS && !menuCam; i++) {            /* dym w shaderze: zaslania wszystko, co w chmurze i za nia (rowniez z bliska i od srodka) */
+            float r;
+            if (clouds[i].t <= 0 || (r = cloudRadius(&clouds[i])) < 0.05f) continue;
+            r2Smoke[r2SmokeN][0] = clouds[i].p.x; r2Smoke[r2SmokeN][1] = clouds[i].p.y + 1.3f; r2Smoke[r2SmokeN][2] = clouds[i].p.z;
+            r2Smoke[r2SmokeN][3] = r * 1.15f; r2Smoke[r2SmokeN][4] = 1.8f * clampf(clouds[i].t / 1.2f, 0, 1);
+            r2SmokeN++;
+        }
+        r2SmokeCol = powf(0.34f, 2.2f) * 1.6f;
         r2Frame(cam, 0.05f, 220.0f, scenePass, menuCam ? NULL : sceneWeapon, sk);
     } else
 #endif

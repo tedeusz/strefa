@@ -268,6 +268,7 @@ for _z in range(17, 51):                 # linia traw od domku zabaw az do front
         if _x in (XL(_z) + 5, XL(_z) + 6): continue
         if _z == 30 and _x > XL(_z) + 6: continue
         if _x in (17, 18) and _z in (20, 21): continue             # stol piknikowy
+        if _x == 18 and 30 <= _z <= 44: continue                   # pod daszkiem zachodnim (slupy w tej kolumnie) bez traw
         putn(_x, _z, 'S')
 put(8, 46, 'U'); put(12, 50, 'G'); put(10, 50, 'G'); put(16, 50, 'G'); put(7, 48, 'H')
 # salon i kuchnia
@@ -335,6 +336,18 @@ def roof_pieces(u0, u1, ybot, ytop, face):
 DECO.append(('G', 27.0 + SXM, EAVE, (59.8 + 74.7) / 2, 26.4, RISE, 74.7 - 59.8, (62, 54, 56), 16, (246, 242, 234)))
 DECO.append(('G', 27.0 + SXM, EAVE, (74.7 + 80.0) / 2, 26.4, RISE, 80.0 - 74.7, (62, 54, 56), 8 | 16 | 32, (42, 242, 234)))
 DECO.append(('G', 27.0 + SXM, EAVE, (80.0 + 90.2) / 2, 26.4, RISE, 90.2 - 80.0, (62, 54, 56), 8, (246, 242, 234)))
+# daszek zachodni wg projektu: przedluzenie dachu nad pasem wzdluz sciany zachodniej (ok. 2 m od muru, okap ok. +2,3) na dwoch murowanych slupach
+# polac jednospadowa ('G' z ucieta polacia wschodnia: 32 + dlugosc ciecia w c[3] * 0,1 m), schowana pod okapem glownego dachu
+_LT_X, _LT_Y, _LT_HU = 14.0, 10.0, 4.5                                 # gorna krawedz przy murze, pol "rozpietosci" (bez okapu 1,3)
+_LT_LOW = YR(2.3) + 1.3 * (_LT_Y - YR(2.3)) / (_LT_HU + 1.3)           # wysokosc na krawedzi bez okapu
+DECO.append(('G', _LT_X + SXM, _LT_LOW, 75.0, 2 * _LT_HU, _LT_Y - _LT_LOW, 30.4, (62, 54, 56), 8 | 16 | 32, (int(_LT_HU / S_V * 10) + 1, 236, 230)))
+_LT_BY = _LT_Y - (_LT_Y - _LT_LOW) / _LT_HU * (_LT_X - 9.6) - 0.3       # spod polaci nad belka
+box(9.6, 75.0, 0.6, 30.4, _LT_BY - 0.6, 0.6, (62, 64, 70))              # belka pod okapem daszka (antracyt jak obrobki)
+box(11.8, 60.0, 4.4, 0.35, _LT_BY + 0.3, 0.3, (62, 64, 70)); box(11.8, 90.0, 4.4, 0.35, _LT_BY + 0.6, 0.3, (62, 64, 70))   # belki od muru do slupow
+for _pz in (60.6, 89.4):                                               # murowane slupy (szara cegla) na rogach daszka, z kolizja
+    box(9.6, _pz, 1.05, 1.05, 0.0, _LT_BY - 0.6, (172, 172, 176), 1)
+    for _k in range(1, int((_LT_BY - 0.6) / 0.5)): box(9.6, _pz, 1.07, 1.07, _k * 0.5, 0.04, (132, 132, 138))   # spoiny
+    box(9.6, _pz, 1.25, 1.25, _LT_BY - 0.75, 0.15, (150, 150, 156))
 box(29.0, 70.0, 2.8, 2.8, RU(30.4), EAVE + RISE + 1.2 - RU(30.4), (112, 110, 108)); box(29.0, 70.0, 3.3, 3.3, EAVE + RISE + 1.2, 0.35, (60, 58, 60))   # komin wschodni (projekt: x 4,8-5,4 m, z ok. 4 m)
 box(23.5, 76.0, 2.4, 2.4, RU(22.3), EAVE + RISE + 1.0 - RU(22.3), (236, 234, 228)); box(23.5, 76.0, 2.9, 2.9, EAVE + RISE + 1.0, 0.35, (60, 58, 60))   # komin zachodni, tynkowany (projekt: x 2,8-3,4 m, z ok. 7-8 m)
 # ---- elewacje: biala elewacja z antracytowym cokolem (nakladki bez kolizji, przylegle do murow), okna, drzwi, brama, panele PV
@@ -616,9 +629,9 @@ def wood(face, plane, u, w, y0, h, col=WOODC):
     for _k in range(1, int(h / 0.45)): lbox(face, plane, u, 0.08, 0.03, w, y0 + _k * 0.45, 0.04, tuple(int(c * 0.72) for c in col))
 def roof_window(side, zc, w=1.3):
     surf = lambda s: EAVE + RISE - s * RISE / HU
-    for _i in range(5):
+    for _i in range(5):                                       # szyba okna dachowego z 5 pasow (schodki wzdluz polaci): jedna szyba do rozbicia (4 + 128: kolejny pas tej samej, 32: szyba dachowa - malo przezroczysta, pod nia polac)
         s = 5.6 + _i * 0.3
-        box(27.0 + side * s, zc, 0.30, w, surf(s) - 0.1, 0.2, (116, 164, 208))
+        box(27.0 + side * s, zc, 0.30, w, surf(s) - 0.1, 0.2, (116, 164, 208), 4 | 32 | (128 if _i else 0))
     for s in (5.45, 7.25):
         box(27.0 + side * s, zc, 0.22, w + 0.3, surf(s) - 0.12, 0.26, (60, 64, 72))
     for dz in (-w / 2 - 0.08, w / 2 + 0.08): box(27.0 + side * 6.4, zc + dz, 2.1, 0.14, surf(6.4) - 0.14, 0.26, (60, 64, 72))
@@ -716,12 +729,15 @@ vein(17.0, 79.9, 1.8, 0.03, FL + 0.9); vein(19.0, 79.6, 0.04, 0.9, FL + 0.9)
 box(17.7, 80.38, 5.4, 0.04, FL + 1.0, 0.9, (196, 212, 224))                                                            # lustrzana plytka nad blatem
 box(17.7, 80.05, 5.4, 0.7, FL + 1.95, 0.9, WHT)                                                                         # szafki gorne (dwie pary drzwi)
 for _ux in (16.3, 17.7, 19.1): box(_ux, 79.68, 0.02, 0.02, FL + 1.97, 0.86, (214, 214, 212))
-box(21.6, 79.55, 2.4, 1.7, FL, 2.5, WHT, 1)                                                                             # wysoka zabudowa: lodowka i spizarka (biale, polysk)
-box(21.6, 78.69, 0.02, 0.02, FL + 0.05, 2.4, (214, 214, 212)); box(21.6, 78.69, 2.3, 0.02, FL + 1.75, 0.02, (214, 214, 212))
-box(23.6, 79.6, 1.6, 1.6, FL, 2.5, WHT, 1)                                                                              # wieza: mikrofala nad piekarnikiem
-lbox('N', 78.8, 23.6, 0.0, 0.07, 1.4, FL + 1.25, 0.6, (232, 232, 236)); lbox('N', 78.8, 23.4, 0.07, 0.015, 0.8, FL + 1.3, 0.5, (28, 30, 38)); lbox('N', 78.8, 24.05, 0.07, 0.015, 0.3, FL + 1.3, 0.5, (60, 64, 72))
-lbox('N', 78.8, 23.6, 0.0, 0.07, 1.4, FL + 0.45, 0.75, (232, 232, 236)); lbox('N', 78.8, 23.6, 0.07, 0.015, 1.1, FL + 0.55, 0.5, (22, 22, 28)); lbox('N', 78.8, 23.6, 0.085, 0.04, 1.2, FL + 1.1, 0.04, (190, 192, 196))
-for _k, _c in enumerate(((236, 230, 220), (200, 196, 186))): lbox('N', 78.8, 23.35 + _k * 0.35, 0.1, 0.02, 0.28, FL + 0.6, 0.55, _c)   # sciereczki na drzwiach piekarnika
+# wysoka zabudowa od kolumny z obrazkami (od lewej patrzac z kuchni): 1. lodowka z zamrazarka (dzielony bialy front: gora lodowka, dol zamrazarka),
+# 2. spizarka, 3. wieza z mikrofala nad piekarnikiem; nad slupkami zabudowa do sufitu laczy sie z kolumna
+box(23.2, 79.55, 2.4, 1.7, FL, 2.5, WHT, 1)                                                                             # lodowka z zamrazarka i spizarka (biale fronty, polysk)
+box(23.2, 78.69, 0.02, 0.02, FL + 0.05, 2.4, (214, 214, 212)); box(23.2, 78.69, 2.3, 0.02, FL + 0.85, 0.02, (214, 214, 212))   # podzial frontow (lodowka / zamrazarka)
+box(21.2, 79.6, 1.6, 1.6, FL, 2.5, WHT, 1)                                                                              # wieza: mikrofala nad piekarnikiem (3. slupek)
+lbox('N', 78.8, 21.2, 0.0, 0.07, 1.4, FL + 1.25, 0.6, (232, 232, 236)); lbox('N', 78.8, 21.0, 0.07, 0.015, 0.8, FL + 1.3, 0.5, (28, 30, 38)); lbox('N', 78.8, 21.65, 0.07, 0.015, 0.3, FL + 1.3, 0.5, (60, 64, 72))
+lbox('N', 78.8, 21.2, 0.0, 0.07, 1.4, FL + 0.45, 0.75, (232, 232, 236)); lbox('N', 78.8, 21.2, 0.07, 0.015, 1.1, FL + 0.55, 0.5, (22, 22, 28)); lbox('N', 78.8, 21.2, 0.085, 0.04, 1.2, FL + 1.1, 0.04, (190, 192, 196))
+for _k, _c in enumerate(((236, 230, 220), (200, 196, 186))): lbox('N', 78.8, 20.95 + _k * 0.35, 0.1, 0.02, 0.28, FL + 0.6, 0.55, _c)   # sciereczki na drzwiach piekarnika
+box(22.4, 79.55, 4.0, 1.7, FL + 2.5, DK - FL - 2.5, WHT, 1)                                                           # zabudowa nad slupkami do sufitu, polaczona z kolumna
 box(25.2, 79.3, 1.6, 1.4, FL, DK - FL, (246, 246, 244), 1)                                                           # kolumna przy wejsciu z przedpokoju
 # obrazki na kolumnie (od strony kuchni): u gory serce z rozowego pomponu na kolazu z dwiema gumkami i spinkami, nizej rysunek dziewczynki
 FRM = (250, 250, 250)

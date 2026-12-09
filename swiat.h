@@ -1498,6 +1498,7 @@ static void drawGlassDeco(void)
         float x0, x1, y0, y1, z0, z1;
         if (e->k != 'B' || !((e->f & 16) || ((e->f & 4) && !glassDecoBroken(i)))) continue;   /* 16: szklana balustrada (nie do rozbicia) */
         if ((e->f & 16) && e->c[1] < 170) glColor4f(e->c[0] / 255.0f, e->c[1] / 255.0f, e->c[2] / 255.0f, 0.55f);   /* folia (tunel): kolorowa, mniej przezroczysta */
+        else if (e->f & 32) glColor4f(e->c[0] / 255.0f, e->c[1] / 255.0f, e->c[2] / 255.0f, 0.85f);   /* okno dachowe: pod szyba jest polac */
         else glColor4f(0.66f, 0.82f, 0.92f, 0.28f);
         x0 = e->x - e->w / 2; x1 = e->x + e->w / 2; y0 = e->y; y1 = e->y + e->h; z0 = e->z - e->d / 2; z1 = e->z + e->d / 2;
         glVertex3f(x0, y0, z0); glVertex3f(x1, y0, z0); glVertex3f(x1, y1, z0); glVertex3f(x0, y1, z0);
