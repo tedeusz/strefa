@@ -6,6 +6,10 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.35
+
+- Otwierane drzwi, furtki i bramy pchają to, co stoi na drodze skrzydła, tak jak prawdziwe drzwi: postacie, broń na ziemi, przedmioty i zwłoki przesuwają się po łuku przed skrzydłem, a przyciśnięte do ściany zsuwają się po skrzydle poza jego koniec. Gdy jest za ciasno, postać przechodzi na najbliższe wolne miejsce; skrzydło czeka najwyżej 1,5 s.
+
 ## Nowości w 2.14.34
 
 - Rezydencja: strefa zakupów Jasnych obejmuje też drugi start przed tylną furtką (na wschodzie, promień 7 m jak przy głównym starcie).

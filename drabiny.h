@@ -462,6 +462,69 @@ static int doorClearWay(DoorR *d, float dt)
     return held;
 }
 
+/* otwieranie: skrzydlo obraca sie wokol zawiasu i pcha to, co stoi na jego drodze, stycznie do luku (jak prawdziwe drzwi);
+ * przy scianie (skrzydlo prawie otwarte) przedmiot zsuwa sie wzdluz sciany poza zasieg skrzydla. 1 - postaci nie da sie przesunac (skrzydlo czeka) */
+static int doorPushPoint(const DoorR *d, int k, float th0, float th1, V3 *p, float pad, int actor)
+{
+    float sg = k ? -1.0f : 1.0f, L = doorLeafLenK(d, k);
+    float hx = d->cx - sg * d->ux * d->len * 0.5f, hz = d->cz - sg * d->uz * d->len * 0.5f;
+    float ux = sg * d->ux, uz = sg * d->uz, nx = d->nx * d->swing, nz = d->nz * d->swing;
+    float a = (p->x - hx) * ux + (p->z - hz) * uz, b = (p->x - hx) * nx + (p->z - hz) * nz, r = sqrtf(a * a + b * b), phi, ph, rr;
+    V3 q;
+    if (r < 0.05f || r > L + pad || a < -pad) return 0;
+    phi = atan2f(b, a);
+    ph = pad / fmaxf(r, pad);                                  /* kat zajmowany przez promien postaci/przedmiotu */
+    if (phi < th0 - ph - 0.02f || phi > th1 + ph) return 0;    /* poza lukiem, ktory skrzydlo zakresla w tej klatce */
+    phi = th1 + ph + 0.01f; rr = r;
+    if (phi > PI * 0.5f - ph) { rr = L + pad + 0.05f; phi = PI * 0.5f - pad / rr; }   /* skrzydlo docisnieteby go do sciany: zsuwa sie po skrzydle poza jego koniec */
+    q = v3(hx + (ux * cosf(phi) + nx * sinf(phi)) * rr, p->y, hz + (uz * cosf(phi) + nz * sinf(phi)) * rr);
+    if (actor && overlaps(q, 1.7f)) {                          /* za nim przeszkoda: probuje odsunac sie dalej od zawiasu */
+        float r2 = L + pad + 0.05f, f2 = fminf(phi, PI * 0.5f - pad / r2);
+        V3 q2 = v3(hx + (ux * cosf(f2) + nx * sinf(f2)) * r2, p->y, hz + (uz * cosf(f2) + nz * sinf(f2)) * r2);
+        if (overlaps(q2, 1.7f)) {                            /* ciasno (mebel, sciana): najblizsze wolne miejsce poza lukiem skrzydla */
+            int rr2, kk;
+            for (rr2 = 1; rr2 <= 8; rr2++)
+                for (kk = 0; kk < 16; kk++) {
+                    float an = kk * PI / 8;
+                    V3 t = v3(p->x + cosf(an) * rr2 * 0.2f, p->y, p->z + sinf(an) * rr2 * 0.2f);
+                    float ta = (t.x - hx) * ux + (t.z - hz) * uz, tb = (t.x - hx) * nx + (t.z - hz) * nz;
+                    if (overlaps(t, 1.7f)) continue;
+                    if (ta > -pad && tb > -pad && sqrtf(ta * ta + tb * tb) < L + pad) continue;     /* wciaz w zasiegu skrzydla */
+                    p->x = t.x; p->z = t.z;
+                    return 0;
+                }
+            return 1;
+        }
+        q = q2;
+    }
+    p->x = q.x; p->z = q.z;
+    return 0;
+}
+static int doorPushOpen(DoorR *d, float th0, float th1)
+{
+    int i, k, stuck = 0;
+    if (d->sect || d->kind == 1) return 0;                     /* brama sekcyjna jedzie do gory: nikogo nie pcha */
+    for (k = 0; k < d->nleaf; k++) {
+        for (i = 0; i <= nbots; i++) {
+            int id = i == nbots ? PLAYER : i;
+            V3 p;
+            if (id == PLAYER) { if (pdead) continue; p = ppos; }
+            else { if (!bots[id].alive && body[id].st != BD_NONE) continue; p = bots[id].pos; }
+            if (fabsf(p.y - d->y) > 2.0f) continue;
+            {
+                int alive = id == PLAYER || bots[id].alive;
+                if (doorPushPoint(d, k, th0, th1, &p, alive ? 0.35f : 0.25f, alive)) { stuck = 1; continue; }
+            }
+            if (id == PLAYER) { ppos.x = p.x; ppos.z = p.z; } else { bots[id].pos.x = p.x; bots[id].pos.z = p.z; }
+        }
+        for (i = 0; i < MAX_DROPS; i++)
+            if (drops[i].on && fabsf(drops[i].p.y - d->y) < 2.0f) { doorPushPoint(d, k, th0, th1, &drops[i].p, 0.15f, 0); drops[i].a = drops[i].p; }
+        for (i = 0; i < MAX_ITEMS; i++)
+            if (ground[i].on && fabsf(ground[i].p.y - d->y) < 2.0f) doorPushPoint(d, k, th0, th1, &ground[i].p, 0.15f, 0);
+    }
+    return stuck;
+}
+
 static void doorSet(int i, int open, V3 from, int bySound)
 {
     DoorR *d = &door[i];
@@ -515,7 +578,11 @@ static void doorsUpdate(float dt)
             d->autoT -= dt;
             if (d->autoT <= 0) { if (doorBlocked(d)) d->autoT = 1.0f; else doorSet(i, 0, v3(d->cx, 0, d->cz), 0); }
         }
-        if (d->ang < d->tgt) d->ang = fminf(d->tgt, d->ang + step);
+        if (d->ang < d->tgt) {                                 /* otwiera sie: skrzydlo pcha to, co stoi na jego drodze; postac, ktorej nie da sie przesunac, zatrzymuje je najwyzej na 1,5 s */
+            float na = fminf(d->tgt, d->ang + step);
+            if (doorPushOpen(d, d->ang * PI * 0.5f, na * PI * 0.5f) && doorHoldT[i] < 1.5f) doorHoldT[i] += dt;
+            else d->ang = na;
+        }
         else if (d->ang > d->tgt) {                           /* zamyka sie: kto stoi na drodze, odsuwa sie sam; skrzydlo czeka na niego najwyzej 1,5 s */
             if (doorClearWay(d, dt) && doorHoldT[i] < 1.5f) doorHoldT[i] += dt;
             else d->ang = fmaxf(d->tgt, d->ang - step);
