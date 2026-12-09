@@ -888,7 +888,7 @@ for _px in (26.0 + 0.05, 28.0 - 0.05): box(_px, 109.0, 0.10, 0.10, 0.0, (0.25 + 
 
 # brama frontowa 4 m (pola 14-19 = 4,32 m): slupki po bokach skrzydel (2/3 + 1/3)
 _GPOST = (0.25 + 1.53 + 0.1) * K_
-for _px in (28.0 + 0.22, 40.0 - 0.22): box(_px, 109.0, 0.44, 0.1 * K_, 0.0, _GPOST, (40, 44, 50), 1)
+for _px in (28.0 + 0.22, 40.0 - 0.22): box(_px, 109.0, 0.44, 0.1 * K_, 0.0, _GPOST, (40, 44, 50))
 # ---- pojemniki na odpady (240 l: 0,58 x 0,73 x 1,07 m) rzedem przy wschodnim plocie, tuz za brama wjazdowa: 3 brazowe, 2 czarne, zolty, zielony
 for _i, _c in enumerate(((126, 66, 46), (126, 66, 46), (126, 66, 46), (46, 48, 52), (46, 48, 52), (232, 194, 40), (52, 120, 66))):   # kolory wg zdjecia (brazowe przy bramie)
     _bz = 109.0 - 0.12 * K_ - 0.29 * K_ - _i * 0.64 * K_                           # od plotu frontowego na polnoc
@@ -929,7 +929,7 @@ spruce(SP2[0], SP2[1], 2.4)                                                     
 # ---- tyl dzialki (wymiary realne, m * K_; wsp. bezwzgl. starej ramki) wg zdjec
 BLK, CON = (28, 30, 34), (176, 176, 172)
 _gx0, _gx1, _gz = GX0 - SXM, GX1 - SXM, GZ
-for _px in (_gx0 + 0.22, _gx1 - 0.22): box(_px, _gz, 0.44, R_(0.1), 0.0, _GPOST, (40, 44, 50), 1)   # slupki bramy tylnej
+for _px in (_gx0 + 0.22, _gx1 - 0.22): box(_px, _gz, 0.44, R_(0.1), 0.0, _GPOST, (40, 44, 50))      # slupki bramy tylnej (bez kolizji - boty sie nie klinuja)
 # latarnia uliczna za plotem, na zachod od bramy (wysoki slup z wysiegnikiem)
 abox(LAMP[0], LAMP[1], R_(0.16), R_(0.16), 0.0, R_(6.2), (200, 202, 206), 1)
 for _k in range(6): abox(LAMP[0] + R_(0.12 * _k), LAMP[1], R_(0.14), R_(0.08), R_(6.2 + 0.06 * _k - 0.012 * _k * _k), R_(0.08), (200, 202, 206))
@@ -1099,6 +1099,7 @@ box((2.0 * XLO + 2.0 * XHI) / 2 - SXM, (110.0 + 2.0 * (ZHI - 1)) / 2, 2.0 * (XHI
 for _c in range(XLO + 1, XHI - 1):
     _r1 = max([r for r in range(ZLO, 55) if ROADC(_c, r)], default=ZLO)
     box(2.0 * _c + 1.0 - SXM, (2.0 * (ZLO + 1) + 2.0 * (_r1 + 1)) / 2, 2.02, 2.0 * (_r1 - ZLO), 0.0, 0.02, (122, 100, 74))
+DECO.append(('W', SH_X0 - 3.0, 0.0, SH_Z0 + SHD + 3.0, 0.1, 0.1, 0.1, (0, 0, 0), 0, (0, 0, 0)))   # punkt objazdu: 1-2 Jasnych idzie na lewo (na zachod od garazu)
 DECO.append(('Q', 2.0 * WKC + 1.0, 0.0, 2.0 * (WKR - 2) + 1.0, 0.1, 0.1, 0.1, (0, 0, 0), 0, (0, 0, 0)))   # znacznik: jeden losowy Jasny startuje przed tylna furtka (droga)
 # ---- ogrodzenie panelowe: panele 2,5 m na cokole (linie granic jak na mapce; skrajne panele krotsze), slupek na poczatku kazdego panelu
 PANEL, PH = 2.5 * K_, 1.53 * K_
@@ -1276,7 +1277,7 @@ def _shift(L):
 JROW = max(ZLO + 2, GR - 4)
 LAYOUT = _shift(U(name='Dom', w=W_, h=H_, real=S_V,
   t=_sh((15, 60, 19, 60)),   # start Ciemnych naprzeciw bramy (furtka - pole 13 - tylko dla najblizszego)
-  j=(GC0, JROW, GC0 + 4, JROW), a=_sh((8, 33, 10, 36)), b=(19, 13, 23, 15), au=0, bu=0, jk=0, slack=120,   # Jasni startuja za tylna brama (1:1, ok. 90 m od ulicy): przewage Ciemnych wyrowna balans (odlozony)
+  j=(GC0 + 1, JROW, GC0 + 5, JROW), a=_sh((8, 33, 10, 36)), b=(19, 13, 23, 15), au=0, bu=0, jk=0, slack=120,   # Jasni startuja za tylna brama (1:1, ok. 90 m od ulicy): przewage Ciemnych wyrowna balans (odlozony)
  
   dig=rects(), wall=[], lv=lv, ladders=[], doors=[_sh(d[:4]) + tuple(d[4:]) for d in DOORS], windows=WINDOWS,
   A=[((13 + SX, 42), (10 + SX, 33)), ((13 + SX, 41), (9 + SX, 35))], B=[((19, 40), (19, 20)), ((XL(34) + 5, 34), (20, 17))], mid=(13 + SX, 41),

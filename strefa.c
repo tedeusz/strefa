@@ -117,6 +117,7 @@ typedef struct {
     V3 vel;                              /* predkosc: bot rozpedza sie i hamuje */
     float aimYaw, turnV;                 /* dokad chce patrzec; predkosc obrotu (yaw to rzeczywisty kierunek) */
     float lost, side1;                   /* ile jeszcze celuje tam, gdzie zniknal wrog; w ktora strone byl ostatni krok */
+    int detour;                          /* Jasny idzie najpierw przez punkt 'W' z dekoracji mapy (inna droga niz reszta) */
     int rotTo;                           /* bombsite+1, na ktory ma przejsc po okrzyku "widze bombe" (0: nic); czeka na koniec walki */
     float rotWait, seeBomb;              /* ile juz czeka z ta zmiana; ile nieprzerwanie widzi bombe */
     int lad, ladUp;                      /* drabina+1, na ktorej wisi (0: zadna); w gore? (drabiny.h) */

@@ -863,6 +863,17 @@ static void botObjective(int i, float dt)
         b->rotTo = 0;
         if (b->post != s) { b->post = s; b->rotT = -6.0f; b->hunt = 0; botNewHold(b); }
     }
+    if (b->detour) {                                    /* czesc Jasnych rusza inna droga: najpierw do punktu 'W' (np. Rezydencja: na zachod od garazu) */
+        int nd, k;
+        const Deco *dk = mapDeco(&mapSet[curMap], &nd);
+        for (k = 0; dk && k < nd; k++) if (dk[k].k == 'W') break;
+        if (!dk || k >= nd) b->detour = 0;
+        else {
+            V3 w = cellCenter((int)(dk[k].x / CELL), (int)(dk[k].z / CELL));
+            if (botGo(i, w, speed, dt, 0, 1) || flatDist(b->pos, w) < 1.5f) b->detour = 0;
+            return;
+        }
+    }
     botRotate(i, dt);
     if (botGo(i, b->hold, speed, dt, 0, 0)) {
         botGuard(b, dt);

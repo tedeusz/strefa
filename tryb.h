@@ -275,6 +275,15 @@ static void startRound(void)
                 V3 q = nodePos(spawnNode(cell));
                 pick = cand[rand() % nn];
                 if (pick == PLAYER) ppos = q; else bots[pick].pos = q;
+                for (i = 0; i < nbots; i++) bots[i].detour = 0;
+                {                                               /* 1-2 inne boty Jasnych ida na lewo (punkt 'W'), reszta najkrotsza droga */
+                    int want = 1 + rand() % 2, got = 0, tries;
+                    for (tries = 0; tries < 40 && got < want; tries++) {
+                        int c2 = cand[rand() % nn];
+                        if (c2 == pick || c2 == PLAYER || bots[c2].detour) continue;
+                        bots[c2].detour = 1; got++;
+                    }
+                }
             }
             break;
         }

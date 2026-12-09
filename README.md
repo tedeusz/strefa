@@ -6,6 +6,13 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.27
+
+Rezydencja (pozostałe mapy bez zmian):
+
+- Słupki bram (tylnej i frontowej) bez kolizji – skrzydła bramy i tak zamykają przejście, a boty nie klinują się już na słupku. Start Jasnych przesunięty o pole na wschód, na środek bramy.
+- Jaśni dzielą się na starcie: 1–2 losowe boty idą najpierw na lewo (zachodnią stroną garażu), reszta najkrótszą drogą, jeden startuje przed tylną furtką.
+
 ## Nowości w 2.14.26
 
 Rezydencja (pozostałe mapy bez zmian):
