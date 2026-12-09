@@ -658,29 +658,56 @@ human_scale(_HS1)
 # ---------------------------------------------------------------- wnetrza wg planow i panoramy (parter)
 import math
 MARB, MARBV, SOFA, SOFA2, GOLD2 = (238, 236, 232), (170, 172, 182), (200, 170, 172), (184, 152, 156), (196, 150, 56)   # kanapy: welur pudrowy roz (wg zdjecia)
-PINKB, GREYC, DARK = (230, 96, 150), (168, 162, 146), (26, 26, 30)
+PINKB, GREYC, DARK = (230, 96, 150), (240, 238, 232), (26, 26, 30)
 _HS0 = len(DECO)                                            # od tego miejsca wyposazenie w wysokosciach czlowieka (skalowane na koncu)
 FL = HF
 def vein(x, z, w, d, y, k=0): box(x, z, w, d, y, 0.004, MARBV)
-# -- kuchnia (wiersze 38-39, x 16-28): zlew pod oknem zachodnim, ciag szafek pod sciana poludniowa, wieza z piekarnikiem i mikrofala
+# -- kuchnia wg zdjec (wiersze 38-39, x 16-28): ciag szafek wzdluz sciany zachodniej od naroznika do drzwi tarasowych (zlew pod oknem,
+#    na polnoc od okna kolumna otwartych polek i wysoka szafka gorna, ekspres i czajnik na koncu blatu), w narozniku skret na sciane poludniowa;
+#    na poludniowej: szafki dolne z gornymi, wysoka zabudowa (lodowka), wieza z mikrofala i piekarnikiem, przy wejsciu z przedpokoju kolumna z obrazkami
 _m = len(DECO)
-box(16.8, 78.4, 1.6, 4.0, FL, 0.85, WHT, 1); box(16.85, 78.4, 1.7, 4.0, FL + 0.85, 0.05, MARB)              # kuchnia L: ramie zachodnie pod oknem
-cyl(16.9, 78.0, 0.5, FL + 0.9, 0.025, (236, 220, 176)); cyl(16.9, 78.0, 0.38, FL + 0.915, 0.012, (214, 196, 150))        # okragly zlew pod oknem
-box(16.2, 78.0, 0.06, 0.06, FL + 0.9, 0.5, GOLD); box(16.4, 78.0, 0.4, 0.06, FL + 1.34, 0.06, GOLD); box(16.6, 78.0, 0.05, 0.05, FL + 0.95, 0.2, GOLD)   # zloty kran
-box(16.5, 76.8, 0.8, 0.8, FL + 0.9, 0.9, WHT); box(16.85, 76.8, 0.1, 0.7, FL + 0.95, 0.75, (34, 32, 38))               # szafka na wino przy oknie
+box(16.8, 76.4, 1.6, 7.2, FL, 0.85, WHT, 1); box(16.85, 76.4, 1.7, 7.2, FL + 0.85, 0.05, MARB)              # ciag zachodni (z 72,8-80)
+for _dy in (0.3, 0.55): box(17.62, 76.4, 0.03, 6.8, FL + _dy, 0.03, (200, 200, 198))
+cyl(16.9, 77.5, 0.5, FL + 0.9, 0.025, (236, 220, 176)); cyl(16.9, 77.5, 0.38, FL + 0.915, 0.012, (214, 196, 150))        # okragly zlew pod oknem (lekko na polnoc od srodka okna)
+box(16.2, 77.5, 0.06, 0.06, FL + 0.9, 0.5, GOLD); box(16.4, 77.5, 0.4, 0.06, FL + 1.34, 0.06, GOLD); box(16.6, 77.5, 0.05, 0.05, FL + 0.95, 0.2, GOLD)   # zloty kran
+box(16.55, 73.4, 0.45, 0.55, FL + 0.9, 0.7, (236, 236, 238)); box(16.8, 73.4, 0.04, 0.45, FL + 1.2, 0.3, (60, 64, 72)); box(16.85, 73.4, 0.35, 0.5, FL + 0.9, 0.06, (210, 210, 214))   # ekspres do kawy na koncu blatu
+cyl(16.6, 74.4, 0.17, FL + 0.9, 0.32, (24, 24, 28))                                                                      # czajnik
+box(15.98, 74.65, 0.04, 3.7, FL + 1.0, 0.9, (196, 212, 224)); box(15.98, 79.75, 0.04, 0.5, FL + 1.0, 0.9, (196, 212, 224))   # lustrzane plytki (poza oknem)
+box(16.45, 76.0, 0.9, 0.8, FL + 1.45, 1.1, WHT)                                                                          # kolumna otwartych polek tuz przy oknie
+for _j in range(5): box(16.92, 76.0, 0.02, 0.6, FL + 1.52 + _j * 0.21, 0.16, (40, 40, 46))
+box(16.45, 74.2, 0.9, 2.8, FL + 1.45, 1.1, WHT)                                                                          # wysoka szafka gorna (biala, bez uchwytow)
+box(16.92, 74.2, 0.02, 0.03, FL + 1.5, 1.0, (214, 214, 212))
 shift(_m, -(2 - WT), 0)
-box(20.1, 79.55, 4.8, 1.7, FL, 0.85, WHT, 1); box(20.1, 79.5, 4.9, 1.8, FL + 0.85, 0.05, MARB)                       # ciag szafek przy scianie poludniowej
-for _dy in (0.3, 0.55): box(20.1, 78.69, 4.4, 0.03, FL + _dy, 0.03, (200, 200, 198))
-vein(19.0, 79.9, 1.8, 0.03, FL + 0.9); vein(21.0, 79.6, 0.04, 0.9, FL + 0.9)
-box(18.0, 79.8, 0.55, 0.45, FL + 0.9, 0.7, (236, 236, 238)); box(18.0, 79.55, 0.45, 0.04, FL + 1.2, 0.3, (60, 64, 72)); box(18.0, 79.5, 0.5, 0.35, FL + 0.9, 0.06, (210, 210, 214))   # ekspres do kawy
-cyl(19.4, 79.6, 0.17, FL + 0.9, 0.32, (24, 24, 28)); cyl(19.8, 79.6, 0.02, FL + 0.9, 0.34, GOLD); cyl(19.8, 79.6, 0.15, FL + 0.9, 0.02, GOLD); cyl(19.8, 79.6, 0.12, FL + 0.95, 0.26, (250, 250, 248))   # czajnik
-box(20.1, 80.38, 4.8, 0.04, FL + 1.0, 0.9, (196, 212, 224))                                                            # lustrzana plytka nad blatem
-box(20.1, 80.05, 4.8, 0.7, FL + 1.95, 0.9, WHT)                                                                         # szafka gorna
-for _i in range(2):
-    for _j in range(3): box(18.4 + _i * 0.7, 79.68, 0.55, 0.02, FL + 2.05 + _j * 0.27, 0.22, (34, 32, 38))
-box(23.2, 79.6, 1.6, 1.6, FL, 2.5, WHT, 1)                                                                              # wieza: piekarnik i mikrofala
-lbox('N', 78.8, 23.2, 0.0, 0.07, 1.4, FL + 1.25, 0.6, (232, 232, 236)); lbox('N', 78.8, 23.0, 0.07, 0.015, 0.8, FL + 1.3, 0.5, (28, 30, 38)); lbox('N', 78.8, 23.65, 0.07, 0.015, 0.3, FL + 1.3, 0.5, (60, 64, 72))
-lbox('N', 78.8, 23.2, 0.0, 0.07, 1.4, FL + 0.45, 0.75, (232, 232, 236)); lbox('N', 78.8, 23.2, 0.07, 0.015, 1.1, FL + 0.55, 0.5, (22, 22, 28)); lbox('N', 78.8, 23.2, 0.085, 0.04, 1.2, FL + 1.1, 0.04, (190, 192, 196))
+box(17.7, 79.55, 5.4, 1.7, FL, 0.85, WHT, 1); box(17.7, 79.5, 5.5, 1.8, FL + 0.85, 0.05, MARB)                       # ciag poludniowy od naroznika
+for _dy in (0.3, 0.55): box(17.7, 78.69, 5.0, 0.03, FL + _dy, 0.03, (200, 200, 198))
+vein(17.0, 79.9, 1.8, 0.03, FL + 0.9); vein(19.0, 79.6, 0.04, 0.9, FL + 0.9)
+box(17.7, 80.38, 5.4, 0.04, FL + 1.0, 0.9, (196, 212, 224))                                                            # lustrzana plytka nad blatem
+box(17.7, 80.05, 5.4, 0.7, FL + 1.95, 0.9, WHT)                                                                         # szafki gorne (dwie pary drzwi)
+for _ux in (16.3, 17.7, 19.1): box(_ux, 79.68, 0.02, 0.02, FL + 1.97, 0.86, (214, 214, 212))
+box(21.6, 79.55, 2.4, 1.7, FL, 2.5, WHT, 1)                                                                             # wysoka zabudowa: lodowka i spizarka (biale, polysk)
+box(21.6, 78.69, 0.02, 0.02, FL + 0.05, 2.4, (214, 214, 212)); box(21.6, 78.69, 2.3, 0.02, FL + 1.75, 0.02, (214, 214, 212))
+box(23.6, 79.6, 1.6, 1.6, FL, 2.5, WHT, 1)                                                                              # wieza: mikrofala nad piekarnikiem
+lbox('N', 78.8, 23.6, 0.0, 0.07, 1.4, FL + 1.25, 0.6, (232, 232, 236)); lbox('N', 78.8, 23.4, 0.07, 0.015, 0.8, FL + 1.3, 0.5, (28, 30, 38)); lbox('N', 78.8, 24.05, 0.07, 0.015, 0.3, FL + 1.3, 0.5, (60, 64, 72))
+lbox('N', 78.8, 23.6, 0.0, 0.07, 1.4, FL + 0.45, 0.75, (232, 232, 236)); lbox('N', 78.8, 23.6, 0.07, 0.015, 1.1, FL + 0.55, 0.5, (22, 22, 28)); lbox('N', 78.8, 23.6, 0.085, 0.04, 1.2, FL + 1.1, 0.04, (190, 192, 196))
+for _k, _c in enumerate(((236, 230, 220), (200, 196, 186))): lbox('N', 78.8, 23.35 + _k * 0.35, 0.1, 0.02, 0.28, FL + 0.6, 0.55, _c)   # sciereczki na drzwiach piekarnika
+box(25.2, 79.3, 1.6, 1.4, FL, DK - FL, (246, 246, 244), 1)                                                           # kolumna przy wejsciu z przedpokoju
+# obrazki na kolumnie (od strony kuchni): u gory serce z rozowego pomponu na kolazu z dwiema gumkami i spinkami, nizej rysunek dziewczynki
+FRM = (250, 250, 250)
+lbox('N', 78.6, 25.2, 0.0, 0.04, 0.95, FL + 1.55, 0.62, FRM); lbox('N', 78.6, 25.2, 0.04, 0.01, 0.8, FL + 1.61, 0.5, (238, 236, 230))
+for _k, (_ux, _uw, _c) in enumerate(((24.95, 0.12, (90, 170, 170)), (25.1, 0.1, (200, 200, 196)), (25.45, 0.12, (60, 130, 190)), (25.6, 0.08, (220, 90, 90)))):
+    lbox('N', 78.6, _ux, 0.05, 0.005, _uw, FL + 1.63, 0.42, _c)                                                              # kolaz w tle
+for _hy, _row in enumerate(("0110110", "1111111", "1111111", "0111110", "0011100", "0001000")):    # serce z pomponu (piksele)
+    for _hx, _ch in enumerate(_row):
+        if _ch == '1': lbox('N', 78.6, 24.98 + _hx * 0.075, 0.056, 0.02, 0.075, FL + 2.0 - _hy * 0.06, 0.06, (240, 60, 140))
+lbox('N', 78.6, 25.22, 0.078, 0.005, 0.09, FL + 1.86, 0.06, (252, 252, 252))                                             # biale serduszko
+for _gy in (1.68, 2.04): lbox('N', 78.6, 25.2, 0.07, 0.005, 0.8, FL + _gy, 0.012, (24, 24, 26))                         # czarne gumki
+for _cx in (24.95, 25.4): ball(_cx, FL + 2.18, 78.55, 0.05, (110, 200, 180)); ball(_cx + 0.12, FL + 2.18, 78.55, 0.04, (120, 190, 220))   # spinki na ramce
+lbox('N', 78.6, 25.2, 0.0, 0.04, 0.95, FL + 0.82, 0.62, FRM); lbox('N', 78.6, 25.2, 0.04, 0.01, 0.8, FL + 0.88, 0.5, (250, 250, 248))
+lbox('N', 78.6, 25.2, 0.05, 0.005, 0.3, FL + 1.12, 0.2, (246, 214, 80)); lbox('N', 78.6, 25.2, 0.055, 0.005, 0.16, FL + 1.15, 0.13, (246, 222, 200))   # wlosy, buzia
+lbox('N', 78.6, 25.2, 0.05, 0.005, 0.32, FL + 0.9, 0.18, (240, 120, 170))                                               # rozowa sukienka
+for _hx in (24.95, 25.45): lbox('N', 78.6, _hx, 0.055, 0.005, 0.07, FL + 1.25, 0.06, (236, 90, 140))                    # serduszka
+for _bx in (25.12, 25.28): ball(_bx, FL + 1.47, 78.55, 0.04, (110, 200, 180))
+lbox('N', 78.6, 25.65, 0.0, 0.02, 0.22, FL + 1.0, 0.09, (250, 250, 250)); lbox('N', 78.6, 25.6, 0.02, 0.005, 0.07, FL + 1.02, 0.05, (232, 232, 232)); lbox('N', 78.6, 25.71, 0.02, 0.005, 0.07, FL + 1.02, 0.05, (232, 232, 232))   # wlacznik podwojny
 _m = len(DECO)
 lbox('E', 16.0, 78.0, 0.05, 0.07, 2.8, YR(2.30) - 0.95, 0.9, (244, 242, 236))                                                       # biala zaluzja przy zachodnim oknie
 for _k in range(7): lbox('E', 16.0, 78.0, 0.12, 0.015, 2.8, YR(2.30) - 0.9 + _k * 0.115, 0.02, (206, 202, 190))
@@ -694,7 +721,7 @@ box(22.0, 74.9, 2.6, 1.1, FL + 0.96, 0.02, DARK)
 for _hx in (21.2, 22.8):
     for _hz in (74.6, 75.2): cyl(_hx, _hz, 0.22, FL + 0.98, 0.006, (92, 94, 104))
 cyl(22.0, 74.9, 0.40, 2.75, 0.55, GOLD); cyl(22.0, 74.9, 0.40, 3.2, 0.3, GOLD2); cyl(22.0, 74.9, 0.65, 2.45, 0.3, GOLD); cyl(22.0, 74.9, 0.14, 3.5, DK - 3.5, GOLD)   # rura okapu do sufitu        # zloty okap-walec
-for dx in (-1.5, 1.5): cyl(22.0 + dx, 75.0, 0.02, 2.2, DK - 2.2, GOLD); ball(22.0 + dx, 2.15, 75.0, 0.3, (250, 214, 120))
+for _k, _px in enumerate((19.9, 20.5, 21.1)): _py = 2.0 + 0.15 * (_k % 2); cyl(_px, 75.0 + (0.3 if _k % 2 else -0.1), 0.01, _py + 0.42, DK - _py - 0.42, (24, 24, 26)); cyl(_px, 75.0 + (0.3 if _k % 2 else -0.1), 0.09, _py, 0.42, GOLD)   # trzy zlote lampy-tuby nad wyspa (jak na zdjeciu)
 # -- jadalnia: bialy stol z krzeslami przy drzwiach tarasowych (zachod) i zyrandol
 box(21.5, 71.0, 1.5, 3.4, FL + 0.7, 0.08, (242, 240, 236), 1)
 for _lx in (20.9, 22.1):
@@ -703,9 +730,9 @@ def chair(x, z, f):
     box(x, z, 0.55, 0.55, FL + 0.42, 0.1, GREYC)
     for _dx, _dz in ((-0.24, -0.24), (0.24, -0.24), (-0.24, 0.24), (0.24, 0.24)): box(x + _dx, z + _dz, 0.06, 0.06, FL, 0.42, (208, 204, 196))
     if f in 'NS':
-        bz = z + (0.24 if f == 'N' else -0.24); box(x, bz, 0.55, 0.08, FL + 0.52, 0.62, (150, 144, 130)); box(x, bz + (0.045 if f == 'N' else -0.045), 0.4, 0.015, FL + 0.9, 0.04, GOLD)
+        bz = z + (0.24 if f == 'N' else -0.24); box(x, bz, 0.55, 0.08, FL + 0.52, 0.62, (236, 234, 228)); box(x, bz + (0.045 if f == 'N' else -0.045), 0.4, 0.015, FL + 0.9, 0.04, GOLD)
     else:
-        bx_ = x + (0.24 if f == 'W' else -0.24); box(bx_, z, 0.08, 0.55, FL + 0.52, 0.62, (150, 144, 130)); box(bx_ + (0.045 if f == 'W' else -0.045), z, 0.015, 0.4, FL + 0.9, 0.04, GOLD)
+        bx_ = x + (0.24 if f == 'W' else -0.24); box(bx_, z, 0.08, 0.55, FL + 0.52, 0.62, (236, 234, 228)); box(bx_ + (0.045 if f == 'W' else -0.045), z, 0.015, 0.4, FL + 0.9, 0.04, GOLD)
 for _cz in (70.0, 72.0): chair(20.2, _cz, 'E'); chair(22.8, _cz, 'W')
 chair(21.5, 68.7, 'S'); chair(21.5, 73.3, 'N')
 box(21.5, 71.0, 1.0, 2.8, 2.75, 0.35, GOLD); box(21.5, 71.0, 0.8, 2.5, 2.5, 0.25, (214, 226, 236))
@@ -757,8 +784,7 @@ box(28.05, 63.6, 0.7, 1.8, FL, 0.8, WHT, 1); box(28.05, 63.6, 0.6, 1.6, FL + 0.8
 for _k, _pz in enumerate((63.1, 63.6, 64.1)): box(28.1, _pz, 0.15, 0.2, FL + 0.92, 0.3 + _k * 0.1, (40, 140, 70))
 ball(28.0, FL + 1.1, 63.3, 0.18, (70, 70, 76)); box(28.05, 63.6, 0.7, 1.7, FL + 1.72, 0.06, (238, 238, 242))
 for _fx, _fz, _fy in ((27.9, 63.1, 1.45), (28.1, 63.9, 1.65), (28.0, 63.5, 1.9)): DECO.append(('O', _fx + SXM, FL + _fy, _fz, 0.09, 0.05, 0.03, (226, 170, 50), 0, (0, 0, 0)))
-box(28.05, 71.0, 0.7, 0.9, FL, 2.1, (236, 238, 240), 1); box(27.68, 71.0, 0.03, 0.03, FL + 0.8, 0.6, GOLD)                # lodowka (sciana wschodnia, wiersz 35)
-for _dy in (0.7, 1.2): box(27.68, 70.7, 0.03, 0.03, FL + _dy, 0.5, (190, 192, 196))
+# lodowka jest w zabudowie kuchennej (sciana poludniowa kuchni)
                  # zaslony przy drzwiach tarasowych (poludniowa strona i polnocny rog)
 ball(20.0, 2.6, 66.0, 0.6, (250, 214, 120)); cyl(20.0, 66.0, 0.03, 2.8, DK - 2.8, GOLD)                                       # lampa nad kanapa
 # -- przedpokoj (x 24-28, z 82-88): lawka i wieszak; lazienka z WC (x 16-22, z 82-88): umywalka i toaleta
@@ -794,16 +820,18 @@ box(35.0, 72.33, 0.4, 0.02, FL + 1.85, 0.12, (70, 74, 82)); box(35.45, 72.33, 0.
 for _k, _dx in enumerate((-0.45, -0.15, 0.15, 0.45)): cyl(35.0 + _dx, 72.0, 0.1, FL + 2.05, DK - FL - 2.05, (60, 62, 66) if _k in (0, 3) else (196, 200, 206))
 cyl(35.4, 72.15, 0.02, FL + 0.6, 0.7, (240, 240, 240))
 # -- gabinet 1/07 (x 30-38, z 62-70): biurko z krzeslem
-box(30.15, 63.8, 1.0, 2.6, FL + 0.7, 0.05, (190, 150, 110), 1); box(30.15, 62.6, 0.8, 0.08, FL, 0.7, (60, 60, 64)); box(30.15, 65.0, 0.8, 0.08, FL, 0.7, (60, 60, 64))   # biurko przy scianie z drzwiami, na lewo od wejscia
-box(29.75, 63.8, 0.08, 1.2, FL + 0.95, 0.65, (24, 24, 28)); box(30.0, 63.8, 0.3, 0.5, FL + 0.75, 0.2, (40, 40, 44)); box(30.4, 64.9, 0.5, 0.25, FL, 0.6, (34, 34, 38))   # monitor, podstawka, komputer
-chair(31.3, 63.8, 'E')
+DSK = (246, 246, 244)                                                                                                    # biurko narozne (biale) przy scianie zachodniej i polnocnej
+box(30.15, 62.9, 1.0, 3.8, FL + 0.7, 0.05, DSK, 1); box(31.9, 61.15, 2.5, 1.0, FL + 0.7, 0.05, DSK, 1)
+for _bx, _bz, _bw, _bd in ((30.15, 64.75, 1.0, 0.06), (33.1, 61.15, 0.06, 1.0), (30.15, 61.6, 1.0, 0.06)): box(_bx, _bz, _bw, _bd, FL, 0.7, DSK)
+box(29.75, 62.4, 0.08, 1.2, FL + 0.95, 0.65, (24, 24, 28)); box(30.0, 62.4, 0.3, 0.5, FL + 0.75, 0.2, (40, 40, 44)); box(30.4, 64.3, 0.5, 0.25, FL, 0.6, (34, 34, 38))   # monitor w rogu, podstawka, komputer
+chair(31.3, 62.9, 'E')
 SOFB, SOFC = (200, 170, 172), (186, 154, 158)                                                                  # kanapa pikowana (chesterfield) pod oknem na scianie wschodniej
 box(37.95, 65.0, 1.5, 4.6, FL, 0.5, SOFB, 1); box(37.85, 65.0, 1.2, 4.0, FL + 0.5, 0.15, SOFC)
 box(38.5, 65.0, 0.4, 4.6, FL + 0.5, 0.55, SOFB)
 for _sz in (62.85, 67.15): box(37.95, _sz, 1.5, 0.35, FL + 0.5, 0.35, SOFB); cyl(37.95, _sz, 0.2, FL + 0.82, 0.08, SOFB)
 for _k in range(8): ball(38.3, FL + 0.85, 63.2 + _k * 0.52, 0.03, (168, 136, 140))
 # -- garaz (x 30-38, z 82-96): polka wzdluz sciany wschodniej, rowery
-box(38.2, 86.0, 0.9, 3.0, FL - 0.25, 1.8, (150, 122, 92), 1); box(31.0, 94.0, 0.9, 0.9, FL - 0.25, 0.6, (186, 188, 192))
+box(38.2, 86.0, 0.9, 3.0, FL - 0.25, 1.8, (186, 188, 192), 1); box(31.0, 94.0, 0.9, 0.9, FL - 0.25, 0.6, (186, 188, 192))
 
 # ---------------------------------------------------------------- pietro
 def bed(x, z, w, d, hs=-1):
@@ -813,14 +841,14 @@ def bed(x, z, w, d, hs=-1):
     for _px in (-0.25, 0.25): box(x + _px * w, z + hs * d * 0.36, w * 0.4, d * 0.14, DK + 0.55, 0.12, (250, 246, 248))
     box(x, z + hs * (d / 2 - 0.12), w + 0.1, 0.24, DK, 1.15, VEL2, 1)
     for _k in range(7): ball(x - w * 0.42 + _k * w * 0.14, DK + 0.85, z + hs * (d / 2 - 0.25), 0.02, (168, 136, 140))
-bed(19.4, 66.0, 3.2, 4.0); box(18.1, 70.0, 1.0, 3.6, DK, 1.7, (200, 190, 170), 1)            # sypialnia 2/07: lozko, szafa
-bed(34.5, 66.0, 3.2, 4.0); box(35.9, 70.0, 1.0, 3.6, DK, 1.7, (200, 190, 170), 1)            # sypialnia 2/08
-bed(35.0, 85.0, 2.8, 4.4, 1); box(30.4, 80.7, 2.8, 1.0, DK, 2.6, (200, 190, 170), 1)            # sypialnia rodzicow
-box(31.5, 88.1, 1.6, 0.5, DK, 0.6, (214, 170, 76), 1)                                         # kufer
+bed(19.4, 66.0, 3.2, 4.0); box(18.1, 70.0, 1.0, 3.6, DK, 1.7, (246, 246, 244), 1)            # sypialnia 2/07: lozko, szafa
+bed(34.5, 66.0, 3.2, 4.0); box(35.9, 70.0, 1.0, 3.6, DK, 1.7, (246, 246, 244), 1)            # sypialnia 2/08
+bed(35.0, 85.0, 2.8, 4.4, 1); box(30.4, 80.7, 2.8, 1.0, DK, 2.6, (246, 246, 244), 1)            # sypialnia rodzicow
+box(31.5, 88.1, 1.6, 0.5, DK, 0.6, (246, 246, 244), 1)                                         # kufer (bialy)
 box(19.6, 83.0, 4.0, 1.4, DK, 0.6, (248, 248, 250), 1); box(18.1, 78.2, 1.0, 1.6, DK, 0.85, (248, 248, 250), 1)   # lazienka pietra: wanna, umywalka
 box(18.1, 74.8, 0.9, 0.7, DK, 0.45, (248, 248, 250), 1)                                       # WC pietra
 for _bx, _bz in ((18.1, 87.6), (19.1, 88.0), (20.3, 87.6)): box(_bx, _bz, 0.9, 0.8, DK, 0.7, (186, 150, 108), 1)   # kartony w garderobie
-box(18.0, 85.5, 0.6, 3.0, DK, 1.7, (214, 170, 76), 1)                                         # regal w garderobie
+box(18.0, 85.5, 0.6, 3.0, DK, 1.7, (246, 246, 244), 1)                                         # regal w garderobie (bialy)
 
 human_scale(_HS0)
 # furtka (cale pole 13 = 0,72 m): slupki na krawedziach pola (nie zwezaja przejscia), wysokosc jak panel z cokolem

@@ -6,6 +6,15 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.21
+
+Rezydencja (pozostałe mapy bez zmian):
+
+- Kuchnia wg zdjęć: ciąg szafek wzdłuż ściany zachodniej od narożnika do drzwi tarasowych (zlew pod oknem, na północ od okna kolumna otwartych półek i wysoka szafka górna, ekspres i czajnik na końcu blatu), na południowej: szafki z górnymi, wysoka zabudowa z lodówką, wieża z mikrofalą nad piekarnikiem i kolumna przy wejściu z przedpokoju. Lodówka przeniesiona z salonu do zabudowy.
+- Na kolumnie obrazki jak na zdjęciu: serce z różowego pomponu na kolażu z gumkami i spinkami, rysunek dziewczynki, pod spodem włącznik.
+- Nad wyspą trzy złote lampy-tuby zamiast dwóch dużych kul.
+- W domu nie ma mebli drewnopodobnych: biurko (teraz narożne, przy ścianie zachodniej i północnej gabinetu), szafy, kufer, regał w garderobie i krzesła są białe.
+
 ## Nowości w 2.14.20
 
 Rezydencja (pozostałe mapy bez zmian):
