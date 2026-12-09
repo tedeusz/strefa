@@ -19,6 +19,7 @@ static void appInit(void)
     initPropTextures();
     initPuffTexture();
     initHoleTexture();
+    classicMode = 1; mapSet = CLASSIC;              /* domyslnie tryb klasyczny, jak w Windows */
     loadMap(0);
     initAudio();
 }
