@@ -57,6 +57,7 @@ static V3 botCover(int i, V3 around, const V3 *back, float maxd);
 static void botNewHold(Bot *b)
 {
     const MapDef *m = &mapSet[curMap];
+    b->via = -1;                                       /* nowe stanowisko: najkrotsza droga */
     if (b->side == SIDE_LIGHT && b->angler) {          /* trzyma kat: przy oslonie, z widokiem na jedno wejscie */
         int e = rand() % 2;
         V3 entry = b->post > 1 ? cellCenter(m->mid[0], m->mid[1]) : cellCenter(m->entry[b->post][e][0], m->entry[b->post][e][1]);
@@ -106,6 +107,80 @@ static V3 botCover(int i, V3 around, const V3 *back, float maxd)
     return best;
 }
 
+/* odleglosci po siatce drogi (w polach) od wezla s do wszystkich (-1: nieosiagalny) */
+static void navDistAll(int s, int *d)
+{
+    static int q[NNODEMAX];
+    int head = 0, tail = 0, i, c;
+    for (i = 0; i < NNODE; i++) d[i] = -1;
+    if (s < 0 || s >= NNODE) return;
+    d[s] = 0; q[tail++] = s;
+    while (head < tail) {
+        c = q[head++];
+        for (i = 0; i < 4; i++) {
+            int m = navLink[c][i];
+            if (m < 0 || d[m] >= 0) continue;
+            d[m] = d[c] + 1;
+            q[tail++] = m;
+        }
+    }
+}
+
+static int viaCount[3];
+static int botVariety = 1;                               /* 0: dawne zachowanie (testy porownawcze) */                                  /* licznik (testy): ile razy wybrano droge prosta, bezpieczna, z flanki */
+
+/* inna droga niz najkrotsza: wezel posredni, przez ktory droga jest o 15-80% dluzsza. Tryb 1 (bezpieczniej):
+ * jak najdalej od strony wroga; tryb 2 (zaskoczenie): jak najdalej w bok od prostej drogi. Koledzy nie biora
+ * tego samego przejscia, wiec druzyna rozchodzi sie po mapie. Losowosc: za kazdym razem troche inaczej. */
+static void botPickVia(int i, V3 goal, int mode)
+{
+    static int dA[NNODEMAX], dB[NNODEMAX];
+    Bot *b = &bots[i];
+    int s = nodeAt(b->pos), g = nodeAt(goal), n, k, best = -1, direct;
+    V3 enemy = spawnCenter(b->side == SIDE_DARK ? SIDE_LIGHT : SIDE_DARK), sp = b->pos;
+    float bestScore = -1e9f, sx = goal.x - sp.x, sz = goal.z - sp.z, sl = sqrtf(sx * sx + sz * sz) + 1e-3f;
+    b->via = -1; b->viaMode = 0;
+    if (mode == 0) { viaCount[0]++; return; }
+    navDistAll(s, dA);
+    navDistAll(g, dB);
+    direct = dA[g];
+    if (direct < 18) { viaCount[0]++; return; }          /* blisko: nie ma czego obchodzic */
+    for (n = 0; n < NNODE; n++) {
+        float score, lat, ex, ez;
+        V3 p;
+        int tot;
+        if (!navFree[n] || dA[n] < 0 || dB[n] < 0) continue;
+        tot = dA[n] + dB[n];
+        if (tot < direct * 1.15f + 3 || tot > direct * 1.8f + 6) continue;
+        if (dA[n] < direct / 4 || dB[n] < direct / 5) continue;
+        p = nodePos(n);
+        ex = p.x - sp.x; ez = p.z - sp.z;
+        lat = fabsf(ex * sz - ez * sx) / sl;                 /* odsuniecie w bok od prostej drogi */
+        if (mode == 1) score = flatDist(p, enemy) * 0.35f + lat * 0.15f - (tot - direct) * 0.05f;
+        else score = lat * 0.5f - (tot - direct) * 0.04f;
+        score += frand() * 4.0f;
+        for (k = 0; k < nbots; k++)
+            if (k != i && bots[k].side == b->side && bots[k].via >= 0 && flatDist(nodePos(bots[k].via), p) < 7.0f) score -= 6.0f;
+        if (score > bestScore) { bestScore = score; best = n; }
+    }
+    if (best < 0) { viaCount[0]++; return; }
+    b->via = best; b->viaMode = mode;
+    viaCount[mode]++;
+}
+
+/* droga przez wezel posredni: zwraca 1, gdy bot jeszcze do niego idzie (wtedy nie idzie dalej do celu) */
+static int botGo(int i, V3 goal, float speed, float dt, int urgent, int reroute);
+static int botViaStep(int i, float speed, float dt, int urgent)
+{
+    Bot *b = &bots[i];
+    V3 w;
+    if (b->via < 0) return 0;
+    if (urgent) { b->via = -1; return 0; }              /* koniec czasu albo bomba: najkrotsza droga */
+    w = nodePos(b->via);
+    if ((flatDist(b->pos, w) < 2.0f && fabsf(b->pos.y - w.y) < 1.5f) || botGo(i, w, speed, dt, 0, 0)) { b->via = -1; return 0; }
+    return 1;
+}
+
 /* plan na runde: ciemni wybieraja bombsite i droge, jasni dziela sie na A, B i srodek */
 static void botPlanRound(void)
 {
@@ -114,8 +189,18 @@ static void botPlanRound(void)
     siteNoise[0] = siteNoise[1] = playerFought = 0;
     memset(spotT, 0, sizeof(spotT));
     memset(smokedEntry, 0, sizeof(smokedEntry));
+    {                                                  /* taktyka Jasnych na runde: zwykle rozstawienie, mocniej jeden bombsite albo wyjscie do przodu */
+        float r = frand();
+        if (!botVariety) r = 0;
+        lightPlan = r < 0.50f ? LP_SPLIT : r < 0.65f ? LP_STACK_A : r < 0.80f ? LP_STACK_B : LP_PUSH;
+        if (lightPlan == LP_STACK_A || lightPlan == LP_STACK_B) {
+            int s = lightPlan == LP_STACK_A ? 0 : 1;
+            posts[0] = s; posts[1] = s; posts[2] = 1 - s; posts[3] = s; posts[4] = 2; posts[5] = s;
+        }
+    }
     for (i = 4; i > 0; i--) { int j = rand() % (i + 1), t = posts[i]; posts[i] = posts[j]; posts[j] = t; }
     if (playerSide == SIDE_LIGHT && !playerOut) { posts[0] = 0; posts[1] = 1; posts[2] = rand() % 2; posts[3] = 1 - posts[2]; }
+    for (i = 0; i < nbots; i++) bots[i].via = -1;
     for (i = 0; i < nbots; i++) {
         Bot *b = &bots[i];
         b->stage = 0;
@@ -131,10 +216,41 @@ static void botPlanRound(void)
             b->angler = frand() < 0.65f;
             nLight++;
         }
+        b->push = 0;
         botNewHold(b);
         b->goal = b->hold;
         b->lookT = 0;
         b->off = v3(frand() * 0.8f - 0.4f, 0, frand() * 0.8f - 0.4f);
+    }
+    if (lightPlan == LP_PUSH) {                         /* 1-2 Jasnych wychodzi naprzod: zasadzka przy drodze Ciemnych, potem wraca na swoje */
+        int want = 1 + rand() % 2, got = 0, tries;
+        for (tries = 0; tries < 30 && got < want; tries++) {
+            Bot *b = &bots[rand() % nbots];
+            const MapDef *m = &mapSet[curMap];
+            V3 way, back;
+            int s = rand() % 2, r = rand() % 2;
+            if (b->side != SIDE_LIGHT || b->push || !b->alive) continue;
+            way = cellCenter(m->way[s][r][0], m->way[s][r][1]);
+            back = spawnCenter(SIDE_LIGHT);
+            b->push = 1; b->angler = 1; b->angle = way;
+            b->hold = botCover((int)(b - bots), way, &back, 12.0f);
+            b->goal = b->hold;
+            got++;
+        }
+    }
+    for (i = 0; i < nbots; i++) {                       /* droga: czesc idzie dluzej, ale bezpieczniej, czesc z flanki */
+        Bot *b = &bots[i];
+        float r = frand();
+        int mode;
+        if (!botVariety) r = 0;
+        if (b->side == SIDE_LIGHT) mode = r < 0.45f ? 0 : r < 0.75f ? 1 : 2;
+        else if (i == bombCarrier) mode = r < 0.70f ? 0 : 1;
+        else mode = r < 0.55f ? 0 : r < 0.78f ? 1 : 2;
+        if (b->side == SIDE_LIGHT) botPickVia(i, b->hold, mode);
+        else {
+            const MapDef *m = &mapSet[curMap];
+            botPickVia(i, cellCenter(m->way[b->post][b->route][0], m->way[b->post][b->route][1]), mode);
+        }
     }
 }
 
@@ -898,7 +1014,8 @@ static void botObjective(int i, float dt)
         }
         {
             int hurry = i == bombCarrier ? phaseT < 30.0f : phaseT < 20.0f;
-            if (b->stage == 0) {
+            if (b->stage == 0 && botViaStep(i, speed, dt, hurry)) {}
+            else if (b->stage == 0) {
                 V3 way = cellCenter(m->way[b->post][b->route][0], m->way[b->post][b->route][1]);
                 if (botGo(i, way, speed, dt, hurry, 1) || (flatDist(b->pos, way) < 2.0f && fabsf(b->pos.y - way.y) < 1.5f)) b->stage = 1;
             } else if (b->stage == 1) {
@@ -945,10 +1062,14 @@ static void botObjective(int i, float dt)
         }
     }
     botRotate(i, dt);
+    if (botViaStep(i, speed, dt, 0)) return;
     if (botGo(i, b->hold, speed, dt, 0, 0)) {
         botGuard(b, dt);
         if (b->moveT <= 0) b->moveT = 8.0f + frand() * 9.0f;
-        else if ((b->moveT -= dt) <= 0) { botNewHold(b); b->moveT = 0; }        /* co jakis czas zmienia miejsce */
+        else if ((b->moveT -= dt) <= 0) {                                       /* co jakis czas zmienia miejsce */
+            if (b->push) { b->push = 0; b->angler = frand() < 0.65f; b->moveT = 0; }   /* po zasadzce wraca na swoj bombsite */
+            botNewHold(b); b->moveT = 0;
+        }
     }
 }
 

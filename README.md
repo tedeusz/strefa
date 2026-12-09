@@ -6,6 +6,14 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (2.14.37).
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.39
+
+- **Boty widzą tylko to, co naprawdę widać:** na Rezydencji wzrok i kule botów liczyły się dotąd z uproszczonych pudełek kolizji, bo szczegółowa bryła mapy nie mieściła się w pamięci. Przez to boty widziały i strzelały przez dachy domków na narzędzia, korony drzew i sosnę, a nie widziały przez prześwity między pudełkami. Teraz liczą się z tego samego kształtu, który jest narysowany. W teście 800 losowych par punktów boty widzą przez przeszkodę już tylko w ok. 4% przypadków, głównie przez rzadkie kępy miskantów, przez które częściowo widać też na ekranie. Przez siatkę ogrodzenia widać i strzela się, jak naprawdę.
+- **Boty rozchodzą się po mapie:** część botów w każdej rundzie idzie dłuższą, bezpieczniejszą drogą (z dala od wroga) albo flanką dla zaskoczenia, a koledzy nie biorą tej samej drogi. Jaśni losują też taktykę rundy: zwykły podział, mocniej jeden bombsite albo 1-2 boty wychodzą do przodu na zasadzkę i potem wracają. Na Rezydencji średni odstęp między Jasnymi po 15 s wzrósł z ok. 8 do ok. 17-18 m, a liczba odwiedzanych miejsc o połowę. Dotyczy wszystkich map.
+- **Rezydencja, altana ogrodowa:** 3 x 5 m, ok. 3,5 m od płotu zachodniego, 3 m na południe od linii miskantów, dach kryty tą samą dachówką co dom. Dookoła ścianka 1,40 m: kucając jesteś schowany ze wszystkich stron (także przed kulami), wstając wystajesz i możesz strzelać. Wejście od zachodu, przejścia z obu stron (od płotu i od sosny).
+- **Rezydencja, sosny na środku ogrodu:** gruby pień (ok. 1 m), za którym schowa się postać; kule i wzrok nie przechodzą przez pień ani igliwie. Mała gęsta sosna przy linii miskantów ma kolizję, nie da się w nią wejść.
+- Model rzeczywisty i model mapy Rezydencji uzupełnione (paczki z sufiksem 2.14.39). APK bez zmian (2.14.37).
+
 ## Nowości w 2.14.38
 
 - **Poprawka grafiki (Windows):** smuga lecącego pocisku na części kart (np. GeForce GTX 960) rysowała się jako gruby czarny pas przez cały ekran. Linia nie ma powierzchni, więc shader oświetlenia liczył dla niej błędną normalną (NaN), a rozmycie poświaty rozlewało ten jeden zły piksel w czarny prostokąt. Teraz smuga świeci sama, bez oświetlenia, shader nie liczy normalnej z linii, a poświata pomija błędne piksele. Reszta obrazu bez zmian. Android nie miał tego błędu (nie używa shaderów), więc APK zostaje 2.14.37.

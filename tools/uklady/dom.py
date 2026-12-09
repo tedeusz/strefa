@@ -214,6 +214,15 @@ norect(117.0 - 2.0 * K_, -120.0, 125.8 - 2.0 * K_, -115.5); norect(MIXP[0] - 2.5
 norect(PVX - 6.5, PVRZ[0] - 3.0, PVX + 6.5, PVRZ[1] + 3.0)
 for _bx, _bz in BEDS: norect(_bx - 4.6, _bz - 2.5, _bx + 4.6, _bz + 2.5)
 for _sx, _sz in SHEDS: norect(_sx - 3.8, _sz - 4.5, _sx + 3.8, _sz + 4.5)
+# altana ogrodowa 3 x 5 m (dluzsza krawedz wschod-zachod), 3 m od plotu zachodniego, na wysokosci linii miskantow (jej przedluzenie na zachod)
+ALT_W, ALT_D = 5.0 * K_, 3.0 * K_                                             # 3 x 5 m (wg uzytkownika: przejscie miedzy altana a sosna)
+def _alt_z(x): return LINE_Z - LEAN_T * (XE(LINE_Z) - 1.0 - x)          # linia miskantow biegnie od plotu wsch. lekko skosem (jak boki dzialki)
+_az = LINE_Z
+for _i in range(6):
+    ALT_X0 = XW(_az) + 3.0 * K_; _az = _alt_z(ALT_X0 + ALT_W / 2)
+_az += 3.0 * K_                                                               # 3 m na poludnie od linii miskantow (wg uzytkownika)
+ALT_X0 = XW(_az) + 3.5 * K_; ALT_C = (ALT_X0 + ALT_W / 2, _az)                  # 3,5 m od plotu: przejscia z obu stron (od plotu i od sosny) po ok. 2,2 m
+norect(XW(ALT_C[1]) - 2.0, ALT_C[1] - ALT_D / 2 - 2.5 * K_, ALT_X0 + ALT_W + 3.0, ALT_C[1] + ALT_D / 2 + 2.5 * K_)   # bez miskantow przy plocie obok altany (przejscie)
 norect(HEAP[0] - 3.5, HEAP[1] - 3.0, HEAP[0] + 3.5, HEAP[1] + 3.0); norect(RPINE[0] - 3.0, RPINE[1] - 3.0, RPINE[0] + 3.0, RPINE[1] + 3.0)
 # polna sciezka (bez trawy) wg szkicu: od Vectry przez pergole, prosto na polnoc miedzy placem zabaw a basenem, miedzy mala sosna a koncem
 # linii miskantow, dalej prosto wzdluz skrzyn, za linia domkow narzedziowych lagodnym lukiem do tylnej furtki (pln.-wsch.)
@@ -1042,6 +1051,37 @@ for _row in (-1, 1):                                                            
         abox(_px, _pz, 0.06, 0.06, 0.0, R_(1.5), (150, 124, 84))
         for _j, (_yy, _rr) in enumerate(((0.45, 0.28), (0.85, 0.26), (1.2, 0.2))): aell(_px + R_(0.03 * _j), R_(_yy), _pz, R_(_rr), R_(_rr * 0.8), R_(_rr * 0.9), ((48, 112, 48), (58, 126, 54), (42, 100, 44))[_j])
         for _j in range(4): aell(_px + R_(0.16 * (1 if _j % 2 else -1)), R_(0.4 + 0.22 * _j), _pz + R_(0.12 * (1 if _j < 2 else -1)), R_(0.05), R_(0.05), R_(0.05), (214, 40, 36) if _j != 2 else (236, 120, 40))
+# altana: niska scianka dookola (kucajacy schowany, stojacy wystaje i strzela - wysokosc wg postaci, nie skali domu),
+# wejscie od zachodu (od plotu: z domku i z domu go nie widac), slupy w rogach i w polowie dluzszych bokow, dach dwuspadowy z dachowka jak na domu (od gory tez oslania)
+_ax0, _ax1 = ALT_X0, ALT_X0 + ALT_W
+_az0, _az1 = ALT_C[1] - ALT_D / 2, ALT_C[1] + ALT_D / 2
+_AW, _AT, _AH = (232, 226, 214), R_(0.12), R_(1.40)                          # scianka: jasne drewno, grubosc, wysokosc 1,40 m (kucajacy 1,25 m schowany, oczy stojacego 1,65 m nad nia)
+_ROOF_Y = R_(2.25); _GAP = R_(1.5)
+_AWOOD = (150, 112, 74)
+abox((_ax0 + _ax1) / 2, _az0 + _AT / 2, ALT_W, _AT, 0.0, _AH, _AW, 1)                                  # pld.
+abox((_ax0 + _ax1) / 2, _az1 - _AT / 2, ALT_W, _AT, 0.0, _AH, _AW, 1)                                  # pln.
+abox(_ax1 - _AT / 2, ALT_C[1], _AT, ALT_D, 0.0, _AH, _AW, 1)                                           # wsch. (od strony sosny i ogrodu)
+_ew = (ALT_D - _GAP) / 2                                                                                # zach. (od plotu, oslonieta): dwa kawalki i wejscie
+abox(_ax0 + _AT / 2, _az0 + _ew / 2, _AT, _ew, 0.0, _AH, _AW, 1); abox(_ax0 + _AT / 2, _az1 - _ew / 2, _AT, _ew, 0.0, _AH, _AW, 1)
+_NB = R_(0.5)                                                                                         # niewidoczny pas kolizji 0,5 m wzdluz scianek: boty omijaja altane i wchodza wejsciem
+for _cx, _cz, _w, _d in (((_ax0 + _ax1) / 2, _az0 + _AT / 2, ALT_W, _NB), ((_ax0 + _ax1) / 2, _az1 - _AT / 2, ALT_W, _NB), (_ax1 - _AT / 2, ALT_C[1], _NB, ALT_D),
+                         (_ax0 + _AT / 2, _az0 + _ew / 2, _NB, _ew), (_ax0 + _AT / 2, _az1 - _ew / 2, _NB, _ew)):
+    abox(_cx, _cz, _w, _d, 0.0, _AH, (0, 0, 0), 1 | 64)
+for _x0, _z0, _w, _d in ((_ax0, _az0, ALT_W, _AT), (_ax0, _az1 - _AT, ALT_W, _AT), (_ax1 - _AT, _az0, _AT, ALT_D)):
+    abox(_x0 + _w / 2, _z0 + _d / 2, _w + R_(0.04), _d + R_(0.04), _AH, R_(0.04), _AWOOD)                            # parapet
+for _px in (_ax0 + R_(0.07), (_ax0 + _ax1) / 2, _ax1 - R_(0.07)):
+    for _pz in (_az0 + R_(0.07), _az1 - R_(0.07)):
+        abox(_px, _pz, R_(0.14), R_(0.14), 0.0, _ROOF_Y, _AWOOD, 1)                                              # slupy
+abox((_ax0 + _ax1) / 2, _az0 + R_(0.07), ALT_W, R_(0.12), _ROOF_Y - R_(0.15), R_(0.15), _AWOOD); abox((_ax0 + _ax1) / 2, _az1 - R_(0.07), ALT_W, R_(0.12), _ROOF_Y - R_(0.15), R_(0.15), _AWOOD)   # oczepy
+abox(_ax0 + R_(0.07), ALT_C[1], R_(0.12), ALT_D, _ROOF_Y - R_(0.15), R_(0.15), _AWOOD); abox(_ax1 - R_(0.07), ALT_C[1], R_(0.12), ALT_D, _ROOF_Y - R_(0.15), R_(0.15), _AWOOD)
+_ARISE = R_(0.9)
+gable((_ax0 + _ax1) / 2 - SXM, ALT_C[1], ALT_W, ALT_D, _ROOF_Y, _ARISE, 1)                               # dach dwuspadowy z ta sama dachowka co dom (kalenica wschod-zachod)
+for _i in range(8):                                                                                     # pod dachowka: deskowanie (zatrzymuje kule i wzrok z gory, od spodu jasny sufit)
+    _u0, _u1 = ALT_D / 2 * _i / 8, ALT_D / 2 * (_i + 1) / 8
+    _yt = _ROOF_Y + _ARISE * (1 - _u1 / (ALT_D / 2)) - R_(0.03)
+    for _sg in (-1, 1):
+        abox((_ax0 + _ax1) / 2, ALT_C[1] + _sg * (_u0 + _u1) / 2, ALT_W, _u1 - _u0 + R_(0.02), _yt - R_(0.05), R_(0.05), (246, 242, 234))
+abox(_ax0 + ALT_W * 0.5, _az1 - R_(0.45), R_(1.6), R_(0.4), 0.0, R_(0.45), _AWOOD)                     # lawka pod sciana pld. (bez kolizji, wnetrze zostaje wolne)
 # dwa domki na narzedzia (zielone, foliowe, zamkniete) i skrzynie podwyzszane z truskawkami
 for _hx, _hz in SHEDS:
     abox(_hx, _hz, R_(2.0), R_(2.5), 0.0, R_(1.25), (54, 120, 90), 1)
@@ -1074,6 +1114,7 @@ for _i, (_ox, _oz) in enumerate(((-2.6, 1.4), (-1.2, 1.9), (0.4, 2.1))):
     abox(HEAP[0] + R_(_ox), HEAP[1] + R_(_oz), R_(1.2), R_(0.8), 0.0, R_(0.14), (160, 126, 84))
     for _k in range(5): abox(HEAP[0] + R_(_ox - 0.48 + _k * 0.24), HEAP[1] + R_(_oz), R_(0.1), R_(0.8), R_(0.14), R_(0.02), (176, 140, 96))
 abox(RPINE[0], RPINE[1], R_(0.2), R_(0.2), 0.0, R_(0.6), (100, 74, 52), 1)
+solid_disc(RPINE[0], RPINE[1], R_(1.05), R_(2.1))                                 # gesta sosna: nie da sie w nia wejsc; igliwie (bryla) zatrzymuje wzrok i kule - mozna sie za nia schowac
 aell(RPINE[0], R_(1.2), RPINE[1], R_(1.3), R_(1.1), R_(1.2), (40, 86, 54)); aell(RPINE[0] + R_(0.3), R_(1.8), RPINE[1] - R_(0.2), R_(0.9), R_(0.7), R_(0.8), (46, 94, 58))
 # garaz (budynek gospodarczy): sciany na polach obwodu (z kolizja), otwory: brama garazowa od pln. (pola 5-8), drzwi od pld. (pole 6), okno od pld. (pola 2-3)
 GW, SHH, SHC = 0.8, R_(2.4), (232, 226, 214)

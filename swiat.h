@@ -832,7 +832,8 @@ static void drawProp(int type, float l, float s, int seed)
         for (i = 0; i <= 5; i++) { t = -(l - 0.6f) / 2 + i * (l - 0.6f) / 5; rod(t, 0.41f, -(s - 0.6f) / 2, t, 0.83f, 0, 0.025f, 60, 56, 56); rod(t, 0.83f, 0, t, 0.41f, (s - 0.6f) / 2, 0.025f, 60, 56, 56); }
         break;
     case PR_PINE:
-        mb(texBark, 0, 0, 0, 0.34f, 2.0f, 0.34f, 255, 230, 210);
+        if (curMap == 35) cy(0, 0, 0, 0.52f, 0.40f, 2.05f, 104, 72, 50);           /* Rezydencja: gruby pien starej sosny (sr. ok. 1 m) - schowa postac, kule nie przechodza */
+        else mb(texBark, 0, 0, 0, 0.34f, 2.0f, 0.34f, 255, 230, 210);
         for (i = 0; i < 5; i++) cy(0, 1.9f + i * 0.72f, 0, 1.25f - i * 0.2f, 0.12f, 1.15f, 24 + i * 5, 76 + i * 8, 40 + i * 3);
         break;
     case PR_OAK:
