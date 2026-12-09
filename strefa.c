@@ -217,6 +217,7 @@ static float climbK, climbPh;                        /* poza modelu: wspinaczka 
 static float rayTerrain(V3 o, V3 d, float maxd, V3 *n);      /* w poziomy.h */
 static float lvlTop;
 #include "profil.h"                           /* profiler F8: czas faz klatki i karty graficznej */
+static int weaponKeepDepth;                    /* R2: bron w waskim zakresie glebi zamiast czyszczenia bufora - SSAO widzi bron, nie swiat za nia */
 #if defined(STREFA_R2) && !defined(STREFA_ANDROID)
 #include "r2.h"                               /* silnik 2.0: shadery, cienie, HDR (patrz docs/silnik-2.md) */
 #define R2_BUILD 1
@@ -2355,7 +2356,7 @@ static void drawWeapon(void)
             if (p > 0.2f && p < 0.8f) magDrop = clampf(p < 0.5f ? (p - 0.2f) * 3 : (0.8f - p) * 3, 0, 1);
         }
     }
-    glClear(GL_DEPTH_BUFFER_BIT);
+    if (!weaponKeepDepth) glClear(GL_DEPTH_BUFFER_BIT);
     glLoadIdentity();
     glTranslatef(bx + 0.025f * ladK * sinf(ladPh), -by - deploy * 0.25f - dip * 0.07f - 0.11f * ladK, kick * 0.6f);
     if (ladK > 0.01f) glRotatef(-9.0f * ladK, 1, 0, 0);           /* na drabinie bron opuszczona */

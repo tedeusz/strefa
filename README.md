@@ -6,6 +6,15 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.15
+
+- Rezydencja w jednej skali: dom jest w pionie tak samo powiększony jak w poziomie (ok. 2,8 x projekt), więc ma proporcje z projektu – parter ok. 8,8 m, poddasze ze ścianą kolankową ok. 1,4 m i kalenicą ok. 24 m, wykusz klatki do ok. 17 m. Okna i drzwi mają wysokości z projektu w tej samej skali (drzwi ok. 5,8 m), schody i spocznik odpowiednio wyżej. Meble zostają w skali gracza.
+- Ściany szczytowe i działowe poddasza dochodzą do połaci drobnymi schodkami (nie przebijają już dachu), domknięta szczelina w narożniku piętra przy tarasie.
+- Kotłownia: wiszący kocioł gazowy z wyświetlaczem, rurami i przewodem spalinowym, rekuperator z czterema kanałami do stropu, zasobnik c.w.u.
+- Panele PV przesunięte bliżej narożnika garażu, poza okap dachu.
+- Grafika 2.0: broń i przedmioty w ręce nie są już „prześwitujące” (SSAO liczyło cień ze świata za bronią).
+- Silnik: drzwi mogą być wysokie (flaga H w układzie mapy).
+
 ## Nowości w 2.14.14
 
 - Rezydencja – poddasze wg projektu: ściana kolankowa ok. 0,55 m, jasne skośne sufity pod połaciami, kalenica ok. 5,7 m nad podłogą piętra (wcześniej proste ściany 6,8 m). Pod skosami zabudowa (nie da się wejść tam, gdzie jest niżej niż 1,8 m), meble piętra przestawione spod skosów. Wykusz klatki przebija dach: nad spocznikiem wysoki szyb z płaskim dachem.

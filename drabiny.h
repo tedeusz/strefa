@@ -295,7 +295,8 @@ static void doorsBuild(void)
         wall = m->wallH + d->y;
         if (!(e->fl & 1) && deckAt(e->x0, e->z0) > 0) wall = deckAt(e->x0, e->z0) - 0.3f;      /* drzwi na parterze pod stropem pietra: nadproze konczy sie pod podloga gornego pola */
         { float rf = decoRoofAt(d->cx, d->cz, d->y + 2.0f); if (rf < wall) wall = rf; }       /* pod dachem poddasza: nadproze konczy sie pod polacia */
-        d->h = wall - d->y < (d->sect ? 4.6f : 3.4f) ? wall - d->y : (d->sect ? 4.6f : 3.4f);  /* wysokosc skrzydla liczona od progu (drzwi pod stropem/dachem nie przebijaja go) */
+        { float cap = (e->fl & 32) ? (d->sect ? 6.0f : 5.8f) : (d->sect ? 4.6f : 3.4f);       /* 32: wysokie drzwi (Rezydencja w skali domu) */
+          d->h = wall - d->y < cap ? wall - d->y : cap; }  /* wysokosc skrzydla liczona od progu (drzwi pod stropem/dachem nie przebijaja go) */
         if (d->kind == 2) { d->h = 2.12f; wall = d->y + d->h; d->swing = -1.0f; }          /* brama panelowa: wysokosc plotu, otwiera sie do wewnatrz, bez nadproza */
         base = d->y + d->h;
         if (wall > base + 0.05f && nbox < MAX_BOX - 2 * DOOR_SEG - 2) {            /* nadproze */

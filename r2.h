@@ -652,17 +652,20 @@ static void r2Frame(V3 cam, float near_, float far_, void (*sceneFn)(int pass), 
     r2Mat(1.0f, 0.0f, 0); r2TexFlag(0);
     sceneFn(0);
 
-    /* glebia swiata dla SSAO (bron czysci bufor glebi) */
+    r2BindFramebuffer(GL_FRAMEBUFFER, r2fScene);
+    if (weaponFn) {                                  /* bron w przednim 2% glebi (bez czyszczenia bufora): SSAO liczy cien z broni, nie ze swiata za nia */
+        r2Uniform1f(R2U(r2pLit, "uShadowOn"), 0.0f);
+        r2Mat(0.55f, 0.0f, 0);
+        weaponKeepDepth = 1; glDepthRange(0.0, 0.02);
+        weaponFn();
+        glDepthRange(0.0, 1.0); weaponKeepDepth = 0;
+    }
+    /* glebia (swiat + bron) dla SSAO */
     if (r2Q >= 2) {
         r2BindFramebuffer(GL_READ_FRAMEBUFFER, r2fScene);
         r2BindFramebuffer(GL_DRAW_FRAMEBUFFER, r2fDepthCopy);
         r2BlitFramebuffer(0, 0, r2W, r2H, 0, 0, r2W, r2H, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
-    }
-    r2BindFramebuffer(GL_FRAMEBUFFER, r2fScene);
-    if (weaponFn) {
-        r2Uniform1f(R2U(r2pLit, "uShadowOn"), 0.0f);
-        r2Mat(0.55f, 0.0f, 0);
-        weaponFn();
+        r2BindFramebuffer(GL_FRAMEBUFFER, r2fScene);
     }
     r2UseProgram(0); r2Hd = 0; r2KindCur = 0;
     r2Mat(1.0f, 0.0f, 0); r2TexFlag(0);
