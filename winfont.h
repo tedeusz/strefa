@@ -27,8 +27,8 @@ static int textWidth(GLuint font, int height, int weight, const wchar_t *s)
 /* align: 0 lewo, 1 srodek, 2 prawo */
 static void text(int big, float x, float y, int align, float r, float g, float b, const wchar_t *s)
 {
-    GLuint font = big == 2 ? fontTiny : big ? fontBig : fontSmall;     /* 0 zwykla, 1 duza, 2 mala */
-    int w = align ? textWidth(font, big == 2 ? 17 : big ? 44 : 22, big == 1 ? FW_BOLD : FW_SEMIBOLD, s) : 0;
+    GLuint font = big == 3 ? fontList : big == 2 ? fontTiny : big ? fontBig : fontSmall;     /* 0 zwykla, 1 duza, 2 mala, 3 mala x1,5 (listy) */
+    int w = align ? textWidth(font, big == 3 ? 26 : big == 2 ? 17 : big ? 44 : 22, big == 1 ? FW_BOLD : FW_SEMIBOLD, s) : 0;
     if (align == 1) x -= w / 2;
     if (align == 2) x -= w;
     glColor3f(0, 0, 0);

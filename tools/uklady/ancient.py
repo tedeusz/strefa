@@ -1,11 +1,20 @@
-# Ancient: swiatynia. B po lewej: dlugie wejscie skrajem i krotkie przez tunel i wode; srodek to "obwarzanek" wokol bloku;
-# A po prawej na stopniach, dojscie glownym korytarzem i jaskinia.
+# Ancient (opisy: A main (dluga hala ze schodami), "elbow" na starcie srodka, srodek z pudelkiem, donut (kolisty pierscien wokol filaru) do A, jaskinia (cave)
+# i dluga rampa do B z filarem na bombsite; smoki: elbow, donut, cave, rampa B). Wlasne wspolrzedne, siatka 2 m.
 from ukladlib import *
-LAYOUT = U(name='Ancient', w=58, h=66,
-  t=(18,56,36,62), j=(24,3,36,8), a=(38,8,52,22), b=(5,8,19,22), au=0, bu=0,
-  dig=[(6,56,17,59),(6,22,10,55),(14,46,17,55),(12,34,22,43),(14,22,17,33),      # B: dlugie, tunel, woda, krotkie
-       (26,38,32,55),(22,24,36,37),(26,13,32,23),(13,9,37,12),                     # srodek, obwarzanek, CT
-       (37,56,50,59),(44,23,50,55),(37,30,43,33),(40,23,43,29)],                   # A: glowne i jaskinia
-  wall=[(26,28,31,33),(28,48,29,49),(8,40,8,41),(46,40,47,41),(27,16,28,17),(24,41,25,42),(40,50,41,51),(14,12,15,13),(46,12,47,13),(30,44,31,45)],
-  lv=[H((38,8,52,22),2), R((37,9,39,12),0,2,'+x'), R((44,23,50,29),0,2,'-z'), R((40,23,43,29),0,2,'-z')],
-  A=[((47,45),(47,22)), ((41,31),(41,22))], B=[((8,45),(8,22)), ((15,38),(15,22))], mid=(29,40))
+LAYOUT = U(name='Ancient', w=50, h=62,
+  t=(20,52,29,56), j=(21,3,30,8), a=(4,10,14,19), b=(36,10,45,19), au=0, bu=0,
+  dig=flat(
+    road([(19,54),(8,54),(8,40),(11,40),(11,21)],3),             # A main
+    road([(24,51),(24,44),(28,44),(28,36)],2), room(24,26,34,35),   # elbow i srodek
+    room(15,22,21,28), road([(22,25),(23,25)],2),                # donut
+    road([(15,22),(15,19),(14,19)],2),                           # donut -> A
+    road([(30,54),(44,54),(44,38),(42,38),(42,20)],3),           # rampa B
+    road([(35,28),(36,28),(36,20)],2),                           # cave -> B
+    road([(20,6),(9,6),(9,9)],2),                                # CT -> A
+    road([(31,6),(41,6),(41,9)],2),                              # CT -> B
+    road([(26,9),(26,14),(30,14),(30,25)],2)),                   # CT -> srodek
+  wall=[(17,24,19,26),(5,12,6,13),(43,12,44,13)],
+  lv=[R((10,35,12,37),0,1,'-z'), H((10,33,12,34),1), R((10,30,12,32),1,0,'-z'),
+      R((43,45,45,47),0,1,'-z'), H((43,43,45,44),1), R((43,40,45,42),1,0,'-z')],
+  doors=[(36,24,37,24,'x','G')],                                                      # uchylone drzwi B (jaskinia -> B)
+  A=[((8,46),(11,19)), ((26,32),(14,19))], B=[((44,50),(42,19)), ((33,30),(36,19))], mid=(24,46))

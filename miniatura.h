@@ -32,7 +32,7 @@ static void arm(int id, int side, V3 hand)
 {
     const CharDef *c = &CHARS[id];
     RGB8 skin = c->extra == 2 ? rgb(244, 242, 238) : c->torso == T_SPACE ? rgb(150, 155, 165) : c->torso == T_QUEEN ? rgb(244, 242, 238) : c->skin;
-    int shortSleeve = c->torso == T_KEBAB || c->torso == T_TEE || c->torso == T_PAULDRON || c->torso == T_SHIRT || c->torso == T_SNIPER || c->torso == T_DIY;
+    int shortSleeve = c->torso == T_KEBAB || c->torso == T_TEE || c->torso == T_PAULDRON || c->torso == T_SHIRT || c->torso == T_SNIPER || c->torso == T_DIY || c->torso == T_TESTER;
     V3 sh = v3(side * 0.275f, 1.37f, 0), el;
     el = v3((sh.x + hand.x) * 0.5f + side * 0.09f, (hand.y < sh.y ? hand.y : sh.y) - 0.11f, (sh.z + hand.z) * 0.5f + 0.03f);
     tube(sh, el, 0.068f, 0.054f, c->top, 8);
@@ -129,31 +129,26 @@ static void gesture(int id, float t, Pose *po)
         boxRot(add(R, v3(-0.035f * up, 0.012f * up, -0.005f)), 22, 0.09f, 0.022f, 0.045f, CHARS[id].skin);
         po->nod = -5 * up;
         break; }
-    case 7: {                                   /* Strazniczka: kreci kluczami */
-        float a = t * 7.5f;
-        V3 c;
-        R = v3(0.27f, 1.52f, -0.30f);
-        c = add(R, v3(cosf(a) * 0.085f, sinf(a) * 0.085f, -0.04f));
-        rodc(R, c, 0.005f, steel);
-        for (i = 0; i < 3; i++) {
-            float b = a + (i - 1) * 0.45f;
-            V3 e = add(c, v3(cosf(b) * 0.075f, sinf(b) * 0.075f, 0));
-            rodc(c, e, 0.008f, i == 1 ? gold : steel);
-            dot(e, 0.016f, i == 1 ? gold : steel);
-        }
+    case 7: {                                   /* Zul: chwiejnie pociaga z butelki i dziekuje sufitowi */
+        float p = cyc(t, 4.0f), up = pulse(p, 0.15f, 0.30f, 0.55f, 0.70f), sw = sinf(t * 1.7f);
+        V3 b = lerp3(v3(0.24f, 1.24f, -0.28f), v3(0.04f, 1.50f, -0.26f), up);
+        R = add(b, v3(0.02f, -0.07f, 0.02f));
+        tube(add(b, v3(0, -0.07f, 0)), add(b, v3(0, 0.04f, 0)), 0.032f, 0.032f, rgb(60, 100, 50), 10);
+        tube(add(b, v3(0, 0.04f, 0)), add(b, v3(0, 0.10f, 0)), 0.014f, 0.014f, rgb(60, 100, 50), 8);
+        boxAt(add(b, v3(0, -0.03f, -0.033f)), 0.045f, 0.06f, 0.004f, rgb(230, 220, 170));
+        L = v3(-0.26f, 1.12f, -0.12f);
+        po->tilt = 7 * sw; po->turn = 6 * sinf(t * 1.1f); po->nod = -9 * up; po->bob = 0.01f * fabsf(sw);
         break; }
-    case 8: {                                   /* Marynarz: luneta */
-        float sw = sinf(t * 0.9f);
-        po->turn = sw * 20;
-        glPushMatrix();
-        glTranslatef(0, 1.52f, 0);
-        glRotatef(-po->turn, 0, 1, 0);
-        glTranslatef(0, -1.52f, 0);
-        tube(v3(0.045f, 1.672f, -0.165f), v3(0.075f, 1.674f, -0.31f), 0.022f, 0.024f, gold, 12);
-        tube(v3(0.075f, 1.674f, -0.31f), v3(0.115f, 1.677f, -0.47f), 0.030f, 0.036f, black, 12);
-        tube(v3(0.115f, 1.677f, -0.47f), v3(0.119f, 1.677f, -0.485f), 0.040f, 0.040f, gold, 12);
-        glPopMatrix();
-        R = v3(0.10f + sw * 0.11f, 1.63f, -0.32f);
+    case 8: {                                   /* Kamil: wali w klawiature, potem piescia w laptopa (czerwony blad na ekranie) */
+        float p = cyc(t, 3.0f), slam = p >= 0.72f ? sinf(clampf((p - 0.72f) / 0.20f, 0, 1) * PI) : 0;
+        int err = p >= 0.55f;
+        R = v3(0.09f + sinf(t * 11.0f) * 0.04f, 1.325f + fabsf(sinf(t * 19)) * 0.035f + 0.22f * slam, -0.31f);
+        L = v3(-0.09f + sinf(t * 9.3f) * 0.04f, 1.325f + fabsf(cosf(t * 17)) * 0.035f, -0.31f);
+        boxAt(v3(0, 1.285f - (p >= 0.88f && p < 0.92f ? 0.01f : 0), -0.34f), 0.30f, 0.016f, 0.14f, grey);
+        boxAt(v3(0, 1.39f, -0.43f), 0.30f, 0.19f, 0.012f, rgb(120, 124, 134));
+        dot(v3(0, 1.40f, -0.44f), 0.02f, err ? rgb(255, 60, 50) : rgb(120, 255, 160));
+        if (err) for (i = 0; i < 4; i++) boxAt(v3(-0.08f + i * 0.05f, 1.45f - i * 0.025f, -0.44f), 0.04f, 0.008f, 0.004f, rgb(255, 80, 70));
+        po->nod = 9 + (p >= 0.84f && p < 0.95f ? 6 : 0); po->tilt = slam * 5 + (err ? sinf(t * 23) * 2 : 0);
         break; }
     case 9: {                                   /* Pilot: samolocik */
         float a = t * 2.1f;
@@ -553,6 +548,89 @@ static void gesture(int id, float t, Pose *po)
         dot(add(c, v3(0, 0, -0.045f)), 0.034f, grey);
         L = v3(-0.26f, 1.32f, -0.26f);
         po->tilt = a * 0.06f;
+        break; }
+    case 40: {                                  /* Tomek: pokazuje dashboard klastra, pody zielenieja jeden po drugim */
+        float p = cyc(t, 4.2f), k = fabsf(sinf(t * 13));
+        int n = (int)(p * 7) + 0;
+        V3 b = v3(0, 1.17f, -0.36f), sc = v3(0, 1.36f, -0.47f);
+        boxAt(b, 0.34f, 0.025f, 0.22f, rgb(52, 56, 66));
+        boxAt(sc, 0.36f, 0.23f, 0.014f, rgb(30, 32, 40));
+        boxAt(add(sc, v3(0, 0, -0.009f)), 0.32f, 0.19f, 0.004f, rgb(20, 36, 66));
+        for (i = 0; i < 6; i++)
+            dot(add(sc, v3(-0.10f + (i % 3) * 0.10f, 0.045f - (i / 3) * 0.075f, -0.014f)), 0.022f, i < n ? rgb(70, 230, 110) : rgb(236, 180, 40));
+        boxAt(add(sc, v3(0, 0.085f, -0.012f)), 0.30f, 0.012f, 0.003f, rgb(70, 130, 255));
+        R = add(b, v3(0.09f, 0.045f + 0.012f * k, 0.03f)); L = add(b, v3(-0.09f, 0.045f + 0.012f * (1 - k), 0.03f));
+        po->nod = 4 + 3 * k; po->tilt = 2 * sinf(t * 1.1f);
+        break; }
+    case 41: {                                  /* Marek: czyta klasyczny kryminal i kiwa glowa, jakby domyslil sie sprawcy */
+        float p = cyc(t, 4.6f), a = pulse(p, 0.62f, 0.70f, 0.82f, 0.90f);
+        V3 b = v3(0, 1.25f, -0.34f);
+        boxAt(b, 0.30f, 0.21f, 0.030f, rgb(32, 32, 40));
+        boxAt(add(b, v3(0, 0.045f, -0.017f)), 0.22f, 0.040f, 0.004f, rgb(200, 40, 40));
+        boxAt(add(b, v3(0, -0.020f, -0.017f)), 0.14f, 0.012f, 0.004f, rgb(220, 200, 150));
+        dot(add(b, v3(0.065f, 0.075f, -0.018f)), 0.011f, rgb(30, 30, 34));
+        R = add(b, v3(0.17f, -0.02f, 0.03f)); L = add(b, v3(-0.17f, -0.02f, 0.03f));
+        po->nod = 10 - 9 * a + 2 * sinf(t * 1.2f); po->tilt = 3 * sinf(t * 0.9f);
+        break; }
+    case 42: {                                  /* Katarzyna: komunikat dla mediow do mikrofonu, w drugiej rece notes */
+        float p = cyc(t, 3.6f), talk = pulse(p, 0.04f, 0.14f, 0.80f, 0.94f), s = fabsf(sinf(t * 8)) * talk;
+        V3 m = v3(0.07f, 1.50f, -0.40f);
+        R = add(m, v3(0.025f, -0.13f, 0.06f));
+        rodc(R, m, 0.017f, black); dot(m, 0.034f, black); dot(add(m, v3(0, -0.032f, 0)), 0.021f, red);
+        L = v3(-0.22f, 1.18f, -0.26f);
+        boxAt(add(L, v3(0.01f, 0.075f, -0.03f)), 0.15f, 0.20f, 0.012f, rgb(240, 230, 150));
+        boxAt(add(L, v3(0.01f, 0.150f, -0.035f)), 0.15f, 0.014f, 0.004f, steel);
+        po->nod = -3 * s; po->tilt = 4 * talk; po->turn = -4 * talk;
+        break; }
+    case 43: {                                  /* Krzychu: wyciaga zarcik z kapelusza i sam sie z niego smieje */
+        float p = cyc(t, 3.8f), up = pulse(p, 0.14f, 0.30f, 0.56f, 0.70f), lau = pulse(p, 0.60f, 0.66f, 0.92f, 0.98f) * fabsf(sinf(t * 14));
+        V3 h = v3(-0.17f, 1.22f, -0.30f);
+        tube(add(h, v3(0, -0.04f, 0)), add(h, v3(0, 0.07f, 0)), 0.072f, 0.064f, black, 14);
+        tube(add(h, v3(0, -0.045f, 0)), add(h, v3(0, -0.035f, 0)), 0.125f, 0.125f, black, 14);
+        tube(add(h, v3(0, -0.030f, 0)), add(h, v3(0, 0.000f, 0)), 0.074f, 0.074f, red, 14);
+        L = add(h, v3(-0.075f, -0.04f, 0.04f));
+        R = lerp3(add(h, v3(0.01f, 0.05f, -0.01f)), v3(0.12f, 1.60f, -0.30f), up);
+        boxRot(add(R, v3(0.01f, 0.07f, -0.02f)), 10 * sinf(t * 3), 0.09f, 0.06f, 0.006f, rgb(245, 240, 215));
+        po->nod = -7 * up + 5 * lau; po->bob = 0.014f * lau; po->tilt = 4 * sinf(t * 9) * (lau > 0 ? 1.0f : 0.0f);
+        break; }
+    case 44: {                                  /* Zona Krzycha: grozi palcem i sprawdza stoper, dzieci maja chodzic jak w zegarku */
+        float p = cyc(t, 3.2f), w = sinf(t * 9) * pulse(p, 0.10f, 0.20f, 0.75f, 0.90f), on = pulse(p, 0.10f, 0.20f, 0.75f, 0.90f);
+        float ang = t * 6.2832f * 0.5f;
+        V3 c;
+        R = v3(0.20f + 0.02f * w, 1.54f, -0.30f);
+        rodc(add(R, v3(0, 0.01f, -0.01f)), add(R, v3(0.022f * w, 0.115f, -0.02f)), 0.014f, CHARS[id].skin);
+        L = v3(-0.14f, 1.20f, -0.30f);
+        c = add(L, v3(0, 0.06f, -0.04f));
+        dot(c, 0.056f, steel); dot(add(c, v3(0, 0, -0.016f)), 0.045f, white);
+        rodc(add(c, v3(0, 0, -0.022f)), add(c, v3(0.036f * sinf(ang), 0.036f * cosf(ang), -0.022f)), 0.005f, red);
+        dot(add(c, v3(0, 0.062f, 0)), 0.014f, steel);
+        po->turn = 7 * w; po->tilt = -4 * on; po->nod = -4 - 3 * on;
+        break; }
+    case 45: {                                  /* PeeDee: tanczy z reka w gore i pilotem od SUV-a */
+        float h = fabsf(sinf(t * 6.0f)), sw = sinf(t * 3.0f), blink = sinf(t * 6.0f) > 0.7f ? 1.0f : 0.0f;
+        V3 f;
+        R = v3(0.30f + 0.06f * sw, 1.80f + 0.05f * h, -0.12f);
+        L = v3(-0.24f, 1.20f + 0.04f * h, -0.28f);
+        f = add(L, v3(0.00f, 0.07f, -0.03f));
+        boxAt(f, 0.045f, 0.075f, 0.016f, black);
+        dot(add(f, v3(0, 0.02f, -0.010f)), 0.009f, blink > 0 ? rgb(255, 60, 40) : rgb(110, 30, 26));
+        po->bob = 0.03f * h; po->turn = sw * 18; po->tilt = sw * 6; po->nod = -3 * h;
+        break; }
+    case 46: {                                  /* Michal: poprawia bledy czerwonym dlugopisem w zeszycie */
+        float p = cyc(t, 3.8f), wr = pulse(p, 0.20f, 0.28f, 0.62f, 0.72f), tick = sinf(t * 16) * wr;
+        V3 n = v3(-0.04f, 1.22f, -0.33f);
+        boxAt(n, 0.26f, 0.19f, 0.020f, rgb(236, 232, 214));
+        boxAt(add(n, v3(0, 0, -0.012f)), 0.20f, 0.012f, 0.004f, rgb(90, 90, 100));
+        boxAt(add(n, v3(0.02f, -0.035f, -0.012f)), 0.17f, 0.012f, 0.004f, rgb(90, 90, 100));
+        rodc(add(n, v3(0.05f + 0.03f * tick, 0.02f, -0.014f)), add(n, v3(0.12f + 0.03f * tick, 0.10f, -0.05f)), 0.010f, red);
+        R = add(n, v3(0.10f + 0.03f * tick, 0.04f, -0.04f)); L = add(n, v3(-0.16f, -0.02f, 0.03f));
+        po->nod = 8 - 2 * wr; po->tilt = -3 * sinf(t * 0.8f); po->turn = -6 * (1 - wr);
+        break; }
+    case 47: {                                  /* Prezydent: spokojny usmiech, uprzejme machniecie reka */
+        float p = cyc(t, 4.4f), w = pulse(p, 0.10f, 0.22f, 0.78f, 0.90f), sw = sinf(t * 5) * w;
+        R = v3(0.30f + 0.05f * sw, 1.30f + 0.38f * w, -0.14f - 0.10f * w);
+        L = v3(-0.25f, 1.20f, -0.14f);
+        po->nod = -2 + 2 * sinf(t * 0.7f); po->tilt = 2 * w;
         break; }
     default: break;
     }

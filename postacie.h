@@ -1,6 +1,6 @@
-/* postacie.h - 40 postaci (20 ciemnych, 20 jasnych): twarze i stroje malowane w kodzie, modele 3D.
+/* postacie.h - 48 postaci (24 ciemnych, 24 jasnych): twarze i stroje malowane w kodzie, modele 3D.
  * Uproszczone, rysunkowe figurki generowane w kodzie, nie ze zdjec. */
-#define NCHAR 40
+#define NCHAR 48
 #ifndef GL_CLAMP_TO_EDGE
 #define GL_CLAMP_TO_EDGE 0x812F
 #endif
@@ -9,11 +9,12 @@ typedef struct { unsigned char r, g, b; } RGB8;
 
 enum { H_NONE, H_ZUCCHETTO, H_MITRE, H_CROWN, H_TIARA, H_POLICE, H_FIRE, H_ARMY, H_GUARD, H_SAILOR, H_PILOT,
        H_NURSE, H_CHEF, H_MINER, H_HARDHAT, H_ELECTRIC, H_STRAW, H_POSTMAN, H_VEIL, H_ASTRO, H_CLOWN, H_TOPHAT, H_FOREST,
-       H_HEADPHONES, H_SANTA, H_BAKER, H_BEEVEIL, H_PAINTCAP, H_HEADBAND, H_VISOR, H_HEADSET };
+       H_HEADPHONES, H_SANTA, H_BAKER, H_BEEVEIL, H_PAINTCAP, H_HEADBAND, H_VISOR, H_HEADSET, H_BEANIE };
 enum { T_CASSOCK, T_BISHOP, T_KING, T_QUEEN, T_POLICE, T_FIRE, T_CAMO, T_GUARD, T_SAILOR, T_PILOT, T_COAT, T_SCRUBS,
        T_MEDIC, T_CHEF, T_MINER, T_HIVIS, T_ELECTRIC, T_PLAID, T_POSTMAN, T_TOGA, T_NUN, T_SPACE, T_CLOWN, T_SWEEP, T_FOREST,
        T_HOODIE, T_LEATHER, T_PARTY, T_SANTA, T_BAKER, T_BEE, T_PAINTER, T_GI, T_TENNIS,
-       T_SHIRT, T_KEBAB, T_TEE, T_PAULDRON, T_OVERALL, T_SUIT, T_SNIPER, T_DIY };
+       T_SHIRT, T_KEBAB, T_TEE, T_PAULDRON, T_OVERALL, T_SUIT, T_SNIPER, T_DIY,
+       T_KUBE, T_VEST, T_BLAZER, T_TESTER, T_RUNNER, T_PARA, T_DRES, T_CARD };
 enum { HS_BALD, HS_SHORT, HS_LONG, HS_SIDES, HS_CROWN };      /* HS_CROWN: lysina na czubku */
 enum { BE_NONE, BE_STUBBLE, BE_MOUSTACHE, BE_FULL, BE_LONG, BE_SHORT };   /* BE_SHORT: krotka przystrzyzona broda z wasami */
 
@@ -39,8 +40,8 @@ static const CharDef CHARS[NCHAR] = {
  { L"Policjant",    SK1, {60,42,30},    {80,60,40},   {30,45,85},    {25,32,60},    {200,205,215}, HS_SHORT, BE_STUBBLE,  0,0,0, H_POLICE,    T_POLICE,  0,0 },
  { L"Strażak",      SK2, {90,55,30},    {80,130,150}, {45,45,52},    {40,40,46},    {230,230,60},  HS_SHORT, BE_MOUSTACHE,0,0,0, H_FIRE,      T_FIRE,    0,1 },
  { L"Żołnierz",     SK2, {45,32,22},    {75,95,60},   {88,100,58},   {76,86,50},    {50,55,35},    HS_SHORT, BE_STUBBLE,  0,0,0, H_ARMY,      T_CAMO,    0,0 },
- { L"Strażniczka", SK3, {95,60,35}, {90,70,45}, {55,65,80}, {35,40,50},    {210,230,50},  HS_LONG,  BE_NONE,     0,1,0, H_GUARD,     T_GUARD,   0,0 },
- { L"Marynarz",     SK1, {190,140,70},  {70,120,170}, {240,240,240}, {30,40,80},    {30,60,140},   HS_SHORT, BE_NONE,     0,0,0, H_SAILOR,    T_SAILOR,  0,0 },
+ { L"Żul",          SK2, {112,98,80},   {110,90,70},  {66,74,92},    {44,48,58},    {80,80,88},    HS_SHORT, BE_FULL,     0,0,2, H_BEANIE,    T_DRES,    0,0, 0 },
+ { L"Kamil",        SK1, {74,54,38},    {70,120,170}, {150,152,158}, {44,58,86},    {210,50,40},   HS_SHORT, BE_NONE,     0,0,1, H_NONE,      T_TEE,     0,4 },
  { L"Pilot",        SK4, {30,24,20},    {60,40,28},   {235,238,242}, {25,30,50},    {215,175,60},  HS_SHORT, BE_NONE,     0,0,0, H_PILOT,     T_PILOT,   0,0 },
  { L"Lekarka",      SK3, {70,40,25},    {80,110,130}, {244,246,248}, {70,90,120},   {60,70,80},    HS_LONG,  BE_NONE,     1,1,1, H_NONE,      T_COAT,    0,0 },
  { L"Pielęgniarka", SK1, {200,160,90},  {80,130,160}, {90,190,185},  {75,165,160},  {240,245,245}, HS_LONG,  BE_NONE,     0,1,0, H_NURSE,     T_SCRUBS,  0,0 },
@@ -72,17 +73,64 @@ static const CharDef CHARS[NCHAR] = {
  { L"Pezet",        SK1, {44,31,22},    {90,80,60},   {28,28,34},    {40,50,76},    {226,176,60},  HS_SHORT, BE_SHORT,    0,0,1, H_NONE,      T_SNIPER,  0,0, 1 },
  { L"Stefan",       SK2, {130,110,90},  {80,100,120}, {234,230,218}, {200,196,184}, {212,175,55},  HS_SHORT, BE_MOUSTACHE,0,0,2, H_MITRE,     T_PAULDRON,0,0, 0 },
  { L"Mechanik",     SK2, {40,30,22},    {80,60,40},   {44,56,84},    {40,50,74},    {235,135,30},  HS_SHORT, BE_MOUSTACHE,0,0,1, H_POSTMAN,   T_OVERALL, 0,1, 0 },
+ { L"Tomek",        SK1, {30,24,20},    {70,50,40},   {30,38,66},    {50,52,58},    {70,130,255},  HS_SHORT, BE_FULL,     0,0,1, H_NONE,      T_KUBE,    0,0, 2 },
+ { L"Marek",        SK3, {140,108,58},  {90,120,150}, {178,196,220}, {70,66,60},    {78,98,84},    HS_SHORT, BE_NONE,     0,0,1, H_NONE,      T_VEST,    0,0, 1 },
+ { L"Katarzyna",    SK1, {190,140,70},  {80,120,90},  {46,92,84},    {36,40,50},    {222,182,60},  HS_LONG,  BE_NONE,     0,1,1, H_NONE,      T_BLAZER,  0,0, 0 },
+ { L"Krzychu",      SK2, {226,196,104}, {110,150,190},{236,126,42},  {58,76,110},   {40,150,70},   HS_SHORT, BE_STUBBLE,  0,0,1, H_NONE,      T_TESTER,  0,0, 0 },
+ { L"Żona Krzycha", SK1, {96,60,36},    {90,70,50},   {34,38,50},    {30,32,40},    {214,255,60},  HS_LONG,  BE_NONE,     0,1,1, H_HEADBAND,  T_RUNNER,  0,4, 1 },
+ { L"PeeDee",       SK2, {40,32,26},    {80,70,60},   {36,44,70},    {30,34,48},    {220,50,48},   HS_SHORT, BE_STUBBLE,  1,0,1, H_NONE,      T_PARA,    0,0, 1 },
+ { L"Michał",       SK3, {20,18,22},    {70,50,40},   {84,98,122},   {50,52,62},    {222,182,60},  HS_SHORT, BE_NONE,     0,0,1, H_NONE,      T_CARD,    0,0, 1 },
+ { L"Prezydent",    SK1, {96,84,72},    {80,100,120}, {28,34,60},    {26,30,52},    {30,60,140},   HS_SHORT, BE_NONE,     0,0,1, H_NONE,      T_SUIT,    0,0, 0 }
 };
 
 /* podzial na druzyny po ubraniach: 'c' = ciemni (ciemniejsze stroje), 'j' = jasni (jasniejsze) */
 static const char CHAR_SIDE[NCHAR + 1] =
     "jccccccc"      /* Papiez j, Biskup..Straznik c */
-    "jjjjjj"        /* Marynarz..Kucharz */
+    "jjjjjj"        /* Kamil..Kucharz */
     "c" "j"         /* Gornik, Budowlaniec */
     "ccccc"         /* Elektryk..Zakonnica */
     "jj" "cc"       /* Astronautka, Klaun, Kominiarz, Lesnik */
     "cc" "jjjjjjj"  /* Programista..Tenisistka */
-    "cjjcjc";       /* Michael Goat, Tede, Prince, Pezet, Stefan, Mechanik */
+    "cjjcjc"        /* Michael Goat, Tede, Prince, Pezet, Stefan, Mechanik */
+    "cjjcjc"        /* Tomek, Marek, Katarzyna, Krzychu, Zona Krzycha, PeeDee */
+    "cj";           /* Michal, Prezydent */
+/* Waga postaci (kg). Srednie z danych NFZ o BMI doroslych Polakow (mezczyzni 28,2, kobiety 26,9) przy typowym wzroscie: ok. 89 kg i 73 kg.
+ * Klasa: H = ciezki (fizyczny mezczyzna, gorna czesc rozkladu), L = lekki (umyslowy mezczyzna i kazda kobieta, dolna czesc),
+ * N = normalny (zawod niejednoznaczny, srodek rozkladu). Waga losowana raz, stale dla postaci. */
+static const char CHAR_CLASS[NCHAR + 1] =
+    "LLNLHHHNNL"    /* Papiez, Biskup, Krol, Krolowa, Policjant, Strazak, Zolnierz, Zul, Kamil, Pilot */
+    "LLHHHHHHHL"    /* Lekarka, Pielegniarka, Ratownik, Kucharz, Gornik, Budowlaniec, Elektryk, Rolnik, Listonosz, Sedzia */
+    "LLNHHLHLHH"    /* Zakonnica, Astronautka, Klaun, Kominiarz, Lesnik, Programista, Thomas, Prostytutka, Mikolaj, Piekarz */
+    "HHHLNNNNNH"    /* Pszczelarz, Malarz, Karateka, Tenisistka, Goat, Tede, Prince, Pezet, Stefan, Mechanik */
+    "NNLNLNNL";     /* Tomek, Marek, Katarzyna, Krzychu, Zona Krzycha, PeeDee, Michal, Prezydent */
+#define KG_LIGHT 55.0f              /* waga, od ktorej (i nizej) obrazenia rzutem sa najmniejsze, a zasieg najwiekszy */
+#define KG_HEAVY 115.0f             /* i od ktorej sa najwieksze obrazenia, a zasieg najmniejszy */
+static float charKg(int ch)
+{
+    static float kg[NCHAR];
+    static int ready;
+    if (!ready) {
+        int i;
+        unsigned seed = 20260207u;
+        ready = 1;
+        for (i = 0; i < NCHAR; i++) {
+            float lo, hi, p, z, mean, sd;
+            int fem = CHARS[i].female;
+            switch (CHAR_CLASS[i]) { case 'H': lo = 0.65f; hi = 0.92f; break; case 'L': lo = 0.12f; hi = 0.38f; break; default: lo = 0.42f; hi = 0.58f; }
+            seed = seed * 1664525u + 1013904223u;
+            p = lo + (hi - lo) * (float)((seed >> 8) & 0xFFFF) / 65535.0f;
+            z = 4.91f * (powf(p, 0.14f) - powf(1.0f - p, 0.14f));        /* przyblizony kwantyl rozkladu normalnego */
+            mean = fem ? 73.0f : 89.0f; sd = fem ? 13.0f : 14.0f;
+            kg[i] = floorf(mean + z * sd + 0.5f);
+            if (kg[i] < 48.0f) kg[i] = 48.0f;
+            if (kg[i] > KG_HEAVY) kg[i] = KG_HEAVY;
+        }
+    }
+    return kg[ch];
+}
+/* 0 = lekki ... 1 = ciezki */
+static float charHeft(int ch) { float f = (charKg(ch) - KG_LIGHT) / (KG_HEAVY - KG_LIGHT); return f < 0 ? 0 : f > 1 ? 1 : f; }
+
 static int isDark(int ch) { return CHAR_SIDE[ch] == 'c'; }
 
 static GLuint faceTex[NCHAR], torsoTex[NCHAR];
@@ -199,6 +247,8 @@ static void paintHair(const CharDef *c)
         }
 }
 
+static void paintEyeHD(const CharDef *c, int side, float ex);
+static int paintHD;           /* 1: tekstura twarzy do glowy 2.0 (bez namalowanych oczu i cieni, bo daje je geometria i shader) */
 static void paintFace(const CharDef *c)
 {
     RGB8 skin = c->skin, dark = tint(c->skin, 0.62f), lip, brow = tint(c->hair, 0.7f), white = rgb(238, 236, 232), black = rgb(28, 18, 14);
@@ -206,45 +256,52 @@ static void paintFace(const CharDef *c)
     cvFill(skin, 256);
     if (c->extra == 2) { skin = rgb(244, 242, 238); cvFill(skin, 256); dark = rgb(190, 190, 195); }
     /* swiatlo i modelowanie */
-    for (y = 0; y < 256; y++)
-        for (x = 0; x < 256; x++) {
-            float dx = (x - 128) / 128.0f, dy = (y - 120) / 140.0f, d = dx * dx + dy * dy;
-            cvPix(x, y, dark, clampf((d - 0.25f) * 0.75f, 0, 0.8f));
-        }
-    cvEll(128, 70, 70, 34, tint(skin, 1.14f), 0.55f, 0.8f);
+    if (!paintHD)
+        for (y = 0; y < 256; y++)
+            for (x = 0; x < 256; x++) {
+                float dx = (x - 128) / 128.0f, dy = (y - 120) / 140.0f, d = dx * dx + dy * dy;
+                cvPix(x, y, dark, clampf((d - 0.25f) * 0.75f, 0, 0.8f));
+            }
+    if (!paintHD) cvEll(128, 70, 70, 34, tint(skin, 1.14f), 0.55f, 0.8f);
     for (side = -1; side <= 1; side += 2) {
         float ex = 128 + side * 37.0f;
         if (c->extra != 2) cvEll(128 + side * 58.0f, 152, 28, 22, rgb(205, 105, 90), c->female ? 0.32f : 0.18f, 0.9f);
-        cvEll(ex, 117, 28, 19, dark, 0.45f, 0.7f);                                   /* oczodol */
-        cvEll(ex, 119, 16, 8.5f, white, 1, 0.25f);
-        cvEll(ex, 119, 7.2f, 7.8f, c->eyes, 1, 0.15f);
-        cvEll(ex, 119, 3.2f, 3.4f, black, 1, 0.2f);
-        cvEll(ex + 2.4f, 116.5f, 1.8f, 1.8f, rgb(255, 255, 255), 0.95f, 0.3f);
-        cvCurve(ex - 17, 119, ex, 105, ex + 17, 118, c->female ? 2.2f : 1.6f, black, c->female ? 0.95f : 0.7f);
-        cvCurve(ex - 14, 122, ex, 131, ex + 14, 122, 1.0f, dark, 0.7f);
-        cvCurve(ex - 17, 110, ex, 99, ex + 17, 109, 1.4f, dark, 0.45f);              /* zalamanie powieki */
-        cvCurve(ex - side * 21.0f, 101, ex + side * 2.0f, c->female ? 86 : 91, ex + side * 22.0f, c->female ? 99 : 100,
-                c->female ? 2.4f : 4.2f, brow, 0.88f);
+        if (paintHD != 2) cvEll(ex, 117, 28, 19, dark, 0.45f, 0.7f);                  /* oczodol (w glowie MakeHuman daje go geometria) */
+        if (!paintHD) {
+            cvEll(ex, 119, 16, 8.5f, white, 1, 0.25f);
+            cvEll(ex, 119, 7.2f, 7.8f, c->eyes, 1, 0.15f);
+            cvEll(ex, 119, 3.2f, 3.4f, black, 1, 0.2f);
+            cvEll(ex + 2.4f, 116.5f, 1.8f, 1.8f, rgb(255, 255, 255), 0.95f, 0.3f);
+            cvCurve(ex - 17, 119, ex, 105, ex + 17, 118, c->female ? 2.2f : 1.6f, black, c->female ? 0.95f : 0.7f);
+            cvCurve(ex - 14, 122, ex, 131, ex + 14, 122, 1.0f, dark, 0.7f);
+            cvCurve(ex - 17, 110, ex, 99, ex + 17, 109, 1.4f, dark, 0.45f);              /* zalamanie powieki */
+            cvCurve(ex - side * 21.0f, 101, ex + side * 2.0f, c->female ? 86 : 91, ex + side * 22.0f, c->female ? 99 : 100,
+                    c->female ? 2.4f : 4.2f, brow, 0.88f);
+        } else if (paintHD != 2) paintEyeHD(c, side, ex);
         if (c->age >= 1) cvCurve(128 + side * 20.0f, 154, 128 + side * 39.0f, 168, 128 + side * 40.0f, 194, 1.6f, dark, 0.3f + 0.2f * c->age);
         if (c->age >= 2) {
             for (i = -1; i <= 1; i++) cvCurve(ex + side * 19.0f, 119 + i * 4, ex + side * 28.0f, 119 + i * 8, ex + side * 33.0f, 120 + i * 12, 0.8f, dark, 0.6f);
             cvCurve(ex - 14, 132, ex, 139, ex + 14, 131, 1.0f, dark, 0.5f);
         }
-        cvEll(128 + side * 9.0f, 158, 5.5f, 3.4f, rgb(80, 40, 30), 0.85f, 0.5f);     /* nozdrza */
-        cvCurve(128 + side * 9.0f, 116, 128 + side * 7.0f, 138, 128 + side * 16.0f, 154, 3.0f, dark, 0.22f);
+        if (paintHD != 2) {
+            cvEll(128 + side * 9.0f, 158, 5.5f, 3.4f, rgb(80, 40, 30), 0.85f, 0.5f);     /* nozdrza */
+            cvCurve(128 + side * 9.0f, 116, 128 + side * 7.0f, 138, 128 + side * 16.0f, 154, 3.0f, dark, 0.22f);
+        }
     }
-    cvEll(128, 138, 5, 24, tint(skin, 1.16f), 0.6f, 0.8f);
-    cvCurve(112, 156, 128, 168, 144, 156, 1.6f, dark, 0.55f);
+    if (!paintHD) cvEll(128, 138, 5, 24, tint(skin, 1.16f), 0.6f, 0.8f);
+    if (paintHD != 2) cvCurve(112, 156, 128, 168, 144, 156, 1.6f, dark, 0.55f);
     if (c->age >= 1)
         for (i = 0; i < (c->age >= 2 ? 3 : 1); i++) cvCurve(82, 80 - i * 9, 128, 73 - i * 9, 174, 80 - i * 9, 0.9f, dark, 0.42f);
     /* usta */
     lip = c->extra == 3 ? rgb(206, 24, 52) : c->female ? rgb(172, 62, 70) : tint(rgb(178, 102, 94), c->skin.r < 190 ? 0.72f : 1.0f);
-    cvEll(128, 184.5f, 30, 4.5f, tint(lip, 0.86f), 0.9f, 0.45f);
-    cvEll(128, 191, 27, 5.5f, lip, 0.85f, 0.55f);
-    cvEll(128, 192, 13, 2.6f, tint(lip, 1.3f), 0.45f, 0.8f);
-    cvCurve(95, 185, 128, 191, 161, 185, 1.1f, rgb(80, 34, 32), 0.9f);
-    cvEll(128, 208, 22, 7, dark, 0.35f, 0.9f);
-    cvEll(128, 228, 30, 14, tint(skin, 1.1f), 0.4f, 0.9f);
+    if (paintHD != 2) {
+        cvEll(128, 184.5f, 30, 4.5f, tint(lip, 0.86f), 0.9f, 0.45f);
+        cvEll(128, 191, 27, 5.5f, lip, 0.85f, 0.55f);
+        cvEll(128, 192, 13, 2.6f, tint(lip, 1.3f), 0.45f, 0.8f);
+        cvCurve(95, 185, 128, 191, 161, 185, 1.1f, rgb(80, 34, 32), 0.9f);
+        cvEll(128, 208, 22, 7, dark, 0.35f, 0.9f);
+        cvEll(128, 228, 30, 14, tint(skin, 1.1f), 0.4f, 0.9f);
+    }
     /* zarost */
     if (c->beard == BE_STUBBLE)
         for (y = 158; y < 244; y++)
@@ -252,7 +309,7 @@ static void paintFace(const CharDef *c)
                 float dx = (x - 128) / 72.0f, dy = (y - 206) / 44.0f;
                 if (dx * dx + dy * dy < 1 && hashf(x, y) > 0.62f && !(abs(x - 128) < 24 && abs(y - 188) < 10)) cvPix(x, y, tint(c->hair, 0.8f), 0.42f);
             }
-    if (c->beard == BE_FULL || c->beard == BE_LONG) {
+    if (!paintHD && (c->beard == BE_FULL || c->beard == BE_LONG)) {
         for (y = 150; y < 256; y++)
             for (x = 30; x < 226; x++) {
                 float nx = (x - 128) / 90.0f, top = 188 - nx * nx * 48 + hashf(x / 2, y / 5) * 8;
@@ -261,7 +318,7 @@ static void paintFace(const CharDef *c)
                     cvPix(x, y, tint(c->hair, 0.65f + 0.7f * hashf(x, y / 7)), 0.95f);
             }
     }
-    if (c->beard == BE_SHORT)
+    if (!paintHD && c->beard == BE_SHORT)
         for (y = 164; y < 240; y++)
             for (x = 48; x < 208; x++) {
                 float nx = (x - 128) / 76.0f, top = 194 - nx * nx * 40 + hashf(x / 2, y / 5) * 5;
@@ -269,13 +326,13 @@ static void paintFace(const CharDef *c)
                 if (y > top && fabsf(nx) < 1 && !mouth && y < 238 - nx * nx * 28)
                     cvPix(x, y, tint(c->hair, 0.7f + 0.6f * hashf(x, y / 3)), 0.82f);
             }
-    if (c->beard >= BE_MOUSTACHE)
+    if (!paintHD && c->beard >= BE_MOUSTACHE)
         for (side = -1; side <= 1; side += 2) {
             cvCurve(128, 174, 128 + side * 17.0f, 170, 128 + side * 34.0f, 188, 4.6f, c->hair, 0.95f);
             for (i = 0; i < 3; i++) cvCurve(128 + side * 3.0f, 172 + i * 3, 128 + side * 18.0f, 170 + i * 3, 128 + side * 30.0f, 184 + i * 3, 0.7f, tint(c->hair, 0.55f), 0.7f);
         }
-    paintHair(c);
-    if (c->extra == 4)            /* grozne spojrzenie: przymruzone oczy, brwi sciagniete ku srodkowi */
+    if (!paintHD) paintHair(c);                  /* w glowie 2.0 wlosy i zarost to powloka z geometrii (twarz.h) */
+    if (c->extra == 4 && paintHD != 2)            /* grozne spojrzenie: przymruzone oczy, brwi sciagniete ku srodkowi */
         for (side = -1; side <= 1; side += 2) {
             float ex = 128 + side * 37.0f;
             cvEll(ex, 111, 20, 6.5f, dark, 0.96f, 0.15f);
@@ -299,7 +356,7 @@ static void paintFace(const CharDef *c)
         cvCurve(82, 180, 128, 232, 174, 180, 9, red, 0.95f);
         cvCurve(94, 188, 128, 214, 162, 188, 3, white, 0.95f);
     }
-    if (c->glasses) {
+    if (c->glasses && !paintHD) {                /* w glowie 2.0 okulary to geometria (twarz.h) */
         RGB8 frame = rgb(30, 30, 34);
         for (side = -1; side <= 1; side += 2) {
             float ex = 128 + side * 37.0f;
@@ -313,6 +370,41 @@ static void paintFace(const CharDef *c)
         cvCurve(104, 114, 128, 108, 152, 114, 1.8f, frame, 1);
     }
     cvNoise(11);
+}
+
+/* oko i brew na teksturze glowy 2.0: linia rzes dokladnie na krawedzi otworu rzezbionego w geometrii (twarz.h), brew z pojedynczych wlosow */
+static void paintEyeHD(const CharDef *c, int side, float ex)
+{
+    RGB8 black = rgb(28, 18, 14), dark = tint(c->skin, 0.62f), brow = tint(c->hair, 0.7f), lash = c->female ? black : tint(c->hair, 0.45f);
+    float hh = (c->extra == 4 ? 0.55f : 1.0f) * 5.1f * 0.9f, a = 14.7f * 0.9f, hl = 3.3f * 0.9f, px = 0, py = 0;
+    float p0x = ex - side * 21.0f, p0y = 101, p1x = ex + side * 2.0f, p1y = c->female ? 86.0f : 91.0f, p2x = ex + side * 22.0f, p2y = c->female ? 99.0f : 100.0f;
+    int k, n = c->female ? 34 : 64;
+    for (k = 0; k <= 18; k++) {                                       /* gorna krawedz */
+        float f = 3.14159f * k / 18.0f, s = powf(sinf(f), 2.1f), x = ex - cosf(f) * a, y = 119 - hh * s;
+        if (k) cvCurve(px, py, (px + x) * 0.5f, (py + y) * 0.5f, x, y, c->female ? 2.6f : 1.9f, black, 0.92f);
+        px = x; py = y;
+    }
+    for (k = 0; k <= 14; k++) {                                       /* dolna krawedz, delikatna */
+        float f = 3.14159f * k / 14.0f, s = powf(sinf(f), 2.1f), x = ex - cosf(f) * a, y = 119 + hl * s;
+        if (k) cvCurve(px, py, (px + x) * 0.5f, (py + y) * 0.5f, x, y, 1.1f, dark, 0.5f);
+        px = x; py = y;
+    }
+    for (k = 1; k < (c->female ? 15 : 10); k++) {                     /* rzesy */
+        float f = 3.14159f * k / (c->female ? 15.0f : 10.0f), s = powf(sinf(f), 2.1f), x = ex - cosf(f) * a, y = 119 - hh * s;
+        float nxv = -cosf(f) / a + side * 0.02f, nyv = -sinf(f) / hh, l = sqrtf(nxv * nxv + nyv * nyv), len = (c->female ? 5.5f : 2.8f) * (0.7f + 0.6f * hashf(k, side + 3));
+        nxv /= l; nyv /= l;
+        cvCurve(x, y, x + nxv * len * 0.5f + side * 0.6f, y + nyv * len * 0.5f, x + nxv * len + side * 1.4f, y + nyv * len, 0.9f, lash, 0.8f);
+    }
+    cvCurve(ex - 17, 108, ex, 98, ex + 17, 107, 1.6f, dark, 0.32f);   /* fald powieki */
+    for (k = 0; k < n; k++) {                                         /* brew: pojedyncze wlosy od wewnatrz ku skroni */
+        float t = (k + hashf(k, 5 + side) * 0.8f) / n, u = 1.0f - t, x = u * u * p0x + 2 * u * t * p1x + t * t * p2x, y = u * u * p0y + 2 * u * t * p1y + t * t * p2y;
+        float tx = 2 * u * (p1x - p0x) + 2 * t * (p2x - p1x), ty = 2 * u * (p1y - p0y) + 2 * t * (p2y - p1y), tl = sqrtf(tx * tx + ty * ty);
+        float ang = (1.15f - 0.95f * t) * (c->female ? 0.6f : 1.0f), ca = cosf(ang), sa = sinf(ang), dx, dy, th = c->female ? 2.6f : 5.2f;
+        tx /= tl; ty /= tl;
+        dx = tx * ca + 0 * sa; dy = ty * ca - sa;                      /* styczna odchylona ku gorze */
+        y += (hashf(k, 11 + side) - 0.5f) * th * 2; x += (hashf(k, 17 + side) - 0.5f) * 2;
+        cvCurve(x, y, x + dx * 3.0f, y + dy * 3.0f, x + dx * 6.5f, y + dy * 6.5f, 0.95f, tint(brow, 0.75f + 0.5f * hashf(k, 23)), 0.8f);
+    }
 }
 
 /* mini font 5x7 tylko dla liter na mundurach */
@@ -666,6 +758,87 @@ static void paintTorso(const CharDef *c)
         cvEll(96, 40, 8, 8, rgb(210, 230, 60), 1, 0.1f); cvCurve(90, 36, 96, 42, 102, 36, 0.8f, white, 1);
         cvBand(100, 4, d);
         break;
+    case T_KUBE:                                                /* bluza administratora: kolo sterowe klastra, kangurka */
+        cvCurve(30, 0, 40, 34, 64, 36, 6, d, 1); cvCurve(98, 0, 88, 34, 64, 36, 6, d, 1);
+        cvCurve(54, 32, 52, 50, 54, 66, 1.4f, white, 1); cvCurve(74, 32, 76, 50, 74, 66, 1.4f, white, 1);
+        cvEll(64, 84, 15, 15, a, 1, 0.05f); cvEll(64, 84, 11, 11, c->top, 1, 0.05f);
+        for (i = 0; i < 7; i++) { float u = i * 2 * PI / 7; cvCurve(64, 84, 64 + cosf(u) * 9, 84 + sinf(u) * 9, 64 + cosf(u) * 16, 84 + sinf(u) * 16, 2.4f, a, 1); }
+        cvEll(64, 84, 4, 4, a, 1, 0.05f);
+        cvCurve(24, 126, 34, 106, 64, 106, 1.4f, black, 1); cvCurve(104, 126, 94, 106, 64, 106, 1.4f, black, 1);
+        break;
+    case T_VEST:                                                /* kamizelka z dzianiny na koszuli, sigma na piersi */
+        cvRect(26, 0, 102, 128, a, 1);
+        for (i = 0; i < 44; i++) cvRect(64 - 20 + i * 20 / 44, i, 64 + 20 - i * 20 / 44, i + 1, c->top, 1);
+        cvCurve(44, 0, 50, 30, 64, 44, 2, d, 1); cvCurve(84, 0, 78, 30, 64, 44, 2, d, 1);
+        for (x = -100; x < 140; x += 18) for (y = 50; y < 128; y++) {
+            int px = x + y, qx = x + 128 - y;
+            if (px >= 28 && px <= 100) cvRect(px, y, px + 1, y + 1, tint(a, 0.72f), 0.55f);
+            if (qx >= 28 && qx <= 100) cvRect(qx, y, qx + 1, y + 1, tint(a, 1.3f), 0.4f);
+        }
+        cvRect(42, 56, 86, 88, a, 1);
+        cvCurve(72, 60, 54, 60, 54, 60, 2, rgb(236, 228, 200), 1); cvCurve(54, 60, 64, 72, 54, 84, 2, rgb(236, 228, 200), 1);
+        cvCurve(54, 84, 72, 84, 72, 84, 2, rgb(236, 228, 200), 1); cvCurve(72, 60, 72, 64, 72, 64, 2, rgb(236, 228, 200), 1);
+        cvCurve(72, 84, 72, 79, 72, 79, 2, rgb(236, 228, 200), 1);
+        cvRect(14, 0, 26, 128, c->top, 1); cvRect(102, 0, 114, 128, c->top, 1);
+        break;
+    case T_BLAZER:                                              /* zakiet, bluzka, smycz z identyfikatorem prasowym, lapka na klapie */
+        for (i = 0; i < 58; i++) cvRect(64 - 16 + i * 16 / 58, i, 64 + 16 - i * 16 / 58, i + 1, white, 1);
+        cvCurve(40, 0, 44, 34, 62, 60, 3, d, 1); cvCurve(88, 0, 84, 34, 66, 60, 3, d, 1);
+        cvCurve(64, 60, 64, 94, 64, 128, 1.4f, d, 1); cvEll(62, 72, 3, 3, silver, 1, 0.1f);
+        cvCurve(50, 0, 52, 50, 64, 76, 1.8f, rgb(200, 50, 60), 1); cvCurve(78, 0, 76, 50, 64, 76, 1.8f, rgb(200, 50, 60), 1);
+        cvRect(55, 76, 73, 100, white, 1); cvRect(55, 76, 73, 80, rgb(200, 50, 60), 1);
+        cvEll(64, 88, 4, 4, rgb(120, 140, 200), 1, 0.1f); cvRect(58, 94, 70, 95, black, 1); cvRect(60, 97, 68, 98, black, 1);
+        cvEll(94, 40, 3.6f, 3, a, 1, 0.1f); cvEll(90, 35, 1.6f, 1.6f, a, 1, 0.1f); cvEll(94, 34, 1.6f, 1.6f, a, 1, 0.1f); cvEll(98, 35, 1.6f, 1.6f, a, 1, 0.1f);
+        cvRect(86, 82, 108, 86, d, 1);
+        break;
+    case T_TESTER:                                              /* koszulka testera: biedronka-bug, zielony ptaszek */
+        cvCurve(46, 0, 64, 20, 82, 0, 4, l, 1);
+        for (i = -1; i <= 1; i += 2) for (x = 0; x < 3; x++) {
+            cvCurve(64 + i * 10, 56 + x * 9, 64 + i * 17, 54 + x * 9, 64 + i * 22, 58 + x * 10, 1.4f, black, 1);
+            cvCurve(64 + i * 3, 38, 64 + i * 8, 30, 64 + i * 12, 31, 1.2f, black, 1);
+        }
+        cvEll(64, 66, 12, 17, a, 1, 0.05f); cvEll(64, 46, 7, 6, black, 1, 0.05f); cvRect(63, 50, 65, 82, black, 1);
+        cvEll(58, 62, 3, 3, black, 1, 0.1f); cvEll(70, 72, 3, 3, black, 1, 0.1f); cvEll(58, 76, 2.4f, 2.4f, black, 1, 0.1f);
+        cvCurve(86, 96, 92, 106, 106, 84, 4, a, 1);
+        cvRect(30, 106, 62, 110, white, 0.75f);
+        cvBand(120, 6, black);
+        break;
+    case T_RUNNER:                                              /* kurtka do biegania: odblaski, suwak, numer startowy */
+        cvCurve(34, 0, 64, 18, 94, 0, 6, d, 1);
+        cvRect(63, 0, 65, 128, silver, 1);
+        cvBand(36, 3, a); cvBand(100, 3, a);
+        cvCurve(30, 0, 38, 60, 36, 128, 3, a, 1); cvCurve(98, 0, 90, 60, 92, 128, 3, a, 1);
+        cvRect(70, 46, 100, 78, white, 1); cvRect(70, 46, 100, 51, rgb(200, 40, 40), 1);
+        cvRect(76, 56, 80, 72, black, 1); cvRect(84, 56, 96, 59, black, 1); cvRect(84, 56, 87, 72, black, 1); cvRect(84, 69, 96, 72, black, 1); cvRect(93, 56, 96, 72, black, 1);
+        for (i = 0; i < 4; i++) cvEll(72.0f + (i & 1) * 26, 48.0f + (i >> 1) * 28, 1.2f, 1.2f, silver, 1, 0.1f);
+        cvEll(34, 98, 6, 6, silver, 1, 0.1f); cvEll(34, 98, 4.4f, 4.4f, black, 1, 0.1f);
+        break;
+    case T_PARA:                                                /* kombinezon spadochroniarza: uprzaz, wysokosciomierz */
+        cvRect(0, 0, 18, 128, a, 1); cvRect(110, 0, 128, 128, a, 1);
+        cvRect(63, 0, 65, 128, d, 1);
+        cvCurve(44, 0, 48, 54, 54, 128, 5.5f, black, 1); cvCurve(84, 0, 80, 54, 74, 128, 5.5f, black, 1);
+        cvRect(46, 42, 82, 47, black, 1); cvRect(60, 39, 68, 50, silver, 1); cvRect(62, 41, 66, 48, black, 1);
+        cvEll(98, 66, 10, 10, silver, 1, 0.05f); cvEll(98, 66, 8, 8, black, 1, 0.05f);
+        cvCurve(98, 66, 98, 60, 98, 58, 1.2f, white, 1); cvCurve(98, 66, 102, 68, 104, 69, 1.2f, a, 1);
+        cvBand(108, 10, black); cvRect(58, 106, 70, 120, silver, 1);
+        cvRect(22, 66, 40, 86, d, 1); cvRect(22, 66, 40, 69, a, 1);
+        break;
+    case T_DRES:                                                /* sprany dres: biale pasy, plamy, rozpiety suwak */
+        cvRect(63, 0, 65, 128, d, 1);
+        cvCurve(34, 0, 64, 16, 94, 0, 6, d, 1);
+        cvRect(18, 0, 22, 128, white, 0.8f); cvRect(106, 0, 110, 128, white, 0.8f);
+        cvEll(82, 68, 10, 7, tint(c->top, 0.55f), 0.55f, 0.3f); cvEll(44, 104, 8, 6, tint(c->top, 0.6f), 0.5f, 0.3f);
+        cvEll(58, 40, 5, 4, rgb(150, 120, 60), 0.4f, 0.3f);
+        cvRect(84, 88, 108, 92, d, 1); cvRect(20, 88, 44, 92, d, 1);
+        cvBand(120, 8, tint(c->top, 0.8f));
+        break;
+    case T_CARD:                                                /* kardigan na bialej koszuli, znaczek, dlugopis w kieszeni */
+        for (i = 0; i < 50; i++) cvRect(64 - 14 + i * 14 / 50, i, 64 + 14 - i * 14 / 50, i + 1, white, 1);
+        cvCurve(42, 0, 46, 34, 62, 56, 3, d, 1); cvCurve(86, 0, 82, 34, 66, 56, 3, d, 1);
+        cvRect(63, 54, 65, 128, d, 1); cvButtons(60, 62, 120, 14, tint(c->top, 0.6f));
+        cvEll(90, 40, 3.6f, 3.6f, gold, 1, 0.1f); cvRect(89, 37, 91, 43, white, 1); cvRect(87, 39, 93, 41, white, 1);
+        cvRect(24, 84, 46, 106, tint(c->top, 0.85f), 1); cvRect(30, 78, 32, 92, rgb(200, 40, 40), 1);
+        break;
     default: /* T_FOREST */
         cvRect(62, 0, 66, 100, d, 1); cvButtons(64, 16, 90, 18, a);
         for (i = 0; i < 18; i++) { cvRect(40 + i, i, 50 + i, i + 1, l, 1); cvRect(78 - i, i, 88 - i, i + 1, l, 1); }
@@ -696,9 +869,48 @@ static float lightAt(float nx, float ny, float nz)
 }
 static void colorLit(RGB8 c, float s) { glColor3f(clampf(c.r / 255.0f * s, 0, 1), clampf(c.g / 255.0f * s, 0, 1), clampf(c.b / 255.0f * s, 0, 1)); }
 
+/* ------------------------------------------------------------ pamięć podręczna brył
+ * Elipsoidy, rury i pudełka postaci, przedmiotów i rekwizytów mają co klatkę te same parametry (poza nimi ruszają
+ * się tylko macierze), więc po drugim takim samym wywołaniu bryła ląduje w liście wyświetlania i dalej jest już
+ * tylko wywoływana: ten sam obraz, a procesor nie wysyła co klatkę dziesiątek tysięcy wierzchołków. Bryły, które co
+ * klatkę wyglądają inaczej (np. rękaw między ruchomymi punktami), nigdy się nie powtarzają i nie trafiają do pamięci. */
+#ifndef STREFA_ANDROID
+#define SHAPE_SLOTS 16384
+typedef struct { unsigned long long key, seen; GLuint list; } ShapeSlot;
+static ShapeSlot shapeSlot[SHAPE_SLOTS];
+static unsigned long long shapeKey(int kind, const float *f, int n, RGB8 c, int extra)
+{
+    unsigned long long h = 1469598103934665603ULL ^ (unsigned long long)kind;
+    int i;
+    for (i = 0; i < n; i++) { unsigned u; memcpy(&u, &f[i], 4); h = (h ^ u) * 1099511628211ULL; h ^= h >> 29; }
+    h = (h ^ ((unsigned long long)c.r | (unsigned long long)c.g << 8 | (unsigned long long)c.b << 16 | (unsigned long long)extra << 24)) * 1099511628211ULL;
+    return h ? h : 1;
+}
+/* 1: narysowane z listy; 2: rysuj teraz i zapisz (trzeba potem SHAPE_END); 0: rysuj zwyczajnie */
+static int shapeUse(unsigned long long key)
+{
+    ShapeSlot *e = &shapeSlot[key % SHAPE_SLOTS];
+    if (listBuild || capOn) return 0;
+    if (e->list && e->key == key) { glCallList(e->list); return 1; }
+    if (e->seen != key) { e->seen = key; return 0; }
+    if (e->list) glDeleteLists(e->list, 1); else e->list = glGenLists(1);
+    e->key = key;
+    glNewList(e->list, GL_COMPILE_AND_EXECUTE);
+    return 2;
+}
+#define SHAPE_END(r) do { if ((r) == 2) glEndList(); } while (0)
+#else
+#define shapeKey(k, f, n, c, e) 0ULL
+#define shapeUse(k) 0
+#define SHAPE_END(r) ((void)(r))
+#endif
+
 static void ellipsoid(float cx, float cy, float cz, float rx, float ry, float rz, RGB8 c)
 {
-    int i, j, k;
+    int i, j, k, sr;
+    if (gunDry) return;
+    { float f[6] = { cx, cy, cz, rx, ry, rz }; sr = shapeUse(shapeKey(1, f, 6, c, 0)); }
+    if (sr == 1) return;
     if (capOn) {                                     /* zapis dla sladow po kulach */
         capPrim();
         for (j = 0; j < 8; j++)
@@ -722,13 +934,17 @@ static void ellipsoid(float cx, float cy, float cz, float rx, float ry, float rz
             }
         glEnd();
     }
+    SHAPE_END(sr);
 }
 
 /* sciety stozek miedzy dwoma punktami */
 static void tube(V3 a, V3 b, float r0, float r1, RGB8 c, int seg)
 {
     V3 axis = norm(sub(b, a)), up = fabsf(axis.y) < 0.9f ? v3(0, 1, 0) : v3(1, 0, 0), u, w;
-    int i, e;
+    int i, e, sr;
+    if (gunDry) return;
+    { float f[8] = { a.x, a.y, a.z, b.x, b.y, b.z, r0, r1 }; sr = shapeUse(shapeKey(2, f, 8, c, seg)); }
+    if (sr == 1) return;
     u = norm(v3(up.y * axis.z - up.z * axis.y, up.z * axis.x - up.x * axis.z, up.x * axis.y - up.y * axis.x));
     w = v3(axis.y * u.z - axis.z * u.y, axis.z * u.x - axis.x * u.z, axis.x * u.y - axis.y * u.x);
     if (capOn) {
@@ -764,11 +980,16 @@ static void tube(V3 a, V3 b, float r0, float r1, RGB8 c, int seg)
         }
         glEnd();
     }
+    SHAPE_END(sr);
 }
 
 static void sbox(float x, float y, float z, float w, float h, float d, RGB8 c)
 {
     float x0 = x - w / 2, x1 = x + w / 2, y0 = y - h / 2, y1 = y + h / 2, z0 = z - d / 2, z1 = z + d / 2;
+    int sr;
+    if (gunDry) return;
+    { float f[6] = { x, y, z, w, h, d }; sr = shapeUse(shapeKey(3, f, 6, c, 0)); }
+    if (sr == 1) return;
     capBox(x0, y0, z0, x1, y1, z1);
     glBegin(GL_QUADS);
     colorLit(c, lightAt(0, 1, 0));  glVertex3f(x0, y1, z0); glVertex3f(x0, y1, z1); glVertex3f(x1, y1, z1); glVertex3f(x1, y1, z0);
@@ -778,6 +999,7 @@ static void sbox(float x, float y, float z, float w, float h, float d, RGB8 c)
     colorLit(c, lightAt(1, 0, 0));  glVertex3f(x1, y0, z1); glVertex3f(x1, y0, z0); glVertex3f(x1, y1, z0); glVertex3f(x1, y1, z1);
     colorLit(c, lightAt(-1, 0, 0)); glVertex3f(x0, y0, z0); glVertex3f(x0, y0, z1); glVertex3f(x0, y1, z1); glVertex3f(x0, y1, z0);
     glEnd();
+    SHAPE_END(sr);
 }
 
 #define HEAD_Y 1.655f
@@ -797,11 +1019,17 @@ static void headVertex(const CharDef *c, float lat, float lon, int textured)
     glVertex3f(nx * 0.145f * jaw, HEAD_Y + ny * 0.19f, nz * 0.155f * jaw);
 }
 
+#ifdef R2_BUILD
+static int drawFaceHD(int id);                   /* twarz.h: glowa 2.0 (rzezbiona, oczy, wlosy) */
+#endif
 static void drawHead(int id)
 {
     const CharDef *c = &CHARS[id];
     RGB8 skin = c->extra == 2 ? rgb(244, 242, 238) : c->skin;
     int i, j, pass;
+#ifdef R2_BUILD
+    if (r2Hd && drawFaceHD(id)) return;
+#endif
     for (pass = 0; pass < 2; pass++) {      /* 0: przod z twarza, 1: tyl */
         if (pass == 0) { glEnable(GL_TEXTURE_2D); glBindTexture(GL_TEXTURE_2D, faceTex[id]); }
         for (j = 0; j < 14; j++) {
@@ -1004,6 +1232,10 @@ static void drawHat(int id)
         }
         glEnd();
         break;
+    case H_BEANIE:
+        tube(v3(0, y - 0.012f, 0.004f), v3(0, y + 0.040f, 0.004f), 0.158f, 0.154f, tint(a, 1.25f), 18);
+        ellipsoid(0, y + 0.045f, 0.004f, 0.152f, 0.090f, 0.152f, a);
+        break;
     case H_HEADBAND:
         tube(v3(0, y - 0.008f, 0.004f), v3(0, y + 0.030f, 0.004f), 0.146f, 0.142f, a, 18);
         tube(v3(0.02f, y + 0.01f, 0.145f), v3(0.07f, y - 0.14f, 0.19f), 0.016f, 0.010f, a, 6);
@@ -1116,6 +1348,24 @@ static void drawBust(int id)
 #define MOCKS 4
 static int mockPose = -1;
 static float mockT;
+static int mockHitPart = -1, mockHitSide;       /* szydzacy dostal: czesc ciala (WP_*) i strona (+1 prawa, -1 lewa, 0 srodek) */
+static float mockHit, mockHitBack;              /* sila reakcji 0..1; 1: trafiony od tylu */
+
+/* rece trafionego: ranna zwisa, druga lapie sie za ranę; brzuch i tulow: obie na brzuchu; glowa: obie przy glowie; nogi: rece w bok; wybuch: w gore */
+static void hitArm(int s, V3 *el, V3 *hd)
+{
+    V3 te, th;
+    int part = mockHitPart;
+    if (part == WP_HEAD) { te = v3(s * 0.30f, 1.38f, -0.12f); th = v3(s * 0.12f, 1.60f, -0.20f); }
+    else if (part >= WP_UPARM_R && part <= WP_FORE_L) {
+        int mine = (part == WP_UPARM_R || part == WP_FORE_R) == (s > 0);
+        if (mine) { te = v3(s * 0.34f, 0.98f, -0.05f); th = v3(s * 0.30f, 0.70f, -0.08f); }
+        else { te = v3(-s * 0.24f, 1.10f, -0.12f); th = v3(-s * 0.12f, 1.20f, -0.30f); }
+    } else if (part >= WP_THIGH_R) { te = v3(s * 0.44f, 1.30f, -0.04f); th = v3(s * 0.62f, 1.36f, -0.04f); }
+    else { te = v3(s * 0.26f, 1.08f, -0.10f); th = v3(s * 0.06f, 1.00f, -0.24f); }
+    *el = add(mul(*el, 1 - mockHit), mul(te, mockHit));
+    *hd = add(mul(*hd, 1 - mockHit), mul(th, mockHit));
+}
 
 /* lokcie i dlonie; s = +1 prawa reka postaci. Postac patrzy w strone -z, czyli na ogladajacego. */
 static void mockArm(int s, V3 *el, V3 *hd)
@@ -1195,6 +1445,16 @@ static void drawCharacter(int id, float walk, int armsForward)
     glScalef(bx, by, bz);
     for (s = -1; s <= 1; s += 2) {
         float f = swing * s + sprawl * (s > 0 ? -0.22f : 0.18f);
+        if (climbK > 0 && !c->robe) {                    /* wspinaczka: nogi na zmiane unosza sie na szczebel */
+            float lift = fmaxf(0.0f, sinf(climbPh + (s > 0 ? 0.0f : PI))) * climbK;
+            V3 knee = v3(s * 0.135f, 0.50f + 0.12f * lift, -0.10f - 0.30f * lift), foot = v3(s * 0.14f, 0.09f + 0.34f * lift, -0.16f - 0.20f * lift);
+            if (c->torso == T_PARTY) partyLeg(c, v3(s * 0.12f, 0.86f, 0), knee, foot);
+            else { tube(v3(s * 0.12f, 0.86f, 0), knee, 0.105f, 0.080f, c->legs, 10); tube(knee, foot, 0.080f, 0.062f, c->legs, 10); }
+            woundsOnLimb(c, s > 0 ? WP_THIGH_R : WP_THIGH_L, v3(s * 0.12f, 0.86f, 0), knee, 0.105f, 0.080f);
+            woundsOnLimb(c, s > 0 ? WP_SHIN_R : WP_SHIN_L, knee, foot, 0.080f, 0.062f);
+            ellipsoid(foot.x, foot.y, foot.z - 0.04f, 0.075f, 0.058f, 0.13f, shoe);
+            continue;
+        }
         if (kickLeg > 0 && s > 0) {                     /* kopniak prawa noga */
             V3 knee = add(mul(v3(0.135f, 0.46f, f * 0.45f), 1 - kickLeg), mul(v3(0.13f, 0.66f, -0.42f), kickLeg));
             V3 foot = add(mul(v3(0.14f, 0.09f, f), 1 - kickLeg), mul(v3(0.12f, 0.42f, -0.86f), kickLeg));
@@ -1240,8 +1500,9 @@ static void drawCharacter(int id, float walk, int armsForward)
     if (mockPose >= 0) {                                    /* glowa odrzucona w smiechu albo kiwajaca sie */
         glPushMatrix();
         glTranslatef(0, 1.50f, 0);
-        if (mockPose == 0) glRotatef(11 + 7 * sinf(mockT * 15), 1, 0, 0);
-        else glRotatef(12 * sinf(mockT * (mockPose == 2 ? 4.5f : 6.0f)), 0, 0, 1);
+        if (mockPose == 0) glRotatef((11 + 7 * sinf(mockT * 15)) * (1 - mockHit), 1, 0, 0);
+        else glRotatef(12 * sinf(mockT * (mockPose == 2 ? 4.5f : 6.0f)) * (1 - mockHit), 0, 0, 1);
+        if (mockHit > 0) glRotatef(mockHitPart == WP_HEAD ? (mockHitBack > 0.5f ? -34.0f : 40.0f) * mockHit : 10.0f * mockHit, 1, 0, 0);   /* glowa: szarpniecie od ciosu */
         glTranslatef(0, -1.50f, 0);
         drawHeadScaled(id);
         glPopMatrix();
@@ -1263,14 +1524,19 @@ static void drawCharacter(int id, float walk, int armsForward)
             el = add(mul(el, 1 - throwArm), mul(v3(0.40f, 1.55f, 0.08f), throwArm));
             hd = add(mul(hd, 1 - throwArm), mul(v3(0.36f, 1.82f, 0.16f), throwArm));
         }
+        if (climbK > 0) {                               /* rece na szczeblach: na zmiane wyzej i nizej */
+            float up = 0.5f + 0.5f * sinf(climbPh + (s > 0 ? PI : 0.0f));
+            el = add(mul(el, 1 - climbK), mul(v3(s * 0.30f, 1.45f + 0.08f * up, -0.16f), climbK));
+            hd = add(mul(hd, 1 - climbK), mul(v3(s * 0.20f, 1.66f + 0.20f * up, -0.34f), climbK));
+        }
         if (pushArm > 0) {                              /* obie rece pchaja przed siebie */
             el = add(mul(el, 1 - pushArm), mul(v3(s * 0.24f, 1.30f, -0.28f), pushArm));
             hd = add(mul(hd, 1 - pushArm), mul(v3(s * 0.15f, 1.34f, -0.62f), pushArm));
         }
-        if (mockPose >= 0) { mockArm(s, &el, &hd); mockFingers(s, hd, hand); }
+        if (mockPose >= 0) { mockArm(s, &el, &hd); if (mockHit > 0) hitArm(s, &el, &hd); mockFingers(s, hd, hand); }
         ellipsoid(sh.x, sh.y, sh.z, 0.082f, 0.082f, 0.095f, c->top);
         tube(sh, el, 0.075f, 0.062f, c->top, 8);
-        tube(el, hd, 0.062f, 0.046f, c->torso == T_KEBAB || c->torso == T_TEE || c->torso == T_PAULDRON || c->torso == T_SNIPER || c->torso == T_DIY ? hand : c->top, 8);   /* krotki rekaw */
+        tube(el, hd, 0.062f, 0.046f, c->torso == T_KEBAB || c->torso == T_TEE || c->torso == T_PAULDRON || c->torso == T_SNIPER || c->torso == T_DIY || c->torso == T_TESTER ? hand : c->top, 8);   /* krotki rekaw */
         ellipsoid(hd.x, hd.y, hd.z, 0.048f, 0.048f, 0.055f, c->torso == T_SPACE ? rgb(150, 155, 165) : hand);
         woundsOnLimb(c, s > 0 ? WP_UPARM_R : WP_UPARM_L, sh, el, 0.075f, 0.062f);
         woundsOnLimb(c, s > 0 ? WP_FORE_R : WP_FORE_L, el, hd, 0.062f, 0.046f);

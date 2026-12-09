@@ -1,6 +1,11 @@
 /* rzuty.h - podnoszenie i rzucanie przedmiotow, trafienia, przewracanie i dochodzenie do siebie.
  * Wlaczany w strefa.c w czesci "rozgrywka", po walka.h. Zasady sa takie same dla gracza i botow. */
 
+static void bodyLetGo(void);                   /* ciala.h */
+static void destReset(void);                   /* niszcz.h */
+static int destSweep(V3 p, V3 dir, float len_, float dmg, int from, int pad);
+static void bodiesReset(void);
+
 static float actorYaw(int id) { return id == PLAYER ? yaw : bots[id].yaw; }
 
 /* w co celowac: srodek tulowia stojacego albo lezacego */
@@ -35,6 +40,7 @@ static void knockDownFrom(int id, int dmg, V3 off, const V3 *toward)
     float facing = actorYaw(id);
     V3 from = add(add(posOf(id), off), v3(0, 0.4f, 0));
     if (!aliveOf(id) || stunned(id)) return;
+    if (id == PLAYER) bodyLetGo();                     /* przewrocony upuszcza niesione ciało */
     for (k = 0; k < FALL_COUNT; k++)
         if ((toward || k != fallLast) && rayWorld(from, fallDir(k, facing), 2.0f) >= 1.85f) kinds[n++] = k;
     if (toward && n) {
@@ -68,6 +74,24 @@ static void knockDownFrom(int id, int dmg, V3 off, const V3 *toward)
 }
 
 static void knockDown(int id, int dmg) { knockDownFrom(id, dmg, v3(0, 0, 0), NULL); }
+
+/* silny wybuch HE (od 1/3 obrazen granatu) przewraca i oglusza: bez dodatkowych obrazen, tak jak po uderzeniu przedmiotem (tekst, losowy czas,
+ * w tym czasie mozna oberwac); gracz slyszy wszystko stlumione, az wstanie i jeszcze chwile, zaleznie od obrazen */
+static void blastStun(int id, float dmg, V3 o)
+{
+    V3 p = posOf(id), away = v3(p.x - o.x, 0, p.z - o.z);
+    float l = sqrtf(away.x * away.x + away.z * away.z);
+    if (!aliveOf(id) || stunned(id)) return;
+    away = l > 0.05f ? v3(away.x / l, 0, away.z / l) : v3(0, 0, 0);
+    knockDownFrom(id, (int)dmg, v3(0, 0, 0), l > 0.05f ? &away : NULL);
+    if (!stunned(id)) return;
+    stun[id].dur = 1.9f + frand() * 1.5f + dmg * 0.02f;                /* losowy czas, dluzszy przy mocniejszym wybuchu */
+    if (id == PLAYER) {
+        deafDur = stun[id].dur + 0.8f + dmg * 0.03f;
+        deafT = deafDur;
+        say(L"Ogłuszył cię wybuch granatu!");
+    }
+}
 
 /* atakujacy barkiem laduje na boku (w poprzek ataku, zeby nie lezec na ofierze) i musi wstac */
 static void knockDownAside(int id, float downFor)
@@ -112,7 +136,7 @@ static void spawnSteps(char from, short *d)
     int head = 0, tail = 0, i;
     for (i = 0; i < NNODE; i++) {
         d[i] = -1;
-        if (i < NC && cellAt(i % MW, i / MW) == from) { d[i] = 0; q[tail++] = i; }
+        if (i < NC && cellAt(i % MW, i / MW) == from) { int s = spawnNode(i); d[s] = 0; q[tail++] = s; }
     }
     while (head < tail) {
         int c = q[head++];
@@ -205,7 +229,9 @@ static void itemsReset(int carried)
     memset(hands, 0, sizeof(hands));
     for (i = 0; i <= MAX_BOTS; i++) { hands[i].held = hands[i].want = -1; hands[i].keen = frand() < 0.6f; }
     itemOut = itemArm = 0;
+    bodiesReset();
     pickT = tossT = noteT = praiseT = 0;
+    destReset();
     itemsScatter(carried < ITEMS_PER_ROUND ? ITEMS_PER_ROUND - carried : 0);
 }
 
@@ -239,10 +265,12 @@ static void itemLay(int kind, V3 p)
 }
 
 /* ------------------------------------------------------------ rzut i lot */
+/* mnoznik predkosci rzutu przedmiotu wg trybu (1 mocno, 2 slabo, 3 srednio); 2.8.2: referencyjny zasieg o 33% mniejszy niz w 2.8.1 (tam 1,42), wartosci dobrane pomiarem. Ciala (ciala.h) bez zmian */
+static float ITEM_THROW_K[4] = { 1.0f, 1.06f, 0.96f, 1.03f };    /* [tryb]: 1 mocno, 2 slabo, 3 srednio */
 static float throwSpeed(int kind)
 {
     float s = 17.0f - itemDef(kind)->kg;
-    return s < 9.0f ? 9.0f : s;
+    return (s < 9.0f ? 9.0f : s);
 }
 
 static void launch(int kind, int from, V3 start, V3 vel)
@@ -250,16 +278,17 @@ static void launch(int kind, int from, V3 start, V3 vel)
     int i;
     for (i = 0; i < MAX_ITEMS; i++) if (!thrown[i].live) break;
     if (i == MAX_ITEMS) { itemLay(kind, v3(start.x, pointFloor(start), start.z)); return; }
-    thrown[i].live = 1; thrown[i].hot = 1;
+    thrown[i].live = 1; thrown[i].hot = 1; thrown[i].bounces = thrown[i].dhit = 0;
     thrown[i].kind = kind; thrown[i].from = from;
     thrown[i].p = start; thrown[i].v = vel;
-    thrown[i].spin = 0; thrown[i].age = 0;
+    thrown[i].spin = 0; thrown[i].age = 0; thrown[i].safe = start;
 }
 
 static void itemHit(int victim, ThrownItem *it, V3 at)
 {
     const ItemDef *d = itemDef(it->kind);
     int dmg = itemDamage(d), from = it->from, mate;
+    if (it->bounces > 0 || it->dhit > 0) dmg = dmg * 3 / 4 > 1 ? dmg * 3 / 4 : 1;       /* po odbiciu uderza słabiej, ale wciąż rani */
     if (victim == PLAYER) {
         V3 src = posOf(from);
         dmgFlash = 0.4f;
@@ -278,7 +307,7 @@ static void itemHit(int victim, ThrownItem *it, V3 at)
     }
     spawnParts(at, 0.95f, 0.85f, 0.4f, 10);
     if (d->sharp >= 2) spawnParts(at, 0.8f, 0.1f, 0.1f, 8);
-    thrownName = d->name;
+    thrownName = d->name; thrownDef = d;
     {
         V3 way = len(it->v) > 0.1f ? norm(it->v) : norm(sub(add(posOf(victim), v3(0, 1.0f, 0)), posOf(from)));
         woundHit(victim, sub(at, mul(way, 0.8f)), way, -1, (float)dmg, d->sharp >= 2 ? WK_CUT : WK_BLUNT);
@@ -317,6 +346,50 @@ static int itemTouches(const ThrownItem *it, V3 dir, float len_)
     return found;
 }
 
+/* gdzie postawic przedmiot, jesli lezalby w scianie albo na jej szczycie (nieosiagalnie): najblizsze wolne miejsce na ziemi */
+static V3 itemFreeSpot(V3 p)
+{
+    int r, a;
+    V3 q = v3(p.x, pointFloor(p), p.z);
+    if (!overlaps(q, 0.3f)) return q;
+    for (r = 1; r <= 100; r++)
+        for (a = 0; a < 16; a++) {
+            V3 c = v3(p.x + cosf(a * PI / 8) * r * 0.4f, 0, p.z + sinf(a * PI / 8) * r * 0.4f);
+            if (c.x < 0.5f || c.z < 0.5f || c.x > MW * CELL - 0.5f || c.z > MH * CELL - 0.5f) continue;
+            c.y = pointFloor(c);
+            if (!overlaps(c, 0.3f)) return c;
+        }
+    return q;
+}
+
+static int insideWall(V3 p)
+{
+    int i;
+    for (i = 0; i < nbox; i++) {
+        const Box *b = &boxes[i];
+        if (b->tex == 0 && p.x > b->mn.x && p.x < b->mx.x && p.y > b->mn.y && p.y < b->mx.y && p.z > b->mn.z && p.z < b->mx.z) return 1;
+    }
+    return 0;
+}
+
+/* czy punkt jest tuz nad szczytem sciany (bryla tex 0)? wtedy zwraca kierunek w strone najblizszej krawedzi */
+static int onWallTop(V3 p, V3 *out)
+{
+    int i;
+    for (i = 0; i < nbox; i++) {
+        const Box *b = &boxes[i];
+        float dl, dr, df, db, m;
+        if (b->tex != 0 || p.x < b->mn.x || p.x > b->mx.x || p.z < b->mn.z || p.z > b->mx.z || fabsf(p.y - b->mx.y) > 0.3f) continue;
+        dl = p.x - b->mn.x; dr = b->mx.x - p.x; df = p.z - b->mn.z; db = b->mx.z - p.z;
+        m = dl; *out = v3(-1, 0, 0);
+        if (dr < m) { m = dr; *out = v3(1, 0, 0); }
+        if (df < m) { m = df; *out = v3(0, 0, -1); }
+        if (db < m) { m = db; *out = v3(0, 0, 1); }
+        return 1;
+    }
+    return 0;
+}
+
 static void updateItems(float dt)
 {
     int i, k;
@@ -326,16 +399,27 @@ static void updateItems(float dt)
     if (noteT > 0) noteT -= dt;
     for (i = 0; i < MAX_ITEMS; i++) {
         ThrownItem *it = &thrown[i];
-        int resting = 0;
+        int resting = 0, nsub;
         if (!it->live) continue;
         it->age += dt;
-        for (k = 0; k < 4; k++) {
-            float h = dt / 4, speed;
+        {   /* szybki przedmiot nie moze przeskoczyc cienkiej przeszkody (np. skrzydla drzwi): krok najwyzej ok. 4 cm, takze przy skoku czasu klatki */
+            float sp0 = len(it->v) * dt / 0.04f;
+            nsub = sp0 > 4.0f ? (sp0 > 40.0f ? 40 : (int)sp0 + 1) : 4;
+        }
+        for (k = 0; k < nsub; k++) {
+            float h = dt / nsub, speed;
             V3 p;
             it->v.y -= 14.0f * h;
             speed = len(it->v);
             if (it->hot && speed > 3.5f && h > 0) {
                 int victim = itemTouches(it, mul(it->v, 1.0f / speed), speed * h);
+                if (victim < 0 && it->dhit == 0) {                 /* rekwizyt rozbija raz; odbity przedmiot leci dalej i może jeszcze kogoś trafić */
+                    const ItemDef *def = itemDef(it->kind);
+                    if (destSweep(it->p, mul(it->v, 1.0f / speed), speed * h, (float)itemDamage(def) + def->kg * 6.0f, it->from, 0) >= 0) {
+                        it->dhit++;
+                        it->v = v3(it->v.x * -0.25f, 1.6f, it->v.z * -0.25f);
+                    }
+                }
                 if (victim >= 0) {
                     it->hot = 0;
                     itemHit(victim, it, it->p);
@@ -343,23 +427,30 @@ static void updateItems(float dt)
                 }
             }
             p = it->p; p.x += it->v.x * h;
-            if (solidAt(p)) { it->v.x *= -0.30f; soundAt(it->p, S_CLICK, 0.5f, VOICE_RANGE); } else it->p.x = p.x;
+            if (solidAt(p)) { it->v.x *= -0.30f; it->bounces++; soundAt(it->p, S_CLICK, 0.5f, VOICE_RANGE); } else it->p.x = p.x;
             p = it->p; p.z += it->v.z * h;
-            if (solidAt(p)) { it->v.z *= -0.30f; soundAt(it->p, S_CLICK, 0.5f, VOICE_RANGE); } else it->p.z = p.z;
+            if (solidAt(p)) { it->v.z *= -0.30f; it->bounces++; soundAt(it->p, S_CLICK, 0.5f, VOICE_RANGE); } else it->p.z = p.z;
             p = it->p; p.y += it->v.y * h;
             if (p.y < 0.08f || terrainPoint(v3(p.x, p.y - 0.08f, p.z)) || solidAt(p)) {
                 if (it->v.y < -2.5f) soundAt(it->p, S_THUD, 0.35f, VOICE_RANGE);
                 if (fabsf(it->v.y) < 1.6f && it->v.y <= 0) resting = 1;        /* od sufitu nie zostaje w powietrzu */
                 it->v.y *= -0.25f;
                 it->v.x *= 0.60f; it->v.z *= 0.60f;
-                it->hot = 0;
+                it->bounces++;                                                   /* wciąż rani, dopóki leci dość szybko (hot gaśnie po trafieniu) */
+                if (resting) {                                                   /* na szczycie sciany nie zostaje: stacza sie ku krawedzi */
+                    V3 out;
+                    if (onWallTop(it->p, &out)) { resting = 0; it->v = v3(out.x * 4.0f, 1.0f, out.z * 4.0f); }
+                }
             } else it->p.y = p.y;
         }
+        if (solidAt(it->p)) { it->p = it->safe; it->v = mul(it->v, 0.3f); }               /* wciaz w scianie (zamknieta bryla, drzwi): wroc na ostatnie dobre miejsce */
+        else it->safe = it->p;
         it->spin += dt * len(it->v) * 70;
         if ((resting && len(it->v) < 1.5f) || it->age > 6.0f) {
             V3 p = it->p;
             p.y -= 0.08f;
             if (p.y < 0 || !solidAt(v3(p.x, p.y - 0.05f, p.z))) p.y = pointFloor(it->p);
+            { V3 q; if (onWallTop(p, &q) || insideWall(add(p, v3(0, 0.1f, 0)))) p = itemFreeSpot(p); }
             it->live = 0;
             itemLay(it->kind, p);
         }
@@ -443,7 +534,7 @@ static void playerThrow(int mode)        /* 1 mocno, 2 slabo, 3 srednio */
     int kind = hands[PLAYER].held;
     if (kind < 0) return;
     if (solidAt(start)) start = eyes;
-    launch(kind, PLAYER, start, mul(d, mode == 2 ? 7.5f : mode == 3 ? throwSpeed(kind) : throwSpeed(kind) * THROW_FAR));
+    launch(kind, PLAYER, start, mul(d, (mode == 2 ? 7.5f : mode == 3 ? throwSpeed(kind) : throwSpeed(kind) * THROW_FAR) * ITEM_THROW_K[mode] * throwBoost(1)));
     hands[PLAYER].held = -1;
     itemOut = itemArm = 0;
     tossT = TOSS_ANIM;

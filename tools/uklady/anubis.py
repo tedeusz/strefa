@@ -1,13 +1,20 @@
-# Anubis: miasto nad kanalem. Dwie boczne drogi (A po prawej, B po lewej), ulica srodkowa wyzej z mostem nad kanalem,
-# kanal laczy oba boczne podworza, laczniki z ulicy w dol na bombsite'y.
+# Anubis (opisy: kanal (Water/Canal) pod srodkiem, wasky most (Bridge) nad nim, Mid Doors, laczniki (Connector) do obu bombsite'ow, A main z Heaven,
+# B main (Outside Long) z Palace; smoki: most, laczniki, B main). Wlasne wspolrzedne, siatka 2 m.
 from ukladlib import *
-LAYOUT = U(name='Anubis', w=58, h=66,
-  t=(20,56,38,62), j=(24,3,36,8), a=(40,8,54,22), b=(4,8,18,22), au=0, bu=0,
-  dig=[(5,56,19,59),(5,23,10,55),(39,56,53,59),(47,23,53,55),                # boczne drogi
-       (11,36,46,39),                                                         # kanal
-       (26,50,32,55),(24,26,34,49),(27,13,31,25),(13,9,45,12),               # ulica srodkowa, wyjscie do CT
-       (35,26,44,29),(40,23,44,25),(13,26,22,29),(13,23,17,25)],            # laczniki
-  wall=[(28,30,29,31),(30,44,31,45),(26,53,27,54),(27,15,28,16),(8,40,8,41),(50,40,51,41),(28,48,29,49),(26,42,26,43),(32,32,33,33),(7,12,8,13),(50,12,51,13)],
-  lv=[H((24,26,34,35),2.25), H((24,40,34,49),2.25), D((24,36,34,39),2.25), R((26,50,32,55),0,2.25,'-z'), R((27,18,31,25),2.25,0,'-z'),
-      H((35,26,44,29),2.25), R((40,23,44,25),2.25,0,'-z'), H((13,26,22,29),2.25), R((13,23,17,25),2.25,0,'-z')],
-  A=[((50,45),(50,23)), ((42,27),(42,22))], B=[((7,45),(7,23)), ((15,27),(15,22))], mid=(29,43))
+LAYOUT = U(name='Anubis', w=50, h=62,
+  t=(20,52,29,56), j=(22,3,31,8), a=(4,10,13,19), b=(36,9,45,19), au=0, bu=0,
+  dig=flat(
+    road([(19,54),(9,54),(9,44)],3), road([(9,44),(13,44),(13,32),(8,32),(8,20)],2),   # A main (ulica)
+    road([(30,54),(41,54),(41,46)],3), road([(41,46),(45,46),(45,34),(40,34),(40,20)],2),   # B main (Outside Long)
+    road([(24,51),(24,40)],3), road([(24,39),(24,31)],2), room(19,24,30,30),            # srodek, most i hala
+    road([(14,38),(18,38),(18,41),(30,41),(30,38),(45,38)],2),                          # kanal (woda)
+    road([(18,27),(16,27),(16,16),(14,16)],2),                                          # lacznik do A
+    road([(31,27),(34,27),(34,22),(37,22),(37,20)],2),                                  # lacznik do B
+    road([(21,6),(9,6),(9,9)],2),                                                       # CT -> A
+    road([(32,6),(40,6),(40,8)],2),                                                     # CT -> B
+    road([(26,9),(26,16),(28,16),(28,23)],2)),                                          # CT -> srodek
+  wall=[(6,12,7,13),(43,11,44,12)],
+  lv=[],
+  doors=[(24,35,25,35,'x','G'), (43,34,43,35,'z','G')],                               # uchylone bramy: Mid Doors i brama B
+  A=[((9,50),(9,19)), ((16,24),(14,16))], B=[((41,50),(40,19)), ((34,24),(37,19))], mid=(24,47))
+LAYOUT = mirrorx(LAYOUT)     # w oryginale z perspektywy Ciemnych B jest po lewej, A po prawej

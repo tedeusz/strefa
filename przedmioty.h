@@ -12,7 +12,7 @@ enum { O_BOOK, O_BOTTLE, O_CUP, O_HAMMER, O_WRENCH, O_KNIFE, O_AXE, O_BALL, O_BR
        O_CAKE, O_BINOC, O_KEYBOARD, O_LAPTOP, O_CABLE, O_SACK, O_BELL, O_WHISK, O_PEEL,
        O_SMOKER, O_ROLLER, O_MAILBAG, O_STAMP, O_REFLEX, O_OTOSCOPE, O_ROLLPIN, O_PLUNGER, O_SCOPE,
        O_WHOOPEE, O_GUILLOTINE, O_ANEMO, O_OILJUG, O_SOLDER, O_OSCILLO, O_PANEL, O_BATTERY, O_PLUG,
-       O_BOA, O_HANDBAG, O_HDD, O_BAGUETTE, O_COUNT };   /* modele w itemModel; jak lezy: itemRest, za co sie trzyma: handGrip */
+       O_BOA, O_HANDBAG, O_HDD, O_BAGUETTE, O_SHARD, O_COUNT };   /* modele w itemModel; jak lezy: itemRest, za co sie trzyma: handGrip */
 
 /* sharp: 0 tepe, 1 twarde krawedzie, 2 ostre, 3 bardzo ostre; dmg: obrazenia 1..99 wedlug tego, jak niebezpieczna to rzecz */
 typedef struct { const wchar_t *name; int shape; RGB8 a, b; float kg; int sharp, dmg; } ItemDef;
@@ -27,8 +27,8 @@ static const ItemDef ITEMS[NMAPS][ITEM_KINDS] = {
  /* 4 Komisariat */   { { L"Pałka służbowa", O_STICK, C(28,28,32), C(70,70,76), 0.9f, 1, 45 }, { L"Segregator", O_BOOK, C(40,70,130), C(235,235,230), 1.6f, 0, 10 }, { L"Kajdanki", O_CHAIN, C(185,190,200), C(120,125,135), 0.4f, 1, 14 }, { L"Pączek", O_FRUIT, C(200,130,60), C(240,120,170), 0.1f, 0, 1 } },
  /* 5 Remiza */       { { L"Topór strażacki", O_AXE, C(200,35,35), C(150,105,60), 2.4f, 3, 95 }, { L"Gaśnica", O_EXTING, C(200,30,30), C(35,35,38), 5.5f, 1, 70 }, { L"Hełm strażacki", O_HELMET, C(220,40,35), C(235,210,60), 1.4f, 0, 22 }, { L"Zwinięty wąż", O_WHEEL, C(215,200,160), C(180,40,35), 4.5f, 0, 24 } },
  /* 6 Baza wojskowa */{ { L"Saperka", O_AXE, C(75,85,60), C(120,90,55), 1.2f, 2, 65 }, { L"Hełm", O_HELMET, C(85,95,60), C(60,68,45), 1.5f, 1, 28 }, { L"Menażka", O_CAN, C(110,120,90), C(70,76,60), 0.5f, 0, 8 }, { L"But wojskowy", O_SHOE, C(55,45,32), C(28,24,20), 0.9f, 0, 12 } },
- /* 7 Rynek */        { { L"Blokada na koło", O_BOX, C(240,190,30), C(35,35,38), 5.0f, 1, 72 }, { L"Bloczek mandatów", O_BOOK, C(240,230,90), C(240,240,235), 0.2f, 0, 1 }, { L"Główka kapusty", O_FRUIT, C(130,185,90), C(180,215,130), 1.5f, 0, 8 }, { L"Odważnik", O_DUMBBELL, C(80,82,90), C(140,142,150), 5.0f, 0, 78 } },
- /* 8 Statek */       { { L"Bosak", O_FORK, C(150,155,165), C(125,85,50), 2.0f, 3, 82 }, { L"Butelka rumu", O_BOTTLE, C(110,60,25), C(225,205,150), 1.2f, 1, 35 }, { L"Świeża ryba", O_FISH, C(140,170,190), C(220,230,235), 1.0f, 0, 6 }, { L"Kula armatnia", O_BALL, C(45,46,52), C(80,82,90), 8.0f, 0, 92 } },
+ /* 7 Skwer */        { { L"Puszka po piwie", O_CAN, C(210,170,40), C(225,228,232), 0.3f, 0, 5 }, { L"Butelka po winie", O_BOTTLE, C(60,100,50), C(200,200,160), 0.5f, 2, 34 }, { L"Reklamówka z butelkami", O_SACK, C(230,230,236), C(200,60,60), 3.0f, 0, 40 }, { L"Skrzynka na butelki", O_BOX, C(224,170,40), C(214,160,36), 5.0f, 1, 74 } },
+ /* 8 Rynek */       { { L"Kostka brukowa", O_BRICK, C(110,106,100), C(80,76,72), 2.5f, 1, 60 }, { L"Tulipan z butelki", O_BOTTLE, C(70,110,60), C(200,210,190), 0.4f, 3, 45 }, { L"Kij bejsbolowy", O_CLUB, C(160,120,80), C(60,40,30), 1.0f, 1, 55 }, { L"Łańcuch", O_CHAIN, C(120,122,128), C(80,82,88), 1.5f, 1, 40 } },
  /* 9 Lotnisko */     { { L"Walizka", O_BOX, C(110,60,35), C(215,175,60), 6.5f, 0, 42 }, { L"Klucz lotniczy", O_WRENCH, C(180,185,195), C(60,90,160), 1.5f, 1, 40 }, { L"Hełmofon", O_HELMET, C(60,62,70), C(30,32,36), 0.8f, 0, 10 }, { L"Kubek z kawą", O_CUP, C(240,240,240), C(100,60,30), 0.4f, 0, 16 } },
  /* 10 Szpital */     { { L"Skalpel", O_KNIFE, C(215,220,230), C(150,155,165), 0.1f, 3, 70 }, { L"Stetoskop", O_CHAIN, C(40,50,70), C(190,195,205), 0.3f, 0, 5 }, { L"Młotek neurologiczny", O_REFLEX, C(200,60,50), C(190,195,205), 0.2f, 1, 12 }, { L"Butla z tlenem", O_CYL, C(70,150,90), C(230,235,235), 7.0f, 0, 80 } },
  /* 11 Przychodnia */ { { L"Strzykawka", O_SYRINGE, C(230,240,245), C(220,60,60), 0.1f, 3, 45 }, { L"Basen szpitalny", O_PAN, C(215,225,230), C(170,185,195), 0.9f, 0, 10 }, { L"Butelka kroplówki", O_BOTTLE, C(200,225,240), C(60,110,190), 0.6f, 0, 12 }, { L"Nożyczki", O_SHEARS, C(200,205,215), C(120,125,135), 0.2f, 2, 42 } },
@@ -59,7 +59,15 @@ static const ItemDef ITEMS[NMAPS][ITEM_KINDS] = {
  /* 36 Kebab */       { { L"Nóż do kebaba", O_KNIFE, C(205,210,218), C(30,30,34), 0.4f, 3, 88 }, { L"Butelka sosu", O_BOTTLE, C(240,240,230), C(210,60,40), 0.7f, 0, 5 }, { L"Bułka", O_BREAD, C(215,160,85), C(245,205,130), 0.2f, 0, 1 }, { L"Butla gazowa", O_CYL, C(40,90,180), C(150,155,165), 8.0f, 0, 99 } },
  /* 37 Osiedle */     { { L"Puszka napoju", O_CAN, C(200,40,45), C(225,228,232), 0.35f, 0, 6 }, { L"Deskorolka", O_SLAB, C(45,45,52), C(230,120,40), 2.5f, 0, 42 }, { L"Puszka sprayu", O_BOTTLE, C(60,180,90), C(30,30,34), 0.4f, 0, 12 }, { L"Kostka brukowa", O_BRICK, C(135,132,128), C(105,102,100), 3.5f, 1, 76 } },
  /* 38 Zbrojownia */  { { L"Maczuga", O_CLUB, C(95,65,40), C(90,92,100), 3.5f, 2, 93 }, { L"Hełm rycerski", O_HELMET, C(165,170,182), C(190,40,40), 3.0f, 1, 45 }, { L"Sztylet", O_KNIFE, C(200,205,215), C(110,60,35), 0.4f, 3, 85 }, { L"Puchar rycerski", O_CUP, C(150,155,165), C(215,175,60), 0.9f, 1, 24 } },
- /* 39 Warsztat */    { { L"Klucz francuski", O_WRENCH, C(170,175,185), C(200,40,40), 1.4f, 1, 46 }, { L"Opona", O_WHEEL, C(32,32,35), C(150,155,165), 8.0f, 0, 38 }, { L"Śrubokręt", O_SCREWD, C(150,155,165), C(235,135,30), 0.15f, 2, 52 }, { L"Akumulator", O_BOX, C(35,38,45), C(235,60,40), 7.5f, 1, 72 } }
+ /* 39 Warsztat */    { { L"Klucz francuski", O_WRENCH, C(170,175,185), C(200,40,40), 1.4f, 1, 46 }, { L"Opona", O_WHEEL, C(32,32,35), C(150,155,165), 8.0f, 0, 38 }, { L"Śrubokręt", O_SCREWD, C(150,155,165), C(235,135,30), 0.15f, 2, 52 }, { L"Akumulator", O_BOX, C(35,38,45), C(235,60,40), 7.5f, 1, 72 } },
+ /* 40 Klaster */     { { L"Patchcord", O_CABLE, C(60,120,220), C(30,30,34), 0.2f, 0, 8 }, { L"Dysk twardy", O_HDD, C(190,196,208), C(70,76,90), 0.7f, 1, 34 }, { L"Klucz imbusowy", O_WRENCH, C(150,155,165), C(40,40,46), 0.15f, 2, 44 }, { L"Zasilacz serwerowy", O_BATTERY, C(60,64,72), C(60,220,90), 3.5f, 1, 70 } },
+ /* 41 Matematyka */  { { L"Kreda", O_PEN, C(240,240,236), C(240,240,236), 0.02f, 0, 3 }, { L"Ekierka", O_SLAB, C(120,200,230), C(200,230,245), 0.1f, 1, 14 }, { L"Podręcznik analizy", O_BOOK, C(40,70,130), C(236,228,200), 2.0f, 0, 36 }, { L"Cyrkiel", O_SCREWD, C(170,175,185), C(60,60,70), 0.1f, 2, 55 } },
+ /* 42 Redakcja */    { { L"Notes reporterski", O_BOOK, C(240,230,150), C(40,40,46), 0.3f, 0, 5 }, { L"Dyktafon", O_SLAB, C(40,42,50), C(200,50,60), 0.2f, 0, 12 }, { L"Mikrofon z pałąkiem", O_STICK, C(30,30,34), C(200,50,60), 0.5f, 1, 38 }, { L"Kamera na ramię", O_BOX, C(38,40,46), C(80,140,220), 6.0f, 1, 82 } },
+ /* 43 Pub */         { { L"Podkładka pod piwo", O_PLATE, C(214,176,104), C(240,230,200), 0.05f, 0, 4 }, { L"Kufel", O_MUG, C(190,140,40), C(245,240,225), 0.7f, 1, 28 }, { L"Butelka piwa", O_BOTTLE, C(70,120,60), C(220,180,60), 0.6f, 1, 42 }, { L"Mała kega", O_CYL, C(190,196,206), C(230,172,52), 9.0f, 0, 95 } },
+ /* 44 Park */        { { L"Medal finishera", O_STAR, C(222,184,60), C(200,50,60), 0.1f, 0, 8 }, { L"Bidon", O_BOTTLE, C(60,180,230), C(240,240,236), 0.5f, 0, 9 }, { L"Trampek biegowy", O_SHOE, C(214,255,60), C(40,42,50), 0.4f, 0, 16 }, { L"Hantla", O_DUMBBELL, C(60,64,72), C(214,255,60), 4.0f, 0, 78 } },
+ /* 45 Ladowisko */   { { L"Lornetka", O_BINOC, C(40,44,52), C(120,126,140), 0.8f, 0, 20 }, { L"Kask skoczka", O_HELMET, C(220,50,48), C(30,30,34), 1.0f, 0, 32 }, { L"Pakunek spadochronu", O_SACK, C(220,60,40), C(250,200,40), 6.0f, 0, 60 }, { L"Nóż do linek", O_KNIFE, C(200,205,215), C(220,50,48), 0.2f, 3, 80 } },
+ /* 46 Wadowice */    { { L"Różaniec", O_ROSARY, C(80,45,30), C(190,196,208), 0.1f, 0, 3 }, { L"Kremówka", O_CAKE, C(240,220,150), C(250,245,230), 0.3f, 0, 6 }, { L"Lupa korektora", O_MIRROR, C(120,86,50), C(190,220,240), 0.4f, 1, 22 }, { L"Słownik ortograficzny", O_BOOK, C(40,60,120), C(222,184,60), 2.4f, 0, 40 } },
+ /* 47 Palac */       { { L"Flaga na drzewcu", O_FLAG, C(240,240,236), C(200,40,50), 0.8f, 0, 18 }, { L"Pieczęć państwowa", O_STAMP, C(80,60,40), C(222,184,60), 0.8f, 0, 26 }, { L"Pióro wieczne", O_PEN, C(30,30,34), C(222,184,60), 0.05f, 2, 30 }, { L"Tom dziejów Polski", O_BOOK, C(110,25,30), C(222,184,60), 3.0f, 0, 46 } }
 };
 #undef C
 
@@ -884,6 +892,13 @@ static void itemModel(const ItemDef *d)
             orod(x, y, 0, x + (i & 1 ? 0.055f : -0.055f), y + 0.018f, 0.012f, 0.012f, 0.001f, b);
         }
         break;
+    case O_SHARD:                                  /* odlamek: gruba, nierowna ostra szczapa z drugim kolcem i poszarpana podstawa */
+        orod(0, -0.17f, 0, 0.012f, 0.19f, 0.004f, 0.062f, 0.003f, a);
+        orod(0.034f, -0.15f, 0.010f, -0.020f, 0.10f, 0.016f, 0.036f, 0.002f, b);
+        orod(-0.040f, -0.15f, -0.008f, -0.062f, 0.02f, -0.014f, 0.026f, 0.002f, tint(a, 0.85f));
+        obox(0.010f, -0.172f, 0.004f, 0.110f, 0.030f, 0.060f, tint(a, 0.7f));
+        orod(0.004f, -0.10f, 0.050f, 0.012f, 0.14f, 0.030f, 0.008f, 0.002f, tint(b, 1.3f));
+        break;
     }
 }
 
@@ -895,7 +910,7 @@ static void itemRest(const ItemDef *d, float *tilt, float *height)
     case O_HAMMER: case O_WRENCH: case O_KNIFE: case O_AXE: case O_STICK: case O_CLUB: case O_SHEARS: case O_SYRINGE:
     case O_FORK: case O_SAW: case O_RACKET: case O_PAN: case O_FISH: case O_BREAD: case O_CROSS: case O_KEY: case O_SWORD:
     case O_BROOM: case O_UMBRELLA: case O_SPOON: case O_SHOVEL: case O_PICKAXE: case O_PEN: case O_DRILL: case O_HOOK: case O_PADDLE: case O_NUNCHAKU:
-    case O_ASPERGIL: case O_SCEPTRE: case O_MIRROR: case O_FAN: case O_TORCH: case O_STOP: case O_STOCK: case O_NOZZLE: case O_PROP: case O_CLEAVER: case O_TROWEL: case O_LEVEL: case O_SCREWD: case O_FLAG: case O_WHISK: case O_PEEL: case O_ROLLER: case O_REFLEX: case O_OTOSCOPE: case O_ROLLPIN: case O_SOLDER: case O_ANEMO: case O_SCOPE: case O_BAGUETTE: *tilt = 90; *height = 0.05f; break;
+    case O_SHARD: case O_ASPERGIL: case O_SCEPTRE: case O_MIRROR: case O_FAN: case O_TORCH: case O_STOP: case O_STOCK: case O_NOZZLE: case O_PROP: case O_CLEAVER: case O_TROWEL: case O_LEVEL: case O_SCREWD: case O_FLAG: case O_WHISK: case O_PEEL: case O_ROLLER: case O_REFLEX: case O_OTOSCOPE: case O_ROLLPIN: case O_SOLDER: case O_ANEMO: case O_SCOPE: case O_BAGUETTE: *tilt = 90; *height = 0.05f; break;
     case O_BOOK: case O_SLAB: case O_PLATE: case O_STAR: case O_WHEEL: case O_CHAIN: case O_PILLOW:
     case O_BOARD: case O_KEYBOARD: case O_PANEL: case O_GUILLOTINE: case O_CABLE: case O_WHOOPEE: case O_DEFIB: case O_METER: case O_BOA: case O_HDD: *tilt = -90; *height = 0.05f; break;
     case O_BRICK: *tilt = 90; *height = 0.06f; break;
@@ -917,7 +932,7 @@ static void itemRest(const ItemDef *d, float *tilt, float *height)
 #define W_THROWN (-2)               /* "bron" w tabeli zabojstw: rzucony przedmiot */
 
 typedef struct { int on, kind; V3 p; float yaw; } GroundItem;
-typedef struct { int live, kind, from, hot; V3 p, v; float spin, age; } ThrownItem;
+typedef struct { int live, kind, from, hot, bounces, dhit; V3 p, v, safe; float spin, age; } ThrownItem;
 
 enum { FALL_BACK, FALL_FACE, FALL_LEFT, FALL_RIGHT, FALL_SPIN, FALL_KNEES, FALL_FLIP, FALL_COUNT };
 #define FALL_T 0.55f                /* tyle trwa upadek */
@@ -955,6 +970,7 @@ static int itemOut, itemArm, fallLast = -1;      /* gracz: ma przedmiot w dlonia
 static float pickT, tossT, noteT;                /* animacje podniesienia i rzutu; okienko ze statystykami przedmiotu */
 static int noteTook;                             /* okienko po podniesieniu (1) czy po wyjeciu z kieszeni (0) */
 static const wchar_t *thrownName = L"";
+static const ItemDef *thrownDef;                  /* co rzucono (do rysunku na liscie zabojstw); NULL przy ciosie */
 
 #define PRAISE_TIME 2.2f
 static float praiseT;                                     /* okienko pochwaly po celnym rzucie */
@@ -963,7 +979,11 @@ static int praiseKind, praiseKill;
 #define PICK_ANIM 0.45f
 #define TOSS_ANIM 0.30f
 
-static const ItemDef *itemDef(int kind) { return &ITEMS[curMap][kind]; }
+/* rzeczy z rozbitych przedmiotow mapy (niszcz.h): numer >= SHARD0, definicja powstaje przy zniszczeniu (obrazenia 50-100) */
+#define SHARD0 100
+#define MAX_SHARDS 24
+static ItemDef shardDef[MAX_SHARDS];
+static const ItemDef *itemDef(int kind) { return kind >= SHARD0 ? &shardDef[(kind - SHARD0) % MAX_SHARDS] : &ITEMS[curMap][kind]; }
 
 static int stunned(int id) { return stun[id].dur > 0; }
 

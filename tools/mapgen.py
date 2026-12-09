@@ -21,7 +21,8 @@ PROPS = {
  'MAILBOX':(0.65,1.4),'JUDGEBENCH':(0.1,1.6),'BOOKCASE':(0.2,2.8),'WELL':(0.35,1.0),'MODULE':(0.15,2.8),'ROVER':(0.3,1.5),
  'SOLAR':(0.3,1.6),'PODIUM':(0.3,0.9),'BALL':(0.4,1.2),'CANNON':(0.3,1.5),'CHIMNEY':(0.4,2.3),'SKYLIGHT':(0.2,0.8),
  'PINE':(0.75,3.6),'OAK':(0.65,3.6),'LOG':(0.4,0.8),'STUMP':(0.55,0.6),'HUNTSTAND':(0.35,3.4),'BUSH':(0.25,1.2),
- 'SERVER':(0.2,2.3),'ANVIL':(0.45,1.0),'FURNACE':(0.2,2.4),'XMASTREE':(0.35,3.4),'GIFTS':(0.25,1.1),'BEEHIVE':(0.4,1.3),'NET':(0.1,1.1),
+ 'SHRINE':(0.3,2.2),'DUMPSTER':(0.3,1.3),'KUBEWHEEL':(0.2,2.1),'BLACKBOARD':(0.1,1.9),'TRIPOD':(0.45,1.7),'PARACHUTE':(0.2,0.9),
+ 'SERVER':(0.2,2.3),'ANVIL':(0.45,1.0),'FURNACE':(0.2,2.4),'XMASTREE':(0.35,3.4),'GIFTS':(0.25,1.1),'BEEHIVE':(0.4,1.3),'NET':(0.1,1.1),'FENCE':(0.05,2.2),
 }
 
 class Grid:
@@ -562,11 +563,11 @@ theme_map('Remiza strażacka', ('CONCRETE',(126,126,124),(224,180,40)), ('BRICK'
 theme_map('Baza wojskowa', ('DIRT',(140,116,80),(96,100,56)), ('CORRUGATED',(92,102,66),(60,66,42)), 3.6, (160,180,196), 0, (96,84,60),
     [('SANDBAGS',3,1),('TENT',3,3),('CONTAINER',4,2),('JEEP',3,2),('CRATE',1,1)], lay=dict(yard=[1,1], plaza=1),
     extra=centerpiece('C'), site=[('A',3),('E',3)], mid=[('A',2),('D',1),('E',2)], long=[('A',1),('E',3)], spawn=[('B',1),('E',2)])
-theme_map('Rynek miejski', ('COBBLE',(138,128,118),(92,84,78)), ('TENEMENT',(206,150,96),(80,50,40)), 4.8, (150,196,240), 0, (170,150,130),
-    [('STALL',2,2),('LAMP',1,1),('BENCH',2,1),('CAR',3,2),('FOUNTAIN',2,2)], lay=dict(plaza=1, mw=4),
+theme_map('Skwer pod sklepem', ('CONCRETE',(128,126,120),(98,96,92)), ('TENEMENT',(184,176,160),(70,64,58)), 4.8, (150,160,172), 0, (150,140,120),
+    [('DUMPSTER',2,2),('LAMP',1,1),('BENCH',2,1),('CAR',3,2),('CRATE',2,2)], lay=dict(plaza=1, mw=4),
     extra=both(midisland, centerpiece('E')), site=[('A',2),('C',2),('B',2)], mid=[('A',2),('B',2)], long=[('D',1),('B',2)], spawn=[('B',1)])
-theme_map('Statek', ('DECK',(172,128,78),(70,48,30)), ('HULL',(40,60,100),(220,224,228)), 3.2, (130,190,235), 4, (110,80,50),
-    [('MAST',1,1),('LIFEBOAT',1,3),('BARREL',1,1),('CRATE',2,2),('CANNON',2,1)], lay=dict(round=1, mw=3, plaza=1),
+theme_map('Rynek w Brudnowie', ('COBBLE',(96,90,82),(64,60,56)), ('TENEMENT',(150,138,120),(58,52,46)), 4.6, (96,98,108), 0, (150,40,36),
+    [('DUMPSTER',2,2),('WRECK',3,2),('LAMP',1,1),('BENCH',2,1),('BARREL',1,1)], lay=dict(plaza=1, mw=4),
     extra=both(midisland, centerpiece('D')), site=[('A',1),('D',2),('C',3)], mid=[('A',2),('C',3)], long=[('B',1),('C',2),('E',1)], spawn=[('C',2)])
 theme_map('Lotnisko', ('ASPHALT',(76,78,82),(230,230,230)), ('CORRUGATED',(150,160,172),(90,100,114)), 3.8, (130,185,245), 0, (232,196,40),
     [('PLANE',5,4),('CART',2,1),('BARREL',1,1),('CONTAINER',3,2),('CONE',1,1)], lay=dict(sw=[9,9], sh=[9,9], yard=[1,1], plaza=1),
@@ -650,8 +651,8 @@ theme_map('Korty tenisowe', ('TERRACOTTA',(188,100,60),(236,236,230)), ('HEDGE',
 theme_map('Open space', ('PARQUET',(170,170,176),(122,122,130)), ('WAINSCOT',(226,228,232),(60,130,110)), 3.4, (170,200,225), 1, (60,150,120),
     [('DESK',2,1),('CABINET',1,1),('SCREEN',1,2),('CHAIRS',3,1),('TABLE',2,2)], lay=dict(plaza=1, mw=4),
     extra=siteblock, site=[('A',4),('C',2),('B',2)], mid=[('C',2),('A',3)], long=[('B',2),('C',2)], spawn=[('B',2)])
-theme_map('Domowa elektrownia', ('CONCRETE',(150,148,142),(108,106,100)), ('PLYWOOD',(198,166,118),(110,80,50)), 3.4, (170,200,230), 0, (244,176,36),
-    [('SOLAR',2,2),('SWITCHGEAR',1,2),('SHELF',1,3),('DESK',2,1),('ROSES',1,1)], lay=dict(plaza=1),
+theme_map('Rezydencja', ('MARBLE',(238,234,226),(176,146,86)), ('MARBLE',(246,246,244),(226,226,228)), 3.4, (170,200,230), 0, (120,122,128),   # elewacja biala (bez zoltych zylek)
+    [('TABLE',2,1),('BENCH',2,1),('COUNTER',1,1),('FRIDGE',1,1),('BED',1,2),('DESK',2,1),('BUSH',1,1),('PINE',1,1),('CAR',3,2),('FENCE',1,1),('FOUNTAIN',2,2),('SOLAR',1,1),('BOOKCASE',2,1),('SHELF',2,1),('CABINET',1,1),('NET',2,1),('DUMPSTER',1,1),('CORN',1,1),('ROSES',1,1),('COLUMN',1,1),('STATUE',1,1),('LAMP',1,1),('CRATE',1,1),('HUNTSTAND',2,2)], lay=dict(plaza=1),
     extra=both(midisland, centerpiece('E')), site=[('A',2),('B',2),('D',2)], mid=[('B',3),('E',2)], long=[('C',2),('B',2),('E',1)], spawn=[('B',2)])
 theme_map('Bar z kebabem', ('CHECKER',(232,228,214),(180,50,40)), ('TENEMENT',(214,140,70),(90,40,30)), 4.0, (140,180,225), 0, (200,60,40),
     [('COUNTER',4,1),('STOVE',3,1),('FRIDGE',1,1),('TABLE',2,2),('LAMP',1,1)], lay=dict(plaza=1, yard=[1,0]),
@@ -666,10 +667,38 @@ theme_map('Warsztat samochodowy', ('CONCRETE',(146,144,140),(100,98,94)), ('CORR
     [('CAR',3,2),('SHELF',1,3),('BARREL',1,1),('CRATE',1,1),('CABINET',1,1)], lay=dict(plaza=1),
     extra=both(siteblock, centerpiece('C')), site=[('A',2),('B',2),('C',2),('D',2)], mid=[('C',2),('D',3)], long=[('B',2),('C',3)], spawn=[('E',2)])
 
+# ---- druga seria postaci (2.3): Tomek, Marek, Katarzyna, Krzychu, Zona Krzycha, PeeDee
+theme_map('Klaster Kubernetesa', ('TILES',(38,48,72),(26,34,54)), ('HABITAT',(34,52,96),(70,130,255)), 3.4, (12,16,32), 1, (60,120,240),
+    [('SERVER',1,3),('KUBEWHEEL',1,1),('DESK',2,1),('CABINET',1,1),('CRATE',1,1)], lay=dict(plaza=1),
+    extra=both(siteblock, centerpiece('B')), site=[('A',3),('B',1),('D',2)], mid=[('A',2),('C',1)], long=[('C',2),('D',2),('E',1)], spawn=[('E',2)])
+theme_map('Katedra matematyki', ('PARQUET',(166,124,84),(122,88,58)), ('WOODPANEL',(206,196,176),(92,62,42)), 3.8, (176,166,146), 1, (90,60,40),
+    [('BOOKCASE',1,3),('BLACKBOARD',3,1),('DESK',2,1),('CHAIRS',3,1),('TABLE',2,2)], lay=dict(plaza=1, mw=4),
+    extra=both(siteblock, centerpiece('E')), site=[('A',2),('C',2),('D',2)], mid=[('E',2),('B',1)], long=[('A',2),('D',2),('C',1)], spawn=[('D',2)])
+theme_map('Redakcja', ('PARQUET',(186,182,176),(146,142,136)), ('WAINSCOT',(232,230,226),(190,60,72)), 3.4, (214,212,206), 1, (190,60,72),
+    [('DESK',2,1),('SCREEN',1,2),('SHELF',1,3),('TRIPOD',1,1),('CHAIRS',3,1)], lay=dict(plaza=1),
+    extra=both(siteblock, centerpiece('D')), site=[('A',2),('D',1),('E',2)], mid=[('A',2),('B',2)], long=[('C',2),('E',2),('A',1)], spawn=[('B',2)])
+theme_map('Pub po wdrożeniu', ('PARQUET',(122,80,46),(88,56,32)), ('BRICK',(132,72,52),(204,192,172)), 3.4, (70,48,36), 1, (232,172,52),
+    [('COUNTER',4,1),('BARREL',1,1),('TABLE',2,2),('CHAIRS',3,1),('LAMP',1,1)], lay=dict(plaza=1, yard=[1,0]),
+    extra=siteblock, site=[('A',2),('B',2),('C',2)], mid=[('C',2),('D',2)], long=[('B',2),('D',2),('E',1)], spawn=[('D',2)])
+theme_map('Park biegowy', ('TERRACOTTA',(184,92,62),(152,72,50)), ('HEDGE',(62,124,58),(232,232,228)), 3.6, (152,198,242), 0, (204,84,54),
+    [('BENCH',2,1),('BUSH',1,1),('LAMP',1,1),('OAK',1,1),('FOUNTAIN',2,2)], lay=dict(plaza=1, yard=[1,1], round=1),
+    extra=centerpiece('E'), site=[('A',2),('B',2),('D',1)], mid=[('B',2),('E',1),('C',1)], long=[('A',2),('B',2),('D',1)], spawn=[('B',2)])
+theme_map('Lądowisko skoczków', ('GRASS',(112,152,72),(92,128,58)), ('TREELINE',(38,84,42),(72,62,42)), 4.8, (144,198,250), 0, (228,60,40),
+    [('PARACHUTE',3,2),('PLANE',4,3),('CRATE',1,1),('CONE',1,1),('LAMP',1,1)], lay=dict(sw=[9,9], sh=[9,9], yard=[1,1], plaza=1),
+    extra=centerpiece('B'), site=[('A',1),('C',2),('D',2)], mid=[('A',2),('C',2)], long=[('C',2),('D',1),('A',1)], spawn=[('C',2)])
+
+# ---- Michal (kult Jana Pawla II) i Prezydent
+theme_map('Wadowice, rynek papieski', ('SLABS',(190,180,160),(150,140,120)), ('PLASTER',(236,226,196),(150,120,70)), 4.2, (180,206,240), 0, (232,200,80),
+    [('SHRINE',1,1),('STATUE',1,1),('BENCH',2,1),('CANDLE',1,1),('FOUNTAIN',2,2)], lay=dict(plaza=1, mw=4),
+    extra=both(siteblock, centerpiece('E')), site=[('A',2),('D',2),('B',1)], mid=[('C',2),('A',1)], long=[('C',2),('D',2),('B',1)], spawn=[('C',2)])
+theme_map('Pałac Prezydencki', ('MARBLE',(214,208,196),(120,110,100)), ('MARBLE',(228,222,210),(140,120,70)), 4.4, (170,190,220), 1, (150,30,40),
+    [('COLUMN',1,1),('BOOKCASE',3,1),('DESK',2,1),('PODIUM',1,1),('STATUE',1,1)], lay=dict(plaza=1, mw=4),
+    extra=both(colonnade, centerpiece('E')), site=[('A',2),('C',1),('D',1)], mid=[('B',2),('C',1)], long=[('B',2),('D',1),('A',1)], spawn=[('B',2)])
+
 # ---------------------------------------------------------------- zapis
 def emit(path):
-    assert len(MAPS) == 40, len(MAPS)
-    kinds_f = sorted({m['floor'][0] for m in MAPS}); kinds_w = sorted({m['wall'][0] for m in MAPS}); names = list(PROPS)
+    assert len(MAPS) == 48, len(MAPS)
+    kinds_f = sorted({m['floor'][0] for m in MAPS} | {'DECK'}); kinds_w = sorted({m['wall'][0] for m in MAPS} | {'HULL'}); names = list(PROPS)   # DECK/HULL: tekstury dawnego Statku zostaja w silniku
     o = ['/* mapy.h - %d map do trybu z bomba (generuje tools/mapgen.py).' % len(MAPS),
          ' * # mur, . podloga, , pas na podlodze, T spawn ciemnych, J spawn jasnych, A-E przedmioty motywu (male: obrocone), + zajete */',
          '#define NMAPS %d' % len(MAPS),
@@ -679,18 +708,25 @@ def emit(path):
          '#define MF_CEILING 1\n#define MF_STARS 2\n#define MF_SEA 4\n#define MF_CITY 8',
          '/* wysokosci pola w jednostkach 0,25 m: grunt, kierunek skosu (1 +x, 2 -x, 3 +z, 4 -z), przyrost skosu, pomost */',
          'typedef struct { unsigned char h, ramp, rise, deck; } Lvl;',
+         '/* drabina: pole u dolu, kierunek do wyzszego pola (0 +x, 1 -x, 2 +z, 3 -z), wysokosc dolu i gory (0,25 m) */',
+         'typedef struct { unsigned char x, z, dir, y0, y1; } LadDef;',
+         '/* drzwi: prostokat pol w poprzek przejscia, os skrzydel (0 wzdluz x, 1 wzdluz z), rodzaj (0 otwierane, 1 uchylona brama) */',
+         'typedef struct { unsigned char x0, z0, x1, z1, axis, kind, fl; } DoorDef;',
          'typedef struct { float inset, h; } PropDef;',
          'static const PropDef PROPDEF[PR_COUNT] = {']
     for k in names: o.append('    { %.2ff, %.2ff },   /* %s */' % (PROPS[k][0], PROPS[k][1], k))
     o += ['};', 'typedef struct { int type, w, d; } Slot;',
+          '/* dekoracje bez siatki pol (dom: dach, kominy, meble pietra): k - rodzaj, f - flagi (1 bryla pelna, 2 os kalenicy x), c - dwa kolory */',
+          'typedef struct { char k; unsigned char f, c[6]; float x, y, z, w, h, d; } Deco;',
           'typedef struct {', '    const wchar_t *name;', '    int floorKind; unsigned char fa[3], fb[3];',
           '    int wallKind; unsigned char wa[3], wb[3];', '    float wallH; unsigned char sky[3]; int flags; unsigned char run[3];',
-          '    Slot slot[5];', '    unsigned char site[2][4];        /* bombsite A i B: x0, z0, x1, z1 */',
+          '    Slot slot[24];', '    unsigned char site[2][4];        /* bombsite A i B: x0, z0, x1, z1 */',
           '    unsigned char way[2][2][2];      /* [A/B][dluga/lacznik]: punkt po drodze */',
           '    unsigned char entry[2][2][2];    /* [A/B][dluga/lacznik]: wejscie na bombsite */',
           '    unsigned char mid[2];', '    unsigned char hold[2][6][2];', '    unsigned char midhold[6][2];', '    const char *row[MHMAX];',
           '    const Lvl *lvl;                  /* NULL: mapa plaska */', '    const wchar_t *base;             /* uklad, na ktorym sie wzoruje (tryb klasyczny) */',
-          '    unsigned char siteUp[2];         /* bombsite na pomoscie */', '    int w, h;                        /* rozmiar mapy w polach */', '} MapDef;', 'static const MapDef MAPS[NMAPS] = {']
+          '    unsigned char siteUp[2];         /* bombsite na pomoscie */', '    int w, h;                        /* rozmiar mapy w polach */',
+          '    const LadDef *lad; int nlad;     /* drabiny (tryb klasyczny) */', '    const DoorDef *door; int ndoor;  /* drzwi i bramy */', '    const unsigned char *win; int nwin;     /* do rozbicia z ukladu: trojki x, z, rodzaj (0 szyba w przejsciu HP 10, 1 trampolina z siatka HP 100) */', '} MapDef;', 'static const MapDef MAPS[NMAPS] = {']
     c = lambda t: '{%d,%d,%d}' % t
     pt = lambda p: '{%d,%d}' % tuple(p)
     for i, m in enumerate(MAPS):
@@ -698,7 +734,7 @@ def emit(path):
         o.append(' { /* %d */ L"%s",' % (i, m['name']))
         o.append('   FL_%s, %s, %s, WL_%s, %s, %s, %.1ff, %s, %d, %s,' % (m['floor'][0], c(m['floor'][1]), c(m['floor'][2]), m['wall'][0],
                  c(m['wall'][1]), c(m['wall'][2]), m['h'], c(m['sky']), m['flags'], c(m['run'])))
-        o.append('   { %s },' % ', '.join('{PR_%s,%d,%d}' % s for s in m['props']))
+        o.append('   { %s },' % ', '.join('{PR_%s,%d,%d}' % s for s in (list(m['props']) + [('COLUMN',1,1)] * 24)[:24]))
         o.append('   { %s },' % ', '.join('{%d,%d,%d,%d}' % r for r in z['site']))
         o.append('   { %s },' % ', '.join('{%s,%s}' % (pt(z['long'][k]), pt(z['con'][k])) for k in (0, 1)))
         o.append('   { %s },' % ', '.join('{%s,%s}' % (pt(z['longentry'][k]), pt(z['conentry'][k])) for k in (0, 1)))

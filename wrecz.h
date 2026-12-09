@@ -180,7 +180,7 @@ static void meleeHurt(int from, int victim, int dmg, const wchar_t *how, int wal
         play(S_HIT, 0.5f);
     }
     spawnParts(at, 0.8f, 0.1f, 0.1f, wall ? 12 : 5);
-    thrownName = how;
+    thrownName = how; thrownDef = NULL;
     {
         int low = lieness(victim) > 0.5f;                     /* lezacy: kopniak z gory */
         V3 src = add(posOf(from), v3(0, low ? 1.0f : 1.25f, 0)), to;

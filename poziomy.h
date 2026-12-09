@@ -4,7 +4,7 @@
  * Kazde pole ma grunt (pelny blok od ziemi do h, ewentualnie ze skosem) i moze miec pomost: plyte na
  * wysokosci deck, pod ktora i po ktorej da sie chodzic. Wezel sciezki to (pole, poziom): 0 grunt, 1 pomost. */
 
-#define LU 0.25f                     /* jednostka wysokosci w danych mapy (m) */
+static float LU = 0.25f;             /* jednostka wysokosci w danych mapy (m; w mapie realnej 0,25 * MSC) */
 #define DECK_T 0.25f                 /* grubosc pomostu */
 #define STEP_UP 0.55f                /* na tyle wchodzi sie bez skoku (schody, rampa) */
 #define NC (MW * MH)
@@ -13,6 +13,7 @@
 
 static short navLink[NNODEMAX][4];      /* sasiad w strone +x, -x, +z, -z albo -1 */
 static unsigned char navFree[NNODEMAX];
+static unsigned char decoBlk[NNODEMAX];     /* pole zajete pelna dekoracja (np. lozko na pietrze): [k * NC + pole] */
 static float lvlTop;                 /* najwyzsza powierzchnia na mapie */
 
 static const Lvl *lvlNow(void) { return mapSet[curMap].lvl; }
@@ -240,35 +241,87 @@ static float edgeHeight(int n, int dir)
     return nodeLayer(n) ? deckAt(cx, cz) : groundAt(cx, cz, x, z);
 }
 
-static void buildNav(void)
+/* wolnosc jednego pola (obie warstwy) i lacza jednego wezla */
+static void navFreeCell(const Lvl *l, int n)
+{
+    int free_ = walkable(n % MW, n / MW);
+    float under = 0;
+    if (l) under = l[n].h * LU + (l[n].ramp ? l[n].rise * LU : 0);
+    navFree[n] = (unsigned char)(free_ && !decoBlk[n] && !(l && l[n].deck && l[n].deck * LU - DECK_T - under < 1.8f));
+    {                                                       /* pietro: przedmiot stojacy na parterze nie przeszkadza (stoi pod pomostem) */
+        char c = cellAt(n % MW, n / MW);
+        int up = free_ || (c == '+' || isProp(c));
+        navFree[n + NC] = (unsigned char)(up && !decoBlk[n + NC] && l && l[n].deck);
+    }
+}
+/* wezel startowy pola spawnu: jesli pod pomostem nie ma miejsca na stanie (poddasze bez parteru), start jest na pomoscie */
+static int spawnNode(int c)
+{
+    if (navFree[c + NC] && cellAt(c % MW, c / MW) == 'J' && mapSet[curMap].base && !wcscmp(mapSet[curMap].base, L"Dom")) return c + NC;  /* jasni na poddaszu */
+    return !navFree[c] && navFree[c + NC] ? c + NC : c;
+}
+static void navLinkNode(const Lvl *l, int n)
+{
+    static const int DX[4] = { 1, -1, 0, 0 }, DZ[4] = { 0, 0, 1, -1 };
+    int dir, k;
+    for (dir = 0; dir < 4; dir++) {
+        int x = n % NC % MW + DX[dir], z = n % NC / MW + DZ[dir];
+        navLink[n][dir] = -1;
+        if (x < 0 || z < 0 || x >= MW || z >= MH) continue;
+        if (nodeLayer(n) && !navFree[n]) continue;
+        for (k = 0; k < 2; k++) {
+            int m = z * MW + x + k * NC;
+            if (!navFree[m]) continue;
+            if (l && fabsf(edgeHeight(n, dir) - edgeHeight(m, dir ^ 1)) > 0.3f) continue;
+            navLink[n][dir] = (short)m;
+            break;
+        }
+    }
+}
+static void navLadders(void)
+{
+    static const int DX[4] = { 1, -1, 0, 0 }, DZ[4] = { 0, 0, 1, -1 };
+    const MapDef *md = &mapSet[curMap];
+    int k;
+    for (k = 0; k < md->nlad; k++) {
+        const LadDef *d = &md->lad[k];
+        int lo = d->z * MW + d->x, up = (d->z + DZ[d->dir]) * MW + d->x + DX[d->dir];
+        if (!navFree[lo] || !navFree[up]) continue;
+        navLink[lo][d->dir] = (short)up;
+        navLink[up][d->dir ^ 1] = (short)lo;
+    }
+}
+/* po zmianie jednego pola (zniszczalny przedmiot staje albo znika): odswiez tylko je i sasiadow */
+static void buildNavAt(int c)
 {
     static const int DX[4] = { 1, -1, 0, 0 }, DZ[4] = { 0, 0, 1, -1 };
     const Lvl *l = lvlNow();
-    int n, dir, k;
+    int i, k;
+    navFreeCell(l, c);
+    for (k = 0; k < 2; k++) {
+        navLinkNode(l, c + k * NC);
+        for (i = 0; i < 4; i++) {
+            int x = c % MW + DX[i], z = c / MW + DZ[i];
+            if (x < 0 || z < 0 || x >= MW || z >= MH) continue;
+            navLinkNode(l, z * MW + x + k * NC);
+        }
+    }
+    navLadders();
+}
+
+static void buildNav(void)
+{
+    const Lvl *l = lvlNow();
+    int n;
     lvlTop = 0;
     for (n = 0; n < NC; n++) {
-        int free_ = walkable(n % MW, n / MW);
-        float under = 0;
         if (l) {
-            under = l[n].h * LU + (l[n].ramp ? l[n].rise * LU : 0);
+            float under = l[n].h * LU + (l[n].ramp ? l[n].rise * LU : 0);
             if (under > lvlTop) lvlTop = under;
             if (l[n].deck * LU > lvlTop) lvlTop = l[n].deck * LU;
         }
-        navFree[n] = (unsigned char)(free_ && !(l && l[n].deck && l[n].deck * LU - DECK_T - under < 1.8f));
-        navFree[n + NC] = (unsigned char)(free_ && l && l[n].deck);
+        navFreeCell(l, n);
     }
-    for (n = 0; n < NNODE; n++)
-        for (dir = 0; dir < 4; dir++) {
-            int x = n % NC % MW + DX[dir], z = n % NC / MW + DZ[dir];
-            navLink[n][dir] = -1;
-            if (x < 0 || z < 0 || x >= MW || z >= MH) continue;
-            if (nodeLayer(n) && !navFree[n]) continue;
-            for (k = 0; k < 2; k++) {
-                int m = z * MW + x + k * NC;
-                if (!navFree[m]) continue;
-                if (l && fabsf(edgeHeight(n, dir) - edgeHeight(m, dir ^ 1)) > 0.3f) continue;
-                navLink[n][dir] = (short)m;
-                break;
-            }
-        }
+    for (n = 0; n < NNODE; n++) navLinkNode(l, n);
+    navLadders();
 }

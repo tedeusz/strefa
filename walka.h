@@ -25,6 +25,7 @@ static const int NADE_MAX[3] = { 1, 2, 1 };       /* HE, blyskowe, dymny */
 /* strefa zakupow: okolica wlasnego spawnu */
 static int inBuyZone(void)
 {
+    if (netOn) return 1;
     int x, z;
     char want = playerSide == SIDE_DARK ? 'T' : 'J';
     for (z = 0; z < MH; z++)
@@ -33,11 +34,22 @@ static int inBuyZone(void)
                 float dx = (x + 0.5f) * CELL - ppos.x, dz = (z + 0.5f) * CELL - ppos.z;
                 if (dx * dx + dz * dz < 49.0f) return 1;
             }
+    if (playerSide == SIDE_LIGHT) {                     /* drugi start Jasnych (znacznik 'Q', Rezydencja: przed tylna furtka) tez jest strefa zakupow */
+        int nd, k;
+        const Deco *dk = mapDeco(&mapSet[curMap], &nd);
+        for (k = 0; dk && k < nd; k++) {
+            float dx, dz;
+            if (dk[k].k != 'Q') continue;
+            dx = dk[k].x - ppos.x; dz = dk[k].z - ppos.z;
+            if (dx * dx + dz * dz < 49.0f) return 1;
+        }
+    }
     return 0;
 }
 
 static int buyTimeLeft(void)
 {
+    if (netOn) return netBuyOpen() ? 1 : -1;
     if (phase == PH_FREEZE) return (int)ceilf(phaseT + BUY_TIME);
     if (phase == PH_LIVE && roundT <= BUY_TIME) return (int)ceilf(BUY_TIME - roundT);
     return -1;
@@ -45,6 +57,7 @@ static int buyTimeLeft(void)
 
 static int canShop(void)
 {
+    if (netOn) { if (!netBuyOpen()) { say(L"Czas na zmianę broni minął (kilka sekund po odrodzeniu)"); return 0; } return 1; }
     if (pdead) return 0;
     if (buyTimeLeft() < 0) { say(L"Czas na zakupy minął"); return 0; }
     if (!inBuyZone()) { say(L"Jesteś poza strefą zakupów"); return 0; }
@@ -70,6 +83,7 @@ static void selectWeapon(int w)
     recoilReset();
     shootCool = 0.35f;
     deployT = 0.3f;
+    if (netOn) netSendWeapon(w);
     if (w == W_KNIFE) {
         knifeReset(&knife);
         knifeStart(&knife, KN_DRAW);
@@ -89,8 +103,9 @@ static int owns(int w)
 /* zwraca 1, gdy kupiono */
 static int buy(int it)
 {
-    int price = itemPrice(it);
+    int price = netOn ? 0 : itemPrice(it);
     if (!canShop()) return 0;
+    if (netOn && it >= W_HE) { say(L"W grze sieciowej tylko bronie palne"); return 0; }
     if (it == IT_KEVLAR && armor >= 100) { say(L"Masz już kamizelkę"); return 0; }
     if (it == IT_VESTHELM && armor >= 100 && helmet) { say(L"Masz już kamizelkę i hełm"); return 0; }
     if (it == IT_KIT && pkit) { say(L"Masz już zestaw do rozbrajania"); return 0; }
@@ -109,6 +124,7 @@ static int buy(int it)
         if (weapon == old) weapon = it;         /* stara bron przepada */
         if (lastWeapon == old) lastWeapon = it;
         selectWeapon(it);
+        if (netOn) netSendPick(it);
     }
     if (nBought < 16) bought[nBought++] = it;
     play(S_BUY, 0.7f);
@@ -205,6 +221,9 @@ static int smoked(V3 a, V3 b)
     return 0;
 }
 
+/* mnoznik predkosci rzutu granatu wg trybu (1 mocno, 2 slabo, 3 srednio). 2.8.2: referencyjny zasieg o 33% mniejszy niz w 2.8.1 (tam 1,41 dla wszystkich);
+ * zasieg rosnie z predkoscia inaczej w kazdym rzucie (odbicia, wysokosc reki), wiec kazdy tryb ma wlasna wartosc dobrana pomiarem */
+static float NADE_THROW_K[4] = { 1.0f, 1.06f, 1.0f, 1.04f };    /* [tryb]: 1 mocno, 2 slabo, 3 srednio */
 static void throwNade(int mode)          /* 1 mocno, 2 slabo, 3 srednio */
 {
     int type = weapon - W_HE, i;
@@ -216,7 +235,7 @@ static void throwNade(int mode)          /* 1 mocno, 2 slabo, 3 srednio */
     flying[i].live = 1;
     flying[i].type = type;
     flying[i].p = add(ppos, v3(0, eye - 0.1f, 0));
-    flying[i].v = mul(d, mode == 2 ? 7.0f : mode == 3 ? 16.0f : 16.0f * THROW_FAR);
+    flying[i].v = mul(d, (mode == 2 ? 7.0f : mode == 3 ? 16.0f : 16.0f * THROW_FAR) * NADE_THROW_K[mode] * throwBoost(1));
     flying[i].fuse = type == 2 ? 2.0f : 1.6f;
     flying[i].spin = 0;
     nade[type]--;
@@ -228,11 +247,12 @@ static void throwNade(int mode)          /* 1 mocno, 2 slabo, 3 srednio */
 static int solidAt(V3 p)
 {
     int i;
-    if (p.y > ceilingY() - 0.05f || terrainPoint(p)) return 1;   /* granaty i przedmioty odbijaja sie od sufitu i terenu */
+    if (p.y > lobCeilY() - 0.05f || terrainPoint(p)) return 1;   /* granaty i przedmioty odbijaja sie od sufitu (takze wirtualnego) i terenu */
+    if (p.x < 0.05f || p.z < 0.05f || p.x > MW * CELL - 0.05f || p.z > MH * CELL - 0.05f) return 1;      /* nigdy poza mapa */
     for (i = 0; i < nbox; i++) {
         const Box *b = &boxes[i];
-        if (p.x > b->mn.x - 0.05f && p.x < b->mx.x + 0.05f && p.y > b->mn.y - 0.05f && p.y < b->mx.y + 0.05f &&
-            p.z > b->mn.z - 0.05f && p.z < b->mx.z + 0.05f) return 1;
+        if (p.x > b->mn.x - 0.05f && p.x < b->mx.x + 0.05f && p.y > b->mn.y - 0.05f && (b->tex == 0 || p.y < b->mx.y + 0.05f) &&
+            p.z > b->mn.z - 0.05f && p.z < b->mx.z + 0.05f) return 1;          /* sciany (tex 0) siegaja dla rzutow az do sufitu: nic nie przelatuje nad murem */
     }
     return 0;
 }
@@ -246,6 +266,7 @@ static void explodeHE(V3 at)
     boomT = 0.25f;
     soundAt(o, S_BOOM, 1.0f, GUN_RANGE);
     for (i = 0; i < 4; i++) spawnParts(o, 1.0f, 0.55f + i * 0.1f, 0.15f, 14);
+    destBlast(o, WEAP[W_HE].dmg * 2.4f, 2.6f);
     for (i = 0; i < nbots && state == ST_PLAY; i++) {
         Bot *b = &bots[i];
         V3 chest = lieness(i) > 0.5f ? add(b->pos, v3(0, 0.3f, 0)) : add(b->pos, v3(0, 1.1f, 0));
@@ -254,7 +275,10 @@ static void explodeHE(V3 at)
         d = len(sub(chest, o));
         if (d > 6.7f || !visible(o, chest)) continue;
         dmg = throughArmor(b, W_HE, WEAP[W_HE].dmg * expf(-d * d / (2 * sig * sig)), HG_CHEST);
-        if (dmg >= 1) { woundBlast(i, o, dmg); damageBot(i, dmg, HG_CHEST, chest, W_HE); }
+        if (dmg >= 1) {
+            woundBlast(i, o, dmg); damageBot(i, dmg, HG_CHEST, chest, W_HE);
+            if (bots[i].alive && dmg >= WEAP[W_HE].dmg / 3.0f) blastStun(i, dmg, o);
+        }
     }
     {
         V3 me = add(ppos, v3(0, 1.1f, 0));
@@ -269,9 +293,11 @@ static void explodeHE(V3 at)
             if (dmg >= 1) {
                 dmgFlash = 0.4f;
                 hurtFrom(o, dmg, -1);
+                blastShake(o, dmg);
                 play(S_HURT, 0.7f);
                 woundBlast(PLAYER, o, dmg);
                 applyDamage(PLAYER, floorf(dmg), -1, W_HE, 0);
+                if (!pdead && dmg >= WEAP[W_HE].dmg / 3.0f) blastStun(PLAYER, dmg, o);
             }
         }
     }
@@ -308,12 +334,13 @@ static void popFlash(V3 at)
 
 static void updateNades(float dt)
 {
-    int i, k;
+    int i, k, nsub;
     for (i = 0; i < MAX_NADES; i++) {
         Nade *n = &flying[i];
         if (!n->live) continue;
-        for (k = 0; k < 3; k++) {
-            float h = dt / 3;
+        { float sp0 = len(n->v) * dt / 0.04f; nsub = sp0 > 3.0f ? (sp0 > 40.0f ? 40 : (int)sp0 + 1) : 3; }      /* krok najwyzej ok. 4 cm */
+        for (k = 0; k < nsub; k++) {
+            float h = dt / nsub;
             V3 p;
             n->v.y -= 14.0f * h;
             p = n->p; p.x += n->v.x * h;

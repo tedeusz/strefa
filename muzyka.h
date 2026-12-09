@@ -14,7 +14,7 @@ typedef struct {
     int dens;                       /* ile procent miejsc w melodii ma nute */
 } Music;
 
-#define NMUSIC 40
+#define NMUSIC 48
 /* kolejnosc jak mapy w mapy.h */
 static const Music MUSIC[NMUSIC] = {
  { 50, SC_MOLL, 58, { 0, 5, 3, 4 }, IN_ORGAN,   IN_BELL,    0, DR_NONE,   AM_NONE,     28 },  /* Bazylika */
@@ -24,8 +24,8 @@ static const Music MUSIC[NMUSIC] = {
  { 45, SC_MOLL, 90, { 0, 0, 5, 4 }, IN_STRINGS, IN_SYNTH,   1, DR_BRUSH,  AM_RADIO,    25 },  /* Komisariat */
  { 47, SC_MOLL, 96, { 0, 5, 6, 4 }, IN_STRINGS, IN_BRASS,   1, DR_HEART,  AM_SIREN,    22 },  /* Remiza */
  { 43, SC_MOLL, 92, { 0, 3, 0, 4 }, IN_STRINGS, IN_BRASS,   1, DR_MARCH,  AM_WIND,     22 },  /* Baza wojskowa */
- { 55, SC_DUR,  96, { 0, 3, 4, 3 }, IN_SOFT,    IN_ACCORD,  1, DR_SHAKER, AM_CROWD,    55 },  /* Rynek miejski */
- { 52, SC_DOR, 100, { 0, 6, 0, 4 }, IN_SOFT,    IN_ACCORD,  1, DR_BRUSH,  AM_WAVES,    60 },  /* Statek */
+ { 43, SC_MOLL, 84, { 0, 5, 3, 4 }, IN_SOFT,    IN_ACCORD,  1, DR_BRUSH,  AM_TRAFFIC,  40 },  /* Skwer pod sklepem */
+ { 41, SC_MOLL, 88, { 0, 3, 5, 4 }, IN_SYNTH,   IN_PLUCK,   1, DR_HEART,  AM_TRAFFIC,  45 },  /* Rynek w Brudnowie (szemrana okolica) */
  { 60, SC_LID,  76, { 0, 1, 0, 4 }, IN_SOFT,    IN_BELL,    0, DR_NONE,   AM_WIND,     25 },  /* Lotnisko */
  { 57, SC_MOLL, 66, { 0, 5, 2, 4 }, IN_SOFT,    IN_BOX,     0, DR_HEART,  AM_HUM,      30 },  /* Szpital */
  { 60, SC_DUR,  70, { 0, 5, 3, 4 }, IN_SOFT,    IN_MARIMBA, 0, DR_NONE,   AM_CLOCK,    35 },  /* Przychodnia */
@@ -57,6 +57,14 @@ static const Music MUSIC[NMUSIC] = {
  { 45, SC_PMOLL,86, { 0, 2, 3, 1 }, IN_STRINGS, IN_PLUCK,   1, DR_BEAT,   AM_TRAFFIC,  32 },  /* Osiedle */
  { 41, SC_DOR,  72, { 0, 6, 3, 4 }, IN_STRINGS, IN_BRASS,   0, DR_TAIKO,  AM_NONE,     28 },  /* Zbrojownia */
  { 43, SC_PMOLL,104,{ 0, 0, 3, 2 }, IN_SOFT,    IN_SYNTH,   1, DR_BEAT,   AM_HUM,      30 },  /* Warsztat */
+ { 47, SC_LID, 118, { 0, 1, 4, 5 }, IN_SOFT,    IN_MARIMBA, 1, DR_TECHNO, AM_HUM,      45 },  /* Klaster Kubernetesa */
+ { 57, SC_DUR,  70, { 0, 3, 4, 0 }, IN_STRINGS, IN_PLUCK,   0, DR_NONE,   AM_CLOCK,    30 },  /* Katedra matematyki */
+ { 53, SC_DOR,  96, { 0, 3, 0, 4 }, IN_SOFT,    IN_BOX,     1, DR_BRUSH,  AM_KEYS,     40 },  /* Redakcja */
+ { 52, SC_PENT,104, { 0, 3, 4, 0 }, IN_SOFT,    IN_ACCORD,  1, DR_SHAKER, AM_CROWD,    55 },  /* Pub po wdrozeniu */
+ { 57, SC_DUR, 124, { 0, 4, 5, 3 }, IN_SOFT,    IN_MARIMBA, 1, DR_SHAKER, AM_BIRDS,    55 },  /* Park biegowy */
+ { 55, SC_DUR, 100, { 0, 5, 3, 4 }, IN_STRINGS, IN_BRASS,   1, DR_MARCH,  AM_WIND,     40 },  /* Ladowisko skoczkow */
+ { 55, SC_DUR,  66, { 0, 3, 4, 0 }, IN_ORGAN,   IN_BELL,    0, DR_NONE,   AM_BIRDS,    30 },  /* Wadowice */
+ { 48, SC_DOR,  76, { 0, 4, 3, 0 }, IN_STRINGS, IN_BRASS,   0, DR_MARCH,  AM_NONE,     28 }   /* Palac Prezydencki */
 };
 
 static unsigned musicSeed;

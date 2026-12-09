@@ -34,6 +34,15 @@ static void endRound(int winSide, const wchar_t *why, int objective)
         star = best;
         mvpHero = -1;
     }
+    {   /* zapis do przebiegu meczu (Tab) */
+        int ri = roundNo - 1;
+        if (ri >= 0 && ri < 2 * HALF_ROUNDS) {
+            roundHist[ri].side = (signed char)winSide;
+            roundHist[ri].kind = objective ? (winSide == SIDE_LIGHT ? RW_DEFUSE : RW_BLAST) : (timeOut && winSide == SIDE_LIGHT ? RW_TIME : RW_ELIM);
+            roundHist[ri].mvpCh = star >= 0 ? (short)(star == PLAYER ? playerChar : bots[star].ch) : -1;
+            if (roundNo > roundHistN) roundHistN = roundNo;
+        }
+    }
     winnerSide = winSide;
     wcsncpy(winWhy, why, 95);
     bonus = 1400 + 500 * lossN[lose];
@@ -149,6 +158,7 @@ static void explodeBomb(void)
     mvpHero = planter;
     endRound(SIDE_DARK, L"Bomba wybuchła", 1);
     nukeT = 1.6f;
+    destBlast(bombPos, 600.0f, 6.0f);
     playAt(bombPos, S_NUKE, 1.0f);              /* slychac wszedzie, ale wiadomo skad */
     for (k = 0; k < 10; k++) spawnParts(add(bombPos, v3(frand() * 3 - 1.5f, 0.4f + frand() * 2, frand() * 3 - 1.5f)), 1.0f, 0.45f + frand() * 0.4f, 0.1f, 20);
     for (i = 0; i <= nbots; i++) {
@@ -185,6 +195,7 @@ static void botBuy(Bot *b)
     }
     if (b->side == SIDE_LIGHT && !b->kit && b->money >= KIT_PRICE) { b->money -= KIT_PRICE; b->kit = 1; }
     if (b->side == SIDE_LIGHT && !b->smoke && b->money >= WEAP[W_SMOKE].price) { b->money -= WEAP[W_SMOKE].price; b->smoke = 1; }
+    if (b->side == SIDE_DARK && !b->smoke && b->money >= WEAP[W_SMOKE].price + 200 && rand() % 100 < 70) { b->money -= WEAP[W_SMOKE].price; b->smoke = 1; }   /* Ciemni: dym na podkladanie bomby i na snajpera */
 }
 
 /* ---------------------------------------------------------------- runda */
@@ -211,7 +222,7 @@ static int spawnCells(int side, V3 *out, int max)
     char want = side == SIDE_DARK ? 'T' : 'J';
     for (z = 0; z < MH; z++)
         for (x = 0; x < MW; x++)
-            if (cellAt(x, z) == want && n < max) out[n++] = cellCenter(x, z);
+            if (cellAt(x, z) == want && n < max) out[n++] = nodePos(spawnNode(z * MW + x));
     for (i = n - 1; i > 0; i--) { int j = rand() % (i + 1); V3 t = out[i]; out[i] = out[j]; out[j] = t; }
     return n;
 }
@@ -241,15 +252,47 @@ static void startRound(void)
         b->react = b->cool = b->think = b->flash = b->blind = b->hunt = b->seen = b->strafe = 0;
         b->shots = 0; b->target = -1;
         b->aimYaw = b->yaw; b->turnV = 0; b->lost = 0; b->vel = v3(0, 0, 0);
+        b->rotTo = 0; b->rotWait = b->seeBomb = 0;
+        b->lad = 0;
     }
+    onLadder = -1; ladK = 0; ladCool = 0;
+    doorsReset();
+    bombCallReset();
     if (!playerOut) {
         if (pdead) defaultGear(PLAYER);
         ppos = sp[playerSide][used[playerSide]++ % ns[playerSide]];
         pdead = 0;
     } else pdead = 1;
+    {                                                           /* znacznik 'Q' w dekoracjach mapy (Rezydencja): dokladnie jeden losowy Jasny (bot albo gracz) startuje przed tylna furtka */
+        int nd, k;
+        const Deco *dk = mapDeco(&mapSet[curMap], &nd);
+        for (k = 0; dk && k < nd; k++) {
+            int cand[MAX_BOTS + 1], nn = 0, pick, cell;
+            if (dk[k].k != 'Q') continue;
+            cell = (int)(dk[k].z / CELL) * MW + (int)(dk[k].x / CELL);
+            for (i = 0; i < nbots; i++) if (bots[i].side == SIDE_LIGHT) cand[nn++] = i;
+            if (!playerOut && playerSide == SIDE_LIGHT) cand[nn++] = PLAYER;
+            if (nn) {
+                V3 q = nodePos(spawnNode(cell));
+                pick = cand[rand() % nn];
+                if (pick == PLAYER) ppos = q; else bots[pick].pos = q;
+                for (i = 0; i < nbots; i++) bots[i].detour = 0;
+                {                                               /* 1-2 inne boty Jasnych ida na lewo (punkt 'W'), reszta najkrotsza droga */
+                    int want = 1 + rand() % 2, got = 0, tries;
+                    for (tries = 0; tries < 40 && got < want; tries++) {
+                        int c2 = cand[rand() % nn];
+                        if (c2 == pick || c2 == PLAYER || bots[c2].detour) continue;
+                        bots[c2].detour = 1; got++;
+                    }
+                }
+            }
+            break;
+        }
+    }
     yaw = playerSide == SIDE_DARK ? 0 : PI;
     pitch = 0; pvy = 0; php = 100; eye = EYE_STAND; onGround = 1; airDuck = airSlow = 0; duckT = 0;
     recoil = shootCool = reloadT = dmgFlash = hitMark = 0;
+    aimPendYaw = aimPendPitch = shakeT = deafT = 0;
     memset(hurtMark, 0, sizeof(hurtMark));
     recoilReset();
     flashT = whiteT = popT = hitT = throwT = boomT = roundT = nukeT = 0;
@@ -264,7 +307,7 @@ static void startRound(void)
     memset(nRoundKills, 0, sizeof(nRoundKills));
     for (i = 0; i <= MAX_BOTS; i++) hands[i].held = keep[i];
     lootReset();
-    deadCamT = 0;
+    deadCamT = 0; deadCamHitT = -1; joyT = 0;
     memset(parts, 0, sizeof(parts));
     memset(feed, 0, sizeof(feed));
     memcpy(lastBought, bought, sizeof(bought)); nLastBought = nBought; nBought = 0;
@@ -283,10 +326,10 @@ static void startRound(void)
     for (i = 0; i < nbots; i++) if (bots[i].side == SIDE_DARK) carriers[nc++] = i;
     if (playerSide == SIDE_DARK && !playerOut) carriers[nc++] = PLAYER;
     bombState = BOMB_CARRIED;
-    bombCarrier = carriers[rand() % nc];
+    bombCarrier = nc ? carriers[rand() % nc] : -1;
     bombSite = -1; bombPlanted = 0; timeOut = 0;
     plantT = defuseT = 0; defuser = -1; codeShown = 0;
-    blastTaken = 0; roundIncome = 0; spectate = 0;
+    blastTaken = 0; roundIncome = 0; spectate = 0; specAuto = 1;
 
     phase = PH_FREEZE;
     phaseT = freezeT = FREEZE_TIME;
@@ -388,6 +431,8 @@ static void updateRound(float dt)
     int i, alive[2] = { 0, 0 };
     updateTaunts(dt, phase == PH_LIVE);
     updateItems(dt);
+    updateBodies(dt);
+    updateDest(dt);
     updateMelee(dt);
     updateDrops(dt);
     /* ostatnie sekundy czasu na podlozenie: dramatyczna muzyka dla Ciemnych, uderzenie w chwili zero */
@@ -423,7 +468,16 @@ static void updateRound(float dt)
 #else
             if (id == PLAYER) say(L"Masz bombę (klawisz 5)");
 #endif
-            else { bots[id].stage = 0; botNewHold(&bots[id]); }
+            else {
+                Bot *pb = &bots[id];
+                int sn = siteNear(pb->pos);
+                if (sn >= 0) {                               /* podniesiona przy bombsite: zostaje i podklada, zamiast wracac trasa natarcia od poczatku */
+                    pb->post = sn; pb->stage = 2; pb->lookT = 0;
+                    if (siteAt(pb->pos) >= 0) pb->hold = pb->pos;
+                    else botNewHold(pb);
+                } else { pb->stage = 0; botNewHold(pb); }
+            }
+            bombSay(id, BMB_PICK);
             break;
         }
     }

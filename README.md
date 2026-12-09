@@ -1,4 +1,4 @@
-# Strefa 1.13.1
+# Strefa 2.0
 
 Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
 
@@ -6,22 +6,574 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.35
+
+- Otwierane drzwi, furtki i bramy pchają to, co stoi na drodze skrzydła, tak jak prawdziwe drzwi: postacie, broń na ziemi, przedmioty i zwłoki przesuwają się po łuku przed skrzydłem, a przyciśnięte do ściany zsuwają się po skrzydle poza jego koniec. Gdy jest za ciasno, postać przechodzi na najbliższe wolne miejsce; skrzydło czeka najwyżej 1,5 s.
+
+## Nowości w 2.14.34
+
+- Rezydencja: strefa zakupów Jasnych obejmuje też drugi start przed tylną furtką (na wschodzie, promień 7 m jak przy głównym starcie).
+
+## Nowości w 2.14.33
+
+- Kamil zawsze ogolony (bez zarostu).
+
+## Nowości w 2.14.32
+
+- Rezydencja: dach w kolorze Tobago – czarno-brązowy, bardzo bliski czarnemu (także obróbki i kalenica).
+
+## Nowości w 2.14.31
+
+Gra tylko dla dorosłych: nowa postać mówi wulgarnie (bez cenzury).
+
+- Marynarz zastąpiony nową postacią: **Kamil**, programista praktyk (postać fikcyjna). Szary T-shirt, dżinsy i groźne spojrzenie (od 2.14.33 ogolony). W HUD wali w klawiaturę, a gdy na ekranie wyskakuje czerwony błąd, wali pięścią w laptopa. Gada wulgarnie, po polsku i bez cenzury, głównie wściekły na kod: okrzyki, ból, upadki, zgony, podziękowania i komunikaty o bombie mają nowe nagrania (synteza mowy). W walce wręcz używa klawiatury, laptopa, kubka zimnej kawy, puszki energetyka i kabla od ładowarki.
+- Mapa Kamila zamiast Statku: **Rynek w Brudnowie**, szemrana okolica małej, brudnej mieściny (bruk, obskurne kamienice, kontenery na śmieci, wraki aut, latarnie). Bomba: torba w kratę z bazaru, zestaw do rozbrajania: nóż sprężynowy. Do rozwalenia: okno z kratą, neon lombardu, śmietnik, beczka po paliwie, stos opon, przednia szyba. Przedmioty: kostka brukowa, tulipan z butelki, kij bejsbolowy, łańcuch. Muzyka: posępna, z odgłosami ulicy.
+- Rezydencja: elewacja biała bez żółtych ozdobników (ściany i nadproża bez złotych żyłek), cokół czarny, dach z blachodachówki w kolorze grafitowym (w 2.14.32 poprawiony na Tobago). Daszek zachodni na wysokości z elewacji projektu (okap +2,81, przy murze +3,18).
+
+## Nowości w 2.14.30
+
+- Naprawione miganie w grafice 2.0 pełnej (F9 1/4): w klatkach bez nowej mapy cienia rysowały się uproszczone głowy i stary model broni. Teraz każda klatka wygląda tak samo.
+- Drzwi, furtki, bramy i brama garażowa zawsze dają się zamknąć: kto stoi na drodze skrzydła, sam odsuwa się płynnie (na drugą stronę przejścia albo poza zasięg skrzydła, w ostateczności na najbliższe wolne miejsce), skrzydło czeka na niego najwyżej 1,5 s. Broń na ziemi, przedmioty i zwłoki skrzydło przesuwa. Samoczynne zamykanie po botach bez zmian.
+- Rezydencja:
+  - Przywrócona Opel Vectra przy płocie z miskantów (od 2.14.26 nie stała, bo ścieżka zajmowała jej pola).
+  - Zamiast złotej kuli żyrandol glamour: okrągły (kryształowa kaskada na złotej ramie) nad kanapą narożną, nad stołem prostokątny w tym samym stylu.
+
+## Nowości w 2.14.29
+
+- Dym naprawdę zasłania: w grafice 2.0 przez chmurę nie widać już konturów przedmiotów ani postaci (gęstość liczona na każdym pikselu, także od środka chmury i dla obiektów w samym dymie). Kontury z cieniowania SSAO nie przebijają przez dym. W środku chmury szara zasłona na cały ekran, broń zostaje widoczna.
+- Boty rzadziej używają dymu taktycznego (pod podkładanie bomby i na snajpera): każdy bot decyduje raz na rundę, z szansą 25%.
+- Wydajność: mapa cienia rysowana co drugą klatkę (cienie postaci spóźniają się o 1 klatkę, niewidoczne), położenia uniformów shaderów zapamiętywane.
+- Rezydencja:
+  - Wszystkie okna rozbijalne, także 6 okien dachowych (każde jako jedna szyba).
+  - Daszek zachodni wg projektu: przedłużenie dachu ok. 2 m wzdłuż ściany zachodniej, okap ok. +2,30, dwa murowane słupy na rogach i belka; pod daszkiem bez traw.
+  - Kuchnia: od kolumny z obrazkami kolejno lodówka z zamrażarką (biały dzielony front), spiżarka, słupek z mikrofalą nad piekarnikiem; nad słupkami zabudowa do sufitu połączona z kolumną.
+
+## Nowości w 2.14.28
+
+- Boty współpracują dymem: ciemny z bombą (albo kolega obok niego) pod ostrzałem przy strefie rzuca dymny między siebie a strzelającego i podkłada bombę w dymie. Ciemni częściej kupują dymne.
+- Boty odcinają widok snajperowi: gdy strzela do nich ktoś z karabinem snajperskim z daleka, rzucają dym w połowie drogi.
+- Luneta: po strzale z AWP/Scouta wraca do wybranego stopnia przybliżenia (także 2. stopnia), a nie do widoku bez lunety. Prawy przycisk w trakcie przeładowania zamka zmienia stopień, do którego luneta wróci. Zmiana broni nadal resetuje lunetę.
+
+## Nowości w 2.14.27
+
+Rezydencja (pozostałe mapy bez zmian):
+
+- Słupki bram (tylnej i frontowej) bez kolizji – skrzydła bramy i tak zamykają przejście, a boty nie klinują się już na słupku. Start Jasnych przesunięty o pole na wschód, na środek bramy.
+- Jaśni dzielą się na starcie: 1–2 losowe boty idą najpierw na lewo (zachodnią stroną garażu), reszta najkrótszą drogą, jeden startuje przed tylną furtką.
+
+## Nowości w 2.14.26
+
+Rezydencja (pozostałe mapy bez zmian):
+
+- Polna ścieżka (ziemia bez trawy, ok. 1 m) przez środek działki wg szkicu: od Vectry przez pergolę, na północ między placem zabaw a basenem, między małą sosną a końcem linii miskantów, prosto wzdłuż skrzyń z truskawkami, za domkami narzędziowymi łagodnym łukiem do tylnej furtki. Nie przechodzi przez żadne przedmioty.
+- Garaż z tyłu: okno i drzwi przeniesione na ścianę wschodnią (okno bliżej północy, drzwi bliżej południa).
+
+## Nowości w 2.14.25
+
+Rezydencja (pozostałe mapy bez zmian):
+
+- Tylna brama jeszcze bliżej zachodniego narożnika (ok. 0,5 m panelu), garaż ok. 0,7 m na zachód – brama garażowa naprzeciw tylnej bramy.
+- Start Jasnych na drodze dokładnie za bramą, latarnia odsunięta od bramy – boty nie pchają się już na słupek. Dokładnie jeden losowy Jasny (bot albo gracz) startuje przed tylną furtką przy wschodnim narożniku.
+- Okno garażu da się rozbić (był za mały limit obiektów do zniszczenia na mapie – podniesiony z 40 do 64).
+- Palety kostki ażurowej i betoniarka 2 m dalej na zachód.
+
+## Nowości w 2.14.24
+
+Rezydencja (pozostałe mapy bez zmian):
+
+- Tylna brama i latarnia przesunięte mocno na zachód: od zachodniego narożnika tylko ok. 1 m zwykłego panelu, potem brama – naprzeciw garażu. Start Jasnych na drodze za bramą.
+- Budynek gospodarczy to garaż do wejścia: od północy segmentowa brama garażowa (zamknięta na starcie, jak w domu) naprzeciw tylnej bramy, od południa prawdziwe drzwi i okno (do rozbicia). W środku przy ścianie zachodniej warsztat (stół z imadłem, tablica z narzędziami, półka), przy wschodniej miętowy Fiat 500.
+- Dwa rzędy paneli PV stoją przed garażem, od jego południowej strony.
+- Mała sosna na środku, przy linii miskantów i skrzyniach z truskawkami; na krzaczkach truskawek są owoce.
+
+## Nowości w 2.14.23
+
+Rezydencja (pozostałe mapy bez zmian):
+
+- Tunel foliowy skrócony do 4 m i przesunięty na zachód, duża sosna też trochę na zachód – tylna furtka jest widoczna z ogrodu.
+- Usunięte miskanty przy płocie wschodnim za linią miskantów (w tylnej części działki).
+
+## Nowości w 2.14.22
+
+Rezydencja (pozostałe mapy bez zmian):
+
+- Basen blokuje ruch i stoi 2 m dalej na zachód od płotu.
+- Trampolina nie jest już obiektem do zniszczenia (po zestrzeleniu zostawała sama mata bez siatki): ma stałą siatkę ochronną, blokuje ruch, a wejście w siatce jest od południa, od placu zabaw. Na macie da się stanąć, a skok z membrany jest dwa razy wyższy.
+
+## Nowości w 2.14.21
+
+Rezydencja (pozostałe mapy bez zmian):
+
+- Kuchnia wg zdjęć: ciąg szafek wzdłuż ściany zachodniej od narożnika do drzwi tarasowych (zlew pod oknem, na północ od okna kolumna otwartych półek i wysoka szafka górna, ekspres i czajnik na końcu blatu), na południowej: szafki z górnymi, wysoka zabudowa z lodówką, wieża z mikrofalą nad piekarnikiem i kolumna przy wejściu z przedpokoju. Lodówka przeniesiona z salonu do zabudowy.
+- Na kolumnie obrazki jak na zdjęciu: serce z różowego pomponu na kolażu z gumkami i spinkami, rysunek dziewczynki, pod spodem włącznik.
+- Nad wyspą trzy złote lampy-tuby zamiast dwóch dużych kul.
+- W domu nie ma mebli drewnopodobnych: biurko (teraz narożne, przy ścianie zachodniej i północnej gabinetu), szafy, kufer, regał w garderobie i krzesła są białe.
+
+## Nowości w 2.14.20
+
+Rezydencja (pozostałe mapy bez zmian):
+
+- Start Ciemnych przesunięty na wschód, naprzeciw bramy wjazdowej – boty nie kłębią się już przy furtce, do furtki ma najbliżej najwyżej jeden.
+- Furtka była zwężona przez słupki stojące wewnątrz przejścia; słupki są teraz na krawędziach, przejście ma całą szerokość.
+- Bramy i furtki (przód i tył) mają wysokość panelu z cokołem (ok. 1,78 m), równo z płotem; słupki też.
+
+## Nowości w 2.14.19
+
+Rezydencja (pozostałe mapy bez zmian):
+
+- Tył działki wg zdjęć: ścieżka środkiem działki (równolegle do płotu wschodniego) z trawami ozdobnymi, linia miskantów w połowie długości działki (od płotu wschodniego do ścieżki), skrzynie podwyższane z truskawkami, dwa zielone domki na narzędzia, tunel foliowy 6 x 2,5 m z pomidorami przy płocie północnym (wejście od wschodu), obok tylna furtka (zamknięta na starcie, E), duża sosna na kopcu, dwie palety kostki ażurowej, betoniarka (realistyczna), dwa rzędy po 3 panele PV na stelażach, latarnia uliczna za bramą.
+- Przy płocie frontowym: roślina pnąca na panelu na wschód od bramy, żółta skrzynka gazowa w tym panelu, świerk przy koszach i drugi z lewej strony furtki (nie blokuje przejścia). Kosze w kolorach jak na zdjęciu, przesunięte do płotu frontowego.
+- Pergola większa (przejście ok. 1,8 m, wys. ok. 2,4 m); fotel stoi z boku i nie blokuje przejścia.
+- Auto w proporcjach Vectry C (4,6 x 1,8 x 1,46 m) z relingami i boxem dachowym.
+- Domek zabaw powiększony: wnętrze ok. 2,1 m, dwa razy głębszy; sufit i dach wieży blokują głowę. Usunięte fioletowe deski przechodzące przez wnętrze domku.
+- Usunięta drewniana pergola przy drzwiach tarasowych salonu (nie ma jej w projekcie).
+- Kanapy i łóżka w pudrowym różowym welurze jak na zdjęciu (pikowane, łóżka z wysokim zagłówkiem); w salonie biała choinka z czerwonymi i różowymi kokardami, dużą kokardą z różowego tiulu, bombkami, laskami cukrowymi i dziadkami do orzechów.
+
+## Nowości w 2.14.18
+
+Rezydencja (pozostałe mapy bez zmian):
+
+- Usunięte żółte, „drewniane” listwy na krawędziach balkonów, pomostu domku zabaw i stopni – w mapie realnej miały 2 m i wystawały poza balkony.
+- Balkony mają szklane balustrady (ok. 1 m, półprzezroczyste) dokładnie na krawędziach płyt, z ciemnym pochwytem i słupkami na końcach.
+- Basen (śr. ok. 4 m, wys. 1,2 m) przesunięty na wschód, prawie do płotu.
+- Trampolina stoi za domkiem zabaw i ma pełną siatkę ochronną: gęste oczka, słupki w piance, miękka osłona sprężyn, zamek wejścia, mata.
+- Start Ciemnych cofnięty na ulicy o ok. 3 m od płotu (bramy nie otwierały się już przy starcie).
+
+## Nowości w 2.14.17
+
+Rezydencja w skali 1:1 – etap 3: działka i ogród (pozostałe mapy bez zmian):
+
+- Działka w prawdziwych wymiarach z mapki: front 26,50 m, boki 89,11 i 89,93 m, tył 26,44 m, boki odchylone o ok. 18,5° (wynika z odległości domu: 5,00 m od frontu, 8,05 m od zachodu, 4,10 m od wschodu). Mapa ma teraz ok. 62 x 101 m.
+- Ulica przed płotem ok. 8 m, a za tylnym płotem polna droga ok. 6 m; za płotami bocznymi ogrody sąsiadów (niedostępne).
+- Płot panelowy w panelach po 2,5 m (wys. ok. 1,5 m na cokole, skrajne panele krótsze) wzdłuż całej granicy – panele już nie nachodzą na siebie.
+- Brama wjazdowa 4 m: skrzydło zachodnie 2/3, wschodnie 1/3; furtka bez zmian. Bramy mają wysokość płotu.
+- Tylna brama panelowa 4 m przy budynku gospodarczym, zamknięta na starcie, otwierana E (do ogrodu); Jaśni startują na drodze za nią.
+- Budynek gospodarczy 5,80 x 6,00 m, 3,10 m od zachodniej i 5,00 m od tylnej granicy.
+- Miskant olbrzymi naturalnej wysokości (3–4 m z wiechami), także ściana miskantów przy pergoli.
+- Ogród w prawdziwych wymiarach: auto 4,8 x 1,8 m, pojemniki 240 l, basen 305 x 76 cm, pergola ok. 2,2 m, fotel, stół, huśtawki, domek zabaw z pomostem ok. 1,3 m, palety, betoniarka, konstrukcja PV, droga dojazdowa ok. 1,9 m.
+- Jaśni mają teraz dużo dalej do bombsite'ów (ok. 90 m działki) – balans do zrobienia osobno.
+
+## Nowości w 2.14.16
+
+Rezydencja w skali 1:1 – etap 1 z 3 (pozostałe mapy bez zmian):
+
+- Mapa realna: silnik wczytuje układ Rezydencji zmniejszony do prawdziwych metrów (1/2,78). Pole siatki ma 0,72 m, dom ma wymiary z projektu (parter 3,15 m do stropu, kalenica +8,43), a ludzie, broń, skok, upadki, zasięgi, granaty i dźwięki działają w zwykłych metrach jak na innych mapach.
+- Postać na tej mapie ma realną szerokość (0,5 m), bo drzwi mają ok. 0,72 m.
+- Wyposażenie domu (kuchnia, łazienki, salon, sypialnie, kotłownia, spocznik) ma już prawdziwe wysokości; szerokości części drobnych przedmiotów i ogród dojdą w etapach 2 i 3.
+- Silnik: rozmiar pola mapy i jednostka wysokości nie są już stałe, tylko ustawiane przy wczytaniu mapy; generator map sprawdza przejścia i widoczność progami w skali mapy.
+
+## Nowości w 2.14.15
+
+- Rezydencja w jednej skali: dom jest w pionie tak samo powiększony jak w poziomie (ok. 2,8 x projekt), więc ma proporcje z projektu – parter ok. 8,8 m, poddasze ze ścianą kolankową ok. 1,4 m i kalenicą ok. 24 m, wykusz klatki do ok. 17 m. Okna i drzwi mają wysokości z projektu w tej samej skali (drzwi ok. 5,8 m), schody i spocznik odpowiednio wyżej. Meble zostają w skali gracza.
+- Ściany szczytowe i działowe poddasza dochodzą do połaci drobnymi schodkami (nie przebijają już dachu), domknięta szczelina w narożniku piętra przy tarasie.
+- Kotłownia: wiszący kocioł gazowy z wyświetlaczem, rurami i przewodem spalinowym, rekuperator z czterema kanałami do stropu, zasobnik c.w.u.
+- Panele PV przesunięte bliżej narożnika garażu, poza okap dachu.
+- Grafika 2.0: broń i przedmioty w ręce nie są już „prześwitujące” (SSAO liczyło cień ze świata za bronią).
+- Silnik: drzwi mogą być wysokie (flaga H w układzie mapy).
+
+## Nowości w 2.14.14
+
+- Rezydencja – poddasze wg projektu: ściana kolankowa ok. 0,55 m, jasne skośne sufity pod połaciami, kalenica ok. 5,7 m nad podłogą piętra (wcześniej proste ściany 6,8 m). Pod skosami zabudowa (nie da się wejść tam, gdzie jest niżej niż 1,8 m), meble piętra przestawione spod skosów. Wykusz klatki przebija dach: nad spocznikiem wysoki szyb z płaskim dachem.
+- Silnik: nadproża drzwi kończą się pod połacią dachu (nie przebijają go), wysokość skrzydła liczona od progu; dach dwuspadowy można dzielić na odcinki i przycinać jedną połać.
+
+## Nowości w 2.14.13
+
+Tylko mapa Rezydencja (reszta bez zmian):
+
+- Domknięte szczeliny po obu stronach bramy garażowej (przez nie było widać i dało się przejść na zewnątrz). Nowe narzędzie `tools/szczeliny_dom.py` sprawdza na siatce 2 cm, czy z zewnątrz da się zajrzeć do któregoś pokoju – teraz wszystkie pomieszczenia są szczelne.
+
+## Nowości w 2.14.12
+
+- Dym jest gęsty: przez granat dymny już nic nie widać (szybciej gęstnieje, więcej i większych kłębów).
+- Wydajność: kolizje i promienie (ruch, wzrok botów, strzały) korzystają z siatki planszy zamiast sprawdzać wszystkie bryły – w teście z botami ok. 3,5 razy mniej obliczeń na tę samą rozgrywkę.
+- Rezydencja – wschodnia elewacja wg zdjęć i projektu:
+  - wysunięty wykusz klatki, wyższy od okapu, z płaskim dachem nad oknem spocznika; w nim drzwi boczne z daszkiem i nad nimi drzwi tarasowe spocznika z balkonem;
+  - spocznik wyżej (przedsionek na poziomie garażu), drzwi boczne mają normalną wysokość;
+  - panele PV jak na zdjęciu: trzy poziomo jeden nad drugim, na stelażu, między narożnikiem a oknem garażu; okno garażu węższe;
+  - usunięty element wiszący w powietrzu nad panelami.
+
+## Nowości w 2.14.11
+
+Mapa Rezydencja i dwie drobne zmiany w silniku (reszta bez zmian):
+
+- Furtka szersza o 50% (1,5 m), boty już się w niej nie klinują. Brama i furtka są zamknięte na starcie rundy – trzeba je otworzyć (E), boty otwierają same.
+- Usunięte żywopłoty w zachodnim ogrodzie. Pas miskantów ciągnie się teraz aż do domku zabaw, z przejściem w poprzek na wysokości północnej ściany domu.
+- Nowy domek zabaw (jak zestaw z drewna): od zachodu domek z oknami od południa i północy (można przez nie strzelać), drzwi do otwartej wieży z dachem, schody z różowymi stopniami od wschodu, piaskownica, zjeżdżalnia, huśtawki od północy.
+- Sosny (wszystkie mapy): pień dochodzi do korony, bez przerwy.
+
+## Nowości w 2.14.10
+
+Tylko mapa Rezydencja (reszta bez zmian):
+
+- Pergola: usunięte kępy traw pod łukiem (dało się w nie strzelać, a nie blokowały ruchu); fotel rattanowy stoi przed pergolą od strony podjazdu; między domem a pergolą też ściana miskantów.
+- Start Ciemnych na ulicy, naprzeciw bramy i furtki.
+- Spocznik: bez rolety.
+- Łazienka na parterze: szyba prysznica walk-in ciągnie się aż do ściany z drzwiami, na niej złota deszczownica z baterią.
+- Gabinet: pikowana kanapa pod oknem na ścianie wschodniej.
+- Wydajność: mniej geometrii w miskantach; promienie (wzrok botów, strzały, ruch) najpierw tanio odrzucają bryły spoza swojej drogi.
+
+## Nowości w 2.14.9
+
+Tylko mapa Rezydencja (reszta bez zmian):
+
+- Wszystkie okna da się rozbić: stałe mają 25 HP, otwierane (drzwi tarasowe i balkonowe) 50 HP.
+- Mury zewnętrzne mają grubość ok. 1,3 m (44–50 cm z projektu w skali gry) zamiast 2 m. Meble przy murach przesunięte do nowego lica.
+- Łazienka na parterze: umywalka na szafce z lustrem po lewej przy drzwiach, WC podwieszane w zabudowie z półką przez całą ścianę na wprost, prysznic walk-in ze stałą szybą po prawej.
+- Schody: prosty spocznik nad przedsionkiem bocznym, w nim drzwi tarasowe (otwierane E, szyba 50 HP) na nowy balkon ze szklaną balustradą, jak od północy. Ze spocznika nie ma przejścia do kotłowni – drzwi do niej są w przedsionku pod spocznikiem.
+- Na spoczniku: roleta, drapak dla kota i dziadki do orzechów.
+- Usunięta zasłona przy zachodnich drzwiach tarasowych salonu (dało się przez nią przechodzić).
+- Podjazd: kręta polna droga z koleinami – od bramy skosem do narożnika garażu, wzdłuż wschodniej ściany i zakrętem w prawo do auta.
+- Na linii północnej ściany domu: biała pergola z kratownicą i lampą, obok czarny fotel rattanowy, a od pergoli do płotu ściana miskantów (nie da się przez nią przejść).
+- Silnik: rozbita szyba okna znika razem z kolizją i wraca w kolejnej rundzie.
+
+## Nowości w 2.14.8
+
+Tylko mapa Rezydencja (reszta bez zmian):
+
+- Okna parteru są prawdziwymi otworami w murze z przezroczystą szybą, ramami z obu stron i parapetem wewnętrznym. Widać je z pomieszczeń: łazienka (narożne), salon, kuchnia, gabinet (narożne), garaż, okno klatki schodowej.
+- Okna narożne łazienki i gabinetu schodzą się w narożniku bez słupka.
+- Domknięte szczeliny w ścianach działowych przy stykach ścian i przy drzwiach.
+- Kuchnia w kształcie L: blat ze zlewem pod oknem zachodnim i zabudowa przy ścianie południowej z piekarnikiem i mikrofalą; wyspa z przejściem od strony okna.
+- Salon: telewizor na ścianie, akwarium pod nim, na prawo drzwi do gabinetu.
+- Gabinet: biurko z komputerem przy ścianie z drzwiami, na lewo od wejścia.
+- Silnik: szyby okien rysowane półprzezroczyście (bez cieni).
+
+## Nowości w 2.14.7
+
+Tylko mapa Rezydencja (reszta bez zmian) - poprawki po porównaniu mapy z projektem (rzuty, przekrój, elewacje, zestawienie stolarki):
+
+- Usunięte okna, których nie ma w projekcie: okna ścienne na piętrze od zachodu, wschodu i frontu (piętro ma tylko okna połaciowe i drzwi balkonowe) oraz okno WC od frontu.
+- Okno narożne gabinetu (Z1): część północna i wschodnia schodzą się w narożniku.
+- Elewacja biała, tynkowana zamiast okładzin drewnianych (poprawki „x tynk” w projekcie, zgodnie ze zdjęciami).
+- Panele fotowoltaiczne: 3 pionowe na wschodniej ścianie garażu przy froncie (wcześniej na piętrze).
+- Kominy w miejscach z elewacji: wschodni i zachodni (tynkowany).
+
+## Nowości w 2.14.6
+
+Tylko mapa Rezydencja (reszta bez zmian):
+
+- Parter wg rzutu: z drzwi wejściowych wchodzi się prosto do salonu i od progu widać północne drzwi tarasowe (strefa B). Po lewej zaraz za wejściem łazienka, po prawej drzwi do garażu. Kuchnia jako aneks z wyspą po lewej (zachód), kanapa narożna przy ścianie zachodniej i północnej, choinka przy kanapie. Usunięta spiżarnia, która zasłaniała przejście.
+- Garaż: od bramy garażowej na wprost po prawej drzwi do kotłowni, a dalej po prawej drzwi na zewnątrz (bez schodów).
+- Schody zaczynają się w salonie po prawej od wejścia: bieg na wschód, spocznik, bieg na zachód.
+- Piętro przebudowane wg projektu: za schodami po prawej pierwszy pokój, dalej lustro i drugi pokój, na wprost łazienka, po lewej sypialnia z podwójnymi drzwiami tarasowymi na daszek.
+- Daszek nad wejściem i strop garażu to jedna równa płyta; bryła garażu bez zmian.
+- Płot od ulicy: wszystkie panele stoją prosto w jednej linii (wcześniej co drugi był obrócony i zostawiał dziury). Zniknęły białe bloki muru nad płotem.
+- Furtka (1 m) naprzeciw drzwi wejściowych i tuż obok brama dwuskrzydłowa (4 m). Obie panelowe, tej samej wysokości co płot, otwierane i zamykane klawiszem E.
+
+## Nowości w 2.14.5
+
+Tylko mapa Rezydencja (reszta bez zmian):
+
+- Dom przebudowany wg obu rzutów: parter (salon z jadalnią, kuchnia z wyspą, przedpokój, łazienka, kotłownia, garaż) i piętro (sypialnie, korytarz, WC, łazienka, garderoba, sypialnia rodziców) z prawdziwymi ścianami działowymi; schody biegną na wschód.
+- Elewacje dopasowane do układu: okno narożne z przodu po lewej, podwójne okno-drzwi balkonowe sypialni, daszek nad wejściem połączony ze stropem garażu (balkon na płycie), zgodne okna i drzwi na wszystkich ścianach, drzwi tarasowe salonu podwójne, otwieralne i rozbijalne (50 HP) od zachodu i od północy.
+- Przy płocie prawego przejścia za bramą stoją kosze: 3 brązowe, 2 czarne, żółty i zielony.
+- Błąd w silniku (dotyczy map z dekoracjami, np. Rezydencji): kule przelatywały przez ściany działowe, meble i żywopłoty, bo ich bryły do strzałów były zapisywane w złym miejscu. Teraz zatrzymują je tak jak widać.
+- Żywopłoty w ogrodzie przerywają długie linie strzału wzdłuż zachodniej ściany domu. Zmieniony układ stref bomb i tras Ciemnych; w testach botów Ciemni wygrywają ok. 1 rundy na 5 — to jeszcze do dostrojenia.
+
+## Nowości w 2.14.4
+
+Tylko mapa Rezydencja (reszta bez zmian):
+
+- Naprawiony bot Jasnych, który stał na starcie i nie ruszał się (betoniarka stała na jego polu) — bomba nie wybucha już bez próby rozbrojenia. Tylna brama i start Jasnych są teraz po lewej stronie ogrodu.
+- Płot od ulicy: ładny płot panelowy (siatka spawana na cokole i słupkach) zamiast prostopadłych prętów; brama z ramą.
+- Drzwi tarasowe salonu (zachód i północ) są podwójne, otwieralne i rozbijalne (50 HP).
+- Salon i kuchnia: narożna kanapa, choinka, wyspa z płytą indukcyjną i złotym okapem, akwarium, ekspres, stół z krzesłami, telewizor, szafki z piekarnikiem i mikrofalą, zlew z kranem; piętro: balustrada schodów, okno z żaluzją, drapak, kartony.
+- Łuk-pergola nad przejściem ma słupy i lampę; polna droga zakręca.
+- Domek dla dzieci: schody w górę na otwartą wieżę z dachem, mostek i domek z otwieranymi drzwiami oraz okienkami strzelniczymi po obu stronach; zjeżdżalnia i huśtawka.
+
+## Nowości w 2.14.3
+
+- Rezydencja: elewacje wg projektu (drewniane okładziny, okna dachowe na połaciach, pergola nad drzwiami tarasowymi), korytarz na górze z dużym lustrem w złotej ramie i obrazami, białe drzwi ze złotymi klamkami.
+- Wydajność: lżejszy miskant (mniej wierzchołków, uproszczone kępy wewnątrz), plan mapy w wyborze map zapisany w listach — koniec przycinania.
+
+## Nowości w 2.14.2
+
+Tylko mapa Rezydencja (reszta bez zmian): działka wg mapy geodezyjnej (równoległobok), dom stoi prosto do ulicy; trawnik zamiast marmuru w ogrodzie; zachodnia część ogrodu to miskanty z dwiema ścieżkami (przy domu i środkowa); przejście po prawej stronie domu z polną drogą, czarnym Oplem Vectrą C GTS (blokuje połowę przejścia) i kubłami przy miskantach; Jasni startują w ogrodzie przy tylnej bramie (palety z kostką, betoniarka, konstrukcja PV, słup, domek gospodarczy); bombsite B przy domku zabaw, A w salonie; trampolina z siatką ochronną (100 HP, da się rozbić); brama garażowa sekcyjna otwiera się do góry; drzwi tarasowe i drzwi na piętrze są otwieralne.
+
+## Nowości w 2.14.1
+
+- Rezydencja: wierna elewacja domu (front: drzwi i okno łazienki na dole, duże okno sypialni na górze; okna po bokach i z tyłu na właściwych miejscach), garaż z zamkniętą bramą i oknem, kotłownia bez okna
+- Działka lekko przekrzywiona i zwężona ku tyłowi, basen po wschodniej stronie, domek zabaw na palach zamiast wieży obserwacyjnej
+- Płot z równych paneli
+
+## Nowości w 2.14.0
+
+- **Rezydencja przebudowana od nowa:** dom ma znów **dwie kondygnacje ze schodami**. Wchodzisz drzwiami od frontu: po lewej łazienka, wprost salon z otwartą kuchnią, po prawej gabinet z komputerem, dalej schody, a za nimi korytarz, **trzy sypialnie i dwie łazienki** na górze. Wszędzie marmur i złote akcenty.
+- **Dom widać z ulicy jak dom:** dwuspadowy dach z ciemną dachówką, dwa kominy na kalenicy, biała elewacja z antracytowym cokołem, taras nad wejściem, antracytowe drzwi z lampą i schodkami, garaż z bramą segmentową, panele fotowoltaiczne na ścianie od strony garażu.
+- **Ogród i ogrodzenie:** siatka na niskim cokole z furtką i bramą wjazdową, miskanty wzdłuż płotu, świerki i sosny karłowe, hortensje, altana, stół piknikowy, domek na palach ze zjeżdżalnią, huśtawka, trampolina, basen stelażowy, samochód na podjeździe i rząd pojemników na odpady.
+- **Jasni startują na korytarzu na piętrze**, ciemni na ulicy przed posesją (bliżej furtki niż dawniej). Bombsite A to salon, B to koniec podjazdu z samochodem.
+- Nowy mechanizm dekoracji map (dachy, kominy, meble nieprzypięte do siatki 2 m), stałe pozycje przedmiotów w układzie zamiast losowych oraz dwa razy więcej rodzajów przedmiotów na mapę (24).
+
+## Nowości w 2.13.0
+
+- **Nowa mapa „Rezydencja”** (zastępuje mapę zawodnika Tede): dom jednorodzinny z ogrodem, dwie kondygnacje, w skali kilkukrotnie większej niż w życiu. Wnętrza i podłogi w **stylu glamour: marmur** (też w łazience), złote listwy.
+- **Ciemni** startują na ulicy przed posesją (furtka i brama wjazdowa), **jasni** na tyłach ogrodu przy tylnej bramie, wśród palet z kostką.
+- **Bombsite A** to salon z kuchnią (drzwi wejściowe, garaż ze schodami, drzwi tarasowe od ogrodu), **B** to koniec podjazdu z samochodem. Poddasze jest nad klatką i garażem, a z balkonowych drzwi sypialni można zeskoczyć do ogrodu (3 m, 25 HP). Szyby do rozbicia (10 HP): narożnik salonu i okno klatki schodowej.
+- W ogrodzie: domek na palach z drabiną, basen, pergola, trawy ozdobne. Układ jest typowy dla domu z katalogu i nie zawiera żadnych danych osobowych ani wyposażenia technicznego.
+- Mapy mogą mieć do 8 par drzwi (było 4) i do 4 szyb z układu (zniszczalnych przedmiotów może być teraz 10).
+
+## Nowości w 2.12.0
+
+- **Nuke przebudowana wg schematów CS2:** bombsite A i B leżą jeden nad drugim w tej samej hali. Cały teren (Outside, Main, Lobby, korytarze, CT i T) jest plateau, hala A to pomost 6 m nad halą B, więc **B ma sufit dwa razy wyższy niż dawniej (6 m)**.
+- **Wejścia na A** (poziom górny): Main od dworu, w południowej ścianie obok niego Vent (drabina w dół do tuneli), pojedyncze drzwi i trzy wejścia z Quad (kurnik); od zachodu Lobby (Hut), od wschodu Heaven i CT. Gzyms Nest przy zachodniej ścianie, z którego zeskakuje się na A (25 HP).
+- **Wejścia na B** (dół): rampa z Rafters od północy (Bottom Ramp), od wschodu **szyba do rozbicia (10 HP)** i korytarz Secret z drzwiami podwójnymi i schodami, od zachodu Decon (schody w dół i drzwi podwójne), pojedyncze drzwi z tuneli Venta na końcu.
+- Boty pod bombą na innym piętrze nie uważają już, że są przy niej (rozbrajanie i krycie liczą wysokość), dzięki czemu rotują A↔B po stacku bombsite'ów.
+- **Losowanie zniszczalnych przedmiotów jest dużo szybsze** na dużych mapach (kilka minut → ułamek sekundy), a mapy mogą mieć do 72 pól szerokości.
+
+## Nowości w 2.11.0
+
+- **Nuke, hala B:** nad dolną częścią B nie ma już pomostu A, więc sufit B jest znacznie wyższy (pod pomostem było 3 m). Wejście na B od wschodu to znowu **schody wejściowe** (rampa w dół wzdłuż wschodniej ściany), z korytarza nad A.
+- **Szyba do rozbicia (10 HP)** w wąskim przejściu przy B, po lewej od pojedynczych drzwi: po rozbiciu to przejście. Układ map może teraz sam wskazywać takie stałe szyby (pole `windows` w układzie).
+- Na końcu korytarza przy B (z prawej) są **dwoje pojedynczych drzwi**, a podwójne drzwi prowadzą do Phoenixa.
+
+## Nowości w 2.10.1
+
+- **Boty już nie blokują się na drabinie Venta** przy rotacji A na B (i B na A). Przyczyną było wygładzanie ruchu botów, które w tej samej klatce cofało bota z drabiny na pozycję sprzed klatki: schodzący bot zostawał u góry, a wspinający się spadał z podestu i zaczynał od nowa. Dotyczyło to wszystkich drabin w grze (też Mirage, Vertigo, Overpass). Sprawdzone w teście: trzech jasnych botów z A dochodzi na B i rozbraja bombę, i w drugą stronę.
+
+## Nowości w 2.10.0
+
+- **Nuke zbudowana od nowa** (pięć map na tym układzie): z dworu (Outside) wchodzi się do **Main**, który prowadzi pod górę do **Quad**, a stąd jednymi pojedynczymi drzwiami na **A** (pomost 3 m nad B). **A i B są zamknięte w budynku**, mają tylko wejścia. Zaraz po prawej za drzwiami na A jest **Vent** z drabiną w dół do tunelu, który wychodzi na korytarz przy B: z jednej strony podwójne drzwi do **Phoenixa**, z drugiej dwoje pojedynczych drzwi na bombsite B. **Phoenix** prowadzi z dworu prosto korytarzami w budynku na B, **Secret** wchodzi na B od wschodu. Z lewej strony Quad korytarze (Rafters) schodzą rampą na korytarz przy B, a dalej, nad A, jest drabina na **Nest** (gzyms 6 m), z którego można zeskoczyć na A. Nazwy miejscówek jak w CS (Outside, Main, Quad, Vent, Phoenix, Secret, Nest). Okno do rozbijania przy podwójnych drzwiach jeszcze nie jest zrobione.
+- **Obrażenia od upadku:** zwykły skok i zeskok ze skrzyń czy schodów nie bolą; od ok. 2,3 m zaczyna się ból, z Nesta (3 m) jest to **25 HP**, wyżej więcej (4 m ok. 60 HP, ponad 5 m zabija), niżej proporcjonalnie mniej. Po bolesnym upadku jest odgłos uderzenia, jęk i **tekst niezadowolenia właściwy dla postaci** (np. papież, żul, strażak; trzy warianty na postać, plik `upadek.h` z `tools/upadek.py`). W liście zabójstw wpis „upadek” w szarym wierszu.
+- **Cienie i światło przy obracaniu się:** winowajcą było ciemnienie rogów (SSAO): normalne były odwracane według złego warunku, więc ściany widziane pod kątem (przy skrajach ekranu) dostawały ciemne plamy i pionowe paski, zmieniające się przy każdym obrocie. Teraz normalna zawsze patrzy w stronę kamery; poprawiłem też margines błędu głębi.
+- **Postać stojąca w dymie jest niewidoczna** (widać tylko to, co wystaje poza chmurę); znacznik nad głową kolegi zostaje, ale tylko gdy go widać, nie przez ścianę.
+
+## Nowości w 2.9.5
+
+- **Tryb klasyczny jest domyślny i pierwszy:** w menu „1 - tryb klasyczny”, „2 - tryb szybki” (klawisze 1 i 2 oraz kliknięcie jak dotąd); po uruchomieniu gra startuje w klasycznym.
+- **Koniec z widzeniem kolegów przez ściany:** trójkąt nad głową kolegi, ikona bomby u nosiciela i ikona zestawu były rysowane na wierzchu, przez mury. Teraz zasłaniają je mury i przeszkody jak resztę świata, więc widać je tylko, gdy widać kolegę.
+- **Drzwi na Nuke i Overpass:** na Nuke drzwi Squeaky zasłaniały tylko 2 z 4 pól przesmyku, obok zostawała otwarta szczelina (korytarz Hut): dostał własne drzwi, więc przesmyk jest zamknięty w całości. Na Overpass drzwi łącznika stały na skrzyżowaniu z korytarzem bocznym; przesunięte na prosty odcinek. Wszystkie pozostałe drzwi sprawdzone: nie mają obok otwartych szczelin.
+
+## Nowości w 2.9.4
+
+- **Dym znowu szary:** w grafice 2.0 chmurka dymu (i inne chmurki: wybuchy, płomienie przy bombie) wychodziła prawie czarna, bo tekstura miała tylko przezroczystość, a shader mnoży kolor przez teksturę. Teraz tekstura ma kolor, a dym jest średnio szary jak w CS (w grafice 2.0 jaśniej skorygowany, żeby po tonemappingu wyglądał tak samo jak w klasycznej).
+- **Czytelna lista zabójstw:** wiersz ma tło w kolorze drużyny zabijającego (Jaśni niebieskie, Ciemni pomarańczowe), grubą belkę z lewej w tym samym kolorze i grubą ramkę wokół obu portretów w kolorach ich drużyn. Zabicie bez zabójcy (wybuch bomby, samobójstwo) ma szare tło.
+- **Szyderca po twojej śmierci znika po 3 s:** każde trafienie szydzącego (np. przez twoich kolegów w trwającej walce) wcześniej liczyło okienko od nowa, więc mogło trwać bez końca, aż do kliknięcia. Teraz okienko trwa najwyżej 3 s od twojej śmierci; tylko gdy szyderca zginie, zostaje chwila na jego upadek (najwyżej 4,5 s łącznie).
+
+## Nowości w 2.9.3
+
+- **Radar domyślnie „wokół gracza”, okrągły jak w CS:** twój kierunek jest zawsze u góry, widać też stożek patrzenia. Zasięg jest około dwa razy większy niż wcześniej (22 pola, czyli ok. 44 m od ciebie w każdą stronę, wcześniej ok. 28 m w kwadracie). F7 nadal przełącza na całą mapę (stały radar, jak dotąd).
+- **Co jest poza zasięgiem radaru, widać przy jego brzegu:** bombsity (litera A lub B w ramce ze strzałką w ich stronę), koledzy (niebieskie kropki ze strzałką), widoczni przeciwnicy (czerwone) i bomba (pomarańczowa strzałka przy symbolu bomby).
+- **Walka na radarze:** bot, który strzela (swój albo widoczny przeciwnik), dostaje pulsującą pomarańczową ramkę, która gaśnie po ok. 2 s. Jeśli jest poza zasięgiem, ramka jest przy brzegu radaru, w kierunku walki.
+
+## Nowości w 2.9.2
+
+- **Bomba podniesiona przy bombsite jest tam podkładana:** wcześniej każdy bot, który podniósł bombę, zaczynał trasę natarcia od początku (punkt przejścia przy spawnie), więc z bombą odchodził daleko od bombsite, a potem wracał. Teraz bot, który podnosi bombę przy bombsite (do 22 m od niego), zostaje na nim: na samym bombsite podkłada od razu, w pobliżu idzie na stanowisko na bombsite. Koledzy, którzy osłaniali leżącą bombę przy bombsite, też zostają go pilnować zamiast wracać na trasę. Test na wszystkich mapach klasycznych (po jednym scenariuszu na bombsite, nosiciel zginął na bombsite, przeciwnicy daleko): bomba podłożona w 90 z 96 przypadków, bez odejść dalej niż 14 m (przed poprawką: 53 podłożenia i 85 odejść).
+- **Odbite przedmioty i ciała nadal ranią:** rzucony przedmiot albo ciało rani także po odbiciu od ściany, podłogi albo rekwizytu, dopóki leci dość szybko (przedmiot ponad 3,5 m/s, ciało ponad 3 m/s); obrażenia po odbiciu są mniejsze (75%). Rekwizyt rozbija się raz na rzut, po odbiciu lecący przedmiot może jeszcze kogoś trafić. Nikogo nie rani tylko ten, kto rzucał.
+
+## Nowości w 2.9.1
+
+- **Poprawka znikającego świata (błąd z 2.9.0):** na Windows ściany, podłoga i podgląd mapy w menu znikały po pierwszej klatce z tekstem, a pokazywały się tylko na chwilę po przełączeniu F9 lub w pauzie; ślady po kulach wisiały wtedy „w powietrzu”. Przyczyna: listy kafelków świata były wywoływane zbiorczo (`glCallLists`), a to dodaje przesunięcie list ustawiane przez rysowanie tekstu. Teraz każda lista jest wywoływana osobno. Test z celowo ustawionym przesunięciem list nie wykazuje różnic w obrazie.
+
+## Nowości w 2.9.0
+
+- **Wyższe ściany i wirtualny sufit, jak w CS:** ściany map klasycznych są od razu wyższe (zamknięte budynki: wysokość wnętrza + 1,6 m, czyli 4,8–6,0 m; mapy na zewnątrz: 6,8 m), a nad nimi jest niewidzialny sufit dla rzutów: w mapach otwartych 9 m wyżej niż ściany, tak że w otwartym niebie granat i przedmiot wciąż mają dokąd lecieć, ale nie uciekają z mapy. Mapy tematyczne (nie klasyczne) bez zmian.
+- **Przedmioty już nie giną i nie przelatują przez ściany:** mniejsze kroki ruchu przy szybkim locie (nie więcej niż ok. 4 cm), ściany sięgają dla przedmiotów aż do sufitu (nie da się wylądować na ich szczycie), przedmiot spoczywający na krawędzi muru zsuwa się, a przedmiot, który znalazłby się w ścianie, wraca do ostatniego bezpiecznego miejsca; wymuszone położenie szuka wolnego pola w promieniu do 40 m. Przetestowane na 1440 losowych rzutach: 0 poza mapą, 0 w ścianie, 0 na szczycie muru.
+- **Profiler pod F8:** nakładka pokazuje średnią i maksimum z ostatniej sekundy: klatki na sekundę, czas klatki, liczbę klatek ponad 20/33/50 ms, czasy faz (wejście, gracz, boty, runda, efekty, dźwięk, rysowanie z podziałem na cień/scenę/obróbkę/HUD, swap, uśpienie) i czas karty graficznej (zapytania GPU, jeśli karta je udostępnia), a także, ile kafelków świata jest w kadrze. Co 5 s dopisuje wiersz do `strefa-profil.txt` obok gry (z nazwą karty i ustawieniami), żeby można było wysłać pomiar.
+- **Mniej skoków w logice botów:** wybór stanowiska z osłoną robił naraz kilkaset kosztownych testów widoczności; teraz test wykonuje tylko kandydat, który wygrałby ocenę (średnio 6 testów zamiast ok. 200–450 na wywołanie), wynik bez zmian. Mierzone na 24 mapach: średni koszt logiki ok. 1,4 ms na klatkę.
+- **Świat rysowany tylko tam, gdzie patrzysz:** mapa jest dzielona na kafelki 16 × 16 m (osobne listy ścian, terenu i rekwizytów); w kadrze rysuje się średnio ok. 40% kafelków, a cień słońca tylko kafelki w objętości światła. Odrzucane są też boty, przedmioty, rzucone rzeczy, niszczone rekwizyty, odłamki i cząstki poza kadrem i poza objętością cienia. Zapas w obwiedniach sprawia, że nic nie znika na brzegu ekranu: obraz z odrzucaniem i bez niego porównany piksel w piksel na ponad 500 widokach (oba tryby map, z cieniem i bez, z botami i przedmiotami w kadrze): bez różnic poza pojedynczymi pikselami szumu karty programowej. Obwiednie kafelków sprawdzone dokładnie (tryb sprzężenia zwrotnego OpenGL) na wszystkich mapach: 0 błędów. Nie ma przeszukiwania widoczności za ścianami (PVS, zapytania okluzji): to ryzykowne i pominięte.
+- **Postacie, przedmioty i rekwizyty z list zamiast z pojedynczych wierzchołków:** elipsoidy, rury i pudełka, które co klatkę mają te same parametry, zapisują się w listach wyświetlania przy drugim użyciu. Wywołania wierzchołków na klatkę (9 botów): postacie ok. 48,6 tys. → 14,8 tys., przedmioty na ziemi 10,9 tys. → 0, niszczone rekwizyty 8,7 tys. → 0,85 tys.; obraz ten sam. Na Androidzie bez zmian (osobna powłoka OpenGL).
+
+Pomiary czasu karty graficznej i prawdziwych klatek na sekundę trzeba zrobić na Twoim komputerze: nakładka F8 i plik `strefa-profil.txt` są po to. Pomiary w środowisku testowym (karta programowa) pokazują tylko względne zmiany po stronie procesora.
+
+### Plan na następną wersję (mapy)
+
+- Zamknięte budynki z sufitem w części przejść i pomieszczeń map klasycznych, tak jak w CS (np. domek na Inferno przy respie i przy bombsite A, pokoje przy B i pałac przy A na Mirage, szczur na Dust II, jaskinia na Ancient, bombsite'y na Nuke wewnątrz budynku z wejściami).
+- Informacja, z jakiej mapy CS jest wzorowany układ: w opisie mapy i w czasie gry.
+- Symboliczne opisy miejscówek (callouty jak w CS) z informacją, gdzie aktualnie jesteś.
+
+## Nowości w 2.8.2
+
+- **Krótszy rzut przedmiotami i granatami:** referencyjny zasięg (mocny, średni i słaby rzut) jest o 33% mniejszy niż w 2.8.1, czyli w przybliżeniu taki jak przed wydłużeniem o połowę. Zmierzone na równym torze (pierwsze lądowanie): granat mocno 26,9 → 17,7 m, średnio 14,9 → 9,9 m, słabo 4,6 → 3,1 m; przedmioty podobnie (mocno ok. 24–25 → 16–17 m, średnio ok. 14 → 9,5 m, słabo 5,3 → 3,6 m). Bonusy za bieg i skok działają tak jak wcześniej. Rzut ciałami bez zmian. Boty rzucają przedmiotami wolniej (łuk trwa dłużej), ale nadal w upatrzony punkt.
+
+## Nowości w 2.8.1
+
+- **Radar: bomba jako symbol w prawdziwym miejscu.** Zamiast napisu „C4” przesuniętego obok znacznika radar pokazuje symbol bomby (kula z lontem i iskrą) dokładnie tam, gdzie jest nosiciel, leży bomba albo jest podłożona. Ty niosąc bombę widzisz symbol na własnej pozycji (strzałka kierunku zostaje). Falujące ramki i miganie podłożonej bomby bez zmian.
+
+## Nowości w 2.8.0
+
+- **Drabiny** (tryb klasyczny) tam, gdzie mają je mapy z CS: Mirage (Ladder Room, 2 drabiny na wspólną półkę), Nuke (drabina z korytarza do B na półkę nad rampą A), Overpass (górne i dolne tunele, fontanna), Vertigo (dolna półka z windy i Top Ladder nad A). Układy to moje przybliżenie z opisów miejsc, nie kopia plików gry, więc położenie jest orientacyjne. Na pozostałych mapach z CS drabin nie znalazłem.
+- **Fizyka drabiny jak w CS:** wchodzisz, idąc na drabinę (W); z góry patrzysz w dół i idziesz w jej stronę. W górę idziesz, gdy patrzysz prosto lub w górę, w dół, gdy patrzysz w dół; spacja albo lewy Alt odskakuje. Nie podkładasz bomby ani nie rozbrajasz, a broń jest opuszczona.
+- **Kara celności na drabinie:** rozrzut jak w skoku (80% skoku), także z lunetą.
+- **Animacje:** widok kołysze się przy wspinaniu, a postacie (boty) pokazują wspinaczkę (ręce i nogi naprzemiennie, twarzą do drabiny); szczeble stukają i bot to słyszy, jeśli nie skradasz się (Shift).
+- **Boty używają drabin:** są zwykłym połączeniem siatki ścieżek, więc same podchodzą, wspinają się i schodzą (podczas wspinaczki nie strzelają).
+- **Uchylone bramy** jak w CS, można przejść bokiem przez szczelinę (ok. 1,7 m): Dust II (Long Doors, Mid Doors, B Doors), Anubis (Mid Doors, brama B), Ancient (drzwi B). Skrzydła są prawdziwymi przeszkodami dla ruchu, strzałów i wzroku.
+- **Drzwi otwierane klawiszem E** z animacją (skrzydło obraca się wokół zawiasu, skrzyp zawiasów, głuchy stuk przy zamknięciu): Nuke (Squeaky i podwójne drzwi do B), Overpass (drzwi łącznika), Inferno (drzwi apartamentów i biblioteki; miejsca orientacyjne). Skrzydła odchylają się od otwierającego, nie zamkniesz drzwi, gdy ktoś stoi w drzwiach albo na drodze skrzydła. Boty otwierają drzwi same, a potem je zamykają; drzwi otwarte przez ciebie zostają otwarte. Co rundę drzwi są zamknięte.
+- Boty przechodzą przez uchylone bramy środkiem szczeliny i nie ścinają zakrętów nad urwiskiem (wcześniej mogły zawisnąć na krawędzi półki).
+- W grze sieciowej drzwi i bram nie ma (serwer ich nie zna), drabiny działają.
+- Generator map (`tools/mapgen.py`) dostał pola `ladders` i `doors` w układach (`tools/uklady`), z odbiciem lustrzanym i sprawdzaniem poprawności; nowe pola `MapDef`: `lad`, `door`.
+
+## Nowości w 2.7.2
+
+- **Dwa radary jak w CS, klawisz F7:** „cała mapa” (stały, północ u góry, widać całą planszę) albo „wokół gracza” (obracany, twój kierunek zawsze u góry, powiększony wycinek okolicy; bomba poza wycinkiem jest przypięta przy brzegu radaru). Napis na ekranie mówi, który jest włączony. Od 2.9.3 domyślnie „wokół gracza”.
+- **Koniec z widzeniem bomby przez mury.** Znika słup światła i strzałka z 2.7.1 (od orientacji jest radar). Zamiast tego bomba ma małą żarówkę na antence: **prawdziwe światło punktowe o ograniczonym zasięgu** (leżąca: bursztynowe, 9 m; podłożona: czerwone, 12 m, mocno błyska z każdym piknięciem). Oświetla podłogę i ściany, więc widać jej poświatę za rogiem, ale tylko tam, dokąd dociera po prostej: mury i skrzynie ją zasłaniają, a plan zasłaniania liczy się promieniami co klatkę po kawałku (silnik 2.0). Sama żarówka też jest zasłaniana przez ściany.
+
+## Nowości w 2.7.1
+
+- **Bomba dużo lepiej widoczna.** Na radarze leżąca lub podłożona bomba ma duży pomarańczowy znacznik „C4” z falującymi ramkami, a nosiciel z własnej drużyny pulsującą obwódkę wokół kropki; własna bomba też pulsuje. W terenie upuszczona bomba (dla ciemnych) i podłożona (dla wszystkich) dostaje słup pomarańczowego światła widoczny przez mury i z daleka, koło na podłodze i obracającą się ikonę bomby nad miejscem. Pod wynikiem pojawia się strzałka kierunku i odległość („BOMBA leży, 23 m”).
+
+## Nowości w 2.7.0
+
+- **Nowe modele wszystkich broni palnych i granatów** (27 modeli, razem ok. 90 tys. trójkątów), zrobione w Blenderze zamiast z prostopadłościanów: profile rzeczywistych konstrukcji, fazowane krawędzie, szyny, lunety z soczewkami, hamulce wylotowe, żeberka, kolby, chwyty, magazynki, materiały (stal, polimer, drewno, mosiądz). Pistolety, pistolety maszynowe, strzelby, karabiny, snajperki, M249 i trzy granaty (z zawleczką i łyżką).
+- Ruchome części dalej działają: magazynek spada przy przeładowaniu, zamek i rączka przeładowania cofają się, pompka strzelby chodzi, magazynek P90 jest na górze.
+- Modele widać w ręku, na ziemi i w rękach botów (silnik 2.0). W trybach bez shaderów zostają stare modele.
+- **Lufa celuje w celownik**: w widoku z pierwszej osoby oś lufy przecina oś patrzenia, więc linia lufy na ekranie przechodzi przez krzyżyk (wcześniej broń patrzyła w dół, pod celownik).
+- **Skok także na lewym Alt** (jak spacja).
+- Modele powstają w `tools/modele` (`python3 tools/modele/zbuduj.py`, wymaga `pip install bpy`), wynik `bron3d.glb` jest w repozytorium i wbudowany w exe.
+
+## Nowości w 2.6.1
+
+- **Żona Krzycha**: nowe teksty i głosy (okrzyki, krzyki bólu, podziękowania, zgony, teksty o bombie). Sprzątanie jest teraz jednym z wątków obok biegania i treningów, planu dnia dzieci, docinków do męża i sarkazmu, a nie głównym tematem.
+
+## Nowości w 2.6.0
+
+- **Waga postaci**: każda postać ma stałą wagę (przy podniesieniu ciała widać ją w podpowiedzi, np. „E - podnieś ciało: Strażak (102 kg)”). Podstawa to dane NFZ o BMI dorosłych Polaków (mężczyźni 28,2, kobiety 26,9, czyli ok. 89 i 73 kg). Fizyczni mężczyźni (policjant, strażak, górnik, budowlaniec, Mikołaj...) są w górnej części rozkładu (ok. 96-108 kg), umysłowi mężczyźni (papież, pilot, programista, prezydent) i wszystkie kobiety w dolnej (kobiety ok. 58-69 kg, umysłowi ok. 75-85 kg), a zawód niejednoznaczny (król, klaun, żul i postacie bez zawodu) w środku (ok. 86-91 kg). Waga jest losowana raz, ze stałego ziarna.
+- **Rzut ciałem zależy od wagi**: im cięższe, tym większe obrażenia i krótszy zasięg. Obrażenia od 40 (najlżejsza) do 120 (najcięższa), plus losowe ±8, więc ciężkie ciało (ok. 100-110) może zabrać cały pasek zdrowia gracza. Zasięg najlżejszych jak dotąd (14,5 / 9,1 / 3,9 m mocny / średni / słaby), najcięższych ok. 0,6 tego (np. 8-9 / 5,5 / 2,5 m). Dotyczy też uderzenia w zniszczalne elementy map.
+- **Przedmioty i granaty lecą o 50% dalej** (przedmioty: mocny rzut ok. 18 → 27 m, średni 11 → 17 m, słaby 5 → 7,5 m; granaty tak samo +50%). Ciała według wagi.
+- **Rzut w ruchu**: składowa ruchu w kierunku rzutu zmienia zasięg (dotyczy przedmiotów, granatów i ciał). Bieg do przodu +25%, chód proporcjonalnie mniej (ok. +11%), bieg do tyłu -25%, ruch bokiem bez zmiany; niesienie ciała spowalnia, więc i bonus jest mniejszy.
+- **Jump throw**: rzut w powietrzu (po skoku) +50% zasięgu przedmiotu lub granatu; ze skokiem w biegu dodaje się też ruch (bieg do przodu +75%, do tyłu +25%). Ciała nie da się rzucić ze skoku (nie skaczesz, gdy je niesiesz), działa tylko ruch.
+
+## Nowości w 2.5.0
+
+- **Zniszczalne elementy map**: na każdej z 48 map (w trybie szybkim i klasycznym) stoi 5 stałych, tematycznych przedmiotów, których nie da się podnieść, tylko rozwalić: szyba w oknie, witraż, cienkie drzwi w wąskim przejściu, fontanna, przywiązany balonik, waza, zbroja, beczka, automat z napojami, akwarium, piniata, ul, tort, serwer, lampa, bałwan i około 90 innych (Bazylika: witraż, świecznik, relikwiarz, drzwi, figura świętego; Rynek w Brudnowie: okno z kratą, neon lombardu, śmietnik, beczka po paliwie, stos opon, przednia szyba; Wadowice: stragan, fontanna, okno, lampa, balonik).
+- Każdy ma losowo od 1 do 200 HP (losowane co rundę). Dostają od kul gracza i botów (pistolet, strzelba, snajperka...), noża, granatów, bomby i rzuconych przedmiotów i ciał (50-100 obrażeń). Uszkodzony pęka (rysy, odpryski), po zniszczeniu zostają okruchy, kałuża (fontanna, akwarium, beczka), chmura kurzu, konfetti, pierze, iskry, pszczoły i okrzyk na ekranie. Rozbite okno, drzwi i szafki zostawiają ramę, resztę zastępują śmieci.
+- **33% szans, że ze zniszczonego przedmiotu wypadnie niebezpieczny odłamek** (kawał szkła, drzazga, odłamek ceramiki...), do podniesienia i rzucenia, od 50 do 100 obrażeń przy trafieniu. W pozostałych 67% leżą tylko śmieci, których nie da się podnieść.
+- **Uczciwe rozmieszczenie**: przedmioty stoją co najmniej 7 kroków od obu spawnów, dwie pary lustrzane (jedna blisko Ciemnych, druga blisko Jasnych, tyle samo kroków w odbiciu) i jeden pośrodku. Drzwi i przedmioty wolnostojące blokują pole, ale tylko tam, gdzie mapa zostaje spójna (po zniszczeniu przejście się otwiera, nawigacja botów odnawia się).
+- W grze sieciowej zniszczalnych przedmiotów nie ma (serwer ich nie zna), jak reszty łupów. Nowe dźwięki: brzęk szkła, trzask, puk balonu, plusk, iskrzenie i dzwon.
+
+## Nowości w 2.4.0
+
+- **Podnoszenie martwych ciał** (wzór: GTA). Przy poległym (bocie) pojawia się „E - podnieś ciało: imię”. E: gracz się schyla, ciało wędruje z ziemi na wyciągnięte ręce (kamera lekko opada), potem leży w poprzek przed tobą, z twoimi rękami pod spodem. Gdy obok leży też broń albo przedmiot, E bierze to, co bliżej. W trakcie niesienia: chód o 38% wolniejszy, bez skoku, strzelania i zmiany broni (klawisze broni przypominają, co robić).
+- **G kładzie ciało** blisko, przed sobą (ląduje na plecach i nie zadaje obrażeń; przed ścianą krócej).
+- **Rzut jak granat**: lewy przycisk mocno, prawy słabo, oba średnio, zamach (ciało idzie nad głowę), rzut po puszczeniu. Prędkości jak granatu, ale każdy poziom leci o połowę bliżej (zmierzone: 14,5 / 9,1 / 3,9 m, granat 29 / 18 / 6,7 m).
+- **Lot według praw fizyki**: grawitacja, koziołkowanie i obrót wokół własnej osi, odbicia od ścian (tracą około 60% prędkości), podłogi, sufitu i skrzyń, kurz przy uderzeniu. Na końcu ciało opada, układa się na plecach albo twarzą w dół i leży jak każdy poległy (można je znowu podnieść).
+- **Trafienie ciałem**: każdy, swój albo przeciwnik, dostaje od 50 do 100 obrażeń (losowo), zostaje ogłuszony i przewrócony tak samo jak po innym rzucanym przedmiocie, a po zabiciu ofiara trafia na listę zabójstw jako „Ciało”. Rzucający się nie trafia.
+- Przewrócony albo zabity gracz upuszcza niesione ciało pod nogi. Nowa runda ustawia wszystkich od nowa. W grze sieciowej ciał się nie podnosi (jak reszty łupów).
+
+## Nowości w 2.3.4
+
+- Krzychu mówi „Moje ulubiene” (świadomie bez „o”, jak w oryginalnym powiedzonku), w trzech miejscach: okrzyk po trafieniu, podziękowanie i tekst przy podnoszeniu bomby. Przegenerowane tylko nagrania Krzycha.
+
+## Nowości w 2.3.3
+
+- **Krzychu** dostał nowe teksty w kontekście akcji (okrzyki po trafieniu, krzyki bólu, podziękowania, pożegnania, teksty o bombie): swobodnie zmienione, powszechnie znane polskie powiedzonka typu „No jak nie, jak tak”, „Co ty za pawiana świrujesz”, „Helena, mam zawał”, „Pierdykniem, bo odwykniem”, „Jan Sebastian Bach”. **Michał** ma mniej poprawek językowych (zostały te najbardziej złośliwe), a resztę okrzyków dostał z innych cech: introwertyk, który woli ciszę i nie lubi tłumów, wielbiciel Jana Pawła II i Wadowic, ułożony do ostatniego włosa. Zmieniły się tylko nagrania Krzycha i Michała, głosy pozostałych postaci zostały takie same.
+
+## Nowości w 2.3.2
+
+- **Domyślnie zawsze najwyższa jakość grafiki** zaraz po uruchomieniu, także na kartach zintegrowanych (wcześniej Intel, Radeon Graphics i Vega startowały bez cieni). Jakość zmniejszasz klawiszem F9.
+
+## Nowości w 2.3.1
+
+- **F9 pokazuje tryb grafiki na ekranie** (w grze i w menu, przez 3 s): numer w cyklu i nazwa, np. „Grafika (F9) 2/4: 2.0 bez cieni i SSAO”. Kolejność: 1 pełna, 2 bez cieni i SSAO, 3 prosta (75% rozdzielczości), 4 klasyczna (stare głowy i oświetlenie), potem znów 1. W trybie klasycznym u dołu ekranu stale widać małą etykietę. Gdy karta nie obsługuje grafiki 2.0, F9 teraz o tym informuje.
+
+## Nowości w 2.3.0
+
+- **8 nowych postaci i jedna wymiana** (razem 48, po 24 na stronę). Każda ma pełny zestaw: wygląd i strój, głowę MakeHuman, 5 przedmiotów do walki, gest w miniaturze, 10 okrzyków, 5 krzyków bólu, 3 podziękowania, pożegnania i teksty o bombie (własnym głosem), własną mapę w obu trybach, bombę z zestawem do rozbrajania, 4 przedmioty na mapie, muzykę i odgłos kroków:
+  - **Tomek** (Ciemni): administrator, DevOps i Kubernetes, córki, sprzęt komputerowy; bluza z kołem sterowym klastra. Wygląd jest ogólny, nie odtwarza żadnej prawdziwej osoby.
+  - **Marek** (Jaśni): doktor informatyki, kryminały i matematyka, szczupły, ciemny blond; kamizelka z sigmą.
+  - **Katarzyna** (Jaśni): marketing i media, reportaż i golden retriever, bez glutenu; żakiet z identyfikatorem prasowym.
+  - **Krzychu** (Ciemni): blondyn, tester aplikacji, ciągle z żartem i z piwem; koszulka z biedronką-bugiem. Żarty są własne, bez cytatów z serialu.
+  - **Żona Krzycha** (Jaśni): wymagająca i sarkastyczna, dzieci jak w zegarku, biega (treningi, interwały, maraton), ceni plan i dyscyplinę, docina mężowi i jego żartom, alergia na bałagan to tylko jedna z cech; kurtka do biegania z numerem startowym.
+  - **PeeDee** (Ciemni): spadochroniarz i tancerz, pozwolenie na broń, nowinki techniczne i SUV, okulary, szczupły.
+  - **Michał** (Ciemni): ułożony introwertyk bez zarostu, nie lubi wychodzić z domu, poprawia cudze błędy językowe (jego okrzyki to poprawki typu „nie poszłem, tylko poszedłem”, „nie napewno, tylko na pewno”, „ubrać można dziecko, kurtkę się wkłada”), wielbiciel Jana Pawła II. **Grając Michałem, widzisz na radarze złote krzyżyki w miejscach kultu** (ołtarze, figury, konfesjonały, kapliczki, świece, organy) na każdej mapie.
+  - **Prezydent** (Jaśni): spokojny, w klasycznym garniturze, z wykształcenia historyk; okrzyki z subtelną ironią i odwołaniami do historii.
+  - **Żul** zastępuje Strażniczkę (miejsce w drużynie Ciemnych zostaje): typowy dres i czapka, typowe teksty o dychach, flaszkach i ławce, nowa mapa „Skwer pod sklepem” zamiast Rynku miejskiego.
+- **8 nowych map** (razem 48): Klaster Kubernetesa, Katedra matematyki, Redakcja, Pub po wdrożeniu, Park biegowy, Lądowisko skoczków, Wadowice (rynek papieski), Pałac Prezydencki, a w miejsce Rynku miejskiego Skwer pod sklepem. Nowe rekwizyty: koło sterowe, tablica, kamera na statywie, spadochron, kapliczka, kontener na śmieci. Pozostałe mapy i ich geometrie klasyczne są bez zmian.
+- Nowe nagrania są dopisywane do istniejących paczek (`python3 tools/okrzyki.py --dopisz KATALOG_MODELI`, tak samo bole, komunikaty, zgony, widze), więc dotychczasowe głosy zostają takie same; `tools/zageszczaj.py` usuwa osierocone nagrania po wymianie postaci.
+- Ekran wyboru postaci ma 6 rzędów zamiast 5.
+
+## Nowości w 2.2.2
+
+- Jaśniejsze cienie w grafice 2.0: mocniejsze światło z nieba i odbite od ziemi, delikatne światło wypełniające od strony przeciwnej do słońca, słabsze SSAO i winieta. Zacienione ściany i podłoga nie są już prawie czarne, a różnica między słońcem a cieniem nadal widoczna.
+
+## Nowości w 2.2.1
+
+- **Jakość grafiki pod F9:** pełna (cień słońca, SSAO, bloom) → bez cieni i SSAO → prosta (też bez bloomu, obraz w 75% rozdzielczości) → klasyczna. Po pierwszym uruchomieniu (na każdej karcie) gra startuje w pełnej jakości; zmniejszasz ją klawiszem F9.
+- Nowe głowy MakeHuman także w oknie kamery śmierci, więc starej twarzy nie widać już nigdzie w grafice 2.0.
+
+## Nowości w 2.2.0
+
+- Twarze postaci z modeli MakeHuman (licencja CC0): prawdziwa anatomia głowy, czyli nos z nozdrzami, wargi, powieki, uszy. Wszystkie postacie mają własną głowę (od 2.3.0 jest ich 48) (tools/glowy), spakowaną do exe (glowy.bin).
+- Skóra, oczy, brwi, włosy i zarost nadal z naszych shaderów i powłok, makijaż (klaun, cienie) na teksturze; okulary jako geometria.
+- Loader glTF czyta kolory wierzchołków (COLOR_0).
+
+## Nowości w 2.1.0
+
+**Modele glTF w silniku 2.0.** Silnik umie teraz wczytać gotowy model w formacie glTF 2.0 (`.glb`): siatki, tekstury, szkielet ze skinningiem i animacje (chód, bieg, ruchy z bibliotek animacji). Jest to fundament pod realistyczne twarze i postacie z gotowych, licencjonowanych zasobów (MakeHuman, animacje szkieletowe), obok własnych głów 2.0. Samo wczytywanie nie zmienia rozgrywki ani wyglądu postaci w grze: kolejne wersje podepną modele do postaci. Nowe biblioteki w katalogu `ext/`: cgltf (MIT) i stb_image (domena publiczna). Szczegóły w [docs/silnik-2.md](docs/silnik-2.md).
+
+## Nowości w 2.0.2
+
+**Portrety z głowami 2.0.** Okienka z postaciami w listach graczy, na liście zabójstw i miniatura gracza rysują się teraz tą samą głową co w świecie (rzeźbiona twarz, oczy, włosy), ze stałym światłem studyjnym. **Okulary są prawdziwą geometrią** (obwódki, mostek, zauszniki) zamiast namalowanych kresek, a powieki są nieco niższe, żeby oczy nie wyglądały na przestraszone.
+
+## Nowości w 2.0.1
+
+**Twarze 2.0.** Postacie w świecie mają nowe głowy: rzeźbiony nos, usta, brwi, powieki i kości policzkowe (inne proporcje u każdej postaci), oczy z tęczówką, źrenicą i połyskiem rogówki, skórę z porami i rozpraszaniem światła oraz włosy i zarost jako osobną warstwę z pasmami i połyskiem. Wymiary głowy i trafienia bez zmian, więc rozgrywka jest identyczna jak w 1.x. **Serwer jest niezależny od wersji grafiki**: w jednym pokoju mogą grać razem gracze 1.x i 2.x. Portrety w interfejsie na razie rysują się po staremu. Plan dalszych etapów (materiały, animacje szkieletowe, na końcu mapy i światło): [docs/silnik-2.md](docs/silnik-2.md).
+
+## Nowości w 2.0
+
+**Silnik graficzny 2.0 (etap 1).** Ta sama gra, ale obraz liczony shaderami: cień słońca, oświetlenie zależne od mapy (słońce, niebo, odbicie od ziemi, mgła), HDR, SSAO, bloom, tonemapping filmowy i FXAA. Klawisz **F9** przełącza w locie jakość grafiki 2.0 (pełna, bez cieni, prosta) i klasyczną; gdy karta graficzna nie obsłuży shaderów, gra sama zostaje przy klasycznej. 2.0 zawiera całą rozgrywkę 1.x, bo kod gry jest wspólny (zmiana rozgrywki w 1.x trafia do 2.0 przy kolejnym scaleniu, bez przepisywania). Opis budowy, wersjonowania i planu kolejnych etapów (światło per mapa, materiały, siatki postaci z realistycznymi twarzami, animacje szkieletowe): [docs/silnik-2.md](docs/silnik-2.md). Android bez zmian.
+
+## Nowości w 1.17
+
+**Trafienie z broni palnej rusza tobą.** Celownik lekko schodzi i obraz chwilę drży. Kierunek wynika z tego, skąd naprawdę padł strzał: z prawej pcha w lewo, z lewej w prawo, z przodu odchyla głowę w górę, z tyłu w dół (plus odrobina przypadku). Siła zależy od obrażeń broni (pistolet około 1°, mocne karabiny do 2,4°), więc da się dalej celować, ale trafiony traci pewność ręki.
+
+**Granat HE: znacznie mocniejsze szarpnięcie** (do kilku stopni i długie drżenie obrazu). Gdy obrażenia wybuchu przekroczą 1/3 maksymalnych obrażeń granatu (ok. 3 m od środka), włącza się **ogłuszenie**: przewrócenie bez dodatkowych obrażeń, tak jak po uderzeniu przedmiotem (napis, losowy czas leżenia, w tym czasie można oberwać). Dotyczy też botów. W czasie ogłuszenia **dźwięk jest stłumiony** (dolnoprzepust i ściszenie) i wraca płynnie, aż do wstania plus jeszcze chwilę, tym dłuższą, im mocniejszy był wybuch.
+
+**Większa lista zabójstw i listy graczy (×1,5, Windows).** Ikony i czcionka lewego panelu (swoi, ze szczegółami) i prawego (przeciwnicy) oraz oznaczenia „kto kogo zabił” są o połowę większe, żeby dało się je ogarniać wzrokiem w trakcie gry. Lista zabójstw pokazuje do 4 ostatnich wpisów. Panele schodzą poniżej nazwy mapy pod radarem (wcześniej na dużych mapach nachodziła na pierwszy wiersz). Wersja na Androida bez zmian rozmiaru.
+
+## Nowości w 1.16
+
+**Lista zabójstw jak w CS.** Najnowsze wpisy są na dole (starsze wyżej). Zamiast imion rysunki: głowa zabójcy, broń (albo rzucony przedmiot, trzymany przedmiot przy ciosie, gwiazda wybuchu przy bombie), czerwony znak tarczy przy strzale w głowę i głowa ofiary z krwią. Kolorowy pasek pod głową pokazuje drużynę, asystent to „+” i mniejsza głowa, wpisy z twoim udziałem mają czerwoną ramkę.
+
+**Układ stron A/B jak w oryginałach (z perspektywy Ciemnych).** Inferno, Dust II, Cobblestone, Cache i Anubis mają B po lewej, A po prawej (cała geometria odbita w poziomie, więc trasy zostały przy swoich bombsite'ach); Mirage, Overpass i Ancient mają A po lewej, B po prawej; Nuke ma A nad B. Vertigo i Santorini bez zmian (brak pewnych źródeł). Inferno nie ma już ślepego zaułka przy drodze ze środka na B.
+
+**Szyderca po twojej śmierci dostaje.** Gdy w trakcie okienka z postacią, która cię zabiła, cokolwiek ją trafi, radosna poza (gest, taniec, „pa, pa”) płynnie przechodzi w uderzenie w konkretną część ciała: głowa odskakuje, tułów składa się wpół, ranna ręka zwisa, a druga łapie się za ranę, nogi uginają się, wybuch unosi. Źródło nie ma znaczenia: twój rzucony przedmiot, kolega z drużyny, granat, wybuch bomby. Miejsce trafienia bierze się z rany zapisanej na ciele (ta sama, którą widać w grze). Jeśli to zgon, następuje upadek (do tyłu, na twarz, na bok, na kolana, salto przy wybuchu), a kamera odsuwa się i pokazuje całe ciało. Czas okienka liczy się od nowa w chwili trafienia, więc cała zmiana animacji trwa tyle, ile normalnie całe okienko. Gdy trafiony przeżył, wraca do swojej pozy. W nagłówku widać, kto i czym trafił, a pod postacią obrażenia i część ciała.
+
+**Przedmioty rzucone przed śmiercią dalej zadają obrażenia** (rzucony przedmiot albo granat w locie), a zabicie nimi po własnej śmierci daje **super radość**: złoty baner „ZZA GROBU!” z nazwą ofiary i przedmiotem, tekst w klimacie twojej postaci (40 nowych nagrań, po jednym na postać, własnym głosem, bez radia) oraz normalny frag i nagroda.
+
+## Nowości w 1.15
+
+**Nowe układy 11 map klasycznych: wąsko, z drzwiami i schodami.** Poprzednie układy miały za szerokie przejścia i za dużo długich prostych, przez co nie czuło się charakteru map. Przepisałem wszystkie 11 geometrii od zera według opisów miejsc, tras, schodów, drzwi i klasycznych pozycji AWP oraz smoków (które przejścia da się w całości zasłonić dymem). Mapy mają teraz 50 × 58–64 pól po 2 m (100 m na 116–128 m), korytarze po 2–4 pola (4–8 m), drzwi, zakręty i garby schodów (rampa w górę, płaski odcinek, rampa w dół) zamiast szerokich placów. Mierzone na układach: pola w szerokich przejściach (≥ 10 m) z ok. 80% spadły do 40–50%, wąskie (≤ 6 m) wzrosły z kilku do 43–60%, długie proste (≥ 36 m) z ok. 80% do 36–70% (zostały tam, gdzie są w oryginałach: Long A, Cobblestone, Overpass, Vertigo). Nuke znów ma A na piętrze nad B (rampy z Hut i Squeaky oraz od strony CT, B pod spodem od Radia, Maina i Secretu); Vertigo ma piętro +3 m z trzema długimi rampami; Ancient obwarzanek. Wszystko przechodzi te same sprawdzenia co wcześniej (osiągalność, Jaśni szybciej na oba bombsite'y, spawny się nie widzą, wolny środek bombsite'u). To nadal przybliżenie według opisów, nie kopia map Valve (pliki map nie były używane). Narzędzie do podglądu i pomiarów: `python3 tools/podglad.py all`.
+
+**Wskaźnik „mam bombę” (jak w CS).** Gdy niesiesz bombę, w HUD jest ikona C4 z pulsującą ramką i podpisem „BOMBA”, a w rundzie z napisem „podłóż: 5”; na radarze twój znacznik ma pulsującą pomarańczową obwódkę.
+
+**Okrzyki o bombie, każda postać po swojemu (240 nowych nagrań).** Postać mówi, gdy podnosi leżącą bombę, gdy ją wyrzuca (G) i gdy ginie z bombą: po okrzyku śmierci dodaje, że bomba leży, żeby koledzy wiedzieli, gdzie jej szukać.
+
+**Okrzyki bomby jako radio.** „Widzę bombę” i pozostałe okrzyki o bombie słyszy cała drużyna tak samo głośno, niezależnie od odległości i ścian, głosem postaci lekko przepuszczonym przez filtr radiowy (pasmo telefoniczne, delikatne przesterowanie, szum i trzask nadawania). Przeciwnik ich nie słyszy.
+
+**Kamera po śmierci sama wybiera kolegę.** Po twojej śmierci kamera idzie za tym, kto jest teraz najbardziej w grze: podkłada albo rozbraja bombę, walczy, a w drugiej kolejności za kimś, kto zaraz zawalczy (wróg w polu ostrzału albo tuż za rogiem i kolega idzie w jego stronę), więc przełącza się zanim padnie pierwszy strzał. Min. 2,5 s przy jednej osobie, żeby kamera nie skakała. Kliknięcie (dotknięcie) przełącza ręcznie na następnego i wyłącza automat; po ostatnim koledze kolejne kliknięcie wraca do automatu. W HUD widać „Kamera automatyczna: Imię - walczy”.
+
+## Nowości w 1.14
+
+**Gra sieciowa (etap 1).** W menu klawisz **N**. Można utworzyć grę (kod hosta, F2) albo dołączyć do cudzej (adres serwera + kod zaproszenia). Poczekalnia z podziałem na drużyny Ciemni i Jaśni (do 10 na stronę), wybór mapy i trybu przez gospodarza, potem deathmatch drużynowy do 50 fragmentów albo 10 minut. Ogień przyjazny działa jak w grze offline (zabicie swojego to −1 fragment). Tabela wyników pod Tab z pingiem.
+
+**Serwer** (`serwer/`, czysty C) jest osobnym programem: słucha tylko na `127.0.0.1` za Apache (wss, twój certyfikat TLS), liczy trafienia, obrażenia i odrodzenia, sprawdza ruch graczy tym samym kodem kolizji co gra (`kolizje.h`) i ma limity połączeń, blokadę po złych kodach i testy (`serwer/testy`). Instrukcja uruchomienia, konfiguracja Apache, kontener/systemd i izolacja od reszty domu: [docs/serwer.md](docs/serwer.md). W repozytorium nie ma żadnej domeny ani kodów.
+
+**Wołanie o bombie (Jaśni: boty i gracz).** Gdy Jasny (bot albo grający człowiek, automatycznie) zobaczy nosiciela bomby albo leżącą bombę, woła „widzę bombę” swoim głosem (40 postaci, każda w swoim stylu). Gdy bomba jest tuż przy bombsite lub na prostej drodze do niego i ma do niego mniej niż połowę drogi od spawnu Ciemnych, głos dodaje „na A” albo „na B”, a boty rotują właśnie na ten bombsite (także pilnujący drugiego). Limit 30 sekund liczy się dla całej drużyny naraz, więc nikt tego nie powtarza w kółko. Leżącą bombę ogłasza się tylko raz, do czasu aż ktoś ją podniesie i upuści; niesioną przy każdym zobaczeniu, ale nie częściej niż co 30 s. Po okrzyku wolni Jasni boty (poza pilnującymi bombsite'u) rotują na bombsite najbliższy bombie; kto akurat walczy lub pomaga koledze, zmienia miejsce dopiero po walce, żeby nie dać się zabić w plecy. Od 1.15 okrzyk idzie przez radio (słyszy go cała drużyna tak samo).
+
+**Przebieg meczu pod Tab (jak w CS:GO).** Pod tabelą wyników jest oś rund: dwa rzędy (Jaśni, Ciemni), a w rzędzie zwycięzcy ikona sposobu wygrania: wybuch bomby, rozbrojenie, eliminacja albo koniec czasu. Pod spodem ikona MVP każdej rundy (popiersie postaci w ramce w kolorze drużyny). Widać przerwę między połowami, trwającą rundę, ile rund rozegrano i zostało oraz ile wygranych brakuje każdej stronie. Ten sam przebieg jest na ekranie końca meczu.
+
+**Obserwowanie po śmierci:** widok nie przeskakuje już do następnego gracza w trakcie jego ostatnich słów, tylko czeka, aż skończy się jego głos śmierci (nie dłużej niż 9 s).
+
+**Ograniczenia:** w sieci nie ma jeszcze bomby i rund ani botów wypełniających puste miejsca; Android bez trybu sieciowego; połączenie wss przez WinHTTP nie było jeszcze sprawdzone na prawdziwym Windowsie.
+
+**Podpis programu.** `tools/podpisz.sh` podpisuje exe lokalnie, certyfikatem *podpisywania kodu* (Authenticode, plik .pfx). Zwykły certyfikat TLS (np. z No-IP do domeny) do tego się nie nadaje i ostrzeżenia Windows 11 nie usunie. Klucz prywatny zostaje u właściciela.
+
 ## Nowości w 1.13.1
 
-**Tryb klasyczny ma duże mapy o układach z prawdziwych map CS.** Siatka map nie jest już stała: tryb szybki zostaje 32 × 38 pól, a mapy klasyczne mają od 56 × 64 do 60 × 70 pól po 2 m, czyli 112–120 m na 128–140 m. Radar, miniatury w menu, kamera menu, niebo i otoczenie skalują się do rozmiaru mapy.
+**Tryb klasyczny ma duże mapy o układach z prawdziwych map CS.** Siatka map nie jest już stała: tryb szybki zostaje 32 × 38 pól, a mapy klasyczne mają od 56 × 64 do 60 × 70 pól po 2 m, czyli 112–120 m na 128–140 m (od 1.15: 50 × 58–64). Radar, miniatury w menu, kamera menu, niebo i otoczenie skalują się do rozmiaru mapy.
 
 Układy 1.13 (20 uproszczonych, zrobionych z pamięci) zastąpiło 11 nowych, rozpisanych od zera według topologii map: Mirage, Dust II, Inferno, Nuke, Cobblestone, Santorini (de_santorini, w CS2 Thera), Cache, Vertigo, Ancient, Anubis i Overpass. Trzymają się układu dróg tych map: skąd idzie się na A i na B, długie i krótkie wejścia, tunele, środek z oknem lub drzwiami, rampy i schody, wysokości, dwa piętra w Nuke (A nad B), obwarzanek w Ancient, most nad kanałem w Anubis, spawny i wejścia na bombsite'y. Każdy układ przechodzi sprawdzenie: wszystko osiągalne, Jaśni dochodzą na oba bombsite'y szybciej niż Ciemni, spawny się nie widzą.
 
 **To przybliżenie, nie kopia.** Nie miałem plików ani radarów tych map, tylko opisy miejsc i tras, więc współrzędne, kąty i proporcje ustawiłem sam na siatce 2 m. Układ dróg i wysokości są wzorowane na oryginałach, ale metry się nie zgadzają, a część szczegółów (nazwane skrzynki, kąty ścian, ukośne korytarze) jest uproszczona do prostokątów. Strona lewa/prawa może być odbita względem radaru. Nic z gier Valve nie zostało skopiowane.
 
-Każda z 40 map postaci dostała losowo jedną z tych geometrii (losowanie jest stałe, ziarno 2137, każdy układ ma 3–4 mapy). Wygląd, motyw i przedmioty mapy zostają jej własne, zmienia się tylko geometria:
+Każda z 40 map postaci (poza Rezydencją, która ma własny układ Dom) dostała losowo jedną z tych geometrii (losowanie jest stałe, ziarno 2137, każdy układ ma 3–4 mapy). Wygląd, motyw i przedmioty mapy zostają jej własne, zmienia się tylko geometria:
 
 | Geometria | Mapy |
 |---|---|
 | Mirage | Przychodnia, Dachy kamienic, Serwerownia, Korty tenisowe |
-| Dust II | Statek, Wypadek na drodze, Kopalnia, Plac budowy |
+| Dust II | Rynek w Brudnowie, Wypadek na drodze, Kopalnia, Plac budowy |
 | Inferno | Bazylika, Rozdzielnia, Open space, Zbrojownia |
-| Nuke | Ogrody pałacowe, Rynek miejski, Sąd, Domowa elektrownia |
+| Nuke | Ogrody pałacowe, Rynek miejski, Sąd |
 | Cobblestone | Cyrk, Piekarnia, Pasieka, Dojo |
 | Santorini | Komisariat, Sortownia pocztowa, Klasztor, Osiedle |
 | Cache | Baza wojskowa, Gospodarstwo, Dzielnica neonów, Bar z kebabem |
@@ -29,6 +581,7 @@ Każda z 40 map postaci dostała losowo jedną z tych geometrii (losowanie jest 
 | Ancient | Remiza strażacka, Lotnisko, Warsztat samochodowy |
 | Anubis | Katedra, Las, Kamienica w remoncie |
 | Overpass | Szpital, Baza księżycowa, Wioska Mikołaja |
+| Dom | Rezydencja |
 
 ## Nowości w 1.13
 
@@ -240,7 +793,7 @@ Wybuch zadaje obrażenia malejące z odległością; kamizelka zmniejsza je o po
 | 6 | wyjęcie przedmiotu z kieszeni (1–5, Q i kółko go chowają) |
 | Tab (przytrzymaj) | tabela wyników |
 | F | oglądanie broni zawodowej |
-| Spacja | skok (Ctrl wciśnięty w locie: wyżej) |
+| Spacja lub lewy Alt | skok (Ctrl wciśnięty w locie: wyżej) |
 | Ctrl lub C | kucanie |
 | Shift | cichy chód (bez odgłosu kroków) |
 | R | przeładowanie |
@@ -298,7 +851,7 @@ Ekonomia jak w CS: start $800, wygrana runda $3250 (wybuch lub rozbrojenie $3500
 | Remiza strażacka | Gaśnica | Klucz do zaworów |
 | Baza wojskowa | Skrzynka amunicyjna | Wiadro wody |
 | Rynek miejski | Blokada na koło | Szlifierka kątowa |
-| Statek | Beczułka rumu | Kufel pirata |
+| Rynek w Brudnowie | Torba w kratę z bazaru | Nóż sprężynowy |
 | Lotnisko | Czarna skrzynka | Magnes neodymowy |
 | Szpital | Walizka lekarska | Skalpel |
 | Przychodnia | Autoklaw | Klucz nastawny |
@@ -325,7 +878,7 @@ Ekonomia jak w CS: start $800, wygrana runda $3250 (wybuch lub rozbrojenie $3500
 | Dojo | Bęben taiko | Bambusowy miecz |
 | Korty tenisowe | Torba tenisowa | Rakieta |
 | Open space | Ekspres do kawy | Odkamieniacz |
-| Domowa elektrownia | Falownik | Szczypce izolowane |
+| Rezydencja | Falownik | Szczypce izolowane |
 | Bar z kebabem | Rożen z kebabem | Nóż do kebaba |
 | Osiedle | Boombox | Młotek |
 | Zbrojownia | Hełm rycerski | Otwieracz do konserw |
@@ -354,8 +907,8 @@ Dalszy spawn jasnych (same boty, 34 mapy × 30 rund, przed pozostałymi zmianami
 
 Wybór postaci to wybór drużyny.
 
-- **Ciemni:** Biskup, Król, Królowa, Policjant, Strażak, Żołnierz, Strażniczka, Górnik, Elektryk, Rolnik, Listonosz, Sędzia, Zakonnica, Kominiarz, Leśnik, Programista, Thomas Blacksmither, Michael Goat, Pezet, Mechanik.
-- **Jaśni:** Papież, Marynarz, Pilot, Lekarka, Pielęgniarka, Ratownik, Kucharz, Budowlaniec, Astronautka, Klaun, Prostytutka, Święty Mikołaj, Piekarz, Pszczelarz, Malarz, Karateka, Tenisistka, Tede, Prince, Stefan.
+- **Ciemni:** Biskup, Król, Królowa, Policjant, Strażak, Żołnierz, Żul, Górnik, Elektryk, Rolnik, Listonosz, Sędzia, Zakonnica, Kominiarz, Leśnik, Programista, Thomas Blacksmither, Michael Goat, Pezet, Mechanik.
+- **Jaśni:** Papież, Kamil, Pilot, Lekarka, Pielęgniarka, Ratownik, Kucharz, Budowlaniec, Astronautka, Klaun, Prostytutka, Święty Mikołaj, Piekarz, Pszczelarz, Malarz, Karateka, Tenisistka, Tede, Prince, Stefan.
 
 Postacie to uproszczone, rysunkowe figurki malowane w kodzie, nie ze zdjęć. Wzrost i budowa różnią się tylko wyglądem: pole trafień jest u wszystkich takie samo.
 
@@ -458,7 +1011,7 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `boty.h` – sztuczna inteligencja (ta sama dla obu drużyn, różnią się tylko zadania)
 - `bomba.h` – modele bomb, zestawów i okienka z kodem
 - `hud.h` – menu i informacje na ekranie
-- `postacie.h` – 40 postaci: tekstury i modele
+- `postacie.h` – 48 postaci: tekstury i modele
 - `bron.h` – AK-47, Glock, ruchy broni zawodowej
 - `reka.h` – broń zawodowa: 5 przedmiotów na postać i mnożniki obrażeń
 - `arsenal.h` – parametry broni, obrażenia, układ sklepu, modele
@@ -473,7 +1026,8 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `wyniki.h` – statystyki meczu
 - `mapy.h` – układy map obu trybów
 - `poziomy.h` – wysokości: chodzenie po schodach i pomostach, strzały przez piętra, ścieżki botów
-- `swiat.h` – tekstury map, przedmioty, niebo i otoczenie
+- `swiat.h` – tekstury map, przedmioty, niebo i otoczenie, kafelki świata do odrzucania poza kadrem
+- `profil.h` – profiler pod F8 i plik `strefa-profil.txt`
 - `Strefa-1.13.1.exe` – gotowy program (64-bit)
 - `WERSJA` – numer wersji, trafia do nazw plików exe i APK
 - `build.sh` – kompilacja
