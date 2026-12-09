@@ -156,7 +156,7 @@ DOORS = [(7, 34, 7, 35, 'z', 'DT'), (12, 30, 13, 30, 'x', 'DT'), (20, 38, 20, 38
          (11, 43, 11, 43, 'z', 'U'), (13, 39, 13, 40, 'x', 'U'),
          (11, 30, 11, 30, 'x', 'UT'), (15, 30, 15, 30, 'x', 'UT'), (12, 44, 13, 44, 'x', 'UT'), (20, 38, 20, 38, 'z', 'UT'), (11, 15, 11, 15, 'z', 'U')] + GAPS
 DOORS = [d[:5] + ((d[5] + 'H') if d[5][0] not in 'GP' else d[5],) for d in DOORS]   # wysokie drzwi (skala domu)
-WINDOWS = [(26, 17, 1)]                             # trampolina z siatka (100 HP); okna elewacji sa tylko wizualne
+WINDOWS = [(23, 10, 1)]                             # trampolina z siatka (100 HP); okna elewacji sa tylko wizualne
 
 # ---- przedmioty ('litera' = rodzaj z motywu, male = obrocony): (x, z, litera, obrot)
 P = []
@@ -174,6 +174,11 @@ def norect(x0, z0, x1, z1):                       # pola bez przedmiotow (layout
     for c in range(int(x0 // 2), int(x1 // 2) + 1):
         for r in range(int(z0 // 2), int(z1 // 2) + 1): NOPROP.add((c, r))
 NOPROP = set()
+POOLZ = 26.0                                                                  # basen: 0,5 m od wschodniego plotu (miedzy miskantami a plotem)
+POOLX = XE(POOLZ) - 2.0 * K_ - 0.5 * K_ - 1.0
+norect(POOLX - 2.1 * K_, POOLZ - 2.1 * K_, POOLX + 2.1 * K_, POOLZ + 2.1 * K_)
+TRAMP = (23, 10)                                                              # trampolina z siatka: za domkiem zabaw (na polnoc od niego)
+norect(2 * TRAMP[0] - 3.0, 2 * TRAMP[1] - 3.0, 2 * TRAMP[0] + 5.0, 2 * TRAMP[1] + 5.0)
 # ---- tyl dzialki (wymiary realne): budynek gospodarczy, brama tylna z lampa, palety z kostka, betoniarka, konstrukcja PV
 GX0, GX1 = 2.0 * GC0, 2.0 * (GC0 + 6)                                       # brama tylna (bezwzgl.)
 GZ = 2.0 * GR + 1.0
@@ -190,7 +195,7 @@ putn(CARX, CARZ, 'I', 1)
 for z in range(24, 47):
     for x in range(40, XR(z) + 1): putn(x, z, 'S')
 # ogrod: basen z pojemnikiem, domek na palach, huśtawka, stol piknikowy
-put(19, 12, 'L'); put(22, 10, 'Y'); put(7, 17, 'A'); put(8, 19, 'B')
+putn(int(POOLX // 2) - 1, int(POOLZ // 2) - 1, 'L'); putn(int((POOLX - 2.0 * K_) // 2) - 1, int(POOLZ // 2) - 3, 'Y'); put(7, 17, 'A'); put(8, 19, 'B')
 put(3, 18, 'H'); put(21, 17, 'H'); put(25, 3, 'H'); put(9, 6, 'H'); put(14, 2, 'H'); put(19, 2, 'H')
 for _hz in range(RB_MIN + 8, -2, 9): putn(XL(_hz) + 3, _hz, 'H'); putn(XR(_hz) - 3, _hz + 4, 'H')   # drzewa w glebi dzialki
 # miskanty wzdluz plotow (zachod, wschod, tyl), hortensje przy domu, krzewy
@@ -504,7 +509,7 @@ for _wz, _baby in ((24.3, 0), (27.6, 1)):
     if _baby: box(26.0, _wz + 0.25, 0.75, 0.08, 0.72, 0.45, PINK)
 vscale(_i0, 2.0)                                                                 # hustawki: belka ok. 2,2 m
 box(8.0, 42.0, 4.4, 3.6, 0.0, 2.1, WOOD)                                           # stol piknikowy ok. 1,6 x 1,3 x 0,75 m (ławki w prop A)
-cyl(40.0, 26.0, 1.52 * K_, 0.0, 0.76 * K_, (60, 130, 200)); cyl(40.0, 26.0, 1.45 * K_, 0.05, 0.74 * K_, (140, 200, 240))   # basen stelazowy 305 x 76 cm
+cyl(POOLX - SXM, POOLZ, 2.0 * K_, 0.0, 1.2 * K_, (60, 130, 200)); cyl(POOLX - SXM, POOLZ, 1.93 * K_, 0.05, 1.15 * K_, (140, 200, 240))   # basen stelazowy sr. ok. 4 m, wys. 1,2 m, prawie przy plocie wsch.
 # wnetrza: okap i lampy nad wyspa, zyrandol, telewizor, monitor, kociol z zasobnikiem, zabawki
 # polna droga (dwie koleiny) od furtki wjazdowej wzdluz domu po prawej, przed samochodem: zakreca (jak na zdjeciach)
 import math
@@ -539,7 +544,8 @@ WHT = (246, 246, 244)
 GL2 = (190, 215, 230)
 def rail(x0, z0, x1, z1, y=DK, h=1.0 * S_V):                         # szklana balustrada (pelna kolizja nie jest potrzebna: balkon ma tylko 1 m)
     cx, cz, w, d = (x0 + x1) / 2, (z0 + z1) / 2, max(abs(x1 - x0), 0.1), max(abs(z1 - z0), 0.1)
-    box(cx, cz, w, d, y, h, GL2, 1 if min(w, d) < 0.2 and max(w, d) > 0.2 else 0); box(cx, cz, w + 0.04, d + 0.04, y + h, 0.08, FRAME)
+    box(cx, cz, w, d, y + 0.1, h - 0.1, GL2, 16 | (1 if min(w, d) < 0.2 and max(w, d) > 0.2 else 0)); box(cx, cz, w + 0.04, d + 0.04, y + h, 0.08, FRAME)   # 16: polprzezroczysta szyba
+    for _ex, _ez in ((x0, z0), (x1, z1)): box(_ex, _ez, 0.12, 0.12, y, h + 0.08, FRAME)                                   # slupki na koncach
 # --- polnoc (tyl, z = 60): drzwi tarasowe salonu pod pergola, dwa wyjscia z sypialni na balkony ze szklanymi balustradami, okna pietra
 doorframe('N', 60.0, 26.0, 0.5, 5.8, 4.0)
 for _u in (23.0, 31.0): doorframe('N', 60.0, _u, DK, 5.8)
@@ -972,7 +978,7 @@ def _shift(L):
     return L
 JROW = max(ZLO + 2, GR - 4)
 LAYOUT = _shift(U(name='Dom', w=W_, h=H_, real=S_V,
-  t=_sh((12, 56, 16, 56)), j=(GC0, JROW, GC0 + 5, JROW), a=_sh((8, 33, 10, 36)), b=(19, 13, 23, 15), au=0, bu=0, jk=0, slack=120,   # Jasni startuja za tylna brama (1:1, ok. 90 m od ulicy): przewage Ciemnych wyrowna balans (odlozony)
+  t=_sh((12, 60, 16, 60)), j=(GC0, JROW, GC0 + 5, JROW), a=_sh((8, 33, 10, 36)), b=(19, 13, 23, 15), au=0, bu=0, jk=0, slack=120,   # Jasni startuja za tylna brama (1:1, ok. 90 m od ulicy): przewage Ciemnych wyrowna balans (odlozony)
  
   dig=rects(), wall=[], lv=lv, ladders=[], doors=[_sh(d[:4]) + tuple(d[4:]) for d in DOORS], windows=WINDOWS,
   A=[((13 + SX, 42), (10 + SX, 33)), ((13 + SX, 41), (9 + SX, 35))], B=[((19, 40), (19, 20)), ((XL(34) + 5, 34), (20, 17))], mid=(13 + SX, 41),

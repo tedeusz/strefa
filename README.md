@@ -6,6 +6,16 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.18
+
+Rezydencja (pozostałe mapy bez zmian):
+
+- Usunięte żółte, „drewniane” listwy na krawędziach balkonów, pomostu domku zabaw i stopni – w mapie realnej miały 2 m i wystawały poza balkony.
+- Balkony mają szklane balustrady (ok. 1 m, półprzezroczyste) dokładnie na krawędziach płyt, z ciemnym pochwytem i słupkami na końcach.
+- Basen (śr. ok. 4 m, wys. 1,2 m) przesunięty na wschód, prawie do płotu.
+- Trampolina stoi za domkiem zabaw i ma pełną siatkę ochronną: gęste oczka, słupki w piance, miękka osłona sprężyn, zamek wejścia, mata.
+- Start Ciemnych cofnięty na ulicy o ok. 3 m od płotu (bramy nie otwierały się już przy starcie).
+
 ## Nowości w 2.14.17
 
 Rezydencja w skali 1:1 – etap 3: działka i ogród (pozostałe mapy bez zmian):

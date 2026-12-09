@@ -1189,7 +1189,7 @@ static void drawTerrain(const MapDef *m)
             const Lvl *l = &m->lvl[z * MW + x];
             RGB8 edge = tint(col3(m->run), 0.9f);
             float x0 = x * CELL, z0 = z * CELL;
-            if (BAKE_OUT(x, z) || cellAt(x, z) == '#') continue;
+            if (BAKE_OUT(x, z) || cellAt(x, z) == '#' || curMap == 35) continue;     /* Rezydencja: bez listew krawedzi i noskow (balustrady sa dekoracjami) */
             for (e = 0; e < 4; e++) {
                 float mx = x0 + 1 + DX[e], mz = z0 + 1 + DZ[e], own = groundAt(x, z, mx, mz), D = deckAt(x, z);
                 int nx = x + DX[e], nz = z + DZ[e];
@@ -1484,7 +1484,7 @@ static void drawGlassDeco(void)
     for (i = 0; i < n; i++) {
         const Deco *e = &dk[i];
         float x0, x1, y0, y1, z0, z1;
-        if (!(e->f & 4) || e->k != 'B' || glassDecoBroken(i)) continue;
+        if (e->k != 'B' || !((e->f & 16) || ((e->f & 4) && !glassDecoBroken(i)))) continue;   /* 16: szklana balustrada (nie do rozbicia) */
         x0 = e->x - e->w / 2; x1 = e->x + e->w / 2; y0 = e->y; y1 = e->y + e->h; z0 = e->z - e->d / 2; z1 = e->z + e->d / 2;
         glColor4f(0.66f, 0.82f, 0.92f, 0.28f);
         glVertex3f(x0, y0, z0); glVertex3f(x1, y0, z0); glVertex3f(x1, y1, z0); glVertex3f(x0, y1, z0);
@@ -1525,7 +1525,7 @@ static void drawDeco(const MapDef *m)
         int cx = (int)(e->x / CELL), cz = (int)(e->z / CELL);
         if (cx < 0) cx = 0; if (cz < 0) cz = 0; if (cx >= MW) cx = MW - 1; if (cz >= MH) cz = MH - 1;
         if (BAKE_OUT(cx, cz)) continue;
-        if (e->f & 4) continue;                               /* szyba okna: rysowana osobno, polprzezroczysta (drawGlassDeco) */
+        if ((e->f & 4) || (e->k == 'B' && (e->f & 16))) continue;   /* szyba okna / balustrady: rysowana osobno, polprzezroczysta (drawGlassDeco) */
         switch (e->k) {
         case 'B': sbox(e->x, e->y + e->h / 2, e->z, e->w, e->h, e->d, c1); break;
         case 'C': tube(v3(e->x, e->y, e->z), v3(e->x, e->y + e->h, e->z), e->w, e->d, c1, 14); break;

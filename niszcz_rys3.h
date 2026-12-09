@@ -312,19 +312,34 @@ static void modelFreeB(const DestDef *D, float dm, int broken, float t, int seed
         dcracks(0, 0.7f, 0.13f, 0.4f, 0.5f, dm, dark, seed);
         break;
     }
-    case SH_TRAMP: {                                                                              /* trampolina z siatka ochronna (po zniszczeniu zostaje sama mata) */
-        float R = D->w * 0.5f - 0.1f;
-        int n = 14, k;
-        dcy(0, 0.6f, 0, R, R, 0.1f, cc); dcy(0, 0.58f, 0, R + 0.1f, R + 0.1f, 0.06f, dtn(ca, 0.8f)); dcy(0, 0.71f, 0, R * 0.4f, R * 0.4f, 0.01f, dtn(cc, 1.25f));
-        for (k = 0; k < 8; k++) { float a = k * 0.7854f; drd(cosf(a) * R, 0, sinf(a) * R, cosf(a) * R, 0.62f, sinf(a) * R, 0.045f, ca); }
+    case SH_TRAMP: {                                                                              /* trampolina ogrodowa z siatka ochronna (bezpieczna dla dziecka); po zniszczeniu zostaje sama mata */
+        float R = D->w * 0.5f - 0.1f, H = D->h - 0.08f < 2.45f ? D->h - 0.08f : 2.45f, M = 0.62f;
+        RGB8 pad = rgb(40, 104, 196), net = rgb(40, 42, 48), foam = rgb(34, 90, 170);
+        int n = 16, k, q;
+        for (k = 0; k < 6; k++) {                                                                  /* nogi W */
+            float a = k * 1.0472f, a2 = a + 0.35f;
+            drd(cosf(a) * R, 0, sinf(a) * R, cosf(a) * R, M, sinf(a) * R, 0.03f, ca);
+            drd(cosf(a2) * R, 0, sinf(a2) * R, cosf(a2) * R, M, sinf(a2) * R, 0.03f, ca);
+            drd(cosf(a) * R, 0.02f, sinf(a) * R, cosf(a2) * R, 0.02f, sinf(a2) * R, 0.03f, ca);
+        }
+        dcy(0, M - 0.06f, 0, R + 0.04f, R + 0.04f, 0.05f, ca);                                    /* rama */
+        dcy(0, M - 0.01f, 0, R + 0.12f, R + 0.12f, 0.05f, pad);                                   /* oslona sprezyn (miekka) */
+        dcy(0, M + 0.045f, 0, R - 0.22f, R - 0.22f, 0.01f, dark);                                 /* mata */
+        dcy(0, M + 0.056f, 0, R * 0.25f, R * 0.25f, 0.002f, dtn(cc, 1.25f));
         if (!broken) {
-            float H = D->h - 0.08f;
             for (k = 0; k < n; k++) {
-                float a = k * 6.2832f / n, a2 = (k + 1) * 6.2832f / n, px = cosf(a) * R, pz = sinf(a) * R, qx = cosf(a2) * R, qz = sinf(a2) * R;
-                drd(px, 0.7f, pz, px, H, pz, 0.035f, ca);
-                if (dh(k, seed) > dm * 0.8f) { drd(px, H, pz, qx, H, qz, 0.03f, ca); drd(px, 1.4f, pz, qx, 1.4f, qz, 0.012f, cb); drd(px, 2.1f, pz, qx, 2.1f, qz, 0.012f, cb); drd(px, 2.7f, pz, qx, 2.7f, qz, 0.012f, cb); }
-                for (i = 1; i < 3; i++) if (dh(k * 3 + i, seed) > dm * 0.9f) { float b = a + i * (a2 - a) / 3; drd(cosf(b) * R, 0.7f, sinf(b) * R, cosf(b) * R, H, sinf(b) * R, 0.008f, cb); }
+                float a = k * 6.2832f / n, a2 = (k + 1) * 6.2832f / n, px = cosf(a) * (R - 0.05f), pz = sinf(a) * (R - 0.05f), qx = cosf(a2) * (R - 0.05f), qz = sinf(a2) * (R - 0.05f);
+                if (k % 2 == 0) {                                                                  /* slupki w piance, wygiete nad mata */
+                    drd(px, M, pz, px, H, pz, 0.025f, ca); drd(px, M + 0.05f, pz, px, H - 0.08f, pz, 0.05f, foam);
+                    drd(px, H, pz, px * 0.96f, H + 0.08f, pz * 0.96f, 0.025f, ca);
+                }
+                if (dh(k, seed) > dm * 0.8f) {
+                    drd(px, H, pz, qx, H, qz, 0.02f, ca);                                        /* gorna lina */
+                    for (q = 0; q < 15; q++) { float y = M + 0.08f + q * (H - M - 0.08f) / 15.0f; drd(px, y, pz, qx, y, qz, 0.006f, net); }   /* siatka (oczka ok. 12 cm) */
+                }
+                for (i = 0; i < 6; i++) if (dh(k * 7 + i, seed) > dm * 0.9f) { float b = a + i * (a2 - a) / 6, cx = cosf(b) * (R - 0.05f), cz = sinf(b) * (R - 0.05f); drd(cx, M + 0.06f, cz, cx, H, cz, 0.006f, net); }
             }
+            { float a = 0.2f, cx = cosf(a) * (R - 0.03f), cz = sinf(a) * (R - 0.03f); drd(cx, M + 0.1f, cz, cx, H - 0.25f, cz, 0.018f, rgb(200, 200, 205)); }   /* zamek wejscia */
         }
         break;
     }
