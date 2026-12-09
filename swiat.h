@@ -1449,6 +1449,32 @@ static void decoQuad(float s, RGB8 c, float ax, float ay, float az, float bx_, f
     glVertex3f(ax, ay, az); glVertex3f(bx_, by, bz); glVertex3f(cx, cy, cz); glVertex3f(dx, dy, dz);
     glEnd();
 }
+/* zjezdzalnia: gorny koniec (x, y, z), szerokosc w, spadek h, dlugosc w poziomie d; wzdluz z (flaga 2: wzdluz x), flaga 8: w strone ujemna.
+ * Rynna z bokami: na gorze krotki poziomy wjazd, potem pochylnia, na dole lagodne wyplaszczenie (jak prawdziwa zjezdzalnia) */
+static void drawSlide(const Deco *e, RGB8 c)
+{
+    const int N = 14;
+    int alongX = e->f & 2, i;
+    float sg = (e->f & 8) ? -1.0f : 1.0f, hw = e->w / 2, wall = e->w * 0.38f, lip = e->w * 0.12f;
+    RGB8 cd = rgb(c.r * 3 / 4, c.g * 3 / 4, c.b * 3 / 4);
+#define SP(u, v, yy) (alongX ? e->x + sg * (u) : e->x + (v)), (yy), (alongX ? e->z + (v) : e->z + sg * (u))
+    for (i = 0; i < N; i++) {
+        float t0 = (float)i / N, t1 = (float)(i + 1) / N, u0 = t0 * e->d, u1 = t1 * e->d, y0, y1, k;
+        /* profil: 0-0,12 poziomo, 0,12-0,8 pochylnia, 0,8-1 wyplaszczenie */
+#define SY(t) (e->y - e->h * ((t) < 0.12f ? 0.0f : (t) > 0.8f ? 1.0f - 0.12f * (1.0f - ((t) - 0.8f) / 0.2f) * (1.0f - ((t) - 0.8f) / 0.2f) : 0.88f * ((t) - 0.12f) / 0.68f))
+        y0 = SY(t0); y1 = SY(t1);
+        k = 0.95f - 0.1f * (i & 1);
+        decoQuad(k, c, SP(u0, -hw, y0), SP(u1, -hw, y1), SP(u1, hw, y1), SP(u0, hw, y0));                               /* rynna (gora) */
+        decoQuad(0.6f, cd, SP(u0, -hw, y0 - lip), SP(u0, hw, y0 - lip), SP(u1, hw, y1 - lip), SP(u1, -hw, y1 - lip));     /* spod */
+        for (int s = -1; s <= 1; s += 2) {
+            float v = s * hw;
+            decoQuad(0.85f, c, SP(u0, v, y0 - lip), SP(u1, v, y1 - lip), SP(u1, v, y1 + wall), SP(u0, v, y0 + wall));     /* burta */
+            decoQuad(1.0f, c, SP(u0, v - s * lip, y0 + wall), SP(u1, v - s * lip, y1 + wall), SP(u1, v, y1 + wall), SP(u0, v, y0 + wall));   /* zaokraglona krawedz burty */
+        }
+#undef SY
+    }
+#undef SP
+}
 /* dach dwuspadowy: srodek (x, z), okap na wysokosci y, wymiar sciany w x i z, wzniesienie h; kalenica wzdluz z (flaga 2: wzdluz x); c1 dachowka, c2 sciana szczytu */
 static void drawGable(const Deco *e, RGB8 c1, RGB8 c2)
 {
@@ -1584,6 +1610,7 @@ static void drawDeco(const MapDef *m)
         case 'O': ellipsoid(e->x, e->y, e->z, e->w, e->h, e->d, c1); break;
         case 'G': drawGable(e, c1, c2); break;
         case 'F': drawFencePanel(e); break;
+        case 'Z': drawSlide(e, c1); break;
         }
     }
 }
