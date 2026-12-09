@@ -248,6 +248,27 @@ static int doorsGlass(int i, V3 *mn, V3 *mx, float *y)
 }
 static void doorsLink(int i, int dd) { if (i >= 0 && i < ndoor) door[i].dst = dd; }
 
+/* spod dachu z dekoracji (dwuspadowe 'G') nad punktem: najnizszy powyzej `above`, albo 1e9 gdy brak - nadproza drzwi nie przebijaja dachu */
+static float decoRoofAt(float x, float z, float above)
+{
+    int n, i;
+    float best = 1e9f;
+    const Deco *dk = mapDeco(&mapSet[curMap], &n);
+    for (i = 0; dk && i < n; i++) {
+        const Deco *e = &dk[i];
+        int ax = e->f & 2;
+        float hu, hv, u, v, y, clip;
+        if (e->k != 'G') continue;
+        hu = (ax ? e->d : e->w) / 2; hv = (ax ? e->w : e->d) / 2;
+        u = ax ? z - e->z : x - e->x; v = ax ? x - e->x : z - e->z;
+        clip = (e->f & 32) ? e->c[3] * 0.1f : 0;
+        if (fabsf(u) > hu || fabsf(v) > hv || (clip > 0 && u > hu - clip)) continue;
+        y = e->y - 0.22f + (hu - fabsf(u)) * (e->h / hu);
+        if (y > above && y < best) best = y;
+    }
+    return best;
+}
+
 /* po buildMap(), przed grafika mapy (nadproze to zwykly mur) */
 static void doorsBuild(void)
 {
@@ -273,7 +294,8 @@ static void doorsBuild(void)
         d->ang = d->tgt = 0;
         wall = m->wallH + d->y;
         if (!(e->fl & 1) && deckAt(e->x0, e->z0) > 0) wall = deckAt(e->x0, e->z0) - 0.3f;      /* drzwi na parterze pod stropem pietra: nadproze konczy sie pod podloga gornego pola */
-        d->h = wall < (d->sect ? 4.6f : 3.4f) ? wall : (d->sect ? 4.6f : 3.4f);
+        { float rf = decoRoofAt(d->cx, d->cz, d->y + 2.0f); if (rf < wall) wall = rf; }       /* pod dachem poddasza: nadproze konczy sie pod polacia */
+        d->h = wall - d->y < (d->sect ? 4.6f : 3.4f) ? wall - d->y : (d->sect ? 4.6f : 3.4f);  /* wysokosc skrzydla liczona od progu (drzwi pod stropem/dachem nie przebijaja go) */
         if (d->kind == 2) { d->h = 2.12f; wall = d->y + d->h; d->swing = -1.0f; }          /* brama panelowa: wysokosc plotu, otwiera sie do wewnatrz, bez nadproza */
         base = d->y + d->h;
         if (wall > base + 0.05f && nbox < MAX_BOX - 2 * DOOR_SEG - 2) {            /* nadproze */

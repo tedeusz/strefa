@@ -6,6 +6,11 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.14
+
+- Rezydencja – poddasze wg projektu: ściana kolankowa ok. 0,55 m, jasne skośne sufity pod połaciami, kalenica ok. 5,7 m nad podłogą piętra (wcześniej proste ściany 6,8 m). Pod skosami zabudowa (nie da się wejść tam, gdzie jest niżej niż 1,8 m), meble piętra przestawione spod skosów. Wykusz klatki przebija dach: nad spocznikiem wysoki szyb z płaskim dachem.
+- Silnik: nadproża drzwi kończą się pod połacią dachu (nie przebijają go), wysokość skrzydła liczona od progu; dach dwuspadowy można dzielić na odcinki i przycinać jedną połać.
+
 ## Nowości w 2.14.13
 
 Tylko mapa Rezydencja (reszta bez zmian):

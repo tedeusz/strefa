@@ -1442,22 +1442,25 @@ static void drawGable(const Deco *e, RGB8 c1, RGB8 c2)
     int alongX = e->f & 2, i, n = 12;
     float hu = (alongX ? e->d : e->w) / 2, hv = (alongX ? e->w : e->d) / 2;
     float slope = e->h / hu, ye = e->y - slope * ov, yr = e->y + e->h;
-    float U[2] = { -hu - ov, hu + ov }, V0 = -hv - ov, V1 = hv + ov;
+    float clip = (e->f & 32) ? e->c[3] * 0.1f : 0;                                     /* 32: druga polac ucieta (wykusz przebija dach), dlugosc ciecia w c[3] * 0,1 m */
+    float U[2] = { -hu - ov, clip > 0 ? hu - clip : hu + ov }, V0 = (e->f & 8) ? -hv : -hv - ov, V1 = (e->f & 16) ? hv : hv + ov;
 #define GP(u, y, v) (alongX ? e->x + (v) : e->x + (u)), (y), (alongX ? e->z + (u) : e->z + (v))
     for (i = 0; i < 2; i++) {
         float s = i ? 0.74f : 0.92f;
-        float u0 = U[i], u1 = 0;
+        float u0 = U[i], u1 = 0, ye = yr - slope * fabsf(u0);                       /* okap tej polaci (krotszy przy cieciu) */
         decoQuad(s, c1, GP(u0, ye, V0), GP(u0, ye, V1), GP(u1, yr, V1), GP(u1, yr, V0));
-        decoQuad(0.46f, c1, GP(u0, ye - th, V0), GP(u1, yr - th, V0), GP(u1, yr - th, V1), GP(u0, ye - th, V1));          /* spod: poddasze */
+        decoQuad(0.80f, (e->f & 32) ? rgb(e->c[4], e->c[4], e->c[5]) : c2, GP(u0, ye - th, V0), GP(u1, yr - th, V0), GP(u1, yr - th, V1), GP(u0, ye - th, V1));          /* spod: jasny sufit poddasza */
         for (int k = 1; k < n; k++) {                                                        /* rzedy dachowek */
             float t = (float)k / n, u = u0 + (u1 - u0) * t, y = ye + (yr - ye) * t;
             decoQuad(s * 0.72f, c1, GP(u, y + 0.015f, V0), GP(u, y + 0.015f, V1), GP(u + (u1 - u0) * 0.012f, y + (yr - ye) * 0.012f + 0.015f, V1), GP(u + (u1 - u0) * 0.012f, y + (yr - ye) * 0.012f + 0.015f, V0));
         }
+        if (i && clip > 0) continue;                                                       /* ucieta polac: bez deski okapowej */
         /* deska okapowa */
         sbox(alongX ? e->x : e->x + u0, ye - 0.14f, alongX ? e->z + u0 : e->z, alongX ? (V1 - V0) : 0.28f, 0.28f, alongX ? 0.28f : (V1 - V0), rgb(62, 50, 44));
     }
-    for (i = 0; i < 2; i++) {                                                               /* trojkatne szczyty */
+    for (i = 0; i < 2; i++) {                                                               /* trojkatne szczyty (8/16: bez szczytu z tej strony - dach dzielony na odcinki) */
         float v = i ? hv : -hv, s = i ? 0.86f : 0.70f;
+        if (e->f & (i ? 16 : 8)) continue;
         glColor3f(c2.r / 255.0f * s, c2.g / 255.0f * s, c2.b / 255.0f * s);
         glBegin(GL_TRIANGLES);
         glVertex3f(GP(-hu, e->y, v)); glVertex3f(GP(hu, e->y, v)); glVertex3f(GP(0, yr, v));

@@ -139,11 +139,30 @@ def ball(x, y, z, r, col):
 def gable(x, z, w, d, y, h, along_x=0, col=(62, 54, 56)):
     DECO.append(('G', x + SXM, y, z, w, h, d, col, 2 if along_x else 0, (246, 242, 234)))
 C2 = lambda c: c * 2.0
-EAVE = 6.8 + DK
+# poddasze wg projektu: sciana kolankowa (okap +3,65 przy podlodze +3,15) i kalenica +8,43 - w pionie skala ok. 1,08 jak parter
+KNEE = 0.55                                    # sciana kolankowa nad podloga pietra
+EAVE = DK + KNEE                               # okap
+RISE = 5.15                                    # od okapu do kalenicy (kalenica ok. 5,7 m nad podloga pietra)
+HU = 13.2                                      # pol rozpietosci dachu (x 13,8 - 40,2)
+RU = lambda x: EAVE - 0.22 + (HU - min(HU, abs(x - 27.0))) * RISE / HU     # spod polaci nad x (wsp. domu)
+TOWER = EAVE + 2.6                             # plaski dach wykusza klatki (+6,03 w projekcie: ok. 2,4 m nad okapem)
+UNDER_ROOF = lambda x0, x1, z0, z1: x0 >= 13.7 and x1 <= 40.3 and z0 >= 59.7 and z1 <= 90.3
+def roof_pieces(u0, u1, ybot, ytop, face):
+    """kawalki muru pod dachem: lica W/E koncza sie na okapie, szczyty N/S schodkami co 0,5 m tuz pod polacia"""
+    if face in 'WE': return [(u0, u1, min(ytop, EAVE + 0.15))]
+    out, u = [], u0
+    while u < u1 - 1e-6:
+        v = min(u1, u + 0.5)
+        out.append((u, v, min(ytop, max(RU(u), RU(v)))))
+        u = v
+    return out
 # dach dwuspadowy z kalenica polnoc-poludnie nad calym domem (x 14-40, z 60-90), maly kominy
-gable(27.0, 75.0, 26.4, 30.4, EAVE, 8.0)
-box(29.0, 70.0, 2.8, 2.8, EAVE + 5.5, 5.0, (112, 110, 108)); box(29.0, 70.0, 3.3, 3.3, EAVE + 10.3, 0.35, (60, 58, 60))   # komin wschodni (projekt: x 4,8-5,4 m, z ok. 4 m)
-box(23.5, 76.0, 2.4, 2.4, EAVE + 5.0, 5.5, (236, 234, 228)); box(23.5, 76.0, 2.9, 2.9, EAVE + 10.3, 0.35, (60, 58, 60))   # komin zachodni, tynkowany (projekt: x 2,8-3,4 m, z ok. 7-8 m)
+# dach w trzech odcinkach: nad wykuszem klatki (z 74,7-80) polac wschodnia ucieta od x 36 - wykusz przebija dach
+DECO.append(('G', 27.0 + SXM, EAVE, (59.8 + 74.7) / 2, 26.4, RISE, 74.7 - 59.8, (62, 54, 56), 16, (246, 242, 234)))
+DECO.append(('G', 27.0 + SXM, EAVE, (74.7 + 80.0) / 2, 26.4, RISE, 80.0 - 74.7, (62, 54, 56), 8 | 16 | 32, (42, 242, 234)))
+DECO.append(('G', 27.0 + SXM, EAVE, (80.0 + 90.2) / 2, 26.4, RISE, 90.2 - 80.0, (62, 54, 56), 8, (246, 242, 234)))
+box(29.0, 70.0, 2.8, 2.8, RU(30.4), EAVE + RISE + 1.2 - RU(30.4), (112, 110, 108)); box(29.0, 70.0, 3.3, 3.3, EAVE + RISE + 1.2, 0.35, (60, 58, 60))   # komin wschodni (projekt: x 4,8-5,4 m, z ok. 4 m)
+box(23.5, 76.0, 2.4, 2.4, RU(22.3), EAVE + RISE + 1.0 - RU(22.3), (236, 234, 228)); box(23.5, 76.0, 2.9, 2.9, EAVE + RISE + 1.0, 0.35, (60, 58, 60))   # komin zachodni, tynkowany (projekt: x 2,8-3,4 m, z ok. 7-8 m)
 # ---- elewacje: biala elewacja z antracytowym cokolem (nakladki bez kolizji, przylegle do murow), okna, drzwi, brama, panele PV
 def _cells(r): return [(x, z) for z in range(r[1], r[3] + 1) for x in range(r[0], r[2] + 1)]
 _hv = {}
@@ -214,6 +233,10 @@ def hole_window(face, plane, a, b, y0, y1, panes=2):
     mid = plane + sgn * WT / 2
     def fill(u0, u1, yb, yt, dk=0.0):
         if u1 - u0 < 0.02 or yt - yb < 0.02: return
+        if yt >= TOP - 0.01 and (UNDER_ROOF(plane, plane, u0, u1) if face in 'WE' else UNDER_ROOF(u0, u1, plane, plane)):
+            for a_, b_, t_ in roof_pieces(u0, u1, yb, yt, face):
+                if t_ > yb + 0.02: fill(a_, b_, yb, t_ - 0.001, dk)
+            return
         if yb < dk - 0.05 < yt - 0.05: fill(u0, u1, yb, dk); fill(u0, u1, dk, yt); return     # osobno ponizej i powyzej stropu: blokuje oba poziomy
         if face in 'WE': box(mid, (u0 + u1) / 2, WT, u1 - u0, yb, yt - yb, PLC, 1)
         else: box((u0 + u1) / 2, mid, u1 - u0, WT, yb, yt - yb, PLC, 1)
@@ -381,7 +404,7 @@ def wood(face, plane, u, w, y0, h, col=WOODC):
     lbox(face, plane, u, 0.0, 0.1, w, y0, h, col)
     for _k in range(1, int(h / 0.45)): lbox(face, plane, u, 0.08, 0.03, w, y0 + _k * 0.45, 0.04, tuple(int(c * 0.72) for c in col))
 def roof_window(side, zc, w=1.3):
-    surf = lambda s: EAVE + 8.0 - s * 8.0 / 13.2
+    surf = lambda s: EAVE + RISE - s * RISE / HU
     for _i in range(5):
         s = 5.6 + _i * 0.3
         box(27.0 + side * s, zc, 0.30, w, surf(s) - 0.1, 0.2, (116, 164, 208))
@@ -395,7 +418,7 @@ def rail(x0, z0, x1, z1, y=DK, h=1.0):                         # szklana balustr
     cx, cz, w, d = (x0 + x1) / 2, (z0 + z1) / 2, max(abs(x1 - x0), 0.1), max(abs(z1 - z0), 0.1)
     box(cx, cz, w, d, y, h, GL2, 1 if min(w, d) < 0.2 and max(w, d) > 0.2 else 0); box(cx, cz, w + 0.04, d + 0.04, y + h, 0.08, FRAME)
 # --- polnoc (tyl, z = 60): drzwi tarasowe salonu pod pergola, dwa wyjscia z sypialni na balkony ze szklanymi balustradami, okna pietra
-doorframe('N', 60.0, 26.0, 0.5, 3.4, 4.0); box(26.0, 61.0, 4.0, 2.0, 7.3, 3.0, PLASTER)
+doorframe('N', 60.0, 26.0, 0.5, 3.4, 4.0); [box((a_ + b_) / 2, 61.0, b_ - a_, 2.0, 7.3, t_ - 7.3, PLASTER) for a_, b_, t_ in roof_pieces(24.0, 28.0, 7.3, 99, 'N')]
 for _u in (23.0, 31.0): doorframe('N', 60.0, _u, DK, 2.8)
 for _x0, _x1 in ((20.0, 26.0), (28.0, 34.0)):
     rail(_x0, 56.0, _x1, 56.0); rail(_x0, 56.0, _x0, 60.0); rail(_x1, 56.0, _x1, 60.0)
@@ -404,7 +427,7 @@ box(27.0, 57.6, 5.4, 0.3, 3.5, 0.22, WOODC)
 for _k in range(9): box(24.9 + _k * 0.55, 58.8, 0.18, 2.6, 3.72, 0.18, WOODC)
 # --- zachod (x = 14)
 hole_window('W', 14.0, 62.5, 65.5, 1.5, 2.9, 2)                                          # salon
-doorframe('W', 14.0, 70.0, 0.5, 3.4, 4.0); box(15.0, 70.0, 2.0, 4.0, 7.3, 3.0, PLASTER)    # podwojne drzwi tarasowe salonu
+doorframe('W', 14.0, 70.0, 0.5, 3.4, 4.0); # podwojne drzwi tarasowe salonu
 hole_window('W', 14.0, 76.5, 79.5, 1.5, 2.9, 2)                                          # kuchnia (nad zlewem)
 hole_window('W', 14.0, 83.2, 90.0, 1.8, 3.0, 3)                                   # okno narozne lazienki (wokol rogu)
 # --- poludnie (front, z = 90)
@@ -419,11 +442,16 @@ box(29.0, 96.25, 0.3, 0.2, 2.9, 0.35, (230, 226, 210))   # garaz: drewno przy br
 for _px in (24.2, 24.2): box(_px, 95.8, 0.3, 0.3, 0.0, DK - 0.3, (240, 238, 232))   # slup pod plyta (naroznik ganku)
 # --- wschod (x = 40): kotlownia, drzwi boczne, klatka schodowa (okno z balustrada), okno garazu, panele PV
 hole_window('E', 40.0, 60.0, 64.5, 1.6, 2.8, 2); hole_window('N', 60.0, 34.2, 40.0, 1.6, 2.8, 3)   # okno narozne gabinetu Z1
-doorframe('E', 42.0, 77.0, 0.25, LND - 0.55); box(42 - WT / 2, 77.0, WT, 2.0, 7.3, 3.0, PLASTER)   # drzwi boczne w wykuszu (przedsionek pod spocznikiem)
+doorframe('E', 42.0, 77.0, 0.25, LND - 0.55); box(42 - WT / 2, 77.0, WT, 2.0, LND + 3.4, TOWER - LND - 3.4, PLASTER)   # drzwi boczne w wykuszu (przedsionek pod spocznikiem)
 box(42.4, 77.0, 0.8, 2.6, LND - 0.28, 0.08, (52, 56, 62))                                         # daszek nad drzwiami bocznymi
-box(41.0, 74.0 + (2.0 - WT) + WT / 2, 2.0, WT, 0.0, 10.3, PLC, 1)                                 # polnocna sciana wykusza (przy drzwiach)
-lbox('N', 74.7, 41.0, 0.0, 0.06, 2.0, 0.0, 10.3, PLASTER); lbox('N', 74.7, 41.0, 0.0, 0.12, 2.0, 0.0, 0.9, PLINTH)
-box(39.85, 77.35, 4.3, 5.3, 10.3, 4.0, PLASTER); box(39.85, 77.35, 4.5, 5.5, 14.3, 0.15, (52, 56, 62))   # wykusz klatki ponad dachem: plaski dach z attyka (wyzszy daszek nad oknem spocznika)
+box(41.0, 74.0 + (2.0 - WT) + WT / 2, 2.0, WT, 0.0, TOWER, PLC, 1)                                 # polnocna sciana wykusza (przy drzwiach)
+lbox('N', 74.7, 41.0, 0.0, 0.06, 2.0, 0.0, TOWER, PLASTER); lbox('N', 74.7, 41.0, 0.0, 0.12, 2.0, 0.0, 0.9, PLINTH)
+for _a, _b, _t in roof_pieces(36.0, 40.0, 0, 99, 'N'):                             # wykusz ponad dachem: sciany od polaci do plaskiego dachu (wnetrze otwarte nad spocznikiem)
+    for _wz in (74.85, 79.85): box((_a + _b) / 2, _wz, _b - _a, 0.3, _t - 0.25, TOWER - _t + 0.25, PLASTER)
+box(36.15, 77.35, 0.3, 5.3, RU(36.0) - 0.25, TOWER - RU(36.0) + 0.25, PLASTER)
+box(41.0, 79.85, 2.0, 0.3, EAVE, TOWER - EAVE, PLASTER)
+DECO.append(('G', 39.15 + SXM, TOWER, 77.35, 6.3, 0.01, 5.3, (52, 56, 62), 0, (236, 234, 228)))   # plaski dach wykusza (sufit nad spocznikiem, ogranicza nadproze drzwi)
+box(39.15, 77.35, 6.5, 5.5, TOWER, 0.15, (52, 56, 62))   # wykusz klatki ponad dachem: plaski dach z attyka (wyzszy daszek nad oknem spocznika)
 doorframe('E', 42.0, 77.0, LND, 3.4, 2.0)                                                            # drzwi tarasowe spocznika 100/210 (otwierane E, szyba 50 HP)
 rail(46.0, 74.0, 46.0, 80.0, LND); rail(42.0, 74.0, 46.0, 74.0, LND); rail(42.0, 80.0, 46.0, 80.0, LND)   # balkon spocznika ze szklana balustrada
 hole_window('E', 40.0, 83.6, 87.0, 1.6, 3.0, 2)                                # okno garazu (wg zdjecia: obok kolumny paneli)
@@ -564,14 +592,14 @@ box(38.2, 86.0, 0.9, 3.0, FL - 0.25, 1.8, (150, 122, 92), 1); box(31.0, 94.0, 0.
 # ---------------------------------------------------------------- pietro
 def bed(x, z, w, d):
     box(x, z, w, d, DK, 0.55, (238, 236, 240), 1); box(x, z, w, d * 0.3, DK + 0.55, 0.15, (214, 170, 76), 0)
-bed(19.4, 66.0, 3.2, 4.0); box(15.9, 64.2, 1.0, 3.6, DK, 2.6, (200, 190, 170), 1)            # sypialnia 2/07: lozko, szafa
-bed(34.5, 66.0, 3.2, 4.0); box(38.1, 64.8, 1.0, 4.6, DK, 2.6, (200, 190, 170), 1)            # sypialnia 2/08
-bed(36.5, 85.0, 3.6, 4.4); box(30.4, 80.7, 2.8, 1.0, DK, 2.6, (200, 190, 170), 1)            # sypialnia rodzicow
+bed(19.4, 66.0, 3.2, 4.0); box(18.1, 70.0, 1.0, 3.6, DK, 1.7, (200, 190, 170), 1)            # sypialnia 2/07: lozko, szafa
+bed(34.5, 66.0, 3.2, 4.0); box(35.9, 70.0, 1.0, 3.6, DK, 1.7, (200, 190, 170), 1)            # sypialnia 2/08
+bed(35.0, 85.0, 2.8, 4.4); box(30.4, 80.7, 2.8, 1.0, DK, 2.6, (200, 190, 170), 1)            # sypialnia rodzicow
 box(31.5, 88.1, 1.6, 0.5, DK, 0.6, (214, 170, 76), 1)                                         # kufer
-box(19.0, 83.0, 4.0, 1.4, DK, 0.6, (248, 248, 250), 1); box(16.1, 78.2, 1.0, 1.6, DK, 0.85, (248, 248, 250), 1)   # lazienka pietra: wanna, umywalka
-box(16.3, 74.8, 0.9, 0.7, DK, 0.45, (248, 248, 250), 1)                                       # WC pietra
-for _bx, _bz in ((16.5, 87.6), (17.5, 88.0), (18.7, 87.6)): box(_bx, _bz, 0.9, 0.8, DK, 0.7, (186, 150, 108), 1)   # kartony w garderobie
-box(15.9, 85.5, 0.6, 3.0, DK, 2.2, (214, 170, 76), 1)                                         # regal w garderobie
+box(19.6, 83.0, 4.0, 1.4, DK, 0.6, (248, 248, 250), 1); box(18.1, 78.2, 1.0, 1.6, DK, 0.85, (248, 248, 250), 1)   # lazienka pietra: wanna, umywalka
+box(18.1, 74.8, 0.9, 0.7, DK, 0.45, (248, 248, 250), 1)                                       # WC pietra
+for _bx, _bz in ((18.1, 87.6), (19.1, 88.0), (20.3, 87.6)): box(_bx, _bz, 0.9, 0.8, DK, 0.7, (186, 150, 108), 1)   # kartony w garderobie
+box(18.0, 85.5, 0.6, 3.0, DK, 1.7, (214, 170, 76), 1)                                         # regal w garderobie
 
 # furtka (1 m w srodku pola 13) i brama: slupki oraz dwa krotkie panele uzupelniajace pole furtki
 _DK, _PL = (50, 56, 62), (182, 180, 174)
@@ -688,9 +716,35 @@ def facade():
             j = i
             while j + 1 < len(ps) and ps[j + 1] == ps[j] + 1 and j + 1 - i < 3: j += 1      # odcinki do 3 pol: pelne pudelka nie znikaja z widoku
             u0, u1 = ps[i] * 2.0, (ps[j] + 1) * 2.0
+            if (UNDER_ROOF(plane, plane, u0, u1) if face in 'WE' else UNDER_ROOF(u0, u1, plane, plane)): top = min(top, EAVE)
+            if face in 'WE' and 74.0 <= u0 and u1 <= 80.0 and plane > 40.5: top = TOWER
             lbox(face, plane, (u0 + u1) / 2, 0, 0.06, u1 - u0, 0, top, PLASTER)
             lbox(face, plane, (u0 + u1) / 2, 0, 0.12, u1 - u0, 0, 0.9, PLINTH)
             i = j + 1
+def knee_and_caps():
+    """pietro: zabudowa pod skosami przy scianach kolankowych (kolizja do linii 1,8 m) i sciany dzialowe przyciete pod polacie"""
+    out = []
+    for e in DECO:
+        if e[0] == 'B' and e[8] & 1 and e[7] == PLC and e[2] >= DK - 0.1:
+            x0, x1 = e[1] - SXM - e[4] / 2, e[1] - SXM + e[4] / 2
+            z0, z1 = e[3] - e[6] / 2, e[3] + e[6] / 2
+            if UNDER_ROOF(x0, x1, z0, z1) and not (x0 >= 35.9 and 74.6 <= z0 and z1 <= 80.1):
+                u = x0
+                while u < x1 - 1e-6:
+                    v = min(x1, u + 0.5); t = min(e[2] + e[5], max(RU(u), RU(v)))
+                    if t > e[2] + 0.05: out.append(('B', (u + v) / 2 + SXM, e[2], e[3], v - u, t - e[2], e[6]) + tuple(e[7:]))
+                    u = v
+                continue
+        out.append(e)
+    DECO[:] = out
+    KN = (232, 230, 226)
+    for side, xa, xb, zr in (('W', 15.3, 17.5, ((61.3, 88.7),)), ('E', 36.4, 38.7, ((61.3, 74.7), (80.0, 88.7)))):
+        n = 5
+        for k in range(n):
+            a_, b_ = xa + (xb - xa) * k / n, xa + (xb - xa) * (k + 1) / n
+            t = min(RU(a_), RU(b_)) if False else max(RU(a_), RU(b_))
+            for z0, z1 in zr: box((a_ + b_) / 2, (z0 + z1) / 2, b_ - a_, z1 - z0, DK, t - DK, KN, 1)
+knee_and_caps()
 facade()
 def thin_walls():
     """mury obrysu grubosci WT (zamiast pelnego pola 2 m): pole muru staje sie wolne, od strony zewnetrznej pas muru WT,
@@ -709,8 +763,15 @@ def thin_walls():
             if dx: x0 = X0 + (2.0 - WT if dx > 0 else 0.0); r = (x0, x0 + WT, Z0, Z0 + 2.0)
             else: z0 = Z0 + (2.0 - WT if dz > 0 else 0.0); r = (X0, X0 + 2.0, z0, z0 + WT)
             WALLS.append((r[0] + SXM, r[1] + SXM, r[2], r[3]))
-            for yb, yt in (((0.0, dk), (dk, top)) if dk > 0 else ((0.0, top),)):
-                box((r[0] + r[1]) / 2, (r[2] + r[3]) / 2, r[1] - r[0], r[3] - r[2], yb, yt - yb, PLC, 1)
+            face = 'E' if dx > 0 else 'W' if dx < 0 else 'S' if dz > 0 else 'N'
+            if x - SX == 20: pieces = [(r[0], r[1], TOWER)]                       # wykusz klatki: do plaskiego dachu
+            elif UNDER_ROOF(r[0], r[1], r[2], r[3]):
+                pieces = roof_pieces(r[0], r[1], 0, top, face) if face in 'NS' else [(r[0], r[1], min(top, EAVE + 0.15))]
+            else: pieces = [(r[0], r[1], top)]
+            for pa, pb, ptop in pieces:
+                for yb, yt in (((0.0, dk), (dk, ptop)) if 0 < dk < ptop else ((0.0, ptop),)):
+                    if face in 'NS': box((pa + pb) / 2, (r[2] + r[3]) / 2, pb - pa, r[3] - r[2], yb, yt - yb, PLC, 1)
+                    else: box((r[0] + r[1]) / 2, (r[2] + r[3]) / 2, r[1] - r[0], r[3] - r[2], yb, yt - yb, PLC, 1)
         if dk > 0: lv.append(D((x - SX, z, x - SX, z), dk))
     for (x, z), dk in WIN_CELLS.items():
         if dk > 0 and not any(o[0] == 'D' and o[1][0] <= x <= o[1][2] and o[1][1] <= z <= o[1][3] for o in lv): lv.append(D((x - SX, z, x - SX, z), dk))
