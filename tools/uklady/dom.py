@@ -67,14 +67,13 @@ def wall(x0, z0, x1, z1):
         for x in range(x0 + SX, x1 + SX + 1): cv[z][x] = '#'
 # obrys domu wg planow: 13 x 15 pol (kolumny 7..19, wiersze 30..44); garaz i wejscie wystaja pod plyta do wiersza 47
 FOOT = lambda x, z: (7 <= x - SX <= 19 and 30 <= z <= 44) or (12 <= x - SX <= 19 and 45 <= z <= 47) or (x - SX == 20 and 38 <= z <= 39)   # z wykuszem klatki na wschodzie
-# budynek gospodarczy 5,80 x 6,00 m (5,80 wzdluz x): 3,10 m od granicy zachodniej, 5,00 m od tylnej; tylna brama 4 m tuz na wschod od niego
-SHW, SHD = 5.80 * K_, 6.00 * K_
-SH_Z0 = ZBW + 5.00 * K_
-for _i in range(3):
-    SH_X0 = XW(SH_Z0) + 3.10 * K_ / COSL
-    SH_Z0 = ZB(SH_X0 + SHW / 2) + 5.00 * K_
-SH_X0 = XW(SH_Z0) + 3.10 * K_ / COSL
-GC0 = int(_m.ceil((SH_X0 + SHW + 0.6 * K_) / 2))                     # tylna brama: 6 pol (4,32 m), skrzydla 2 x 2,0 m
+# tylna brama 4 m: od zachodniego naroznika tylko ok. 1 m zwyklego panelu, potem brama; naprzeciw niej garaz (budynek gospodarczy)
+GC0 = int(_m.ceil((XBW + 1.0 * K_) / 2))                              # 6 pol (4,32 m), skrzydla 2 x 2,0 m
+# budynek gospodarczy (garaz) 5,80 x 6,00 m: 3,10 m od granicy zachodniej, 5,00 m od tylnej; w grze wyrownany do pol 8 x 8 (5,76 x 5,76 m),
+# sciany 0,29 m zajmuja pola obwodu, brama garazowa od polnocy (naprzeciw tylnej bramy), drzwi i okno od poludnia
+SHW, SHD = 16.0, 16.0
+SH_Z0 = 2.0 * round((ZB(2.0 * GC0 + 6.0) + 5.00 * K_) / 2.0)
+SH_X0 = 2.0 * round((XW(SH_Z0) + 3.10 * K_ / COSL) / 2.0)
 GCOLS = range(GC0, GC0 + 6)
 GR = int(ZB(2 * GC0 + 6) // 2)                                        # wiersz tylnego plotu w miejscu bramy
 def INS(c, r):
@@ -120,7 +119,9 @@ dig(12, 44, 13, 44)                                              # front: wejsci
 dig(12, 45, 13, 47)                                              # ganek pod plyta
 dig(14, 44, 19, 47)                                              # garaz: pod plyta, sciany boczne to dekoracje (sa tylko do wysokosci plyty)
 GAPS = [(13, 54, 13, 54, 'x', 'PF'), (14, 54, 19, 54, 'x', 'PW'),             # furtka (bez zmian) naprzeciw drzwi wejsciowych i brama 4 m tuz na prawo: skrzydlo zach. 2/3, wsch. 1/3
-        (GC0 - SX, GR, GC0 + 5 - SX, GR, 'x', 'PN'), (WKC - SX, WKR, WKC - SX, WKR, 'x', 'PFN')]   # tylna furtka jak frontowa, zamknieta na starcie                          # tylna brama panelowa 4 m (dwa rowne skrzydla), za nia droga i spawn Jasnych
+        (GC0 - SX, GR, GC0 + 5 - SX, GR, 'x', 'PN'), (WKC - SX, WKR, WKC - SX, WKR, 'x', 'PFN'),
+        (int(SH_X0 // 2) + 3 - SX, int(SH_Z0 // 2), int(SH_X0 // 2) + 6 - SX, int(SH_Z0 // 2), 'x', 'S'),   # brama garazowa (segmentowa, jak w domu) naprzeciw tylnej bramy
+        (int(SH_X0 // 2) + 3 - SX, int(SH_Z0 // 2) + 7, int(SH_X0 // 2) + 3 - SX, int(SH_Z0 // 2) + 7, 'x', 'D')]   # drzwi garazu od poludnia   # tylna furtka jak frontowa, zamknieta na starcie                          # tylna brama panelowa 4 m (dwa rowne skrzydla), za nia droga i spawn Jasnych
 
 def rects():
     """prostokaty wolnych pol (pasy w wierszach)"""
@@ -198,14 +199,14 @@ TUN_X0, TUN_X1, TUN_Z0, TUN_Z1 = 128.4, 128.4 + 4.0 * K_, -125.6, -125.6 + 2.5 *
 PINE = (121.2, -122.0)
 PAVS = ((119.6, -117.6), (123.2, -117.6))
 MIXP = (121.0, -110.5)
-PVX, PVRZ = 136.0, (-112.0, -106.8)
-LAMP = (101.2, -128.6)
+PVX, PVRZ = SH_X0 + SHW / 2, (SH_Z0 + SHD + 1.6 * K_, SH_Z0 + SHD + 3.4 * K_)   # PV przed garazem (od poludnia)
+LAMP = (2.0 * GC0 - 1.6, 2.0 * GR + 1.0 - 3.6)                               # latarnia na drodze, na zachod od bramy
 LINE_Z = -9.0                                                                 # linia miskantow: od plotu wsch. (z = -9) prostopadle do niego, do sciezki
 BEDS = [(PATHX(_z) + _dx, _z) for _z in (-30.0, -35.0, -40.0, -45.0) for _dx in (7.2, 16.7)]
 SHEDS = [(PATHX(-60.0) + _dx, -60.0) for _dx in (8.0, 15.2)]
 HEAP = (PATHX(-50.0) + 4.5, -50.5)
-RPINE = (PATHX(-4.0) - 9.0, -3.0)
-norect(SH_X0 - 1, SH_Z0 - 1, SH_X0 + SHW + 1, SH_Z0 + SHD + 1)               # budynek gospodarczy
+RPINE = (PATHX(-24.0) - 6.0, -24.0)                                          # mala sosna na srodku, przy linii miskantow i skrzyniach
+norect(SH_X0 - 1, SH_Z0 - 4, SH_X0 + SHW + 1, SH_Z0 + SHD + 4)               # garaz z wjazdem i wejsciem
 norect(GX0 - 1, GZ - 1, GX1 + 1, GZ + 3.0 * K_)                              # przejazd za brama
 norect(TUN_X0 - 1.5, TUN_Z0 - 1.5, 2.0 * WKC + 3.0, TUN_Z1 + 1.5)            # tunel i dojscie od furtki (bez miskantow)
 norect(PINE[0] - 2.5, PINE[1] - 2.5, PINE[0] + 2.5, PINE[1] + 2.5)
@@ -1001,7 +1002,7 @@ for _bx, _bz in BEDS:
         for _j in (-1, 1):
             _px, _pz = _bx + R_(-1.0 + _i * 0.4), _bz + R_(0.22 * _j)
             aell(_px, R_(0.46), _pz, R_(0.13), R_(0.07), R_(0.12), (54, 122, 52))
-            aell(_px + R_(0.05), R_(0.43), _pz + R_(0.06), R_(0.025), R_(0.03), R_(0.025), (226, 30, 40))
+            for _f, (_ox, _oz) in enumerate(((0.06, 0.07), (-0.07, 0.04), (0.02, -0.08))): aell(_px + R_(_ox), R_(0.42), _pz + R_(_oz), R_(0.035), R_(0.042), R_(0.035), (226, 30, 40) if _f != 2 else (240, 70, 60))   # owoce
 # sciezka srodkiem dzialki (wydeptana, rownolegle do plotu wsch.) z trawami ozdobnymi po bokach; kopiec scietych miskantow z paletami, okragla sosna
 _z = PATH_Z0
 while _z < PATH_Z1:
@@ -1023,10 +1024,60 @@ for _i, (_ox, _oz) in enumerate(((-2.6, 1.4), (-1.2, 1.9), (0.4, 2.1))):
     for _k in range(5): abox(HEAP[0] + R_(_ox - 0.48 + _k * 0.24), HEAP[1] + R_(_oz), R_(0.1), R_(0.8), R_(0.14), R_(0.02), (176, 140, 96))
 abox(RPINE[0], RPINE[1], R_(0.2), R_(0.2), 0.0, R_(0.6), (100, 74, 52), 1)
 aell(RPINE[0], R_(1.2), RPINE[1], R_(1.3), R_(1.1), R_(1.2), (40, 86, 54)); aell(RPINE[0] + R_(0.3), R_(1.8), RPINE[1] - R_(0.2), R_(0.9), R_(0.7), R_(0.8), (46, 94, 58))
-# budynek gospodarczy 5,80 x 6,00 m, sciany ok. 2,4 m, dach dwuspadowy; drzwi i okno od strony ogrodu (poludnie)
-_shx, _shz = SH_X0 + SHW / 2 - SXM, SH_Z0 + SHD / 2
-box(_shx, _shz, SHW, SHD, 0.0, R_(2.4), (232, 226, 214), 1); gable(_shx, _shz, SHW + R_(0.4), SHD + R_(0.4), R_(2.4), R_(1.1), 1, ROOF)
-lbox('S', SH_Z0 + SHD, _shx + R_(1.4), 0.0, 0.06, R_(0.9), 0.0, R_(2.0), (70, 50, 40)); lbox('S', SH_Z0 + SHD, _shx - R_(1.3), 0.0, 0.06, R_(1.0), R_(1.0), R_(0.8), (150, 190, 220))
+# garaz (budynek gospodarczy): sciany na polach obwodu (z kolizja), otwory: brama garazowa od pln. (pola 5-8), drzwi od pld. (pole 6), okno od pld. (pola 2-3)
+GW, SHH, SHC = 0.8, R_(2.4), (232, 226, 214)
+_c0, _r0 = int(SH_X0 // 2), int(SH_Z0 // 2)
+def shwall(axis, fixed, a, b, holes=()):
+    """sciana garazu wzdluz osi (x: stale z, z: stale x) przez pola a..b, z pominieciem pol w holes"""
+    for c in range(a, b + 1):
+        if c in holes: continue
+        if axis == 'x': abox(2.0 * c + 1.0, fixed, 2.0, GW, 0.0, SHH, SHC, 1)
+        else: abox(fixed, 2.0 * c + 1.0, GW, 2.0, 0.0, SHH, SHC, 1)
+shwall('x', SH_Z0 + GW / 2, _c0, _c0 + 7, holes=(_c0 + 3, _c0 + 4, _c0 + 5, _c0 + 6))      # polnocna z brama
+shwall('x', SH_Z0 + SHD - GW / 2, _c0, _c0 + 7, holes=(_c0 + 3, _c0 + 5, _c0 + 6))       # poludniowa z drzwiami i oknem
+shwall('z', SH_X0 + GW / 2, _r0, _r0 + 7); shwall('z', SH_X0 + SHW - GW / 2, _r0, _r0 + 7)
+for _cc in (_c0 + 5, _c0 + 6):                                                               # okno: podmurowka, nadproze, szyba (rozbijalna)
+    abox(2.0 * _cc + 1.0, SH_Z0 + SHD - GW / 2, 2.0, GW, 0.0, R_(1.0), SHC, 1); abox(2.0 * _cc + 1.0, SH_Z0 + SHD - GW / 2, 2.0, GW, R_(1.9), SHH - R_(1.9), SHC, 1)
+abox(2.0 * (_c0 + 6), SH_Z0 + SHD - GW / 2, 4.0, 0.1, R_(1.0), R_(0.9), (150, 190, 220), 4)
+abox(2.0 * (_c0 + 6), SH_Z0 + SHD - GW / 2, 4.2, GW + 0.1, R_(1.0) - 0.08, 0.08, (60, 64, 72)); abox(2.0 * (_c0 + 6), SH_Z0 + SHD - GW / 2, 0.1, GW + 0.1, R_(1.0), R_(0.9), (60, 64, 72))
+abox(2.0 * (_c0 + 3) + 1.0, SH_Z0 + SHD - GW / 2, 2.0, GW, R_(2.1), SHH - R_(2.1), SHC)   # nadproze drzwi (bez kolizji - nie zajmuje pola)
+abox(2.0 * (_c0 + 3) + 4.0, SH_Z0 + GW / 2, 8.0, GW, R_(2.15), SHH - R_(2.15), SHC)   # nadproze bramy
+gable(SH_X0 + SHW / 2 - SXM, SH_Z0 + SHD / 2, SHW + R_(0.4), SHD + R_(0.4), SHH, R_(1.1), 1, ROOF)
+abox(SH_X0 + SHW / 2, SH_Z0 + SHD / 2, SHW - 2 * GW, SHD - 2 * GW, 0.0, 0.1, (150, 150, 146))   # posadzka betonowa
+# warsztat przy scianie zachodniej: stol warsztatowy (stalowy, ciemny blat), imadlo, tablica z narzedziami, polka z pudlami
+_wx = SH_X0 + GW + R_(0.32)
+_wz0, _wz1 = SH_Z0 + GW + R_(0.4), SH_Z0 + SHD - GW - R_(0.6)
+abox(_wx, (_wz0 + _wz1) / 2, R_(0.62), _wz1 - _wz0, R_(0.86), R_(0.05), (54, 56, 60), 1)
+for _lz in (_wz0 + 0.3, _wz1 - 0.3): abox(_wx, _lz, R_(0.55), 0.12, 0.0, R_(0.86), (110, 112, 118))
+abox(_wx, (_wz0 + _wz1) / 2, R_(0.55), _wz1 - _wz0 - 0.6, R_(0.18), R_(0.03), (110, 112, 118))
+abox(_wx + R_(0.12), _wz0 + R_(0.5), R_(0.18), R_(0.14), R_(0.91), R_(0.12), (40, 90, 160)); abox(_wx + R_(0.2), _wz0 + R_(0.5), R_(0.06), R_(0.2), R_(0.96), R_(0.03), (180, 182, 186))   # imadlo
+abox(SH_X0 + GW + 0.03, (_wz0 + _wz1) / 2, 0.04, _wz1 - _wz0, R_(1.05), R_(0.9), (206, 206, 200))      # perforowana tablica
+_tx = SH_X0 + GW + 0.1
+for _k, (_dz, _y, _h, _d, _c) in enumerate(((0.3, 1.5, 0.3, 0.04, (150, 110, 70)), (0.32, 1.75, 0.04, 0.12, (60, 60, 64)), (0.7, 1.35, 0.25, 0.03, (200, 30, 30)),
+                                             (0.85, 1.35, 0.25, 0.03, (230, 190, 30)), (1.0, 1.35, 0.25, 0.03, (40, 120, 200)), (1.3, 1.25, 0.5, 0.25, (190, 192, 196)),
+                                             (1.3, 1.65, 0.14, 0.06, (20, 20, 22)), (1.7, 1.4, 0.22, 0.05, (170, 172, 178)), (1.85, 1.4, 0.18, 0.04, (170, 172, 178)),
+                                             (2.0, 1.4, 0.14, 0.03, (170, 172, 178)), (2.35, 1.3, 0.22, 0.16, (230, 120, 20)), (2.35, 1.52, 0.1, 0.06, (40, 40, 44)))):
+    abox(_tx, _wz0 + R_(_dz), 0.12, R_(_d), R_(_y), R_(_h), _c)                                         # mlotek, pila, srubokrety, klucze, wiertarka
+abox(SH_X0 + GW + R_(0.15), (_wz0 + _wz1) / 2, R_(0.3), _wz1 - _wz0, R_(2.05), R_(0.03), (190, 192, 196))   # polka
+for _k in range(4): abox(SH_X0 + GW + R_(0.15), _wz0 + R_(0.35 + _k * 0.6), R_(0.28), R_(0.4), R_(2.08), R_(0.25), ((60, 110, 180), (200, 60, 40), (90, 90, 96), (230, 190, 40))[_k])
+# Fiat 500 (mietowy) przy scianie wschodniej, przodem do bramy (pln.): 3,57 x 1,63 x 1,49 m
+MINT, CHR, GLS, TYR = (156, 214, 196), (208, 212, 216), (40, 52, 62), (22, 22, 24)
+_fx, _fz = SH_X0 + SHW - GW - R_(0.25) - R_(0.82), SH_Z0 + SHD / 2
+for _sx in (-1, 1):
+    for _sz in (-1, 1):
+        aell(_fx + _sx * R_(0.7), R_(0.29), _fz + _sz * R_(1.15), R_(0.09), R_(0.29), R_(0.29), TYR); aell(_fx + _sx * R_(0.74), R_(0.29), _fz + _sz * R_(1.15), R_(0.05), R_(0.17), R_(0.17), CHR)
+abox(_fx, _fz, R_(1.56), R_(3.0), R_(0.22), R_(0.5), MINT, 1)                                    # nadwozie
+aell(_fx, R_(0.55), _fz - R_(1.45), R_(0.78), R_(0.33), R_(0.32), MINT); aell(_fx, R_(0.55), _fz + R_(1.45), R_(0.78), R_(0.33), R_(0.28), MINT)   # zaokraglony przod i tyl
+aell(_fx, R_(0.72), _fz - R_(1.05), R_(0.76), R_(0.16), R_(0.6), MINT)                           # maska
+aell(_fx, R_(1.06), _fz + R_(0.25), R_(0.72), R_(0.43), R_(1.15), GLS)                           # szyby
+abox(_fx, _fz + R_(0.3), R_(1.3), R_(1.45), R_(1.36), R_(0.12), MINT)                           # dach
+for _sx in (-1, 1):
+    aell(_fx + _sx * R_(0.52), R_(0.72), _fz - R_(1.62), R_(0.11), R_(0.11), R_(0.05), CHR); aell(_fx + _sx * R_(0.52), R_(0.72), _fz - R_(1.65), R_(0.08), R_(0.08), R_(0.03), (248, 248, 236))   # okragle reflektory
+    aell(_fx + _sx * R_(0.55), R_(0.82), _fz + R_(1.66), R_(0.07), R_(0.1), R_(0.03), (200, 24, 30))            # lampy tylne
+    aell(_fx + _sx * R_(0.82), R_(0.95), _fz - R_(0.45), R_(0.06), R_(0.05), R_(0.1), MINT)                    # lusterka
+abox(_fx, _fz - R_(1.72), R_(1.4), R_(0.08), R_(0.25), R_(0.14), CHR); abox(_fx, _fz + R_(1.72), R_(1.4), R_(0.08), R_(0.25), R_(0.14), CHR)   # zderzaki
+abox(_fx, _fz - R_(1.7), R_(0.5), R_(0.04), R_(0.55), R_(0.03), CHR); aell(_fx, R_(0.6), _fz - R_(1.73), R_(0.05), R_(0.05), R_(0.02), (200, 30, 40))   # wasy i znaczek
+
 
 # ---- nawierzchnie: ulica (asfalt) przed plotem i polna droga za tylna brama
 box((2.0 * XLO + 2.0 * XHI) / 2 - SXM, (110.0 + 2.0 * (ZHI - 1)) / 2, 2.0 * (XHI - XLO - 2), 2.0 * (ZHI - 56), 0.0, 0.02, (88, 90, 94))
@@ -1209,7 +1260,7 @@ def _shift(L):
 JROW = max(ZLO + 2, GR - 4)
 LAYOUT = _shift(U(name='Dom', w=W_, h=H_, real=S_V,
   t=_sh((15, 60, 19, 60)),   # start Ciemnych naprzeciw bramy (furtka - pole 13 - tylko dla najblizszego)
-  j=(GC0, JROW, GC0 + 5, JROW), a=_sh((8, 33, 10, 36)), b=(19, 13, 23, 15), au=0, bu=0, jk=0, slack=120,   # Jasni startuja za tylna brama (1:1, ok. 90 m od ulicy): przewage Ciemnych wyrowna balans (odlozony)
+  j=(GC0 - 2, JROW, GC0 + 3, JROW), a=_sh((8, 33, 10, 36)), b=(19, 13, 23, 15), au=0, bu=0, jk=0, slack=120,   # Jasni startuja za tylna brama (1:1, ok. 90 m od ulicy): przewage Ciemnych wyrowna balans (odlozony)
  
   dig=rects(), wall=[], lv=lv, ladders=[], doors=[_sh(d[:4]) + tuple(d[4:]) for d in DOORS], windows=WINDOWS,
   A=[((13 + SX, 42), (10 + SX, 33)), ((13 + SX, 41), (9 + SX, 35))], B=[((19, 40), (19, 20)), ((XL(34) + 5, 34), (20, 17))], mid=(13 + SX, 41),

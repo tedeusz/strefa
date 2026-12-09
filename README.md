@@ -6,6 +6,15 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.24
+
+Rezydencja (pozostałe mapy bez zmian):
+
+- Tylna brama i latarnia przesunięte mocno na zachód: od zachodniego narożnika tylko ok. 1 m zwykłego panelu, potem brama – naprzeciw garażu. Start Jaśnich na drodze za bramą.
+- Budynek gospodarczy to garaż do wejścia: od północy segmentowa brama garażowa (zamknięta na starcie, jak w domu) naprzeciw tylnej bramy, od południa prawdziwe drzwi i okno (do rozbicia). W środku przy ścianie zachodniej warsztat (stół z imadłem, tablica z narzędziami, półka), przy wschodniej miętowy Fiat 500.
+- Dwa rzędy paneli PV stoją przed garażem, od jego południowej strony.
+- Mała sosna na środku, przy linii miskantów i skrzyniach z truskawkami; na krzaczkach truskawek są owoce.
+
 ## Nowości w 2.14.23
 
 Rezydencja (pozostałe mapy bez zmian):
