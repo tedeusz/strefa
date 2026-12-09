@@ -6,6 +6,12 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.28
+
+- Boty współpracują dymem: ciemny z bombą (albo kolega obok niego) pod ostrzałem przy strefie rzuca dymny między siebie a strzelającego i podkłada bombę w dymie. Ciemni częściej kupują dymne.
+- Boty odcinają widok snajperowi: gdy strzela do nich ktoś z karabinem snajperskim z daleka, rzucają dym w połowie drogi.
+- Luneta: po strzale z AWP/Scouta wraca do wybranego stopnia przybliżenia (także 2. stopnia), a nie do widoku bez lunety. Prawy przycisk w trakcie przeładowania zamka zmienia stopień, do którego luneta wróci. Zmiana broni nadal resetuje lunetę.
+
 ## Nowości w 2.14.27
 
 Rezydencja (pozostałe mapy bez zmian):

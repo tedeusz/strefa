@@ -638,6 +638,67 @@ static void botSmoke(int i, int target)
     }
 }
 
+static int coverSmokes[2];                              /* licznik (testy): dym pod podkladanie, dym na snajpera */
+/* rzut dymnego w punkt (luk pod sufitem); 1, gdy rzucil */
+static int botThrowSmokeAt(int i, V3 to)
+{
+    Bot *b = &bots[i];
+    V3 from, d, fwd;
+    float T;
+    int k;
+    for (k = 0; k < MAX_NADES; k++)
+        if (!flying[k].live) break;
+    if (k == MAX_NADES) return 0;
+    fwd = norm(v3(to.x - b->pos.x, 0, to.z - b->pos.z));
+    from = add(add(b->pos, v3(0, 1.55f, 0)), mul(fwd, 0.35f));
+    to.y += 0.1f;
+    d = sub(to, from);
+    T = underCeiling(from.y, d.y, clampf(flatDist(from, to) / 13.0f, 0.35f, 1.4f));
+    flying[k].live = 1; flying[k].type = 2;
+    flying[k].p = from;
+    flying[k].v = v3(d.x / T, d.y / T + 7.0f * T, d.z / T);
+    flying[k].fuse = T + 0.1f;
+    flying[k].spin = 0;
+    b->smoke = 0;
+    b->aimYaw = atan2f(fwd.x, -fwd.z);
+    if (b->cool < 0.8f) b->cool = 0.8f;
+    soundAt(b->pos, S_SLASH, 0.7f, VOICE_RANGE);
+    return 1;
+}
+/* czy przeciwnik (bot albo gracz) trzyma karabin snajperski */
+static int holdsSniper(int id)
+{
+    if (id == PLAYER) return WEAP[weapon].kind == K_SNIPER;
+    return bots[id].pri >= 0 && WEAP[bots[id].pri].kind == K_SNIPER;
+}
+/* wspolpraca dymem: (1) Ciemni pod ostrzalem przy podkladaniu - dym na miejsce podkladania (nosiciel sam albo kolega obok niego),
+ * nosiciel podklada w chmurze; (2) kazdy pod ogniem snajpera z daleka - dym w pol drogi, odcina mu widok */
+static void botCoverSmoke(int i, int target, int hit)
+{
+    Bot *b = &bots[i];
+    V3 threat, spot;
+    int have = target >= 0 || hit, c;
+    if (!b->smoke || phase != PH_LIVE || hands[i].wind > 0 || hands[i].pick > 0 || !have) return;
+    threat = target >= 0 ? posOf(target) : b->last;
+    if (b->side == SIDE_DARK && bombState == BOMB_CARRIED && (c = bombCarrier) >= 0 && aliveOf(c)) {
+        V3 cp = posOf(c);
+        int carrierFire = c == i ? have : (c != PLAYER && (bots[c].target >= 0 || bots[c].hide > 0));
+        if (carrierFire && siteNear(cp) >= 0 && flatDist(cp, siteCenter(siteNear(cp))) < 9.0f && flatDist(b->pos, cp) < 12.0f) {
+            V3 dir = norm(v3(threat.x - cp.x, 0, threat.z - cp.z));
+            spot = add(cp, mul(dir, 1.2f));
+            if (cloudAt(spot, 1.5f) < 0 && botThrowSmokeAt(i, spot)) { coverSmokes[0]++; return; }
+        }
+    }
+    if (target >= 0 && holdsSniper(target) && flatDist(b->pos, threat) > 18.0f) {
+        V3 dir = sub(threat, b->pos);
+        float dd = flatDist(b->pos, threat), go = dd * 0.4f < 16.0f ? dd * 0.4f : 16.0f;
+        dir = norm(v3(dir.x, 0, dir.z));
+        spot = add(b->pos, mul(dir, go));
+        spot.y = b->pos.y;
+        if (cloudAt(spot, 2.0f) < 0 && botThrowSmokeAt(i, spot)) coverSmokes[1]++;
+    }
+}
+
 /* ---------------------------------------------------------------- rotacja obroncow */
 /* na moim bombsite cisza i nikogo, a na drugim walka i przeciwnicy na radarze: przenosze sie tam */
 static void botRotate(int i, float dt)
@@ -1162,10 +1223,14 @@ static void updateBots(float dt)
             if ((b->reload && frand() < 0.65f) || (b->hp < b->lasthp && b->hp < 60.0f && frand() < 0.45f))
                 botHide(i, target >= 0 ? posOf(target) : b->last);
         }
-        b->reload = 0;
-        b->lasthp = b->hp;
-        if (heard) b->hide = 0;
-        botSmoke(i, target);
+        {
+            int hitNow = b->hp < b->lasthp;
+            b->reload = 0;
+            b->lasthp = b->hp;
+            if (heard) b->hide = 0;
+            botSmoke(i, target);
+            botCoverSmoke(i, target, hitNow);
+        }
         if (botMelee(i, target, dt)) {
             /* walczy wrecz */
         } else if (botItems(i, target, dt)) {

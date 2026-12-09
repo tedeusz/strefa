@@ -195,6 +195,7 @@ static void botBuy(Bot *b)
     }
     if (b->side == SIDE_LIGHT && !b->kit && b->money >= KIT_PRICE) { b->money -= KIT_PRICE; b->kit = 1; }
     if (b->side == SIDE_LIGHT && !b->smoke && b->money >= WEAP[W_SMOKE].price) { b->money -= WEAP[W_SMOKE].price; b->smoke = 1; }
+    if (b->side == SIDE_DARK && !b->smoke && b->money >= WEAP[W_SMOKE].price + 200 && rand() % 100 < 70) { b->money -= WEAP[W_SMOKE].price; b->smoke = 1; }   /* Ciemni: dym na podkladanie bomby i na snajpera */
 }
 
 /* ---------------------------------------------------------------- runda */

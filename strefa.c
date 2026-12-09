@@ -2044,8 +2044,8 @@ static void updatePlayer(float dt)
         if (throwT <= 0 && !nade[weapon - W_HE]) { selectWeapon(bestGun()); lastWeapon = W_KNIFE; }
     } else {
         if (mousePressedR && WEAP[weapon].zoom && reloadT <= 0) {
-            zoom = (zoom + 1) % (WEAP[weapon].zoom + 1);
-            rezoom = 0;
+            if (rezoom && shootCool > 0) rezoom = (rezoom + 1) % (WEAP[weapon].zoom + 1);   /* w trakcie przeladowania zamka: zmienia tylko stopien, do ktorego luneta wroci */
+            else { zoom = (zoom + 1) % (WEAP[weapon].zoom + 1); rezoom = 0; }
             play(S_CLICK, 0.3f);
         }
         if (!frozen && (mousePressed || (mouseDown && WEAP[weapon].automatic))) fire(moving);
