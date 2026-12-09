@@ -6,6 +6,14 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.20
+
+Rezydencja (pozostałe mapy bez zmian):
+
+- Start Ciemnych przesunięty na wschód, naprzeciw bramy wjazdowej – boty nie kłębią się już przy furtce, do furtki ma najbliżej najwyżej jeden.
+- Furtka była zwężona przez słupki stojące wewnątrz przejścia; słupki są teraz na krawędziach, przejście ma całą szerokość.
+- Bramy i furtki (przód i tył) mają wysokość panelu z cokołem (ok. 1,78 m), równo z płotem; słupki też.
+
 ## Nowości w 2.14.19
 
 Rezydencja (pozostałe mapy bez zmian):

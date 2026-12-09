@@ -302,7 +302,7 @@ static void doorsBuild(void)
         { float rf = decoRoofAt(d->cx, d->cz, d->y + 2.0f); if (rf < wall) wall = rf; }       /* pod dachem poddasza: nadproze konczy sie pod polacia */
         { float cap = (e->fl & 32) ? (d->sect ? 6.0f : 5.8f) * MSC : (d->sect ? 4.6f : 3.4f);       /* 32: wysokie drzwi (Rezydencja w skali domu) */
           d->h = wall - d->y < cap ? wall - d->y : cap; }  /* wysokosc skrzydla liczona od progu (drzwi pod stropem/dachem nie przebijaja go) */
-        if (d->kind == 2) { d->h = MSC < 1.0f ? 1.55f : 2.12f; wall = d->y + d->h; d->swing = (e->fl & 64) ? 1.0f : -1.0f; }   /* 64: brama w plocie tylnym - otwiera sie na poludnie (do ogrodu) */          /* brama panelowa: wysokosc plotu, otwiera sie do wewnatrz, bez nadproza */
+        if (d->kind == 2) { d->h = MSC < 1.0f ? 1.78f : 2.12f; wall = d->y + d->h; d->swing = (e->fl & 64) ? 1.0f : -1.0f; }   /* 64: brama w plocie tylnym - otwiera sie na poludnie (do ogrodu) */          /* brama panelowa: wysokosc plotu, otwiera sie do wewnatrz, bez nadproza */
         base = d->y + d->h;
         if (wall > base + 0.05f && nbox < MAX_BOX - 2 * DOOR_SEG - 2) {            /* nadproze */
             Box *b = &boxes[nbox++];

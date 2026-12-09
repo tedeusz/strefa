@@ -823,16 +823,11 @@ for _bx, _bz in ((18.1, 87.6), (19.1, 88.0), (20.3, 87.6)): box(_bx, _bz, 0.9, 0
 box(18.0, 85.5, 0.6, 3.0, DK, 1.7, (214, 170, 76), 1)                                         # regal w garderobie
 
 human_scale(_HS0)
-# furtka (1 m w srodku pola 13) i brama: slupki oraz dwa krotkie panele uzupelniajace pole furtki
-_DK, _PL = (50, 56, 62), (182, 180, 174)
-for _px in (26.25, 27.75, 28.0): box(_px, 109.0, 0.10, 0.10, 0.0, 2.2, (40, 44, 50), 1)          # slupki furtki 1,5 m
-for _sx in (26.125, 27.875):
-    box(_sx, 109.0, 0.25, 0.14, 0.0, 0.30, _PL); box(_sx, 109.0, 0.25, 0.05, 2.06, 0.06, (44, 48, 54)); box(_sx, 109.0, 0.25, 0.05, 0.34, 0.06, (44, 48, 54))
-    for _fy in (0.92, 1.40, 1.88): box(_sx, 109.0, 0.25, 0.045, _fy, 0.035, (66, 72, 78))
-    box(_sx, 109.0, 0.012, 0.012, 0.40, 1.72, _DK)
+# furtka (cale pole 13 = 0,72 m): slupki na krawedziach pola (nie zwezaja przejscia), wysokosc jak panel z cokolem
+for _px in (26.0 + 0.05, 28.0 - 0.05): box(_px, 109.0, 0.10, 0.10, 0.0, (0.25 + 1.53 + 0.1) * K_, (40, 44, 50), 1)
 
 # brama frontowa 4 m (pola 14-19 = 4,32 m): slupki po bokach skrzydel (2/3 + 1/3)
-_GPOST = (0.25 + 1.55 + 0.1) * K_
+_GPOST = (0.25 + 1.53 + 0.1) * K_
 for _px in (28.0 + 0.22, 40.0 - 0.22): box(_px, 109.0, 0.44, 0.1 * K_, 0.0, _GPOST, (40, 44, 50), 1)
 # ---- pojemniki na odpady (240 l: 0,58 x 0,73 x 1,07 m) rzedem przy wschodnim plocie, tuz za brama wjazdowa: 3 brazowe, 2 czarne, zolty, zielony
 for _i, _c in enumerate(((126, 66, 46), (126, 66, 46), (126, 66, 46), (46, 48, 52), (46, 48, 52), (232, 194, 40), (52, 120, 66))):   # kolory wg zdjecia (brazowe przy bramie)
@@ -881,7 +876,7 @@ for _k in range(6): abox(LAMP[0] + R_(0.12 * _k), LAMP[1], R_(0.14), R_(0.08), R
 aell(LAMP[0] + R_(0.78), R_(6.15), LAMP[1], R_(0.2), R_(0.1), R_(0.14), (90, 92, 96)); aell(LAMP[0] + R_(0.8), R_(6.08), LAMP[1], R_(0.14), R_(0.06), R_(0.1), (255, 246, 210))
 # tylna furtka: slupki jak z przodu
 _wx0 = 2.0 * WKC; _wz = 2.0 * WKR + 1.0
-for _px in (_wx0 + 0.05, _wx0 + 2.0 - 0.05): abox(_px, _wz, 0.10, 0.10, 0.0, 2.2, (40, 44, 50), 1)
+for _px in (_wx0 + 0.05, _wx0 + 2.0 - 0.05): abox(_px, _wz, 0.10, 0.10, 0.0, _GPOST, (40, 44, 50), 1)
 # dwie pelne palety kostki brukowej azurowej (foliowane, niebiesko-biala tasma bez napisow) i kilka luzem
 for _px, _pz in PAVS:
     abox(_px, _pz, R_(1.2), R_(1.0), 0.0, R_(0.14), (180, 150, 104), 1)
@@ -1170,7 +1165,8 @@ def _shift(L):
     return L
 JROW = max(ZLO + 2, GR - 4)
 LAYOUT = _shift(U(name='Dom', w=W_, h=H_, real=S_V,
-  t=_sh((12, 60, 16, 60)), j=(GC0, JROW, GC0 + 5, JROW), a=_sh((8, 33, 10, 36)), b=(19, 13, 23, 15), au=0, bu=0, jk=0, slack=120,   # Jasni startuja za tylna brama (1:1, ok. 90 m od ulicy): przewage Ciemnych wyrowna balans (odlozony)
+  t=_sh((15, 60, 19, 60)),   # start Ciemnych naprzeciw bramy (furtka - pole 13 - tylko dla najblizszego)
+  j=(GC0, JROW, GC0 + 5, JROW), a=_sh((8, 33, 10, 36)), b=(19, 13, 23, 15), au=0, bu=0, jk=0, slack=120,   # Jasni startuja za tylna brama (1:1, ok. 90 m od ulicy): przewage Ciemnych wyrowna balans (odlozony)
  
   dig=rects(), wall=[], lv=lv, ladders=[], doors=[_sh(d[:4]) + tuple(d[4:]) for d in DOORS], windows=WINDOWS,
   A=[((13 + SX, 42), (10 + SX, 33)), ((13 + SX, 41), (9 + SX, 35))], B=[((19, 40), (19, 20)), ((XL(34) + 5, 34), (20, 17))], mid=(13 + SX, 41),
