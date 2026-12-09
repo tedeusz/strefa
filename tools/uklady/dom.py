@@ -121,7 +121,7 @@ dig(14, 44, 19, 47)                                              # garaz: pod pl
 GAPS = [(13, 54, 13, 54, 'x', 'PF'), (14, 54, 19, 54, 'x', 'PW'),             # furtka (bez zmian) naprzeciw drzwi wejsciowych i brama 4 m tuz na prawo: skrzydlo zach. 2/3, wsch. 1/3
         (GC0 - SX, GR, GC0 + 5 - SX, GR, 'x', 'PN'), (WKC - SX, WKR, WKC - SX, WKR, 'x', 'PFN'),
         (int(SH_X0 // 2) + 2 - SX, int(SH_Z0 // 2), int(SH_X0 // 2) + 5 - SX, int(SH_Z0 // 2), 'x', 'S'),   # brama garazowa (segmentowa, jak w domu) naprzeciw tylnej bramy
-        (int(SH_X0 // 2) + 3 - SX, int(SH_Z0 // 2) + 7, int(SH_X0 // 2) + 3 - SX, int(SH_Z0 // 2) + 7, 'x', 'D')]   # drzwi garazu od poludnia   # tylna furtka jak frontowa, zamknieta na starcie                          # tylna brama panelowa 4 m (dwa rowne skrzydla), za nia droga i spawn Jasnych
+        (int(SH_X0 // 2) + 7 - SX, int(SH_Z0 // 2) + 6, int(SH_X0 // 2) + 7 - SX, int(SH_Z0 // 2) + 6, 'z', 'D')]   # drzwi garazu w scianie wschodniej (blizej poludnia)   # tylna furtka jak frontowa, zamknieta na starcie                          # tylna brama panelowa 4 m (dwa rowne skrzydla), za nia droga i spawn Jasnych
 
 def rects():
     """prostokaty wolnych pol (pasy w wierszach)"""
@@ -204,7 +204,7 @@ LAMP = (2.0 * GC0 - 6.0, 2.0 * GR + 1.0 - 4.2)                               # l
 LINE_Z = -9.0                                                                 # linia miskantow: od plotu wsch. (z = -9) prostopadle do niego, do sciezki
 BEDS = [(PATHX(_z) + _dx, _z) for _z in (-30.0, -35.0, -40.0, -45.0) for _dx in (7.2, 16.7)]
 SHEDS = [(PATHX(-60.0) + _dx, -60.0) for _dx in (8.0, 15.2)]
-HEAP = (PATHX(-50.0) + 4.5, -50.5)
+HEAP = (PATHX(-50.0) + 11.5, -50.5)                                          # kopiec miskantow obok sciezki
 RPINE = (PATHX(-24.0) - 6.0, -24.0)                                          # mala sosna na srodku, przy linii miskantow i skrzyniach
 norect(SH_X0 - 1, SH_Z0 - 4, SH_X0 + SHW + 1, SH_Z0 + SHD + 4)               # garaz z wjazdem i wejsciem
 norect(GX0 - 1, GZ - 1, GX1 + 1, GZ + 3.0 * K_)                              # przejazd za brama
@@ -215,8 +215,24 @@ norect(PVX - 6.5, PVRZ[0] - 3.0, PVX + 6.5, PVRZ[1] + 3.0)
 for _bx, _bz in BEDS: norect(_bx - 4.6, _bz - 2.5, _bx + 4.6, _bz + 2.5)
 for _sx, _sz in SHEDS: norect(_sx - 3.8, _sz - 4.5, _sx + 3.8, _sz + 4.5)
 norect(HEAP[0] - 3.5, HEAP[1] - 3.0, HEAP[0] + 3.5, HEAP[1] + 3.0); norect(RPINE[0] - 3.0, RPINE[1] - 3.0, RPINE[0] + 3.0, RPINE[1] + 3.0)
-_z = PATH_Z0
-while _z < PATH_Z1: norect(PATHX(_z) - 2.0, _z - 0.5, PATHX(_z) + 2.0, _z + 0.5); _z += 1.0   # sciezka bez przedmiotow
+# polna sciezka (bez trawy) wg szkicu: od Vectry przez pergole, prosto na polnoc miedzy placem zabaw a basenem, miedzy mala sosna a koncem
+# linii miskantow, dalej prosto wzdluz skrzyn, za linia domkow narzedziowych lagodnym lukiem do tylnej furtki (pln.-wsch.)
+FIELD_PTS = [(78.5, 62.8), (75.0, 62.6), (71.5, 60.5), (71.6, 56.0), (74.5, 42.0), (78.8, 26.0), (82.0, 6.0), (85.6, -22.0),
+             (PATHX(-45.0), -45.0), (PATHX(-64.0), -66.0), (108.0, -84.0), (126.0, -101.0), (142.0, -113.0), (149.0, -119.5), (2.0 * WKC + 1.0, -124.6)]
+def _crs(pts, step=0.8):
+    """gladka krzywa (Catmull-Rom) przez punkty, probki co ok. step"""
+    out = []
+    P = [pts[0]] + pts + [pts[-1]]
+    for i in range(1, len(P) - 2):
+        p0, p1, p2, p3 = P[i - 1], P[i], P[i + 1], P[i + 2]
+        n = max(2, int(math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / step))
+        for k in range(n):
+            t = k / n; t2, t3 = t * t, t * t * t
+            out.append(tuple(0.5 * ((2 * p1[j]) + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3) for j in (0, 1)))
+    out.append(pts[-1])
+    return out
+FIELD = _crs(FIELD_PTS)
+for _fx, _fz in FIELD: norect(_fx - 1.8, _fz - 1.8, _fx + 1.8, _fz + 1.8)          # sciezka bez przedmiotow
 # ogrodzenie: pola K (kolizja) na granicach dzialki i plotach sasiadow; panele 2,5 m rysuja dekoracje 'F' (nizej)
 for _c, _r in FENCE: _OCC.add((_c, _r)); P.append((_c, _r, 'K', 0))          # zawsze (takze przy bramie, mimo NOPROP)
 # przejscie po prawej stronie domu: zarosniete miskantami przy plocie, czarna Vectra (4,8 x 1,8 m) przy plocie z miskantow, przodem na polnoc
@@ -1003,21 +1019,19 @@ for _bx, _bz in BEDS:
             _px, _pz = _bx + R_(-1.0 + _i * 0.4), _bz + R_(0.22 * _j)
             aell(_px, R_(0.46), _pz, R_(0.13), R_(0.07), R_(0.12), (54, 122, 52))
             for _f, (_ox, _oz) in enumerate(((0.06, 0.07), (-0.07, 0.04), (0.02, -0.08))): aell(_px + R_(_ox), R_(0.42), _pz + R_(_oz), R_(0.035), R_(0.042), R_(0.035), (226, 30, 40) if _f != 2 else (240, 70, 60))   # owoce
-# sciezka srodkiem dzialki (wydeptana, rownolegle do plotu wsch.) z trawami ozdobnymi po bokach; kopiec scietych miskantow z paletami, okragla sosna
-_z = PATH_Z0
-while _z < PATH_Z1:
-    abox(PATHX(_z), _z + 0.5, R_(0.6), 1.05, 0.0, 0.025, (120, 98, 72)); _z += 1.0
-_k = 0
-_z = PATH_Z0 + 6.0
-while _z < PATH_Z1 - 4.0:
+# polna sciezka (ziemia, bez trawy, szer. ok. 1 m) od Vectry przez pergole do tylnej furtki; trawy ozdobne po bokach na srodku dzialki;
+# kopiec scietych miskantow z paletami, mala sosna
+for _fx, _fz in FIELD: abox(_fx, _fz, R_(1.0), R_(1.0), 0.0, 0.07, (126, 102, 74))   # nad trawnikiem (trawa na 0,012 m)
+for _i in range(6, len(FIELD) - 6, 11):
+    _fx, _fz = FIELD[_i]; _nx, _nz = FIELD[_i + 1]
+    _l = max(math.hypot(_nx - _fx, _nz - _fz), 1e-3); _ox, _oz = -(_nz - _fz) / _l, (_nx - _fx) / _l
+    if not (-90.0 < _fz < 20.0): continue
     for _sg in (-1, 1):
-        _k += 1
-        if (_k * 5) % 3 == 0: continue
-        _px = PATHX(_z) + _sg * R_(1.1 + 0.2 * (_k % 3))
-        if any(abs(_px - _bx) < R_(1.6) and abs(_z - _bz) < R_(1.0) for _bx, _bz in BEDS): continue
-        aell(_px, R_(0.35), _z, R_(0.4), R_(0.5), R_(0.4), (184, 160, 110))
-        for _j in range(4): aell(_px + R_(0.15 * (_j - 1.5)), R_(0.95 + 0.08 * (_j % 2)), _z + R_(0.1 * (1 if _j % 2 else -1)), R_(0.05), R_(0.16), R_(0.05), (232, 222, 200))
-    _z += R_(4.5)
+        if (_i + _sg) % 3 == 0: continue
+        _px, _pz = _fx + _ox * _sg * R_(1.3), _fz + _oz * _sg * R_(1.3)
+        if any(abs(_px - _bx) < R_(1.8) and abs(_pz - _bz) < R_(1.1) for _bx, _bz in BEDS) or math.hypot(_px - RPINE[0], _pz - RPINE[1]) < R_(1.6): continue
+        aell(_px, R_(0.35), _pz, R_(0.4), R_(0.5), R_(0.4), (184, 160, 110))
+        for _j in range(4): aell(_px + R_(0.15 * (_j - 1.5)), R_(0.95 + 0.08 * (_j % 2)), _pz + R_(0.1 * (1 if _j % 2 else -1)), R_(0.05), R_(0.16), R_(0.05), (232, 222, 200))
 aell(HEAP[0], 0.0, HEAP[1], R_(2.2), R_(0.9), R_(1.6), (176, 150, 104))
 for _i, (_ox, _oz) in enumerate(((-2.6, 1.4), (-1.2, 1.9), (0.4, 2.1))):
     abox(HEAP[0] + R_(_ox), HEAP[1] + R_(_oz), R_(1.2), R_(0.8), 0.0, R_(0.14), (160, 126, 84))
@@ -1034,13 +1048,14 @@ def shwall(axis, fixed, a, b, holes=()):
         if axis == 'x': abox(2.0 * c + 1.0, fixed, 2.0, GW, 0.0, SHH, SHC, 1)
         else: abox(fixed, 2.0 * c + 1.0, GW, 2.0, 0.0, SHH, SHC, 1)
 shwall('x', SH_Z0 + GW / 2, _c0, _c0 + 7, holes=(_c0 + 2, _c0 + 3, _c0 + 4, _c0 + 5))      # polnocna z brama
-shwall('x', SH_Z0 + SHD - GW / 2, _c0, _c0 + 7, holes=(_c0 + 3, _c0 + 5, _c0 + 6))       # poludniowa z drzwiami i oknem
-shwall('z', SH_X0 + GW / 2, _r0, _r0 + 7); shwall('z', SH_X0 + SHW - GW / 2, _r0, _r0 + 7)
-for _cc in (_c0 + 5, _c0 + 6):                                                               # okno: podmurowka, nadproze, szyba (rozbijalna)
-    abox(2.0 * _cc + 1.0, SH_Z0 + SHD - GW / 2, 2.0, GW, 0.0, R_(1.0), SHC, 1); abox(2.0 * _cc + 1.0, SH_Z0 + SHD - GW / 2, 2.0, GW, R_(1.9), SHH - R_(1.9), SHC, 1)
-abox(2.0 * (_c0 + 6), SH_Z0 + SHD - GW / 2, 4.0, 0.1, R_(1.0), R_(0.9), (150, 190, 220), 4)
-abox(2.0 * (_c0 + 6), SH_Z0 + SHD - GW / 2, 4.2, GW + 0.1, R_(1.0) - 0.08, 0.08, (60, 64, 72)); abox(2.0 * (_c0 + 6), SH_Z0 + SHD - GW / 2, 0.1, GW + 0.1, R_(1.0), R_(0.9), (60, 64, 72))
-abox(2.0 * (_c0 + 3) + 1.0, SH_Z0 + SHD - GW / 2, 2.0, GW, R_(2.1), SHH - R_(2.1), SHC)   # nadproze drzwi (bez kolizji - nie zajmuje pola)
+shwall('x', SH_Z0 + SHD - GW / 2, _c0, _c0 + 7)                                             # poludniowa pelna
+_ew = SH_X0 + SHW - GW / 2                                                                  # sciana wschodnia: okno blizej polnocy (wiersze 1-2), drzwi blizej poludnia (wiersz 6)
+shwall('z', SH_X0 + GW / 2, _r0, _r0 + 7); shwall('z', _ew, _r0, _r0 + 7, holes=(_r0 + 1, _r0 + 2, _r0 + 6))
+for _rr in (_r0 + 1, _r0 + 2):                                                             # okno: podmurowka, nadproze, szyba (rozbijalna)
+    abox(_ew, 2.0 * _rr + 1.0, GW, 2.0, 0.0, R_(1.0), SHC, 1); abox(_ew, 2.0 * _rr + 1.0, GW, 2.0, R_(1.9), SHH - R_(1.9), SHC, 1)
+abox(_ew, 2.0 * (_r0 + 2), 0.1, 4.0, R_(1.0), R_(0.9), (150, 190, 220), 4)
+abox(_ew, 2.0 * (_r0 + 2), GW + 0.1, 4.2, R_(1.0) - 0.08, 0.08, (60, 64, 72)); abox(_ew, 2.0 * (_r0 + 2), GW + 0.1, 0.1, R_(1.0), R_(0.9), (60, 64, 72))
+abox(_ew, 2.0 * (_r0 + 6) + 1.0, GW, 2.0, R_(2.1), SHH - R_(2.1), SHC)                   # nadproze drzwi (bez kolizji)
 abox(2.0 * (_c0 + 2) + 4.0, SH_Z0 + GW / 2, 8.0, GW, R_(2.15), SHH - R_(2.15), SHC)   # nadproze bramy
 gable(SH_X0 + SHW / 2 - SXM, SH_Z0 + SHD / 2, SHW + R_(0.4), SHD + R_(0.4), SHH, R_(1.1), 1, ROOF)
 abox(SH_X0 + SHW / 2, SH_Z0 + SHD / 2, SHW - 2 * GW, SHD - 2 * GW, 0.0, 0.1, (150, 150, 146))   # posadzka betonowa

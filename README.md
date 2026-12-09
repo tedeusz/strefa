@@ -6,6 +6,13 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.26
+
+Rezydencja (pozostałe mapy bez zmian):
+
+- Polna ścieżka (ziemia bez trawy, ok. 1 m) przez środek działki wg szkicu: od Vectry przez pergolę, na północ między placem zabaw a basenem, między małą sosną a końcem linii miskantów, prosto wzdłuż skrzyń z truskawkami, za domkami narzędziowymi łagodnym łukiem do tylnej furtki. Nie przechodzi przez żadne przedmioty.
+- Garaż z tyłu: okno i drzwi przeniesione na ścianę wschodnią (okno bliżej północy, drzwi bliżej południa).
+
 ## Nowości w 2.14.25
 
 Rezydencja (pozostałe mapy bez zmian):
