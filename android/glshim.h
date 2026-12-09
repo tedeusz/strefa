@@ -45,7 +45,7 @@ static float sgU, sgV;
 static unsigned char sgColor[4] = { 255, 255, 255, 255 };
 static int sgTexOn, sgBlend, sgDepthMaskOn = 1;
 static GLuint sgTex, sgWhite;
-#define SG_LISTS 16
+#define SG_LISTS 1024                        /* swiat 1, portrety 2*48*4, miniatury map 48, zapas */
 static SgList sgLists[SG_LISTS];
 static int sgNext = 1, sgRecording;
 static float sgSaved[16];
@@ -328,6 +328,16 @@ static void sg_TexParameteri(GLenum t, GLenum p, int v)
 static void sg_DeleteTextures(int n, const GLuint *ids) { sgFlush(); glDeleteTextures(n, ids); }
 
 static GLuint sg_GenLists(int n) { GLuint id = (GLuint)sgNext; sgNext += n; return id; }
+static void sg_DeleteLists(GLuint id, int n)
+{
+    int i;
+    for (i = 0; i < n; i++) {
+        GLuint k = id + (GLuint)i;
+        if (k < 1 || k >= SG_LISTS) continue;
+        if (sgLists[k].vbo) { glDeleteBuffers(1, &sgLists[k].vbo); sgLists[k].vbo = 0; }
+        sgLists[k].nseg = 0;
+    }
+}
 
 static void sg_NewList(GLuint id, GLenum mode)
 {
@@ -421,6 +431,7 @@ static void sg_CallList(GLuint id)
 #define glTexParameteri sg_TexParameteri
 #define glDeleteTextures sg_DeleteTextures
 #define glGenLists sg_GenLists
+#define glDeleteLists sg_DeleteLists
 #define glNewList sg_NewList
 #define glEndList sg_EndList
 #define glCallList sg_CallList
