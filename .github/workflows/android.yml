@@ -1,0 +1,58 @@
+name: Android
+
+# Wersja na Androida budowana jest tylko na zadanie: po wypchnieciu galezi "android".
+# Zwykle zmiany w grze dla Windows niczego tu nie uruchamiaja.
+on:
+  push:
+    branches: [android]
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Budowanie APK
+        env:
+          STREFA_KLUCZ: ${{ secrets.STREFA_KLUCZ }}      # staly klucz podpisu (opcjonalny)
+        run: |
+          mkdir -p wyniki
+          set -o pipefail
+          NUMER=${{ github.run_number }} ABIS=x86_64 DODATKOWE=-DSG_DEBUG sh android/buduj.sh 2>&1 | tee wyniki/build.log
+          cp android/build/Strefa-*.apk "$RUNNER_TEMP/Strefa-emulator.apk"
+          NUMER=${{ github.run_number }} sh android/buduj.sh 2>&1 | tee -a wyniki/build.log
+          cp android/build/Strefa-*.apk wyniki/
+
+      - name: Test na emulatorze
+        run: |
+          set -o pipefail
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          SM=$ANDROID_HOME/cmdline-tools/latest/bin
+          export ANDROID_AVD_HOME=$HOME/.android/avd
+          mkdir -p "$ANDROID_AVD_HOME"
+          IMG="system-images;android-34;google_apis;x86_64"
+          (yes || true) | $SM/sdkmanager "emulator" "platform-tools" "$IMG" > /dev/null
+          echo no | $SM/avdmanager create avd -n test -k "$IMG" -d pixel_5 --force
+          export PATH=$ANDROID_HOME/platform-tools:$PATH
+          $ANDROID_HOME/emulator/emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > wyniki/emulator.log 2>&1 &
+          timeout 600 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 5; done'
+          sleep 20
+          adb install "$RUNNER_TEMP/Strefa-emulator.apk" 2>&1 | tee -a wyniki/test.log
+          python3 android/test_emulator.py wyniki 2>&1 | tee -a wyniki/test.log
+
+      - name: Wyniki na galaz android-build
+        if: always()
+        run: |
+          cd wyniki
+          git init -q -b android-build
+          git config user.name tedeusz
+          git config user.email tedeusz@users.noreply.github.com
+          git add -A
+          git commit -q -m "Wyniki budowania Androida (${{ github.sha }})"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" android-build

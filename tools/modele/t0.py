@@ -1,0 +1,11 @@
+import sys; sys.path.insert(0,'.')
+from blib import *
+reset()
+m = Model('T')
+p = m.part('body').m('steel')
+p.prof([(0.10,0.04),(-0.2,0.04),(-0.2,-0.02),(0.0,-0.02),(0.0,-0.1),(0.1,-0.1)], -0.02, 0.02)
+p.m('wood').box((0,0.0,0.15),(0.04,0.08,0.1))
+p.m('steel').cyl((0,0.02,-0.2),(0,0.02,-0.5),0.012)
+ob = finish([m]); render('/tmp/t0.png', ob, 'side', center=(0,0,-0.15), size=0.9)
+export_glb('/tmp/t0.glb', ob)
+print('ok')
