@@ -7,7 +7,7 @@
 from ukladlib import *
 
 HF, DK = 0.5, 3.5          # podloga parteru i pietra (m)
-LND = 2.75                 # prosty spocznik schodow (nad przedsionkiem bocznym, z oknem tarasowym i balkonem na wschod)
+LND = 3.0                  # prosty spocznik schodow (nad przedsionkiem bocznym, z oknem tarasowym i balkonem na wschod)
 WT = 1.3                   # grubosc murow zewnetrznych: 44-50 cm z projektu w skali gry (ok. 2,7x)
 
 # ---- plansza: '#' mur, '.' wolne; budujemy z prostokatow
@@ -27,7 +27,7 @@ def wall(x0, z0, x1, z1):
     for z in range(z0, z1 + 1):
         for x in range(x0 + SX, x1 + SX + 1): cv[z][x] = '#'
 # obrys domu wg planow: 13 x 15 pol (kolumny 7..19, wiersze 30..44); garaz i wejscie wystaja pod plyta do wiersza 47
-FOOT = lambda x, z: (7 <= x - SX <= 19 and 30 <= z <= 44) or (12 <= x - SX <= 19 and 45 <= z <= 47)
+FOOT = lambda x, z: (7 <= x - SX <= 19 and 30 <= z <= 44) or (12 <= x - SX <= 19 and 45 <= z <= 47) or (x - SX == 20 and 38 <= z <= 39)   # z wykuszem klatki na wschodzie
 # dzialka wg mapy geodezyjnej: rownoleglobok o nachyleniu ok. 15 stopni (granice biegna na wschod ku tylowi), dom stoi prosto do ulicy;
 # szerokosc od frontu 37 pol (26,5 m w oryginale), ulica z przodu
 LEAN = 0.27
@@ -38,7 +38,7 @@ XR = lambda z: XL(z) + 37
 dig(8, 31, 18, 43)
 dig(11, 30, 13, 30); dig(15, 30, 15, 30)      # tylem: drzwi tarasowe salonu (parter) i dwa wyjscia z sypialni na balkony (pietro)
 dig(7, 34, 7, 35)                                                # drzwi tarasowe salonu od zachodu
-dig(19, 38, 19, 38)                                              # drzwi boczne (przedsionek przy schodach)
+dig(19, 38, 19, 39); dig(20, 38, 20, 38)                         # wykusz klatki: przedsionek pod spocznikiem, drzwi boczne i tarasowe w scianie wykusza (kol. 20)
 dig(12, 44, 13, 44)                                              # front: wejscie (parter) i podwojne drzwi na balkon (pietro)
 dig(12, 45, 13, 47)                                              # ganek pod plyta
 dig(14, 44, 19, 47)                                              # garaz: pod plyta, sciany boczne to dekoracje (sa tylko do wysokosci plyty)
@@ -69,23 +69,24 @@ lv = [
     H((12, 45, 13, 46), HF), H((12, 47, 13, 47), 0.25),   # ganek pod plyta i schodek
     H((14, 41, 19, 48), 0.25),                       # garaz o jeden schodek nizej (od wiersza 41 do podjazdu)
     H((8, 28, 16, 29), 0.25),                        # taras z tylu domu
-    H((20, 38, 20, 38), 0.25),                       # stopien przed drzwiami bocznymi
+    H((18, 38, 20, 39), 0.25),                       # przedsionek boczny na poziomie garazu (-0.38 w projekcie)
+    H((21, 38, 21, 38), 0.25),                       # stopien przed drzwiami bocznymi
     H((6, 34, 6, 35), 0.25),
     R((14, 15, 16, 15), 0.0, 2.5, '-x'), D((8, 15, 13, 15), 2.5),   # domek zabaw: schody od wschodu, otwarta wieza (12-13), domek (8-10) z drzwiami w kol. 11                         # stopien przed drzwiami tarasowymi od zachodu
     R((14, 39, 16, 39), HF, LND, '+x'), H((17, 38, 17, 39), LND), R((14, 38, 16, 38), LND, DK, '-x'),   # schody: pierwszy bieg na wschod (wiersz 39), spocznik (kol. 17), drugi bieg na zachod (wiersz 38)
-    D((8, 31, 18, 36), DK), D((8, 37, 13, 43), DK), D((14, 37, 18, 37), DK), D((18, 38, 18, 39), LND), D((19, 38, 19, 38), LND), D((14, 40, 18, 43), DK),   # pietro, z otworem nad schodami (kolumny 14-17, wiersze 38-39)
+    D((8, 31, 18, 36), DK), D((8, 37, 13, 43), DK), D((14, 37, 18, 37), DK), D((18, 38, 19, 39), LND), D((20, 38, 20, 38), LND), D((14, 40, 18, 43), DK),   # pietro, z otworem nad schodami (kolumny 14-17, wiersze 38-39)
     D((11, 30, 11, 30), DK), D((10, 28, 12, 29), DK),   # balkon sypialni zachodniej (nad drzwiami tarasowymi)
     D((15, 30, 15, 30), DK), D((14, 28, 16, 29), DK),   # balkon sypialni wschodniej
-    D((20, 37, 21, 39), LND),                         # balkon przed oknem tarasowym spocznika (jak polnocne)
+    D((21, 37, 22, 39), LND),                         # balkon przed oknem tarasowym spocznika (jak polnocne)
     D((12, 44, 13, 44), DK), D((12, 45, 18, 47), DK), D((15, 44, 18, 44), DK),   # plyta: daszek nad wejsciem, balkon sypialni i strop garazu
 ]
-DOORS = [(7, 34, 7, 35, 'z', 'DT'), (12, 30, 13, 30, 'x', 'DT'), (19, 38, 19, 38, 'z', 'D'), (13, 44, 13, 44, 'x', 'D'),
+DOORS = [(7, 34, 7, 35, 'z', 'DT'), (12, 30, 13, 30, 'x', 'DT'), (20, 38, 20, 38, 'z', 'D'), (13, 44, 13, 44, 'x', 'D'),
          (14, 33, 14, 33, 'z', 'D'), (14, 42, 14, 42, 'z', 'D'), (12, 42, 12, 42, 'z', 'D'),
          (18, 40, 18, 40, 'x', 'D'), (18, 37, 18, 38, 'x', 'D'), (15, 47, 18, 47, 'x', 'S'),
          # pietro (U): sypialnie 2/07 i 2/08 od korytarza, WC, lazienka, garderoba, sypialnia rodzicow; wyjscia na balkony
          (12, 36, 12, 36, 'x', 'U'), (15, 36, 15, 36, 'x', 'U'), (11, 37, 11, 37, 'z', 'U'), (11, 39, 11, 39, 'z', 'U'),
          (11, 43, 11, 43, 'z', 'U'), (13, 39, 13, 40, 'x', 'U'),
-         (11, 30, 11, 30, 'x', 'UT'), (15, 30, 15, 30, 'x', 'UT'), (12, 44, 13, 44, 'x', 'UT'), (19, 38, 19, 38, 'z', 'UT'), (11, 15, 11, 15, 'z', 'U')] + GAPS
+         (11, 30, 11, 30, 'x', 'UT'), (15, 30, 15, 30, 'x', 'UT'), (12, 44, 13, 44, 'x', 'UT'), (20, 38, 20, 38, 'z', 'UT'), (11, 15, 11, 15, 'z', 'U')] + GAPS
 WINDOWS = [(26, 17, 1)]                             # trampolina z siatka (100 HP); okna elewacji sa tylko wizualne
 
 # ---- przedmioty ('litera' = rodzaj z motywu, male = obrocony): (x, z, litera, obrot)
@@ -364,9 +365,9 @@ DIRT, RUT, GRASSM = (118, 88, 62), (84, 62, 44), (96, 118, 70)
 def _bez(p0, p1, p2, p3, t):
     u = 1 - t
     return tuple(u ** 3 * a + 3 * u * u * t * b + 3 * u * t * t * c + t ** 3 * d for a, b, c, d in zip(p0, p1, p2, p3))
-_road = [_bez((30.0, 108.0), (31.0, 101.0), (41.9, 101.0), (42.4, 94.0), _k / 14.0) for _k in range(14)]
-_road += [(42.4, 94.0 - _k) for _k in range(0, 14)]                                  # prosto wzdluz sciany garazu i wykusza
-_road += [_bez((42.4, 80.0), (42.4, 75.0), (46.0, 77.5), (46.0, 72.5), _k / 12.0) for _k in range(13)]   # zakret w prawo do auta
+_road = [_bez((30.0, 108.0), (31.0, 101.0), (43.9, 101.0), (44.4, 94.0), _k / 14.0) for _k in range(14)]
+_road += [(44.4, 94.0 - _k) for _k in range(0, 14)]                                  # prosto wzdluz sciany garazu i wykusza
+_road += [_bez((44.4, 80.0), (44.4, 75.5), (46.0, 77.5), (46.0, 72.5), _k / 12.0) for _k in range(13)]   # zakret w prawo do auta
 for _i, (_rx, _rz) in enumerate(_road):
     _nx, _nz = _road[min(_i + 1, len(_road) - 1)]; _px, _pz = _road[max(_i - 1, 0)]
     _dx, _dz = _nx - _px, _nz - _pz; _l = max(math.hypot(_dx, _dz), 1e-3); _ox, _oz = -_dz / _l, _dx / _l      # w bok od osi drogi
@@ -417,14 +418,19 @@ box(29.0, 96.25, 0.3, 0.2, 2.9, 0.35, (230, 226, 210))   # garaz: drewno przy br
 for _px in (24.2, 24.2): box(_px, 95.8, 0.3, 0.3, 0.0, DK - 0.3, (240, 238, 232))   # slup pod plyta (naroznik ganku)
 # --- wschod (x = 40): kotlownia, drzwi boczne, klatka schodowa (okno z balustrada), okno garazu, panele PV
 hole_window('E', 40.0, 60.0, 64.5, 1.6, 2.8, 2); hole_window('N', 60.0, 34.2, 40.0, 1.6, 2.8, 3)   # okno narozne gabinetu Z1
-doorframe('E', 40.0, 77.0, 0.5, 1.75); box(40 - WT / 2, 77.0, WT, 2.0, 7.3, 3.0, PLASTER)          # drzwi boczne (przedsionek pod spocznikiem)
-doorframe('E', 40.0, 77.0, LND, 3.4, 2.0)                                                            # drzwi tarasowe spocznika 100/210 (otwierane E, szyba 50 HP)
-rail(44.0, 74.0, 44.0, 80.0, LND); rail(40.0, 74.0, 44.0, 74.0, LND); rail(40.0, 80.0, 44.0, 80.0, LND)   # balkon spocznika ze szklana balustrada
-hole_window('E', 40.0, 82.8, 87.2, 1.8, 3.0, 3)                                # okno garazu 180/90
-for _u in (89.9, 92.2, 94.5):                                                       # 3 panele fotowoltaiczne pionowo na wschodniej scianie garazu (zdjecia)
-    lbox('E', 40.0, _u, 0.06, 0.10, 2.1, 0.4, 2.7, (22, 26, 38)); lbox('E', 40.0, _u, 0.16, 0.02, 2.1, 1.75, 0.04, (70, 80, 104))
-    for _q in (-1, 1): lbox('E', 40.0, _u + _q * 1.03, 0.16, 0.03, 0.05, 0.4, 2.7, (150, 156, 164))
-box(40.9, 92.0, 0.2, 7.0, DK - 0.3, 0.3, (232, 230, 224))
+doorframe('E', 42.0, 77.0, 0.25, LND - 0.55); box(42 - WT / 2, 77.0, WT, 2.0, 7.3, 3.0, PLASTER)   # drzwi boczne w wykuszu (przedsionek pod spocznikiem)
+box(42.4, 77.0, 0.8, 2.6, LND - 0.28, 0.08, (52, 56, 62))                                         # daszek nad drzwiami bocznymi
+box(41.0, 74.0 + (2.0 - WT) + WT / 2, 2.0, WT, 0.0, 10.3, PLC, 1)                                 # polnocna sciana wykusza (przy drzwiach)
+lbox('N', 74.7, 41.0, 0.0, 0.06, 2.0, 0.0, 10.3, PLASTER); lbox('N', 74.7, 41.0, 0.0, 0.12, 2.0, 0.0, 0.9, PLINTH)
+box(39.85, 77.35, 4.3, 5.3, 10.3, 4.0, PLASTER); box(39.85, 77.35, 4.5, 5.5, 14.3, 0.15, (52, 56, 62))   # wykusz klatki ponad dachem: plaski dach z attyka (wyzszy daszek nad oknem spocznika)
+doorframe('E', 42.0, 77.0, LND, 3.4, 2.0)                                                            # drzwi tarasowe spocznika 100/210 (otwierane E, szyba 50 HP)
+rail(46.0, 74.0, 46.0, 80.0, LND); rail(42.0, 74.0, 46.0, 74.0, LND); rail(42.0, 80.0, 46.0, 80.0, LND)   # balkon spocznika ze szklana balustrada
+hole_window('E', 40.0, 83.6, 87.0, 1.6, 3.0, 2)                                # okno garazu (wg zdjecia: obok kolumny paneli)
+# panele PV na wschodniej scianie garazu (wg zdjecia): kolumna 3 paneli poziomo, jeden nad drugim, na stelazu z nozkami, miedzy oknem a naroznikiem
+for _py in (0.35, 1.7, 3.05):
+    lbox('E', 40.0, 92.0, 0.18, 0.08, 3.6, _py, 1.3, (20, 24, 34)); lbox('E', 40.0, 92.0, 0.26, 0.01, 3.5, _py + 0.64, 0.02, (44, 50, 64))
+    lbox('E', 40.0, 92.0, 0.18, 0.09, 3.66, _py - 0.03, 0.03, (40, 44, 52))
+for _q in (-1.6, 1.6): lbox('E', 40.0, 92.0 + _q, 0.1, 0.12, 0.06, 0.0, 4.35, (40, 44, 52))
 # okna dachowe (po trzy na polac) i lustro z obrazami w korytarzu pietra
 for _z in (65.0, 83.6, 86.8): roof_window(1, _z)
 for _z in (68.0, 80.0, 86.5): roof_window(-1, _z)
@@ -437,7 +443,7 @@ box(28.0, 79.0, 0.14, 2.0, DK, 0.95, WHT, 1); box(28.0, 79.0, 0.18, 2.2, DK + 0.
 cyl(37.9, 79.3, 0.1, LND, 1.9, (206, 184, 140))                                     # drapak dla kota na spoczniku przy oknie tarasowym
 for _k, _py in enumerate((0.55, 1.15, 1.75)): box(37.9, 79.3, 0.7, 0.7, LND + _py, 0.1, (150, 120, 100))
 box(37.9, 79.3, 0.55, 0.55, LND + 1.25, 0.45, (200, 176, 140))
-for _nz in (78.6, 79.0): box(38.55, _nz, 0.18, 0.18, LND, 0.5, (170, 40, 40)); ball(38.55, LND + 0.62, _nz, 0.1, (232, 200, 170))   # dziadki do orzechow
+for _nz in (79.0, 79.4): box(39.6, _nz, 0.18, 0.18, LND, 0.5, (170, 40, 40)); ball(39.6, LND + 0.62, _nz, 0.1, (232, 200, 170))   # dziadki do orzechow
 
 # ---------------------------------------------------------------- wnetrza wg planow i panoramy (parter)
 import math

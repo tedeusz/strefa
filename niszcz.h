@@ -13,6 +13,7 @@ static int classicMode;                                      /* tryb klasyczny (
 static int doorsGlass(int i, V3 *mn, V3 *mx, float *y);       /* drabiny.h */
 static void doorsLink(int i, int dd);
 
+static int bgDirty;                                         /* kolizje.h: siatka bryl do przebudowy */
 #define MAX_DEST 40                                         /* 5 z losowania + 1 zapasowy + szyby z ukladu (Dom ma kilkanascie okien) */
 #define DEST_PER_MAP 5
 #define NPASS 9
@@ -665,6 +666,7 @@ static void destReset(void)
     int i, k = 0;
     for (i = 0; i < nbox; i++) if (boxes[i].tex != 2) boxes[k++] = boxes[i];
     nbox = k;
+    bgDirty = 1;
     ndest = 0;
     memset(destBlock, 0, sizeof(destBlock));
     memset(chunk, 0, sizeof(chunk));

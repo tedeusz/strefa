@@ -6,6 +6,16 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.12
+
+- Dym jest gęsty: przez granat dymny już nic nie widać (szybciej gęstnieje, więcej i większych kłębów).
+- Wydajność: kolizje i promienie (ruch, wzrok botów, strzały) korzystają z siatki planszy zamiast sprawdzać wszystkie bryły – w teście z botami ok. 3,5 razy mniej obliczeń na tę samą rozgrywkę.
+- Rezydencja – wschodnia elewacja wg zdjęć i projektu:
+  - wysunięty wykusz klatki, wyższy od okapu, z płaskim dachem nad oknem spocznika; w nim drzwi boczne z daszkiem i nad nimi drzwi tarasowe spocznika z balkonem;
+  - spocznik wyżej (przedsionek na poziomie garażu), drzwi boczne mają normalną wysokość;
+  - panele PV jak na zdjęciu: trzy poziomo jeden nad drugim, na stelażu, między narożnikiem a oknem garażu; okno garażu węższe;
+  - usunięty element wiszący w powietrzu nad panelami.
+
 ## Nowości w 2.14.11
 
 Mapa Rezydencja i dwie drobne zmiany w silniku (reszta bez zmian):

@@ -50,11 +50,14 @@ static void decoPrep(int addBoxes)
     }
 }
 
+static int bgDirty = 1;                                     /* siatka bryl kolizji do przebudowy (nizej, przy overlaps) */
+
 static void buildMap(void)
 {
     const MapDef *m = &mapSet[curMap];
     int x, z;
     nbox = 0;
+    bgDirty = 1;
     memset(destBlock, 0, sizeof(destBlock));
     decoPrep(0);
     buildNav();
@@ -108,10 +111,58 @@ static float lobCeilY(void)
     return m->wallH + lvlTop + (m->flags & MF_CEILING ? 0.0f : 9.0f);     /* na zewnatrz wysoko, zeby wygladalo jak niebo; ucieczke ponad mur blokuje przedluzenie scian (solidAt) */
 }
 
+/* siatka bryl kolizji: stale bryly (mury, dekoracje, nadproza) w polach planszy, ruchome (skrzydla drzwi tex >= 100, cele
+ * do rozbicia tex 2) i bardzo duze sprawdzane zawsze. Budowana od nowa, gdy zmieni sie liczba bryl albo ktos ja uniewazni. */
+#define BG_REFS 65536
+static int bgStart[MWMAX * MHMAX + 1], bgRef[BG_REFS], bgDynList[MAX_BOX], bgDyn, bgN = -1, bgMap = -1;
+static int bgCell(float v, int n) { int c = (int)floorf(v / CELL); return c < 0 ? 0 : c >= n ? n - 1 : c; }
+static void boxGridBuild(void)
+{
+    static int cnt[MWMAX * MHMAX];
+    static unsigned char big[MAX_BOX];
+    int i, x, z, pass, used = 0;
+    memset(cnt, 0, sizeof(cnt));
+    bgDyn = 0;
+    for (pass = 0; pass < 2; pass++) {
+        if (pass) {
+            int c, sum = 0;
+            for (c = 0; c < MW * MH; c++) { bgStart[c] = sum; sum += cnt[c]; cnt[c] = 0; }
+            bgStart[MW * MH] = sum;
+        }
+        for (i = 0; i < nbox; i++) {
+            const Box *b = &boxes[i];
+            int x0, x1, z0, z1;
+            if (b->tex == 2 || b->tex >= 100) { if (pass) bgDynList[bgDyn++] = i; continue; }
+            x0 = bgCell(b->mn.x, MW); x1 = bgCell(b->mx.x, MW); z0 = bgCell(b->mn.z, MH); z1 = bgCell(b->mx.z, MH);
+            if (!pass) big[i] = (x1 - x0 + 1) * (z1 - z0 + 1) > 64 || used + (x1 - x0 + 1) * (z1 - z0 + 1) > BG_REFS;
+            if (big[i]) { if (pass) bgDynList[bgDyn++] = i; continue; }      /* bardzo duze: zawsze sprawdzane */
+            for (z = z0; z <= z1; z++) for (x = x0; x <= x1; x++) {
+                if (pass) bgRef[bgStart[z * MW + x] + cnt[z * MW + x]] = i;
+                cnt[z * MW + x]++;
+            }
+            if (!pass) used += (x1 - x0 + 1) * (z1 - z0 + 1);
+        }
+    }
+    bgN = nbox; bgMap = curMap; bgDirty = 0;
+}
+static int boxHit(const Box *b, V3 p, float h)
+{
+    return p.x + RADIUS > b->mn.x && p.x - RADIUS < b->mx.x && p.z + RADIUS > b->mn.z && p.z - RADIUS < b->mx.z &&
+           p.y + h > b->mn.y && p.y < b->mx.y - 0.00001f;
+}
+
 static int overlaps(V3 p, float h)
 {
     int i;
     if (p.y + h > ceilingY() || terrainBlocks(p, h, RADIUS)) return 1;
+    if (bgDirty || bgN != nbox || bgMap != curMap) boxGridBuild();
+    {
+        int x, z, x0 = bgCell(p.x - RADIUS, MW), x1 = bgCell(p.x + RADIUS, MW), z0 = bgCell(p.z - RADIUS, MH), z1 = bgCell(p.z + RADIUS, MH);
+        for (z = z0; z <= z1; z++) for (x = x0; x <= x1; x++)
+            for (i = bgStart[z * MW + x]; i < bgStart[z * MW + x + 1]; i++) if (boxHit(&boxes[bgRef[i]], p, h)) return 1;
+        for (i = 0; i < bgDyn; i++) if (boxHit(&boxes[bgDynList[i]], p, h)) return 1;
+        return 0;
+    }
     for (i = 0; i < nbox; i++) {
         Box *b = &boxes[i];
         if (p.x + RADIUS > b->mn.x && p.x - RADIUS < b->mx.x &&
@@ -141,18 +192,60 @@ static float rayBox(V3 o, V3 d, V3 mn, V3 mx)
     return t0;
 }
 
-static float rayWorld(V3 o, V3 d, float maxd)
+/* promien przez siatke bryl: najblizsze trafienie w bryle (shot: tylko mury i drzwi, jak tor pocisku) */
+static int bgSeen[MAX_BOX], bgStamp;
+static float rayBoxGrid(V3 o, V3 d, float best, int shot)
 {
-    int i;
-    float best = maxd, ex = o.x + d.x * maxd, ey = o.y + d.y * maxd, ez = o.z + d.z * maxd;
-    float lx = fminf(o.x, ex), hx = fmaxf(o.x, ex), ly = fminf(o.y, ey), hy = fmaxf(o.y, ey), lz = fminf(o.z, ez), hz = fmaxf(o.z, ez);
-    for (i = 0; i < nbox; i++) {                                 /* najpierw tanie odrzucenie: pudelko poza obwiednia odcinka */
-        const Box *bx = &boxes[i];
+    float enter = 0, tx, tz, dtx, dtz;
+    int i, x, z, sx = d.x > 0 ? 1 : -1, sz = d.z > 0 ? 1 : -1;
+    if (bgDirty || bgN != nbox || bgMap != curMap) boxGridBuild();
+    {
+    float ex = o.x + d.x * best, ez = o.z + d.z * best, lx = fminf(o.x, ex), hx = fmaxf(o.x, ex), lz = fminf(o.z, ez), hz = fmaxf(o.z, ez);
+    for (i = 0; i < bgDyn; i++) {
+        const Box *b = &boxes[bgDynList[i]];
         float t;
-        if (bx->mx.x < lx || bx->mn.x > hx || bx->mx.z < lz || bx->mn.z > hz || bx->mx.y < ly || bx->mn.y > hy) continue;
-        t = rayBox(o, d, bx->mn, bx->mx);
+        if (shot && b->tex != 0 && b->tex < 100) continue;
+        if (b->mx.x < lx || b->mn.x > hx || b->mx.z < lz || b->mn.z > hz) continue;      /* schowane skrzydla (-100) i bryly poza droga */
+        t = rayBox(o, d, b->mn, b->mx);
         if (t >= 0 && t < best) best = t;
     }
+    }
+    x = (int)floorf(o.x / CELL); z = (int)floorf(o.z / CELL);
+    if (x < 0 || x >= MW || z < 0 || z >= MH) {                  /* poza plansza: po staremu, wszystkie */
+        for (i = 0; i < nbox; i++) {
+            float t;
+            if (shot && boxes[i].tex != 0 && boxes[i].tex < 100) continue;
+            t = rayBox(o, d, boxes[i].mn, boxes[i].mx);
+            if (t >= 0 && t < best) best = t;
+        }
+        return best;
+    }
+    if (++bgStamp == 0x7fffffff) { memset(bgSeen, 0, sizeof(bgSeen)); bgStamp = 1; }
+    dtx = fabsf(d.x) < 1e-8f ? 1e30f : CELL / fabsf(d.x);
+    dtz = fabsf(d.z) < 1e-8f ? 1e30f : CELL / fabsf(d.z);
+    tx = fabsf(d.x) < 1e-8f ? 1e30f : ((x + (d.x > 0)) * CELL - o.x) / d.x;
+    tz = fabsf(d.z) < 1e-8f ? 1e30f : ((z + (d.z > 0)) * CELL - o.z) / d.z;
+    while (x >= 0 && x < MW && z >= 0 && z < MH && enter < best) {
+        int c = z * MW + x;
+        for (i = bgStart[c]; i < bgStart[c + 1]; i++) {
+            int k = bgRef[i];
+            const Box *b = &boxes[k];
+            float t;
+            if (bgSeen[k] == bgStamp) continue;
+            bgSeen[k] = bgStamp;
+            if (shot && b->tex != 0 && b->tex < 100) continue;
+            t = rayBox(o, d, b->mn, b->mx);
+            if (t >= 0 && t < best) best = t;
+        }
+        if (tx < tz) { enter = tx; tx += dtx; x += sx; }
+        else { enter = tz; tz += dtz; z += sz; }
+    }
+    return best;
+}
+
+static float rayWorld(V3 o, V3 d, float maxd)
+{
+    float best = rayBoxGrid(o, d, maxd, 0);
     if (d.y < -1e-6f) {
         float t = -o.y / d.y;
         if (t >= 0 && t < best) best = t;

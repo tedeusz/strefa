@@ -782,18 +782,7 @@ static float rayShot(V3 o, V3 d, float maxd)
     x = (int)floorf(o.x / CELL);
     z = (int)floorf(o.z / CELL);
     if (capMap != curMap || x < 0 || x >= MW || z < 0 || z >= MH) return rayWorld(o, d, maxd);
-    {
-    float ex = o.x + d.x * maxd, ey = o.y + d.y * maxd, ez = o.z + d.z * maxd;
-    float lx = fminf(o.x, ex), hx = fmaxf(o.x, ex), ly = fminf(o.y, ey), hy = fmaxf(o.y, ey), lz = fminf(o.z, ez), hz = fmaxf(o.z, ez);
-    for (i = 0; i < nbox; i++) {
-        const Box *bx = &boxes[i];
-        float t;
-        if (bx->tex != 0 && bx->tex < 100) continue;                 /* mury i drzwi (tex >= 100) */
-        if (bx->mx.x < lx || bx->mn.x > hx || bx->mx.z < lz || bx->mn.z > hz || bx->mx.y < ly || bx->mn.y > hy) continue;   /* poza obwiednia odcinka */
-        t = rayBox(o, d, bx->mn, bx->mx);
-        if (t >= 0 && t < best) best = t;
-    }
-    }
+    best = rayBoxGrid(o, d, best, 1);                        /* mury i drzwi (tex >= 100) po siatce */
     if (d.y < -1e-6f) {
         float t = -o.y / d.y;
         if (t >= 0 && t < best) best = t;
@@ -2562,11 +2551,11 @@ static void drawNades(float camYaw)
         float r, a;
         if (clouds[i].t <= 0) continue;
         r = cloudRadius(&clouds[i]);
-        a = clampf(clouds[i].t / 2.0f, 0, 1) * 0.75f;
-        for (k = 0; k < 70; k++) {
+        a = clampf(clouds[i].t / 1.2f, 0, 1) * 0.95f;                  /* gesty: przez dym nie widac */
+        for (k = 0; k < 90; k++) {
             float an = hashf(k, 301) * 2 * PI + clouds[i].t * 0.15f * (k & 1 ? 1 : -1), rr = sqrtf(hashf(k, 302)) * r * 0.78f;
             float shade = smokeBase + hashf(k, 304) * 0.14f;          /* szary dym jak w CS (nie czarny i nie biały) */
-            puff(add(clouds[i].p, v3(sinf(an) * rr, 0.3f + hashf(k, 303) * r * 0.95f, cosf(an) * rr)), r * 0.45f, camYaw,
+            puff(add(clouds[i].p, v3(sinf(an) * rr, 0.3f + hashf(k, 303) * r * 0.95f, cosf(an) * rr)), r * 0.55f, camYaw,
                  shade, shade, shade + 0.02f, a);
         }
     }
