@@ -6,6 +6,10 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.34
+
+- Rezydencja: strefa zakupów Jasnych obejmuje też drugi start przed tylną furtką (na wschodzie, promień 7 m jak przy głównym starcie).
+
 ## Nowości w 2.14.33
 
 - Kamil zawsze ogolony (bez zarostu).

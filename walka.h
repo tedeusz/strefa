@@ -34,6 +34,16 @@ static int inBuyZone(void)
                 float dx = (x + 0.5f) * CELL - ppos.x, dz = (z + 0.5f) * CELL - ppos.z;
                 if (dx * dx + dz * dz < 49.0f) return 1;
             }
+    if (playerSide == SIDE_LIGHT) {                     /* drugi start Jasnych (znacznik 'Q', Rezydencja: przed tylna furtka) tez jest strefa zakupow */
+        int nd, k;
+        const Deco *dk = mapDeco(&mapSet[curMap], &nd);
+        for (k = 0; dk && k < nd; k++) {
+            float dx, dz;
+            if (dk[k].k != 'Q') continue;
+            dx = dk[k].x - ppos.x; dz = dk[k].z - ppos.z;
+            if (dx * dx + dz * dz < 49.0f) return 1;
+        }
+    }
     return 0;
 }
 
