@@ -1,7 +1,7 @@
 # Rezydencja: szczeliny w scianach - zalewanie z zewnatrz na siatce 2 cm na kilku wysokosciach (drzwi zamkniete, szyby jak sciana)
 import sys, os, numpy as np
 from scipy import ndimage
-T = '/home/claude/strefa/tools'
+T = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, T); sys.path.insert(0, T + '/uklady'); os.chdir(T)
 g = {}; exec(open('uklady/dom.py').read(), g)
 SX, SXM, cv, DECO, DOORS, DK = g['SX'], g['SXM'], g['cv'], g['DECO'], g['DOORS'], g['DK']
