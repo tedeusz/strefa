@@ -14,7 +14,7 @@ static int doorsGlass(int i, V3 *mn, V3 *mx, float *y);       /* drabiny.h */
 static void doorsLink(int i, int dd);
 
 static int bgDirty;                                         /* kolizje.h: siatka bryl do przebudowy */
-#define MAX_DEST 40                                         /* 5 z losowania + 1 zapasowy + szyby z ukladu (Dom ma kilkanascie okien) */
+#define MAX_DEST 64                                         /* 5 z losowania + 1 zapasowy + szyby z ukladu (Dom ma kilkanascie okien) */
 #define DEST_PER_MAP 5
 #define NPASS 9
 #define MAX_CHUNK 240

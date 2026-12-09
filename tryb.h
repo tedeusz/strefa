@@ -262,6 +262,23 @@ static void startRound(void)
         ppos = sp[playerSide][used[playerSide]++ % ns[playerSide]];
         pdead = 0;
     } else pdead = 1;
+    {                                                           /* znacznik 'Q' w dekoracjach mapy (Rezydencja): dokladnie jeden losowy Jasny (bot albo gracz) startuje przed tylna furtka */
+        int nd, k;
+        const Deco *dk = mapDeco(&mapSet[curMap], &nd);
+        for (k = 0; dk && k < nd; k++) {
+            int cand[MAX_BOTS + 1], nn = 0, pick, cell;
+            if (dk[k].k != 'Q') continue;
+            cell = (int)(dk[k].z / CELL) * MW + (int)(dk[k].x / CELL);
+            for (i = 0; i < nbots; i++) if (bots[i].side == SIDE_LIGHT) cand[nn++] = i;
+            if (!playerOut && playerSide == SIDE_LIGHT) cand[nn++] = PLAYER;
+            if (nn) {
+                V3 q = nodePos(spawnNode(cell));
+                pick = cand[rand() % nn];
+                if (pick == PLAYER) ppos = q; else bots[pick].pos = q;
+            }
+            break;
+        }
+    }
     yaw = playerSide == SIDE_DARK ? 0 : PI;
     pitch = 0; pvy = 0; php = 100; eye = EYE_STAND; onGround = 1; airDuck = airSlow = 0; duckT = 0;
     recoil = shootCool = reloadT = dmgFlash = hitMark = 0;

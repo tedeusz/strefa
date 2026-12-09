@@ -6,6 +6,15 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.25
+
+Rezydencja (pozostałe mapy bez zmian):
+
+- Tylna brama jeszcze bliżej zachodniego narożnika (ok. 0,5 m panelu), garaż ok. 0,7 m na zachód – brama garażowa naprzeciw tylnej bramy.
+- Start Jasnych na drodze dokładnie za bramą, latarnia odsunięta od bramy – boty nie pchają się już na słupek. Dokładnie jeden losowy Jasny (bot albo gracz) startuje przed tylną furtką przy wschodnim narożniku.
+- Okno garażu da się rozbić (był za mały limit obiektów do zniszczenia na mapie – podniesiony z 40 do 64).
+- Palety kostki ażurowej i betoniarka 2 m dalej na zachód.
+
 ## Nowości w 2.14.24
 
 Rezydencja (pozostałe mapy bez zmian):
