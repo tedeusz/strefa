@@ -146,7 +146,7 @@ lv = [
     H((18, 38, 20, 39), 0.25),                       # przedsionek boczny na poziomie garazu (-0.38 w projekcie)
     H((21, 38, 21, 38), 0.25),                       # stopien przed drzwiami bocznymi
     H((6, 34, 6, 35), 0.25),
-    R((14, 15, 16, 16), 0.0, 3.5, '-x'), D((8, 15, 13, 16), 3.5),   # domek zabaw: schody od wschodu, otwarta wieza (12-13), domek (8-10) z drzwiami w kol. 11                         # stopien przed drzwiami tarasowymi od zachodu
+    R((14, 15, 16, 16), 0.0, 3.5, '-x'), D((6, 15, 13, 16), 3.5),   # domek zabaw: schody od wschodu, otwarta wieza (12-13), mostek (10-11), domek (6-8) z drzwiami w kol. 9                         # stopien przed drzwiami tarasowymi od zachodu
     R((14, 39, 16, 39), HF, LND, '+x'), H((17, 38, 17, 39), LND), R((14, 38, 16, 38), LND, DK, '-x'),   # schody: pierwszy bieg na wschod (wiersz 39), spocznik (kol. 17), drugi bieg na zachod (wiersz 38)
     D((8, 31, 18, 36), DK), D((8, 37, 13, 43), DK), D((14, 37, 18, 37), DK), D((18, 38, 19, 39), LND), D((20, 38, 20, 38), LND), D((14, 40, 18, 43), DK),   # pietro, z otworem nad schodami (kolumny 14-17, wiersze 38-39)
     D((11, 30, 11, 30), DK), D((10, 28, 12, 29), DK),   # balkon sypialni zachodniej (nad drzwiami tarasowymi)
@@ -160,7 +160,7 @@ DOORS = [(7, 34, 7, 35, 'z', 'DT'), (12, 30, 13, 30, 'x', 'DT'), (20, 38, 20, 38
          # pietro (U): sypialnie 2/07 i 2/08 od korytarza, WC, lazienka, garderoba, sypialnia rodzicow; wyjscia na balkony
          (12, 36, 12, 36, 'x', 'U'), (15, 36, 15, 36, 'x', 'U'), (11, 37, 11, 37, 'z', 'U'), (11, 39, 11, 39, 'z', 'U'),
          (11, 43, 11, 43, 'z', 'U'), (13, 39, 13, 40, 'x', 'U'),
-         (11, 30, 11, 30, 'x', 'UT'), (15, 30, 15, 30, 'x', 'UT'), (12, 44, 13, 44, 'x', 'UT'), (20, 38, 20, 38, 'z', 'UT'), (11, 15, 11, 16, 'z', 'U')] + GAPS
+         (11, 30, 11, 30, 'x', 'UT'), (15, 30, 15, 30, 'x', 'UT'), (12, 44, 13, 44, 'x', 'UT'), (20, 38, 20, 38, 'z', 'UT'), (9, 15, 9, 16, 'z', 'U')] + GAPS
 DOORS = [d[:5] + ((d[5] + 'H') if d[5][0] not in 'GP' else d[5],) for d in DOORS]   # wysokie drzwi (skala domu)
 WINDOWS = []                                         # trampolina jest dekoracja 'T' (stala, z kolizja), nie rozbijalna                             # trampolina z siatka (100 HP); okna elewacji sa tylko wizualne
 
@@ -214,6 +214,15 @@ norect(117.0 - 2.0 * K_, -120.0, 125.8 - 2.0 * K_, -115.5); norect(MIXP[0] - 2.5
 norect(PVX - 6.5, PVRZ[0] - 3.0, PVX + 6.5, PVRZ[1] + 3.0)
 for _bx, _bz in BEDS: norect(_bx - 4.6, _bz - 2.5, _bx + 4.6, _bz + 2.5)
 for _sx, _sz in SHEDS: norect(_sx - 3.8, _sz - 4.5, _sx + 3.8, _sz + 4.5)
+# altana ogrodowa 3 x 5 m (dluzsza krawedz wschod-zachod), 3 m od plotu zachodniego, na wysokosci linii miskantow (jej przedluzenie na zachod)
+ALT_W, ALT_D = 5.0 * K_, 3.0 * K_                                             # 3 x 5 m (wg uzytkownika: przejscie miedzy altana a sosna)
+def _alt_z(x): return LINE_Z - LEAN_T * (XE(LINE_Z) - 1.0 - x)          # linia miskantow biegnie od plotu wsch. lekko skosem (jak boki dzialki)
+_az = LINE_Z
+for _i in range(6):
+    ALT_X0 = XW(_az) + 3.0 * K_; _az = _alt_z(ALT_X0 + ALT_W / 2)
+_az += 3.0 * K_                                                               # 3 m na poludnie od linii miskantow (wg uzytkownika)
+ALT_X0 = XW(_az) + 3.5 * K_; ALT_C = (ALT_X0 + ALT_W / 2, _az)                  # 3,5 m od plotu: przejscia z obu stron (od plotu i od sosny) po ok. 2,2 m
+norect(XW(ALT_C[1]) - 2.0, ALT_C[1] - ALT_D / 2 - 2.5 * K_, ALT_X0 + ALT_W + 3.0, ALT_C[1] + ALT_D / 2 + 2.5 * K_)   # bez miskantow przy plocie obok altany (przejscie)
 norect(HEAP[0] - 3.5, HEAP[1] - 3.0, HEAP[0] + 3.5, HEAP[1] + 3.0); norect(RPINE[0] - 3.0, RPINE[1] - 3.0, RPINE[0] + 3.0, RPINE[1] + 3.0)
 # polna sciezka (bez trawy) wg szkicu: od Vectry przez pergole, prosto na polnoc miedzy placem zabaw a basenem, miedzy mala sosna a koncem
 # linii miskantow, dalej prosto wzdluz skrzyn, za linia domkow narzedziowych lagodnym lukiem do tylnej furtki (pln.-wsch.)
@@ -543,12 +552,13 @@ for _px in (24.2, 27.8):
 for _sz in (ZC - 0.95, ZC + 0.95):
     box(26.0, _sz, 3.4, 0.14, DH_, 1.1, WOOD, 1); box(26.0, _sz, 3.6, 0.16, DH_ + 1.1, 0.08, WOOD)
     for _k in range(5): box(24.8 + _k * 0.6, _sz + (0.1 if _sz > ZC else -0.1), 0.12, 0.04, DH_ + 0.1, 0.9, (236, 232, 228))
-box(26.0, ZC, 4.8, 3.0, DH_ + 2.8, 0.15, (232, 232, 236), 1); gable(26.0, ZC, 4.8, 3.2, DH_ + 2.95, 0.9, 1, (226, 228, 232))
-box(26.0 + 2.4, ZC, 0.12, 0.5, DH_ + 3.2, 0.7, PINK); box(26.0 - 2.4, ZC, 0.12, 0.5, DH_ + 3.2, 0.7, PINK)
+box(26.0, ZC, 4.4, 3.0, DH_ + 2.8, 0.15, (232, 232, 236), 1); gable(26.0, ZC, 4.4, 3.2, DH_ + 2.95, 0.9, 1, (226, 228, 232)); DECO[-1] = DECO[-1][:8] + (2 | 8 | 16,) + DECO[-1][9:]
+box(26.0 + 2.2, ZC, 0.12, 0.5, DH_ + 3.2, 0.7, PINK); box(26.0 - 2.2, ZC, 0.12, 0.5, DH_ + 3.2, 0.7, PINK)
 for _sz in (ZC - 0.95, ZC + 0.95): box(26.0, _sz, 3.6, 0.12, 0.0, 0.35, PINK)               # piaskownica pod wieza (rozowe deski)
 for _sx in (24.2, 27.8): box(_sx, ZC, 0.12, 1.8, 0.0, 0.35, PINK)
 box(26.0, ZC, 3.4, 1.7, 0.0, 0.12, (232, 214, 170))
-# domek (x 16-23): podloga na slupach, sciany z oknami od poludnia i polnocy (mozna przez nie strzelac), okienko od zachodu, drzwi do wiezy (kol. 11), dach
+_ih0 = len(DECO)
+# domek (x 16-23, na koncu przesuniety o 4 m na zachod: x 12-19, miejsce na mostek): podloga na slupach, sciany z oknami od poludnia i polnocy (mozna przez nie strzelac), okienko od zachodu, drzwi do wiezy (kol. 11), dach
 box(19.5, ZC, 7.0, 2.0, DH_ - 0.2, 0.2, WOOD)
 for _px in (16.2, 19.5, 22.8):
     for _pz in (ZC - 0.9, ZC + 0.9): box(_px, _pz, 0.24, 0.24, 0.0, DH_ - 0.2, WOOD)
@@ -564,11 +574,16 @@ for _ly in (0.5, 1.0, 1.5, 2.0):                                                
     for _sz in (ZC - 1.07, ZC + 1.07):
         for _x0, _x1 in ((16.1, 18.45), (20.55, 22.9)) if 0.8 < _ly < 2.0 else ((16.1, 22.9),): box((_x0 + _x1) / 2, _sz, _x1 - _x0, 0.03, DH_ + _ly, 0.03, CABD)
 box(19.5, ZC, 6.9, 1.9, DH_ + 2.38, 0.06, (255, 238, 244), 1)                     # sufit domku (z kolizja: glowa nie wchodzi w dach)
-gable(19.5, ZC, 7.6, 2.9, DH_ + 2.4, 1.1, 1, (214, 216, 222)); box(15.7, ZC, 0.12, 0.5, DH_ + 3.1, 0.6, PINK)
-# zjezdzalnia z wiezy na poludnie (zielona)
-for _k in range(8): box(27.2, ZC + 1.35 + _k * 0.6, 0.9, 0.65, DH_ - 0.3 - _k * 0.3, 0.1, GREEN)
-for _k in range(8):
-    for _sx in (26.72, 27.68): box(_sx, ZC + 1.35 + _k * 0.6, 0.06, 0.65, DH_ - 0.2 - _k * 0.3, 0.18, GREEN)
+gable(19.5, ZC, 7.3, 2.9, DH_ + 2.4, 1.1, 1, (214, 216, 222)); DECO[-1] = DECO[-1][:8] + (2 | 8 | 16,) + DECO[-1][9:]; box(15.7, ZC, 0.12, 0.5, DH_ + 3.1, 0.6, PINK)   # bez wysuniecia nad mostek (8|16)
+shift(_ih0, -4.1, 0.0)                                                          # domek na zachod: miedzy nim a wieza mostek (jak we wzorcu)
+# mostek (x 20-24) miedzy drzwiami domku a otwarta wieza: podloga z desek, balustrady z tralkami po obu stronach, bez dachu
+box(22.0, ZC, 4.2, 2.0, DH_ - 0.2, 0.2, WOOD)
+for _k in range(7): box(20.3 + _k * 0.6, ZC, 0.5, 1.9, DH_ - 0.01, 0.02, (232, 228, 220))                 # szczeliny miedzy deskami
+for _sz in (ZC - 0.95, ZC + 0.95):
+    box(22.0, _sz, 4.0, 0.12, DH_ + 1.0, 0.1, WOOD, 1)                                           # porecz
+    box(22.0, _sz, 4.0, 0.08, DH_ + 0.05, 0.1, WOOD)                                             # listwa dolna
+    for _k in range(9): box(20.2 + _k * 0.45, _sz, 0.08, 0.08, DH_, 1.0, (236, 232, 228), 1)        # tralki (kule przelatuja miedzy nimi)
+    for _px in (20.1, 23.9): box(_px, _sz, 0.16, 0.16, DH_, 1.15, WOOD, 1)
 def _ph_fix(i0):
     """domek zabaw powiekszony: wszystko nad pomostem 1,75 x wyzej (wnetrze ok. 2,1 m - postac sie miesci), domek i wieza dwa razy glebsze (2 wiersze)"""
     up = lambda v: v if v <= DH_ + 1e-6 else DH_ + (v - DH_) * 1.75
@@ -579,6 +594,9 @@ def _ph_fix(i0):
         DECO[i] = (e[0], e[1], y0, z, e[4], y1 - y0, d) + tuple(e[7:])
 ZC2 = 32.0                                                                       # granica wierszy 15 i 16
 _ph_fix(_i0)
+# zjezdzalnia z otwartej wiezy na poludnie (zielona): gladka rynna z burtami, krotki wjazd, pochylnia, wyplaszczenie przy ziemi (po powiekszeniu domku)
+DECO.append(('Z', 26.0 + SXM, DH_, ZC2 + 1.95, 1.0, DH_ - 0.3, 5.6, GREEN, 0, (0, 0, 0)))
+box(26.0, ZC2 + 1.95 + 5.0, 0.12, 0.12, 0.0, 0.28, (210, 210, 206)); box(26.0, ZC2 + 1.95 + 3.0, 0.1, 0.1, 0.0, 1.0, (210, 210, 206))   # podporki
 vscale(_i0, 1.4)                                                                 # domek zabaw: pomost ok. 1,26 m (realnie), wnetrze domku ok. 2,1 m
 # hustawki od polnocy: belka z wiezy na polnoc do ramy A, fotelik i deska (rozowe)
 _i0 = len(DECO)
@@ -1042,6 +1060,37 @@ for _row in (-1, 1):                                                            
         abox(_px, _pz, 0.06, 0.06, 0.0, R_(1.5), (150, 124, 84))
         for _j, (_yy, _rr) in enumerate(((0.45, 0.28), (0.85, 0.26), (1.2, 0.2))): aell(_px + R_(0.03 * _j), R_(_yy), _pz, R_(_rr), R_(_rr * 0.8), R_(_rr * 0.9), ((48, 112, 48), (58, 126, 54), (42, 100, 44))[_j])
         for _j in range(4): aell(_px + R_(0.16 * (1 if _j % 2 else -1)), R_(0.4 + 0.22 * _j), _pz + R_(0.12 * (1 if _j < 2 else -1)), R_(0.05), R_(0.05), R_(0.05), (214, 40, 36) if _j != 2 else (236, 120, 40))
+# altana: niska scianka dookola (kucajacy schowany, stojacy wystaje i strzela - wysokosc wg postaci, nie skali domu),
+# wejscie od zachodu (od plotu: z domku i z domu go nie widac), slupy w rogach i w polowie dluzszych bokow, dach dwuspadowy z dachowka jak na domu (od gory tez oslania)
+_ax0, _ax1 = ALT_X0, ALT_X0 + ALT_W
+_az0, _az1 = ALT_C[1] - ALT_D / 2, ALT_C[1] + ALT_D / 2
+_AW, _AT, _AH = (232, 226, 214), R_(0.12), R_(1.40)                          # scianka: jasne drewno, grubosc, wysokosc 1,40 m (kucajacy 1,25 m schowany, oczy stojacego 1,65 m nad nia)
+_ROOF_Y = R_(2.25); _GAP = R_(1.5)
+_AWOOD = (150, 112, 74)
+abox((_ax0 + _ax1) / 2, _az0 + _AT / 2, ALT_W, _AT, 0.0, _AH, _AW, 1)                                  # pld.
+abox((_ax0 + _ax1) / 2, _az1 - _AT / 2, ALT_W, _AT, 0.0, _AH, _AW, 1)                                  # pln.
+abox(_ax1 - _AT / 2, ALT_C[1], _AT, ALT_D, 0.0, _AH, _AW, 1)                                           # wsch. (od strony sosny i ogrodu)
+_ew = (ALT_D - _GAP) / 2                                                                                # zach. (od plotu, oslonieta): dwa kawalki i wejscie
+abox(_ax0 + _AT / 2, _az0 + _ew / 2, _AT, _ew, 0.0, _AH, _AW, 1); abox(_ax0 + _AT / 2, _az1 - _ew / 2, _AT, _ew, 0.0, _AH, _AW, 1)
+_NB = R_(0.5)                                                                                         # niewidoczny pas kolizji 0,5 m wzdluz scianek: boty omijaja altane i wchodza wejsciem
+for _cx, _cz, _w, _d in (((_ax0 + _ax1) / 2, _az0 + _AT / 2, ALT_W, _NB), ((_ax0 + _ax1) / 2, _az1 - _AT / 2, ALT_W, _NB), (_ax1 - _AT / 2, ALT_C[1], _NB, ALT_D),
+                         (_ax0 + _AT / 2, _az0 + _ew / 2, _NB, _ew), (_ax0 + _AT / 2, _az1 - _ew / 2, _NB, _ew)):
+    abox(_cx, _cz, _w, _d, 0.0, _AH, (0, 0, 0), 1 | 64)
+for _x0, _z0, _w, _d in ((_ax0, _az0, ALT_W, _AT), (_ax0, _az1 - _AT, ALT_W, _AT), (_ax1 - _AT, _az0, _AT, ALT_D)):
+    abox(_x0 + _w / 2, _z0 + _d / 2, _w + R_(0.04), _d + R_(0.04), _AH, R_(0.04), _AWOOD)                            # parapet
+for _px in (_ax0 + R_(0.07), (_ax0 + _ax1) / 2, _ax1 - R_(0.07)):
+    for _pz in (_az0 + R_(0.07), _az1 - R_(0.07)):
+        abox(_px, _pz, R_(0.14), R_(0.14), 0.0, _ROOF_Y, _AWOOD, 1)                                              # slupy
+abox((_ax0 + _ax1) / 2, _az0 + R_(0.07), ALT_W, R_(0.12), _ROOF_Y - R_(0.15), R_(0.15), _AWOOD); abox((_ax0 + _ax1) / 2, _az1 - R_(0.07), ALT_W, R_(0.12), _ROOF_Y - R_(0.15), R_(0.15), _AWOOD)   # oczepy
+abox(_ax0 + R_(0.07), ALT_C[1], R_(0.12), ALT_D, _ROOF_Y - R_(0.15), R_(0.15), _AWOOD); abox(_ax1 - R_(0.07), ALT_C[1], R_(0.12), ALT_D, _ROOF_Y - R_(0.15), R_(0.15), _AWOOD)
+_ARISE = R_(0.9)
+gable((_ax0 + _ax1) / 2 - SXM, ALT_C[1], ALT_W, ALT_D, _ROOF_Y, _ARISE, 1)                               # dach dwuspadowy z ta sama dachowka co dom (kalenica wschod-zachod)
+for _i in range(8):                                                                                     # pod dachowka: deskowanie (zatrzymuje kule i wzrok z gory, od spodu jasny sufit)
+    _u0, _u1 = ALT_D / 2 * _i / 8, ALT_D / 2 * (_i + 1) / 8
+    _yt = _ROOF_Y + _ARISE * (1 - _u1 / (ALT_D / 2)) - R_(0.03)
+    for _sg in (-1, 1):
+        abox((_ax0 + _ax1) / 2, ALT_C[1] + _sg * (_u0 + _u1) / 2, ALT_W, _u1 - _u0 + R_(0.02), _yt - R_(0.05), R_(0.05), (246, 242, 234))
+abox(_ax0 + ALT_W * 0.5, _az1 - R_(0.45), R_(1.6), R_(0.4), 0.0, R_(0.45), _AWOOD)                     # lawka pod sciana pld. (bez kolizji, wnetrze zostaje wolne)
 # dwa domki na narzedzia (zielone, foliowe, zamkniete) i skrzynie podwyzszane z truskawkami
 for _hx, _hz in SHEDS:
     abox(_hx, _hz, R_(2.0), R_(2.5), 0.0, R_(1.25), (54, 120, 90), 1)
@@ -1074,6 +1123,7 @@ for _i, (_ox, _oz) in enumerate(((-2.6, 1.4), (-1.2, 1.9), (0.4, 2.1))):
     abox(HEAP[0] + R_(_ox), HEAP[1] + R_(_oz), R_(1.2), R_(0.8), 0.0, R_(0.14), (160, 126, 84))
     for _k in range(5): abox(HEAP[0] + R_(_ox - 0.48 + _k * 0.24), HEAP[1] + R_(_oz), R_(0.1), R_(0.8), R_(0.14), R_(0.02), (176, 140, 96))
 abox(RPINE[0], RPINE[1], R_(0.2), R_(0.2), 0.0, R_(0.6), (100, 74, 52), 1)
+solid_disc(RPINE[0], RPINE[1], R_(1.05), R_(2.1))                                 # gesta sosna: nie da sie w nia wejsc; igliwie (bryla) zatrzymuje wzrok i kule - mozna sie za nia schowac
 aell(RPINE[0], R_(1.2), RPINE[1], R_(1.3), R_(1.1), R_(1.2), (40, 86, 54)); aell(RPINE[0] + R_(0.3), R_(1.8), RPINE[1] - R_(0.2), R_(0.9), R_(0.7), R_(0.8), (46, 94, 58))
 # garaz (budynek gospodarczy): sciany na polach obwodu (z kolizja), otwory: brama garazowa od pln. (pola 5-8), drzwi od pld. (pole 6), okno od pld. (pola 2-3)
 GW, SHH, SHC = 0.8, R_(2.4), (232, 226, 214)
@@ -1112,9 +1162,9 @@ for _k, (_dz, _y, _h, _d, _c) in enumerate(((0.3, 1.5, 0.3, 0.04, (150, 110, 70)
     abox(_tx, _wz0 + R_(_dz), 0.12, R_(_d), R_(_y), R_(_h), _c)                                         # mlotek, pila, srubokrety, klucze, wiertarka
 abox(SH_X0 + GW + R_(0.15), (_wz0 + _wz1) / 2, R_(0.3), _wz1 - _wz0, R_(2.05), R_(0.03), (190, 192, 196))   # polka
 for _k in range(4): abox(SH_X0 + GW + R_(0.15), _wz0 + R_(0.35 + _k * 0.6), R_(0.28), R_(0.4), R_(2.08), R_(0.25), ((60, 110, 180), (200, 60, 40), (90, 90, 96), (230, 190, 40))[_k])
-# Fiat 500 (mietowy) przy scianie wschodniej, przodem do bramy (pln.): 3,57 x 1,63 x 1,49 m
+# Fiat 500 (mietowy) we wschodniej czesci garazu na wprost bramy, przodem do bramy (pln.): 3,57 x 1,63 x 1,49 m
 MINT, CHR, GLS, TYR = (156, 214, 196), (208, 212, 216), (40, 52, 62), (22, 22, 24)
-_fx, _fz = SH_X0 + SHW - GW - R_(0.25) - R_(0.82), SH_Z0 + SHD / 2
+_fx, _fz = SH_X0 + 2.0 * 6 - R_(0.15) - R_(0.88), SH_Z0 + SHD / 2                 # na wprost bramy (pola 2-5), przy jej wschodniej krawedzi z ok. 15 cm zapasu - musial wjechac
 for _sx in (-1, 1):
     for _sz in (-1, 1):
         aell(_fx + _sx * R_(0.7), R_(0.29), _fz + _sz * R_(1.15), R_(0.09), R_(0.29), R_(0.29), TYR); aell(_fx + _sx * R_(0.74), R_(0.29), _fz + _sz * R_(1.15), R_(0.05), R_(0.17), R_(0.17), CHR)
@@ -1319,5 +1369,6 @@ LAYOUT = _shift(U(name='Dom', w=W_, h=H_, real=S_V,
   dig=rects(), wall=[], lv=lv, ladders=[], doors=[_sh(d[:4]) + tuple(d[4:]) for d in DOORS], windows=WINDOWS,
   A=[((13 + SX, 42), (10 + SX, 33)), ((13 + SX, 41), (9 + SX, 35))], B=[((19, 40), (19, 20)), ((XL(34) + 5, 34), (20, 17))], mid=(13 + SX, 41),
   props=P, deco=DECO, slots={'CAR': (7, 3)},
-  closed={(x + DX, z + SZ) for z in range(ZLO, 55) for x in range(XLO, XHI) if not INS(x, z) and not ROADC(x, z)}))
+  closed={(x + DX, z + SZ) for z in range(ZLO, 55) for x in range(XLO, XHI) if not INS(x, z) and not ROADC(x, z)} |
+         {(x + SX + DX, z + SZ) for x in (10, 11) for z in (15, 16)}))      # mostek domku zabaw: boty nie wchodza na domek (wieza i domek zajete sufitem), gracz tak
 

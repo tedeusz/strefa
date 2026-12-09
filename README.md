@@ -2,9 +2,32 @@
 
 Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
 
-Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (2.14.36).
+Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (2.14.37).
 
 ![Podgląd gry](docs/podglad14.png)
+
+## Nowości w 2.14.40
+
+- **Rezydencja, domek zabaw jak wzorzec:** od zachodu zamknięty domek, potem mostek z balustradami (poręcz, tralki), dopiero dalej otwarta wieża z dachem i schody od wschodu. Wcześniej domek i wieża prawie na siebie nachodziły. Dachy nie wysuwają się nad mostek.
+- **Zjeżdżalnia:** zamiast zielonych schodków gładka rynna z burtami: krótki wjazd na wieży, pochylnia i wypłaszczenie przy ziemi.
+- **Fiat 500 w garażu** stoi na wprost bramy, przy jej wschodniej krawędzi z ok. 15 cm zapasu (musiał wjechać).
+- Model rzeczywisty i model mapy uzupełnione (paczki z sufiksem 2.14.40). APK bez zmian (2.14.37).
+
+## Nowości w 2.14.39
+
+- **Boty widzą tylko to, co naprawdę widać:** na Rezydencji wzrok i kule botów liczyły się dotąd z uproszczonych pudełek kolizji, bo szczegółowa bryła mapy nie mieściła się w pamięci. Przez to boty widziały i strzelały przez dachy domków na narzędzia, korony drzew i sosnę, a nie widziały przez prześwity między pudełkami. Teraz liczą się z tego samego kształtu, który jest narysowany. W teście 800 losowych par punktów boty widzą przez przeszkodę już tylko w ok. 4% przypadków, głównie przez rzadkie kępy miskantów, przez które częściowo widać też na ekranie. Przez siatkę ogrodzenia widać i strzela się, jak naprawdę.
+- **Boty rozchodzą się po mapie:** część botów w każdej rundzie idzie dłuższą, bezpieczniejszą drogą (z dala od wroga) albo flanką dla zaskoczenia, a koledzy nie biorą tej samej drogi. Jaśni losują też taktykę rundy: zwykły podział, mocniej jeden bombsite albo 1-2 boty wychodzą do przodu na zasadzkę i potem wracają. Na Rezydencji średni odstęp między Jasnymi po 15 s wzrósł z ok. 8 do ok. 17-18 m, a liczba odwiedzanych miejsc o połowę. Dotyczy wszystkich map.
+- **Rezydencja, altana ogrodowa:** 3 x 5 m, ok. 3,5 m od płotu zachodniego, 3 m na południe od linii miskantów, dach kryty tą samą dachówką co dom. Dookoła ścianka 1,40 m: kucając jesteś schowany ze wszystkich stron (także przed kulami), wstając wystajesz i możesz strzelać. Wejście od zachodu, przejścia z obu stron (od płotu i od sosny).
+- **Rezydencja, sosny na środku ogrodu:** gruby pień (ok. 1 m), za którym schowa się postać; kule i wzrok nie przechodzą przez pień ani igliwie. Mała gęsta sosna przy linii miskantów ma kolizję, nie da się w nią wejść.
+- Model rzeczywisty i model mapy Rezydencji uzupełnione (paczki z sufiksem 2.14.39). APK bez zmian (2.14.37).
+
+## Nowości w 2.14.38
+
+- **Poprawka grafiki (Windows):** smuga lecącego pocisku na części kart (np. GeForce GTX 960) rysowała się jako gruby czarny pas przez cały ekran. Linia nie ma powierzchni, więc shader oświetlenia liczył dla niej błędną normalną (NaN), a rozmycie poświaty rozlewało ten jeden zły piksel w czarny prostokąt. Teraz smuga świeci sama, bez oświetlenia, shader nie liczy normalnej z linii, a poświata pomija błędne piksele. Reszta obrazu bez zmian. Android nie miał tego błędu (nie używa shaderów), więc APK zostaje 2.14.37.
+
+## Nowości w 2.14.37
+
+- **Android:** przyciski trybu miały zamienione podpisy względem klawiszy (lewy podpisany „szybki” włączał klasyczny), a gra na telefonie startowała w trybie szybkim zamiast klasycznego. Teraz jak w Windows: lewy przycisk „TRYB KLASYCZNY” (klawisz 1), prawy „TRYB SZYBKI” (klawisz 2), po uruchomieniu wybrany jest tryb klasyczny i poziom normalny, a podświetlenie pokazuje faktycznie wybrany tryb. Pozostałe ustawienia domyślne (poziom trudności, muzyka, okrzyki, radar, postać, mapa) były już takie same. Plik: `Strefa-2.14.37.apk`, ten sam podpis, instaluje się na poprzedniej.
 
 ## Nowości w 2.14.36
 
@@ -962,7 +985,7 @@ Film demonstracyjny z wersji 1.0 (stary tryb): [docs/demo.mp4](docs/demo.mp4)
 
 Wiodąca jest wersja na Windows; wersja na Androida powstaje z tego samego kodu i jest odświeżana tylko na żądanie, więc może być starsza.
 
-**Instalacja:** pobierz na telefonie [Strefa-2.14.36.apk](https://github.com/tedeusz/strefa/raw/main/Strefa-2.14.36.apk), otwórz plik i zezwól na instalację z tego źródła. Android lub Play Protect może ostrzec, bo to aplikacja spoza sklepu. Od 1.8 plik jest podpisany stałym kluczem (podpis robię lokalnie, bo sekret na GitHubie go nie ma), więc kolejne wersje z tym samym podpisem instalują się na poprzedniej. **Jeśli masz 1.7 lub starszą, raz ją odinstaluj** (miała klucz jednorazowy). Wymaga Androida 7.0 lub nowszego (procesor ARM), gra w poziomie.
+**Instalacja:** pobierz na telefonie [Strefa-2.14.37.apk](https://github.com/tedeusz/strefa/raw/main/Strefa-2.14.37.apk), otwórz plik i zezwól na instalację z tego źródła. Android lub Play Protect może ostrzec, bo to aplikacja spoza sklepu. Od 1.8 plik jest podpisany stałym kluczem (podpis robię lokalnie, bo sekret na GitHubie go nie ma), więc kolejne wersje z tym samym podpisem instalują się na poprzedniej. **Jeśli masz 1.7 lub starszą, raz ją odinstaluj** (miała klucz jednorazowy). Wymaga Androida 7.0 lub nowszego (procesor ARM), gra w poziomie.
 
 **Sterowanie:**
 
@@ -1037,7 +1060,7 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `Strefa-1.13.1.exe` – gotowy program (64-bit)
 - `WERSJA` – numer wersji, trafia do nazw plików exe i APK
 - `build.sh` – kompilacja
-- `Strefa-2.14.36.apk` – gotowa aplikacja na Androida
+- `Strefa-2.14.37.apk` – gotowa aplikacja na Androida
 - `android/` – wszystko tylko dla Androida: dotyk (`dotyk.h`), zamiennik OpenGL (`glshim.h`), dźwięk, czcionka (DejaVu, [licencja](android/CZCIONKA-LICENCJA.txt)), start programu, budowanie i test
 - `tools/czcionka.py` – atlas czcionki dla Androida
 - `tools/mapgen.py` – generator `mapy.h` (`python3 tools/mapgen.py mapy.h`)

@@ -122,7 +122,12 @@ typedef struct {
     float rotWait, seeBomb;              /* ile juz czeka z ta zmiana; ile nieprzerwanie widzi bombe */
     int lad, ladUp;                      /* drabina+1, na ktorej wisi (0: zadna); w gore? (drabiny.h) */
     float ladS;                          /* przesuniecie wzdluz drabiny */
+    int via;                             /* wezel posredni drogi w tej rundzie (-1: najkrotsza droga): dluzsza, bezpieczniejsza albo z flanki */
+    int viaMode;                         /* 0 prosto, 1 bezpieczniej (z dala od wroga), 2 z flanki (zaskoczenie) */
+    int push;                            /* Jasny wyszedl naprzod na zasadzke (taktyka rundy) */
 } Bot;
+enum { LP_SPLIT, LP_STACK_A, LP_STACK_B, LP_PUSH };
+static int lightPlan;                    /* taktyka Jasnych w tej rundzie */
 #ifdef STREFA_ANDROID                  /* siec tylko w Windows (siec.h) */
 #define netOn 0
 #define netSendFire(o, d, n) ((void)0)
@@ -2250,6 +2255,9 @@ static void drawBots(void)
 static void drawEffects(void)
 {
     int i;
+#ifdef R2_BUILD
+    if (r2Active()) r2Mat(1.0f, 0.0f, 1);                 /* smuga swieci sama: bez oswietlenia (linia nie ma normalnej) */
+#endif
     glBegin(GL_LINES);
     for (i = 0; i < 64; i++) {
         if (tracers[i].life <= 0) continue;
@@ -2258,6 +2266,9 @@ static void drawEffects(void)
         glVertex3f(tracers[i].b.x, tracers[i].b.y, tracers[i].b.z);
     }
     glEnd();
+#ifdef R2_BUILD
+    if (r2Active()) r2Mat(1.0f, 0.0f, 0);
+#endif
     for (i = 0; i < 256; i++)
         if (parts[i].life > 0 && cullSphere(parts[i].p, 0.3f)) cube(parts[i].p.x, parts[i].p.y, parts[i].p.z, 0.05f, 0.05f, 0.05f, parts[i].r, parts[i].g, parts[i].bl);
 }

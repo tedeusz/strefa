@@ -2,7 +2,7 @@
  * Wlaczany przed postacie.h: przy budowie mapy bryly zapisuja tu swoje trojkaty (capOn),
  * zeby slad siadal dokladnie na widocznej powierzchni, a nie na uproszczonym pudelku kolizji. */
 
-#define MAX_CAPTRI 260000
+#define MAX_CAPTRI 640000
 #define MAX_SOLID 16000
 #define MAX_HOLES 320
 #define HOLE_LIFT 0.004f
@@ -148,7 +148,7 @@ static float raySolid(V3 o, V3 d, const Solid *s, float best, V3 *n)
 
 /* ---------------------------------------------------------------- siatka po polach mapy
  * Dla kazdego pola lista bryl, ktore na nie zachodza: pocisk sprawdza tylko bryly po drodze. */
-#define MAX_CELLREF 800000
+#define MAX_CELLREF 3000000
 static int cellStart[MWMAX * MHMAX + 1], cellRef[MAX_CELLREF], capMap = -1;   /* capMap: dla ktorej mapy jest siatka */
 static unsigned solidSeen[MAX_SOLID], seenNow;
 
