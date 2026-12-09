@@ -2,9 +2,15 @@
 
 Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
 
-Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8).
+Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (2.14.36).
 
 ![Podgląd gry](docs/podglad14.png)
+
+## Nowości w 2.14.36
+
+- **Android znów na bieżąco:** aplikacja zbudowana z tego samego kodu co Windows, czyli z Rezydencją, nowymi postaciami (w tym Kamilem), mapą Rynek w Brudnowie, niszczonymi oknami i drzwiami, które pchają to, co stoi na drodze. Na telefonie jest klasyczny obraz (bez shaderów silnika 2.0), sterowanie dotykowe bez zmian. Plik: `Strefa-2.14.36.apk`, podpisany tym samym stałym kluczem co 1.8, więc instaluje się na 1.8 bez odinstalowywania.
+- Poprawki kompilacji wspólnego kodu pod Androida (profiler, klawisze F7/F8, lewy Alt, większa liczba list wyświetlania na portrety i miniatury). Windows bez zmian w grze.
+- Test na emulatorze Androida (x86) przeszedł: gra startuje, ruch, obrót, strzał i przyciski głośności działają, zero błędów OpenGL. Na prawdziwym telefonie jeszcze nie sprawdzone, a mapy 2.x są duże, więc płynność na słabszych telefonach może być gorsza.
 
 ## Nowości w 2.14.35
 
@@ -956,7 +962,7 @@ Film demonstracyjny z wersji 1.0 (stary tryb): [docs/demo.mp4](docs/demo.mp4)
 
 Wiodąca jest wersja na Windows; wersja na Androida powstaje z tego samego kodu i jest odświeżana tylko na żądanie, więc może być starsza.
 
-**Instalacja:** pobierz na telefonie [Strefa-1.8.apk](https://github.com/tedeusz/strefa/raw/feature/1.8/Strefa-1.8.apk), otwórz plik i zezwól na instalację z tego źródła. Android lub Play Protect może ostrzec, bo to aplikacja spoza sklepu. Od 1.8 plik jest podpisany stałym kluczem, więc kolejne wersje z tym samym podpisem instalują się na poprzedniej. **Jeśli masz 1.7 lub starszą, raz ją odinstaluj** (miała klucz jednorazowy). Wymaga Androida 7.0 lub nowszego (procesor ARM), gra w poziomie.
+**Instalacja:** pobierz na telefonie [Strefa-2.14.36.apk](https://github.com/tedeusz/strefa/raw/main/Strefa-2.14.36.apk), otwórz plik i zezwól na instalację z tego źródła. Android lub Play Protect może ostrzec, bo to aplikacja spoza sklepu. Od 1.8 plik jest podpisany stałym kluczem (podpis robię lokalnie, bo sekret na GitHubie go nie ma), więc kolejne wersje z tym samym podpisem instalują się na poprzedniej. **Jeśli masz 1.7 lub starszą, raz ją odinstaluj** (miała klucz jednorazowy). Wymaga Androida 7.0 lub nowszego (procesor ARM), gra w poziomie.
 
 **Sterowanie:**
 
@@ -1031,7 +1037,7 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `Strefa-1.13.1.exe` – gotowy program (64-bit)
 - `WERSJA` – numer wersji, trafia do nazw plików exe i APK
 - `build.sh` – kompilacja
-- `Strefa-1.8.apk` – gotowa aplikacja na Androida
+- `Strefa-2.14.36.apk` – gotowa aplikacja na Androida
 - `android/` – wszystko tylko dla Androida: dotyk (`dotyk.h`), zamiennik OpenGL (`glshim.h`), dźwięk, czcionka (DejaVu, [licencja](android/CZCIONKA-LICENCJA.txt)), start programu, budowanie i test
 - `tools/czcionka.py` – atlas czcionki dla Androida
 - `tools/mapgen.py` – generator `mapy.h` (`python3 tools/mapgen.py mapy.h`)
