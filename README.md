@@ -6,6 +6,15 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.11
+
+Mapa Rezydencja i dwie drobne zmiany w silniku (reszta bez zmian):
+
+- Furtka szersza o 50% (1,5 m), boty już się w niej nie klinują. Brama i furtka są zamknięte na starcie rundy – trzeba je otworzyć (E), boty otwierają same.
+- Usunięte żywopłoty w zachodnim ogrodzie. Pas miskantów ciągnie się teraz aż do domku zabaw, z przejściem w poprzek na wysokości północnej ściany domu.
+- Nowy domek zabaw (jak zestaw z drewna): od zachodu domek z oknami od południa i północy (można przez nie strzelać), drzwi do otwartej wieży z dachem, schody z różowymi stopniami od wschodu, piaskownica, zjeżdżalnia, huśtawki od północy.
+- Sosny (wszystkie mapy): pień dochodzi do korony, bez przerwy.
+
 ## Nowości w 2.14.10
 
 Tylko mapa Rezydencja (reszta bez zmian):

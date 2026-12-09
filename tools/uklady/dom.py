@@ -47,7 +47,7 @@ for _z in range(1, 55):                  # dzialka bez obrysu domu
         if not FOOT(_x, _z): cv[_z][_x] = '.'
 for _z in range(55, 59):                 # ulica
     for _x in range(1, W_ - 1): cv[_z][_x] = '.'
-GAPS = [(13, 54, 13, 54, 'x', 'PF'), (14, 54, 15, 54, 'x', 'P')]                  # furtka 1 m naprzeciw drzwi wejsciowych i brama dwuskrzydlowa 4 m tuz na prawo (oba otwierane E)
+GAPS = [(13, 54, 13, 54, 'x', 'PF'), (14, 54, 15, 54, 'x', 'P')]                  # furtka 1,5 m (w realu 1 m, poszerzona dla botow) naprzeciw drzwi wejsciowych i brama dwuskrzydlowa 4 m tuz na prawo (oba otwierane E)
 
 def rects():
     """prostokaty wolnych pol (pasy w wierszach)"""
@@ -70,7 +70,8 @@ lv = [
     H((14, 41, 19, 48), 0.25),                       # garaz o jeden schodek nizej (od wiersza 41 do podjazdu)
     H((8, 28, 16, 29), 0.25),                        # taras z tylu domu
     H((20, 38, 20, 38), 0.25),                       # stopien przed drzwiami bocznymi
-    H((6, 34, 6, 35), 0.25),                         # stopien przed drzwiami tarasowymi od zachodu
+    H((6, 34, 6, 35), 0.25),
+    R((14, 15, 16, 15), 0.0, 2.5, '-x'), D((8, 15, 13, 15), 2.5),   # domek zabaw: schody od wschodu, otwarta wieza (12-13), domek (8-10) z drzwiami w kol. 11                         # stopien przed drzwiami tarasowymi od zachodu
     R((14, 39, 16, 39), HF, LND, '+x'), H((17, 38, 17, 39), LND), R((14, 38, 16, 38), LND, DK, '-x'),   # schody: pierwszy bieg na wschod (wiersz 39), spocznik (kol. 17), drugi bieg na zachod (wiersz 38)
     D((8, 31, 18, 36), DK), D((8, 37, 13, 43), DK), D((14, 37, 18, 37), DK), D((18, 38, 18, 39), LND), D((19, 38, 19, 38), LND), D((14, 40, 18, 43), DK),   # pietro, z otworem nad schodami (kolumny 14-17, wiersze 38-39)
     D((11, 30, 11, 30), DK), D((10, 28, 12, 29), DK),   # balkon sypialni zachodniej (nad drzwiami tarasowymi)
@@ -84,7 +85,7 @@ DOORS = [(7, 34, 7, 35, 'z', 'DT'), (12, 30, 13, 30, 'x', 'DT'), (19, 38, 19, 38
          # pietro (U): sypialnie 2/07 i 2/08 od korytarza, WC, lazienka, garderoba, sypialnia rodzicow; wyjscia na balkony
          (12, 36, 12, 36, 'x', 'U'), (15, 36, 15, 36, 'x', 'U'), (11, 37, 11, 37, 'z', 'U'), (11, 39, 11, 39, 'z', 'U'),
          (11, 43, 11, 43, 'z', 'U'), (13, 39, 13, 40, 'x', 'U'),
-         (11, 30, 11, 30, 'x', 'UT'), (15, 30, 15, 30, 'x', 'UT'), (12, 44, 13, 44, 'x', 'UT'), (19, 38, 19, 38, 'z', 'UT')] + GAPS
+         (11, 30, 11, 30, 'x', 'UT'), (15, 30, 15, 30, 'x', 'UT'), (12, 44, 13, 44, 'x', 'UT'), (19, 38, 19, 38, 'z', 'UT'), (11, 15, 11, 15, 'z', 'U')] + GAPS
 WINDOWS = [(26, 17, 1)]                             # trampolina z siatka (100 HP); okna elewacji sa tylko wizualne
 
 # ---- przedmioty ('litera' = rodzaj z motywu, male = obrocony): (x, z, litera, obrot)
@@ -114,9 +115,11 @@ for x in (-8, -4, 0, 4, 8, 12): put(x, 53, 'S')
 # zachodnia czesc ogrodu: miskanty (trawy) z dwiema sciezkami - przy samym domu (x 19-20) i srodkowa (rownolegla do plotu),
 # obie prowadza na tyl w okolice domku zabaw (bombsite B)
 _occ = {(p[0], p[1]) for p in P}
-for _z in range(24, 51):
+for _z in range(17, 51):                 # linia traw od domku zabaw az do frontu; przejscie w poprzek na wysokosci sciany polnocnej domu (wiersz 30)
     for _x in range(XL(_z), 19):
         if _x in (XL(_z) + 5, XL(_z) + 6) or (_x, _z) in _occ: continue
+        if _z == 30 and _x > XL(_z) + 6: continue
+        if _x in (17, 18) and _z in (20, 21): continue             # stol piknikowy
         putn(_x, _z, 'S')
 put(8, 46, 'U'); put(12, 50, 'G'); put(10, 50, 'G'); put(16, 50, 'G'); put(7, 48, 'H')
 # salon i kuchnia
@@ -301,39 +304,57 @@ for _x0, _x1 in ((40.05, 41.25), (44.6, _xe)):                                  
 WOOD, ROOF, PINK, GREEN = (246, 244, 240), (96, 98, 104), (230, 96, 150), (44, 150, 112)
 CAB, CABD, DH_ = (236, 214, 224), (204, 168, 188), 2.5
 ZC = 31.0                                                                       # srodek wiersza 15 (oś z)
-for _k in range(9):                                                              # stopnie schodow: rozowe deski na bialej belce, po bokach porecze
-    _x = 12.5 + _k * 0.89; _y = 0.28 + _k * 0.27
-    box(_x, ZC, 0.5, 1.7, _y - 0.1, 0.08, PINK)
-for _zs in (-0.95, 0.95):
-    for _k in range(8): box(12.5 + _k * 1.0, ZC + _zs, 1.0, 0.1, 0.4 + _k * 0.28 + 0.5, 0.1, WOOD)          # poręcz idąca w górę (schodkowo)
-    box(12.0, ZC + _zs, 0.12, 0.12, 0.0, 1.2, WOOD)
-box(22.0, ZC, 0.0 + 4.0, 2.0, DH_ - 0.2, 0.2, WOOD)                               # podest wieży
-for _px, _pz in ((20.2, ZC - 0.9), (20.2, ZC + 0.9), (23.8, ZC - 0.9), (23.8, ZC + 0.9)): box(_px, _pz, 0.28, 0.28, DH_, 2.8, WOOD)
-box(22.0, ZC, 5.0, 3.2, DH_ + 2.8, 0.2, (210, 214, 220)); gable(22.0, ZC, 5.0, 3.4, DH_ + 2.8, 0.9, 1, (200, 204, 212)); box(22.0, ZC, 0.5, 0.2, DH_ + 3.7, 0.6, PINK)   # dach z rozowym ozdobnikiem
-for _sz in (ZC - 0.95, ZC + 0.95):                                                # balustrada wieży i mostka (deski; kolizyjna do 1,2 m)
-    box(22.0, _sz, 4.0, 0.14, DH_, 1.2, WOOD, 1)
-    box(26.0, _sz, 4.0, 0.14, DH_, 1.2, WOOD, 1)
-for _px in (20.0, 24.0, 28.0): box(_px, ZC, 0.2, 2.0, 0.0, DH_ - 0.2, WOOD)            # podpory pod pomostem
+# schody od wschodu (kol. 14-16, x 28-34): rozowe stopnie na bialych policzkach, porecze
+for _k in range(10):
+    _x = 33.7 - _k * 0.6
+    box(_x, ZC, 0.5, 1.7, (34.0 - _x) / 6.0 * DH_ - 0.06, 0.07, PINK)
+for _zs in (-0.92, 0.92):
+    for _k in range(12):
+        _x = 33.75 - _k * 0.5; _y = (34.0 - _x) / 6.0 * DH_
+        box(_x, ZC + _zs, 0.5, 0.1, _y - 0.2, 0.26, WOOD)                                    # policzek
+        box(_x, ZC + _zs * 1.06, 0.5, 0.08, _y + 0.95, 0.08, WOOD)                           # porecz
+    box(33.9, ZC + _zs * 1.06, 0.1, 0.1, 0.0, 1.05, WOOD); box(28.2, ZC + _zs * 1.06, 0.1, 0.1, DH_, 1.0, WOOD)
+# otwarta wieza (x 24-28): podest, 4 slupy do dachu, balustrada z deskami od polnocy i poludnia, dach dwuspadowy z rozowym ozdobnikiem, piaskownica pod spodem
+box(26.0, ZC, 4.0, 2.0, DH_ - 0.2, 0.2, WOOD)
+for _px in (24.2, 27.8):
+    for _pz in (ZC - 0.9, ZC + 0.9): box(_px, _pz, 0.26, 0.26, 0.0, DH_ + 2.8, WOOD)
 for _sz in (ZC - 0.95, ZC + 0.95):
-    for _px in (20.2, 22.0, 23.8, 26.0, 27.8): box(_px, _sz, 0.2, 0.2, DH_ + 1.2, 0.0, WOOD)
-box(26.0, ZC, 4.0, 2.0, DH_ - 0.2, 0.2, WOOD)                                       # mostek
-# domek: sciany z otworami okiennymi (pasma strzelnicze po lewej i prawej od strony schodow), tylna sciana pelna, drzwi w polu 14
-box(28.0, ZC, 4.0, 2.0, DH_ - 0.2, 0.2, WOOD); box(31.0, ZC, 6.0, 2.0, DH_ - 0.2, 0.2, WOOD)
+    box(26.0, _sz, 3.4, 0.14, DH_, 1.1, WOOD, 1); box(26.0, _sz, 3.6, 0.16, DH_ + 1.1, 0.08, WOOD)
+    for _k in range(5): box(24.8 + _k * 0.6, _sz + (0.1 if _sz > ZC else -0.1), 0.12, 0.04, DH_ + 0.1, 0.9, (236, 232, 228))
+box(26.0, ZC, 4.8, 3.0, DH_ + 2.8, 0.15, (232, 232, 236)); gable(26.0, ZC, 4.8, 3.2, DH_ + 2.95, 0.9, 1, (226, 228, 232))
+box(26.0 + 2.4, ZC, 0.12, 0.5, DH_ + 3.2, 0.7, PINK); box(26.0 - 2.4, ZC, 0.12, 0.5, DH_ + 3.2, 0.7, PINK)
+for _sz in (ZC - 0.95, ZC + 0.95): box(26.0, _sz, 3.6, 0.12, 0.0, 0.35, PINK)               # piaskownica pod wieza (rozowe deski)
+for _sx in (24.2, 27.8): box(_sx, ZC, 0.12, 1.8, 0.0, 0.35, PINK)
+box(26.0, ZC, 3.4, 1.7, 0.0, 0.12, (232, 214, 170))
+# domek (x 16-23): podloga na slupach, sciany z oknami od poludnia i polnocy (mozna przez nie strzelac), okienko od zachodu, drzwi do wiezy (kol. 11), dach
+box(19.5, ZC, 7.0, 2.0, DH_ - 0.2, 0.2, WOOD)
+for _px in (16.2, 19.5, 22.8):
+    for _pz in (ZC - 0.9, ZC + 0.9): box(_px, _pz, 0.24, 0.24, 0.0, DH_ - 0.2, WOOD)
 for _sz, _sg in ((ZC - 0.95, -1), (ZC + 0.95, 1)):
-    box(29.2, _sz, 2.4, 0.2, DH_, 2.4, CAB, 1)                                    # sciana przy drzwiach
-    box(31.5, _sz, 1.6, 0.2, DH_, 0.95, CAB, 1); box(31.5, _sz, 1.6, 0.2, DH_ + 1.9, 0.5, CAB, 1)   # pod i nad oknem
-    box(33.15, _sz, 1.7, 0.2, DH_, 2.4, CAB, 1)                                  # za oknem
-    box(31.5, _sz + _sg * 0.12, 1.7, 0.06, DH_ + 0.95, 0.07, PINK); box(31.5, _sz + _sg * 0.12, 1.7, 0.06, DH_ + 1.88, 0.07, PINK)
-    for _jx in (30.65, 32.35): box(_jx, _sz + _sg * 0.12, 0.07, 0.06, DH_ + 0.95, 1.0, PINK)
-box(33.9, ZC, 0.2, 2.0, DH_, 2.4, CAB, 1)                                          # tylna sciana
-for _ly in (0.5, 1.0, 1.5, 2.0): box(31.0, ZC, 6.0, 2.06, DH_ + _ly, 0.03, CABD)    # fakturowane deski
-gable(31.0, ZC, 6.4, 2.8, DH_ + 2.4, 0.9, 1, ROOF); box(31.0, ZC, 0.2, 0.2, DH_ + 3.3, 0.5, PINK)
-box(31.0, ZC, 5.8, 1.9, DH_ + 2.38, 0.02, (255, 238, 244))
-# zjezdzalnia z mostka (po poludniowej stronie), huśtawka
-for _k in range(7): box(25.5 + _k * 0.45, ZC + 2.0 + _k * 0.55, 0.6, 1.0, 2.3 - _k * 0.32, 0.1, GREEN)
-for _px in (16.0, 20.0): box(_px, 40.0, 0.2, 0.2, 0.0, 2.6, (200, 160, 110))
-box(18.0, 40.0, 4.4, 0.2, 2.5, 0.2, (200, 160, 110))
-for _sx in (17.2, 18.8): box(_sx, 40.0, 0.04, 0.04, 0.7, 1.8, (60, 60, 64)); box(_sx, 40.0, 0.5, 0.3, 0.6, 0.1, PINK)
+    box(17.25, _sz, 2.5, 0.2, DH_, 2.4, CAB, 1); box(21.75, _sz, 2.5, 0.2, DH_, 2.4, CAB, 1)
+    box(19.5, _sz, 2.0, 0.2, DH_, 0.9, CAB, 1); box(19.5, _sz, 2.0, 0.2, DH_ + 1.9, 0.5, CAB, 1)       # otwor okna 2,0 x 1,0
+    for _wy in (DH_ + 0.9, DH_ + 1.86): box(19.5, _sz + _sg * 0.12, 2.1, 0.06, _wy, 0.06, PINK)
+    for _jx in (18.47, 20.53): box(_jx, _sz + _sg * 0.12, 0.06, 0.06, DH_ + 0.9, 1.0, PINK)
+    box(19.5, _sz + _sg * 0.12, 0.05, 0.05, DH_ + 0.9, 1.0, PINK); box(19.5, _sz + _sg * 0.12, 2.0, 0.05, DH_ + 1.38, 0.05, PINK)   # szprosy
+box(16.1, ZC, 0.2, 2.0, DH_, 2.4, CAB, 1)                                          # sciana zachodnia z okienkiem (dekoracja)
+box(15.97, ZC, 0.05, 0.8, DH_ + 1.0, 0.8, (150, 190, 220)); box(15.95, ZC, 0.06, 0.9, DH_ + 1.4, 0.05, PINK); box(15.95, ZC, 0.06, 0.05, DH_ + 1.0, 0.8, PINK)
+for _ly in (0.5, 1.0, 1.5, 2.0): box(19.5, ZC, 7.0, 2.06, DH_ + _ly, 0.03, CABD)    # fakturowane deski
+box(19.5, ZC, 6.9, 1.9, DH_ + 2.38, 0.02, (255, 238, 244))
+gable(19.5, ZC, 7.6, 2.9, DH_ + 2.4, 1.1, 1, (214, 216, 222)); box(15.7, ZC, 0.12, 0.5, DH_ + 3.1, 0.6, PINK)
+# zjezdzalnia z wiezy na poludnie (zielona)
+for _k in range(8): box(27.2, ZC + 1.35 + _k * 0.6, 0.9, 0.65, DH_ - 0.3 - _k * 0.3, 0.1, GREEN)
+for _k in range(8):
+    for _sx in (26.72, 27.68): box(_sx, ZC + 1.35 + _k * 0.6, 0.06, 0.65, DH_ - 0.2 - _k * 0.3, 0.18, GREEN)
+# hustawki od polnocy: belka z wiezy na polnoc do ramy A, fotelik i deska (rozowe)
+SWW = (242, 240, 236)
+box(26.0, 25.75, 0.22, 8.5, 3.0, 0.22, SWW)
+for _k in range(8):
+    for _sg in (-1, 1): box(26.0 + _sg * (1.4 - _k * 0.17), 21.6, 0.18, 0.18, _k * 0.38, 0.42, SWW)
+box(26.0, 21.6, 2.0, 0.14, 1.0, 0.12, SWW)
+for _wz, _baby in ((24.3, 0), (27.6, 1)):
+    for _rx in (-0.3, 0.3): box(26.0 + _rx, _wz, 0.03, 0.03, 0.75, 2.25, (150, 150, 156))
+    box(26.0, _wz, 0.75, 0.42 if not _baby else 0.6, 0.62, 0.1 if not _baby else 0.3, PINK)
+    if _baby: box(26.0, _wz + 0.25, 0.75, 0.08, 0.72, 0.45, PINK)
 box(8.0, 42.0, 3.2, 1.4, 0.0, 0.8, WOOD)                                           # stol piknikowy (ławki w prop A)
 cyl(40.0, 26.0, 2.3, 0.15, 1.15, (60, 130, 200)); cyl(40.0, 26.0, 2.1, 0.2, 1.1, (140, 200, 240))
 # wnetrza: okap i lampy nad wyspa, zyrandol, telewizor, monitor, kociol z zasobnikiem, zabawki
@@ -547,17 +568,11 @@ box(15.9, 85.5, 0.6, 3.0, DK, 2.2, (214, 170, 76), 1)                           
 
 # furtka (1 m w srodku pola 13) i brama: slupki oraz dwa krotkie panele uzupelniajace pole furtki
 _DK, _PL = (50, 56, 62), (182, 180, 174)
-for _px in (26.5, 27.5, 28.0): box(_px, 109.0, 0.10, 0.10, 0.0, 2.2, (40, 44, 50), 1)
-for _sx in (26.25, 27.75):
-    box(_sx, 109.0, 0.5, 0.14, 0.0, 0.30, _PL); box(_sx, 109.0, 0.5, 0.05, 2.06, 0.06, (44, 48, 54)); box(_sx, 109.0, 0.5, 0.05, 0.34, 0.06, (44, 48, 54))
-    for _fy in (0.92, 1.40, 1.88): box(_sx, 109.0, 0.5, 0.045, _fy, 0.035, (66, 72, 78))
-    for _o in (-0.15, 0.0, 0.15): box(_sx + _o, 109.0, 0.012, 0.012, 0.40, 1.72, _DK)
-
-# ---- zywoplot w zachodniej czesci ogrodu: przerywa dlugie linie strzalu z tylu dzialki wzdluz zachodniej sciany domu (50-60 m), z przerwami na przejscie
-HGRN = (58, 104, 46)
-for _hx, _hz, _hw in ((12.0, 46.5, 10.0), (-2.0, 66.0, 8.0), (-8.0, 80.0, 6.0)):
-    box(_hx, _hz, _hw, 1.0, 0.0, 1.9, HGRN, 1)
-    for _k in range(int(_hw // 2)): ball(_hx - _hw / 2 + 1.0 + 2.0 * _k, 1.7, _hz, 0.7, (74, 124, 56))
+for _px in (26.25, 27.75, 28.0): box(_px, 109.0, 0.10, 0.10, 0.0, 2.2, (40, 44, 50), 1)          # slupki furtki 1,5 m
+for _sx in (26.125, 27.875):
+    box(_sx, 109.0, 0.25, 0.14, 0.0, 0.30, _PL); box(_sx, 109.0, 0.25, 0.05, 2.06, 0.06, (44, 48, 54)); box(_sx, 109.0, 0.25, 0.05, 0.34, 0.06, (44, 48, 54))
+    for _fy in (0.92, 1.40, 1.88): box(_sx, 109.0, 0.25, 0.045, _fy, 0.035, (66, 72, 78))
+    box(_sx, 109.0, 0.012, 0.012, 0.40, 1.72, _DK)
 
 # ---- pojemniki na odpady przy plocie prawego przejscia, tuz za brama wjazdowa: 3 brazowe, 2 czarne, zolty, zielony (stoja rzedem wzdluz ogrodzenia)
 for _i, _c in enumerate(((112, 72, 42), (112, 72, 42), (112, 72, 42), (44, 44, 48), (44, 44, 48), (236, 200, 44), (62, 134, 64))):

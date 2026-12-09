@@ -266,7 +266,7 @@ static void doorsBuild(void)
         d->len = e->axis == 0 ? x1 - x0 : z1 - z0;
         d->glass = (e->fl & 4) != 0; d->dst = -1;
         d->kind = e->kind; d->sect = (e->fl & 2) != 0;
-        if (d->kind == 2 && (e->fl & 8)) d->len = 1.0f;                    /* furtka: 1 m w srodku pola */
+        if (d->kind == 2 && (e->fl & 8)) d->len = 1.5f;                    /* furtka: 1,5 m w srodku pola (szersza, zeby boty sie nie klinowaly) */
         d->nleaf = d->len > 3.0f && !d->sect ? 2 : 1;
         d->y = (e->fl & 1) ? deckAt(e->x0, e->z0) : groundAt(e->x0, e->z0, d->cx, d->cz);
         d->swing = 1.0f;
@@ -285,19 +285,19 @@ static void doorsBuild(void)
             b->mn = v3(-100, -100, -100); b->mx = v3(-99, -99, -99);
             b->tex = 100 + ndoor * 16 + k;
         }
-        if (d->kind) d->ang = d->tgt = (d->kind == 2 && (e->fl & 8) ? 0.9f : GATE_ANG / (PI * 0.5f));
+        if (d->kind) d->ang = d->tgt = d->kind == 2 ? 0.0f : GATE_ANG / (PI * 0.5f);             /* brama i furtka panelowa: zamkniete na starcie */
         doorBoxes(ndoor);
         ndoor++;
     }
 }
 
-/* nowa runda: otwierane drzwi zamkniete, bramy zostaja */
+/* nowa runda: otwierane drzwi, brama i furtka zamkniete; uchylone bramy (kind 1) zostaja */
 static void doorsReset(void)
 {
     int i;
     for (i = 0; i < ndoor; i++) {
         if (door[i].kind == 1) continue;
-        if (door[i].kind == 2) { door[i].ang = door[i].tgt = door[i].len < 1.5f ? 0.9f : GATE_ANG / (PI * 0.5f); door[i].autoT = 0; doorBoxes(i); continue; }
+        if (door[i].kind == 2) { door[i].ang = door[i].tgt = 0.0f; door[i].autoT = 0; doorBoxes(i); continue; }
         door[i].ang = door[i].tgt = 0; door[i].autoT = 0; door[i].broken = 0;
         doorBoxes(i);
     }
@@ -518,6 +518,6 @@ static void drawDoors(void)
 /* dwie linie podpowiedzi przy drzwiach (E) */
 static const wchar_t *doorHint(int i)
 {
-    if (door[i].kind == 2) return door[i].tgt > 0.5f ? (door[i].len < 1.5f ? L"E - zamknij furtkę" : L"E - zamknij bramę") : (door[i].len < 1.5f ? L"E - otwórz furtkę" : L"E - otwórz bramę");
+    if (door[i].kind == 2) return door[i].tgt > 0.5f ? (door[i].len < 2.0f ? L"E - zamknij furtkę" : L"E - zamknij bramę") : (door[i].len < 2.0f ? L"E - otwórz furtkę" : L"E - otwórz bramę");
     return door[i].tgt > 0.5f ? L"E - zamknij drzwi" : L"E - otwórz drzwi";
 }
