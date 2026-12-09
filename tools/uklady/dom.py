@@ -967,8 +967,8 @@ def _shift(L):
     L['windows'] = [pt(w) for w in L['windows']]
     for k in 'AB': L[k] = [(pt(w), pt(e)) for w, e in L[k]]
     L['mid'] = pt(L['mid'])
-    L['props'] = [pt(q) for q in L['props']]
-    L['deco'] = [(e[0], e[1] + 2.0 * DX, e[2], e[3] + 2.0 * SZ) + tuple(e[4:]) for e in L['deco']]
+    L['props'][:] = [pt(q) for q in L['props']]                                  # w miejscu (eksport modelu pamieta linie zrodla)
+    L['deco'][:] = [(e[0], e[1] + 2.0 * DX, e[2], e[3] + 2.0 * SZ) + tuple(e[4:]) for e in L['deco']]
     return L
 JROW = max(ZLO + 2, GR - 4)
 LAYOUT = _shift(U(name='Dom', w=W_, h=H_, real=S_V,
