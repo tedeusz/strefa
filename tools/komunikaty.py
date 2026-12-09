@@ -21,7 +21,7 @@ DZIEKI = {
  'Strażak': ['Dzięki, pożar ugaszony!', 'Dobra asekuracja, brachu.', 'Stawiam ci kawę w remizie.'],
  'Żołnierz': ['Dziękuję za wsparcie ogniowe!', 'Dobra robota, należy ci się przepustka.', 'Dzięki, kompania nie zapomni.'],
  'Żul': ['Dzięki, szefie, będzie za to flaszka.', 'Bóg zapłać, bracie, polecam się.', 'Dobry z ciebie człowiek, dzięki.'],
- 'Marynarz': ['Dzięki za koło ratunkowe!', 'Niech ci wiatry sprzyjają, dzięki.', 'Stawiam grog w najbliższym porcie.'],
+ 'Kamil': ['Dzięki, kurwa, uratowałeś mi dupę!', 'Wielkie dzięki, stawiam piwo po deployu.', 'No kurwa, dzięki, ziomek.'],
  'Pilot': ['Dzięki za osłonę, bez odbioru.', 'Wzorowa asysta, dziękuję.', 'Masz u mnie miejsce w pierwszej klasie.'],
  'Lekarka': ['Dziękuję, zabieg dokończony.', 'Dzięki za asystę przy operacji.', 'Wypiszę ci za to zdrowy urlop.'],
  'Pielęgniarka': ['Dzięki za pomoc na dyżurze.', 'Jesteś na medal, dziękuję.', 'Za to dostaniesz zastrzyk bez bólu.'],

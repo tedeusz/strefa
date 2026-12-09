@@ -13,7 +13,7 @@ LINES = {
  'Strażak': ['Ała! Na tej wysokości jest drabina, nie skok!', 'Au! Moje biodro, a gaśnica cała.', 'Z płonącego piętra bolało mniej.'],
  'Żołnierz': ['Ała! Lądowanie było do poprawki.', 'Au, kolana! Skoki spadochronowe miały lepszy sprzęt.', 'Tak się nie ląduje, żołnierzu. Ał!'],
  'Żul': ['Ała, panie! Tak się nie spada na trzeźwo.', 'Au! Kolana, nie butelka!', 'Kto tu postawił podłogę tak nisko?'],
- 'Marynarz': ['Ała! Pokład twardszy niż myślałem.', 'Au! Wolę upaść do wody.', 'Kurs na szpital, kapitanie! Ał!'],
+ 'Kamil': ['Kurwa! Kto tu rozlał kawę?', 'Ja pierdolę, ale gleba!', 'Ała! Chujowy ten bruk!'],
  'Pilot': ['Ała! To było lądowanie awaryjne.', 'Au! Bez podwozia tak bywa.', 'Zgłaszam twarde lądowanie. Ał!'],
  'Lekarka': ['Ała! Diagnoza: stłuczone obie kostki.', 'Au! Jako lekarz polecam nie skakać stamtąd.', 'Zalecam lód i nigdy więcej takich skoków. Ał!'],
  'Pielęgniarka': ['Ała! Poproszę zastrzyk znieczulający.', 'Au! Kolana, nie odciski!', 'Z dyżuru wracam na noszach. Ał!'],

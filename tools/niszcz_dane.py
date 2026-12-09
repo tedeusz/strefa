@@ -136,7 +136,7 @@ MAPS = [
  ('HYDRANT', 'CASE_WALL', 'BARREL_WATER', 'DOOR_WOOD', 'TIRES', 'BIN'),               # 5 Remiza
  ('CRATES_MIL', 'TARGET', 'DISH', 'BARREL_FUEL', 'DOOR_WOOD', 'TIRES'),               # 6 Baza wojskowa
  ('BALLOON', 'WIN_SHOP', 'LAMP', 'VENDING', 'BENCH', 'BIN'),                          # 7 Skwer
- ('PORTHOLE', 'BARREL', 'CRATES', 'LANTERN_SHIP', 'DOOR_AIR', 'BARREL_WATER'),        # 8 Statek
+ ('WIN_BARS', 'NEON', 'BIN', 'BARREL_FUEL', 'TIRES', 'WINDSH'),                      # 8 Rynek w Brudnowie
  ('WIN_SHOP', 'BOARD_FLIGHT', 'COFFEE', 'PARCELS', 'DOOR_GLASS', 'VENDING'),          # 9 Lotnisko
  ('DOOR_HOSP', 'MONITOR', 'WIN_WHITE', 'FRIDGE', 'PLANT', 'BENCH'),                   # 10 Szpital
  ('AQUARIUM', 'WIN_WHITE', 'DOOR_WOOD', 'PLANT', 'MIRROR', 'COFFEE'),                 # 11 Przychodnia

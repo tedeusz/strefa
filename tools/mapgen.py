@@ -566,8 +566,8 @@ theme_map('Baza wojskowa', ('DIRT',(140,116,80),(96,100,56)), ('CORRUGATED',(92,
 theme_map('Skwer pod sklepem', ('CONCRETE',(128,126,120),(98,96,92)), ('TENEMENT',(184,176,160),(70,64,58)), 4.8, (150,160,172), 0, (150,140,120),
     [('DUMPSTER',2,2),('LAMP',1,1),('BENCH',2,1),('CAR',3,2),('CRATE',2,2)], lay=dict(plaza=1, mw=4),
     extra=both(midisland, centerpiece('E')), site=[('A',2),('C',2),('B',2)], mid=[('A',2),('B',2)], long=[('D',1),('B',2)], spawn=[('B',1)])
-theme_map('Statek', ('DECK',(172,128,78),(70,48,30)), ('HULL',(40,60,100),(220,224,228)), 3.2, (130,190,235), 4, (110,80,50),
-    [('MAST',1,1),('LIFEBOAT',1,3),('BARREL',1,1),('CRATE',2,2),('CANNON',2,1)], lay=dict(round=1, mw=3, plaza=1),
+theme_map('Rynek w Brudnowie', ('COBBLE',(96,90,82),(64,60,56)), ('TENEMENT',(150,138,120),(58,52,46)), 4.6, (96,98,108), 0, (150,40,36),
+    [('DUMPSTER',2,2),('WRECK',3,2),('LAMP',1,1),('BENCH',2,1),('BARREL',1,1)], lay=dict(plaza=1, mw=4),
     extra=both(midisland, centerpiece('D')), site=[('A',1),('D',2),('C',3)], mid=[('A',2),('C',3)], long=[('B',1),('C',2),('E',1)], spawn=[('C',2)])
 theme_map('Lotnisko', ('ASPHALT',(76,78,82),(230,230,230)), ('CORRUGATED',(150,160,172),(90,100,114)), 3.8, (130,185,245), 0, (232,196,40),
     [('PLANE',5,4),('CART',2,1),('BARREL',1,1),('CONTAINER',3,2),('CONE',1,1)], lay=dict(sw=[9,9], sh=[9,9], yard=[1,1], plaza=1),
@@ -651,7 +651,7 @@ theme_map('Korty tenisowe', ('TERRACOTTA',(188,100,60),(236,236,230)), ('HEDGE',
 theme_map('Open space', ('PARQUET',(170,170,176),(122,122,130)), ('WAINSCOT',(226,228,232),(60,130,110)), 3.4, (170,200,225), 1, (60,150,120),
     [('DESK',2,1),('CABINET',1,1),('SCREEN',1,2),('CHAIRS',3,1),('TABLE',2,2)], lay=dict(plaza=1, mw=4),
     extra=siteblock, site=[('A',4),('C',2),('B',2)], mid=[('C',2),('A',3)], long=[('B',2),('C',2)], spawn=[('B',2)])
-theme_map('Rezydencja', ('MARBLE',(238,234,226),(176,146,86)), ('MARBLE',(246,242,234),(204,168,76)), 3.4, (170,200,230), 0, (244,176,36),
+theme_map('Rezydencja', ('MARBLE',(238,234,226),(176,146,86)), ('MARBLE',(246,246,244),(226,226,228)), 3.4, (170,200,230), 0, (120,122,128),   # elewacja biala (bez zoltych zylek)
     [('TABLE',2,1),('BENCH',2,1),('COUNTER',1,1),('FRIDGE',1,1),('BED',1,2),('DESK',2,1),('BUSH',1,1),('PINE',1,1),('CAR',3,2),('FENCE',1,1),('FOUNTAIN',2,2),('SOLAR',1,1),('BOOKCASE',2,1),('SHELF',2,1),('CABINET',1,1),('NET',2,1),('DUMPSTER',1,1),('CORN',1,1),('ROSES',1,1),('COLUMN',1,1),('STATUE',1,1),('LAMP',1,1),('CRATE',1,1),('HUNTSTAND',2,2)], lay=dict(plaza=1),
     extra=both(midisland, centerpiece('E')), site=[('A',2),('B',2),('D',2)], mid=[('B',3),('E',2)], long=[('C',2),('B',2),('E',1)], spawn=[('B',2)])
 theme_map('Bar z kebabem', ('CHECKER',(232,228,214),(180,50,40)), ('TENEMENT',(214,140,70),(90,40,30)), 4.0, (140,180,225), 0, (200,60,40),
@@ -698,7 +698,7 @@ theme_map('Pałac Prezydencki', ('MARBLE',(214,208,196),(120,110,100)), ('MARBLE
 # ---------------------------------------------------------------- zapis
 def emit(path):
     assert len(MAPS) == 48, len(MAPS)
-    kinds_f = sorted({m['floor'][0] for m in MAPS}); kinds_w = sorted({m['wall'][0] for m in MAPS}); names = list(PROPS)
+    kinds_f = sorted({m['floor'][0] for m in MAPS} | {'DECK'}); kinds_w = sorted({m['wall'][0] for m in MAPS} | {'HULL'}); names = list(PROPS)   # DECK/HULL: tekstury dawnego Statku zostaja w silniku
     o = ['/* mapy.h - %d map do trybu z bomba (generuje tools/mapgen.py).' % len(MAPS),
          ' * # mur, . podloga, , pas na podlodze, T spawn ciemnych, J spawn jasnych, A-E przedmioty motywu (male: obrocone), + zajete */',
          '#define NMAPS %d' % len(MAPS),

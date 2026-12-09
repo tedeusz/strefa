@@ -6,6 +6,14 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.31
+
+Gra tylko dla dorosłych: nowa postać mówi wulgarnie (bez cenzury).
+
+- Marynarz zastąpiony nową postacią: **Kamil**, programista praktyk (postać fikcyjna). Szary T-shirt, dżinsy, broda i groźne spojrzenie. W HUD wali w klawiaturę, a gdy na ekranie wyskakuje czerwony błąd, wali pięścią w laptopa. Gada wulgarnie, po polsku i bez cenzury, głównie wściekły na kod: okrzyki, ból, upadki, zgony, podziękowania i komunikaty o bombie mają nowe nagrania (synteza mowy). W walce wręcz używa klawiatury, laptopa, kubka zimnej kawy, puszki energetyka i kabla od ładowarki.
+- Mapa Kamila zamiast Statku: **Rynek w Brudnowie**, szemrana okolica małej, brudnej mieściny (bruk, obskurne kamienice, kontenery na śmieci, wraki aut, latarnie). Bomba: torba w kratę z bazaru, zestaw do rozbrajania: nóż sprężynowy. Do rozwalenia: okno z kratą, neon lombardu, śmietnik, beczka po paliwie, stos opon, przednia szyba. Przedmioty: kostka brukowa, tulipan z butelki, kij bejsbolowy, łańcuch. Muzyka: posępna, z odgłosami ulicy.
+- Rezydencja: elewacja biała bez żółtych ozdobników (ściany i nadproża bez złotych żyłek), cokół czarny, dach z blachodachówki modułowej Tobago w kolorze grafitowym (także obróbki i kalenica). Daszek zachodni na wysokości z elewacji projektu (okap +2,81, przy murze +3,18).
+
 ## Nowości w 2.14.30
 
 - Naprawione miganie w grafice 2.0 pełnej (F9 1/4): w klatkach bez nowej mapy cienia rysowały się uproszczone głowy i stary model broni. Teraz każda klatka wygląda tak samo.
@@ -410,7 +418,7 @@ Pomiary czasu karty graficznej i prawdziwych klatek na sekundę trzeba zrobić n
 
 ## Nowości w 2.5.0
 
-- **Zniszczalne elementy map**: na każdej z 48 map (w trybie szybkim i klasycznym) stoi 5 stałych, tematycznych przedmiotów, których nie da się podnieść, tylko rozwalić: szyba w oknie, witraż, cienkie drzwi w wąskim przejściu, fontanna, przywiązany balonik, waza, zbroja, beczka, automat z napojami, akwarium, piniata, ul, tort, serwer, lampa, bałwan i około 90 innych (Bazylika: witraż, świecznik, relikwiarz, drzwi, figura świętego; Statek: iluminator, beczka, skrzynie, latarnia, drzwi grodziowe; Wadowice: stragan, fontanna, okno, lampa, balonik).
+- **Zniszczalne elementy map**: na każdej z 48 map (w trybie szybkim i klasycznym) stoi 5 stałych, tematycznych przedmiotów, których nie da się podnieść, tylko rozwalić: szyba w oknie, witraż, cienkie drzwi w wąskim przejściu, fontanna, przywiązany balonik, waza, zbroja, beczka, automat z napojami, akwarium, piniata, ul, tort, serwer, lampa, bałwan i około 90 innych (Bazylika: witraż, świecznik, relikwiarz, drzwi, figura świętego; Rynek w Brudnowie: okno z kratą, neon lombardu, śmietnik, beczka po paliwie, stos opon, przednia szyba; Wadowice: stragan, fontanna, okno, lampa, balonik).
 - Każdy ma losowo od 1 do 200 HP (losowane co rundę). Dostają od kul gracza i botów (pistolet, strzelba, snajperka...), noża, granatów, bomby i rzuconych przedmiotów i ciał (50-100 obrażeń). Uszkodzony pęka (rysy, odpryski), po zniszczeniu zostają okruchy, kałuża (fontanna, akwarium, beczka), chmura kurzu, konfetti, pierze, iskry, pszczoły i okrzyk na ekranie. Rozbite okno, drzwi i szafki zostawiają ramę, resztę zastępują śmieci.
 - **33% szans, że ze zniszczonego przedmiotu wypadnie niebezpieczny odłamek** (kawał szkła, drzazga, odłamek ceramiki...), do podniesienia i rzucenia, od 50 do 100 obrażeń przy trafieniu. W pozostałych 67% leżą tylko śmieci, których nie da się podnieść.
 - **Uczciwe rozmieszczenie**: przedmioty stoją co najmniej 7 kroków od obu spawnów, dwie pary lustrzane (jedna blisko Ciemnych, druga blisko Jasnych, tyle samo kroków w odbiciu) i jeden pośrodku. Drzwi i przedmioty wolnostojące blokują pole, ale tylko tam, gdzie mapa zostaje spójna (po zniszczeniu przejście się otwiera, nawigacja botów odnawia się).
@@ -547,7 +555,7 @@ Każda z 40 map postaci (poza Rezydencją, która ma własny układ Dom) dostał
 | Geometria | Mapy |
 |---|---|
 | Mirage | Przychodnia, Dachy kamienic, Serwerownia, Korty tenisowe |
-| Dust II | Statek, Wypadek na drodze, Kopalnia, Plac budowy |
+| Dust II | Rynek w Brudnowie, Wypadek na drodze, Kopalnia, Plac budowy |
 | Inferno | Bazylika, Rozdzielnia, Open space, Zbrojownia |
 | Nuke | Ogrody pałacowe, Rynek miejski, Sąd |
 | Cobblestone | Cyrk, Piekarnia, Pasieka, Dojo |
@@ -827,7 +835,7 @@ Ekonomia jak w CS: start $800, wygrana runda $3250 (wybuch lub rozbrojenie $3500
 | Remiza strażacka | Gaśnica | Klucz do zaworów |
 | Baza wojskowa | Skrzynka amunicyjna | Wiadro wody |
 | Rynek miejski | Blokada na koło | Szlifierka kątowa |
-| Statek | Beczułka rumu | Kufel pirata |
+| Rynek w Brudnowie | Torba w kratę z bazaru | Nóż sprężynowy |
 | Lotnisko | Czarna skrzynka | Magnes neodymowy |
 | Szpital | Walizka lekarska | Skalpel |
 | Przychodnia | Autoklaw | Klucz nastawny |
@@ -884,7 +892,7 @@ Dalszy spawn jasnych (same boty, 34 mapy × 30 rund, przed pozostałymi zmianami
 Wybór postaci to wybór drużyny.
 
 - **Ciemni:** Biskup, Król, Królowa, Policjant, Strażak, Żołnierz, Żul, Górnik, Elektryk, Rolnik, Listonosz, Sędzia, Zakonnica, Kominiarz, Leśnik, Programista, Thomas Blacksmither, Michael Goat, Pezet, Mechanik.
-- **Jaśni:** Papież, Marynarz, Pilot, Lekarka, Pielęgniarka, Ratownik, Kucharz, Budowlaniec, Astronautka, Klaun, Prostytutka, Święty Mikołaj, Piekarz, Pszczelarz, Malarz, Karateka, Tenisistka, Tede, Prince, Stefan.
+- **Jaśni:** Papież, Kamil, Pilot, Lekarka, Pielęgniarka, Ratownik, Kucharz, Budowlaniec, Astronautka, Klaun, Prostytutka, Święty Mikołaj, Piekarz, Pszczelarz, Malarz, Karateka, Tenisistka, Tede, Prince, Stefan.
 
 Postacie to uproszczone, rysunkowe figurki malowane w kodzie, nie ze zdjęć. Wzrost i budowa różnią się tylko wyglądem: pole trafień jest u wszystkich takie samo.
 

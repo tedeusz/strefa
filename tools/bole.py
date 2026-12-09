@@ -22,7 +22,7 @@ BOLE = {
  'Strażak': ['Ała! Pali mnie to!', 'Auć! Gorzej niż oparzenie!', 'Aaa! Wzywać karetkę!', 'Oj! Mój hełm!', 'Au! Alarm, boli!'],
  'Żołnierz': ['Ała! Oberwałem!', 'Auć! Sanitariusz!', 'Aaa! Ostrzał, kryć się!', 'Oj! Meldunek: boli!', 'Au! Prosto w żebra!'],
  'Żul': ['Ała! Za co, szefie?', 'Auć! A kto mi za to zapłaci?', 'Aaa! Moja flaszka!', 'Oj! Kto tu tak rzuca?', 'Au! Tylko nie w głowę, bo mi się wyłączy!'],
- 'Marynarz': ['Ała! Na wszystkie sztormy!', 'Auć! Dostałem w maszt!', 'Aaa! Człowiek za burtą!', 'Oj! Moja żuchwa, kapitanie!', 'Au! Tonę!'],
+ 'Kamil': ['Kurwa! Ała!', 'Ja pierdolę, boli!', 'Aaa, chuj!', 'Auć! Kurwa mać!', 'Ała, ty skurwysynu!'],
  'Pilot': ['Ała! Zderzenie z obiektem!', 'Auć! Tracę wysokość!', 'Aaa! Mayday!', 'Oj! Awaryjne lądowanie!', 'Au! Uszkodzone skrzydło!'],
  'Lekarka': ['Ała! To chyba złamanie!', 'Auć! Wstrząśnienie mózgu!', 'Aaa! Lekarza! Zaraz, to ja.', 'Oj! Potrzebny rentgen!', 'Au! Moja kość ogonowa!'],
  'Pielęgniarka': ['Ała! Gorzej niż zastrzyk!', 'Auć! Siniak jak śliwka!', 'Aaa! Plaster, szybko!', 'Oj! Mój czepek!', 'Au! Tętno mi skacze!'],

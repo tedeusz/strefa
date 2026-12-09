@@ -303,7 +303,8 @@ def cyl(x, z, r, y, h, col):
     DECO.append(('C', x + SXM, y, z, r, h, r, col, 0, (0, 0, 0)))
 def ball(x, y, z, r, col):
     DECO.append(('O', x + SXM, y, z, r, r, r, col, 0, (0, 0, 0)))
-def gable(x, z, w, d, y, h, along_x=0, col=(62, 54, 56)):
+ROOFC = (50, 52, 56)                                 # dach: blachodachowka modulowa Tobago, grafit
+def gable(x, z, w, d, y, h, along_x=0, col=ROOFC):
     DECO.append(('G', x + SXM, y, z, w, h, d, col, 2 if along_x else 0, (246, 242, 234)))
 C2 = lambda c: c * 2.0
 def vscale(i0, f):
@@ -333,14 +334,14 @@ def roof_pieces(u0, u1, ybot, ytop, face):
     return out
 # dach dwuspadowy z kalenica polnoc-poludnie nad calym domem (x 14-40, z 60-90), maly kominy
 # dach w trzech odcinkach: nad wykuszem klatki (z 74,7-80) polac wschodnia ucieta od x 36 - wykusz przebija dach
-DECO.append(('G', 27.0 + SXM, EAVE, (59.8 + 74.7) / 2, 26.4, RISE, 74.7 - 59.8, (62, 54, 56), 16, (246, 242, 234)))
-DECO.append(('G', 27.0 + SXM, EAVE, (74.7 + 80.0) / 2, 26.4, RISE, 80.0 - 74.7, (62, 54, 56), 8 | 16 | 32, (42, 242, 234)))
-DECO.append(('G', 27.0 + SXM, EAVE, (80.0 + 90.2) / 2, 26.4, RISE, 90.2 - 80.0, (62, 54, 56), 8, (246, 242, 234)))
-# daszek zachodni wg projektu: przedluzenie dachu nad pasem wzdluz sciany zachodniej (ok. 2 m od muru, okap ok. +2,3) na dwoch murowanych slupach
+DECO.append(('G', 27.0 + SXM, EAVE, (59.8 + 74.7) / 2, 26.4, RISE, 74.7 - 59.8, ROOFC, 16, (246, 242, 234)))
+DECO.append(('G', 27.0 + SXM, EAVE, (74.7 + 80.0) / 2, 26.4, RISE, 80.0 - 74.7, ROOFC, 8 | 16 | 32, (42, 242, 234)))
+DECO.append(('G', 27.0 + SXM, EAVE, (80.0 + 90.2) / 2, 26.4, RISE, 90.2 - 80.0, ROOFC, 8, (246, 242, 234)))
+# daszek zachodni wg projektu: przedluzenie dachu nad pasem wzdluz sciany zachodniej (ok. 2 m od muru, okap +2,81) na dwoch murowanych slupach
 # polac jednospadowa ('G' z ucieta polacia wschodnia: 32 + dlugosc ciecia w c[3] * 0,1 m), schowana pod okapem glownego dachu
-_LT_X, _LT_Y, _LT_HU = 14.0, 10.0, 4.5                                 # gorna krawedz przy murze, pol "rozpietosci" (bez okapu 1,3)
-_LT_LOW = YR(2.3) + 1.3 * (_LT_Y - YR(2.3)) / (_LT_HU + 1.3)           # wysokosc na krawedzi bez okapu
-DECO.append(('G', _LT_X + SXM, _LT_LOW, 75.0, 2 * _LT_HU, _LT_Y - _LT_LOW, 30.4, (62, 54, 56), 8 | 16 | 32, (int(_LT_HU / S_V * 10) + 1, 236, 230)))
+_LT_X, _LT_Y, _LT_HU = 14.0, YR(3.18), 4.5                             # przy murze +3,18, okap +2,81 (elewacje, model rzeczywisty); pol "rozpietosci" bez okapu 1,3
+_LT_LOW = YR(2.81) + 1.3 * (_LT_Y - YR(2.81)) / (_LT_HU + 1.3)         # wysokosc na krawedzi bez okapu
+DECO.append(('G', _LT_X + SXM, _LT_LOW, 75.0, 2 * _LT_HU, _LT_Y - _LT_LOW, 30.4, ROOFC, 8 | 16 | 32, (int(_LT_HU / S_V * 10) + 1, 236, 230)))
 _LT_BY = _LT_Y - (_LT_Y - _LT_LOW) / _LT_HU * (_LT_X - 9.6) - 0.3       # spod polaci nad belka
 box(9.6, 75.0, 0.6, 30.4, _LT_BY - 0.6, 0.6, (62, 64, 70))              # belka pod okapem daszka (antracyt jak obrobki)
 box(11.8, 60.0, 4.4, 0.35, _LT_BY + 0.3, 0.3, (62, 64, 70)); box(11.8, 90.0, 4.4, 0.35, _LT_BY + 0.6, 0.3, (62, 64, 70))   # belki od muru do slupow
@@ -379,7 +380,7 @@ def wall_top(x, z):
             t = (h + (rs if rp else 0)) * 0.25
             base = max(base, t, dk * 0.25)
     return 6.8 + base
-PLASTER, PLINTH, FRAME, GLASS = (244, 242, 236), (58, 60, 66), (52, 56, 62), (112, 158, 190)
+PLASTER, PLINTH, FRAME, GLASS = (246, 246, 244), (26, 26, 28), (52, 56, 62), (112, 158, 190)   # elewacja biala, cokol czarny
 def lbox(face, plane, u, v0, dv, du, y, dy, col, fl=0):
     """pudelko przy scianie: face S/N/E/W (strona swiata, na ktora patrzy elewacja), plane - plaszczyzna sciany (m),
     u - srodek wzdluz sciany, v0 - odsuniecie od sciany, dv - grubosc, du - szerokosc, y - dol, dy - wysokosc"""

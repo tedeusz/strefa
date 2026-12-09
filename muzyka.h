@@ -25,7 +25,7 @@ static const Music MUSIC[NMUSIC] = {
  { 47, SC_MOLL, 96, { 0, 5, 6, 4 }, IN_STRINGS, IN_BRASS,   1, DR_HEART,  AM_SIREN,    22 },  /* Remiza */
  { 43, SC_MOLL, 92, { 0, 3, 0, 4 }, IN_STRINGS, IN_BRASS,   1, DR_MARCH,  AM_WIND,     22 },  /* Baza wojskowa */
  { 43, SC_MOLL, 84, { 0, 5, 3, 4 }, IN_SOFT,    IN_ACCORD,  1, DR_BRUSH,  AM_TRAFFIC,  40 },  /* Skwer pod sklepem */
- { 52, SC_DOR, 100, { 0, 6, 0, 4 }, IN_SOFT,    IN_ACCORD,  1, DR_BRUSH,  AM_WAVES,    60 },  /* Statek */
+ { 41, SC_MOLL, 88, { 0, 3, 5, 4 }, IN_SYNTH,   IN_PLUCK,   1, DR_HEART,  AM_TRAFFIC,  45 },  /* Rynek w Brudnowie (szemrana okolica) */
  { 60, SC_LID,  76, { 0, 1, 0, 4 }, IN_SOFT,    IN_BELL,    0, DR_NONE,   AM_WIND,     25 },  /* Lotnisko */
  { 57, SC_MOLL, 66, { 0, 5, 2, 4 }, IN_SOFT,    IN_BOX,     0, DR_HEART,  AM_HUM,      30 },  /* Szpital */
  { 60, SC_DUR,  70, { 0, 5, 3, 4 }, IN_SOFT,    IN_MARIMBA, 0, DR_NONE,   AM_CLOCK,    35 },  /* Przychodnia */

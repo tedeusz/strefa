@@ -120,17 +120,17 @@ CHARS = [
   'Za pięć złotych odpuszczę ci życie.',
   'Spokojnie, bracie, na ławce lepiej się dyskutuje.',
   'Wypiję za twoje zdrowie. Jak tylko ci je odbiorę.']),
- ('Marynarz', M, 0.92, 0.95, '', [
-  'Za burtę, szczurze lądowy!',
-  'Idziesz na dno jak kotwica.',
-  'Masz chorobę morską czy tak już celujesz?',
-  'Nakarmię tobą rekiny, choć pewnie wyplują.',
-  'Ahoj, ofiaro!',
-  'Nie odróżniasz rufy od własnego tyłu.',
-  'Szoruj pokład, nie strzelaj.',
-  'Twój okręt właśnie tonie.',
-  'Mewa ma lepsze oko od ciebie.',
-  'Cała naprzód, po twoją klęskę!']),
+ ('Kamil', M, 0.9, 0.9, '', [
+  'Kurwa, kto to commitował w piątek wieczorem?!',
+  'Ja pierdolę, strzelasz jak junior na produkcji.',
+  'Wypierdalaj z mojego brancha!',
+  'Działało, kurwa, wczoraj działało!',
+  'Zaraz cię zrefaktoryzuję na płasko.',
+  'Chuj ci w kompilator, leżysz.',
+  'Null pointer, kurwa, jak w twoim łbie.',
+  'Rollback, kurwa! Za późno, leżysz.',
+  'Pierdolony legacy kod i pierdolony ty.',
+  'Segfault w twoim łbie, gratuluję, kurwa.']),
  ('Pilot', D, 1.02, 1.05, 'radio', [
   'Tu kapitan: za chwilę upadniesz.',
   'Zapnij pasy, będzie bolało.',
@@ -622,7 +622,7 @@ def synth(model, pitch, tempo, fx, text, voices, models, tmp):
 
 
 START_NEW = 48          # postacie od tego numeru dopisuje tryb --dopisz; wczesniejsze nagrania zostaja bez zmian
-REPLACE = {44: 'Żona Krzycha'}   # numer -> stara nazwa: nowa postac (Zul) wchodzi w miejsce starej; osierocone bajty usuwa tools/zageszczaj.py
+REPLACE = {8: 'Marynarz'}   # numer -> stara nazwa: nowa postac (Kamil) wchodzi w miejsce starej; osierocone bajty usuwa tools/zageszczaj.py (wczesniej 44: Zona Krzycha -> Zul)
 
 
 def args():

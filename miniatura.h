@@ -139,18 +139,16 @@ static void gesture(int id, float t, Pose *po)
         L = v3(-0.26f, 1.12f, -0.12f);
         po->tilt = 7 * sw; po->turn = 6 * sinf(t * 1.1f); po->nod = -9 * up; po->bob = 0.01f * fabsf(sw);
         break; }
-    case 8: {                                   /* Marynarz: luneta */
-        float sw = sinf(t * 0.9f);
-        po->turn = sw * 20;
-        glPushMatrix();
-        glTranslatef(0, 1.52f, 0);
-        glRotatef(-po->turn, 0, 1, 0);
-        glTranslatef(0, -1.52f, 0);
-        tube(v3(0.045f, 1.672f, -0.165f), v3(0.075f, 1.674f, -0.31f), 0.022f, 0.024f, gold, 12);
-        tube(v3(0.075f, 1.674f, -0.31f), v3(0.115f, 1.677f, -0.47f), 0.030f, 0.036f, black, 12);
-        tube(v3(0.115f, 1.677f, -0.47f), v3(0.119f, 1.677f, -0.485f), 0.040f, 0.040f, gold, 12);
-        glPopMatrix();
-        R = v3(0.10f + sw * 0.11f, 1.63f, -0.32f);
+    case 8: {                                   /* Kamil: wali w klawiature, potem piescia w laptopa (czerwony blad na ekranie) */
+        float p = cyc(t, 3.0f), slam = p >= 0.72f ? sinf(clampf((p - 0.72f) / 0.20f, 0, 1) * PI) : 0;
+        int err = p >= 0.55f;
+        R = v3(0.09f + sinf(t * 11.0f) * 0.04f, 1.325f + fabsf(sinf(t * 19)) * 0.035f + 0.22f * slam, -0.31f);
+        L = v3(-0.09f + sinf(t * 9.3f) * 0.04f, 1.325f + fabsf(cosf(t * 17)) * 0.035f, -0.31f);
+        boxAt(v3(0, 1.285f - (p >= 0.88f && p < 0.92f ? 0.01f : 0), -0.34f), 0.30f, 0.016f, 0.14f, grey);
+        boxAt(v3(0, 1.39f, -0.43f), 0.30f, 0.19f, 0.012f, rgb(120, 124, 134));
+        dot(v3(0, 1.40f, -0.44f), 0.02f, err ? rgb(255, 60, 50) : rgb(120, 255, 160));
+        if (err) for (i = 0; i < 4; i++) boxAt(v3(-0.08f + i * 0.05f, 1.45f - i * 0.025f, -0.44f), 0.04f, 0.008f, 0.004f, rgb(255, 80, 70));
+        po->nod = 9 + (p >= 0.84f && p < 0.95f ? 6 : 0); po->tilt = slam * 5 + (err ? sinf(t * 23) * 2 : 0);
         break; }
     case 9: {                                   /* Pilot: samolocik */
         float a = t * 2.1f;

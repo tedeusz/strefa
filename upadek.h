@@ -9,7 +9,7 @@ static const wchar_t *const FALLTXT[48][FALLTXT_N] = {
  { /* Strażak */ L"Ała! Na tej wysokości jest drabina, nie skok!", L"Au! Moje biodro, a gaśnica cała.", L"Z płonącego piętra bolało mniej." },
  { /* Żołnierz */ L"Ała! Lądowanie było do poprawki.", L"Au, kolana! Skoki spadochronowe miały lepszy sprzęt.", L"Tak się nie ląduje, żołnierzu. Ał!" },
  { /* Żul */ L"Ała, panie! Tak się nie spada na trzeźwo.", L"Au! Kolana, nie butelka!", L"Kto tu postawił podłogę tak nisko?" },
- { /* Marynarz */ L"Ała! Pokład twardszy niż myślałem.", L"Au! Wolę upaść do wody.", L"Kurs na szpital, kapitanie! Ał!" },
+ { /* Kamil */ L"Kurwa! Kto tu rozlał kawę?", L"Ja pierdolę, ale gleba!", L"Ała! Chujowy ten bruk!" },
  { /* Pilot */ L"Ała! To było lądowanie awaryjne.", L"Au! Bez podwozia tak bywa.", L"Zgłaszam twarde lądowanie. Ał!" },
  { /* Lekarka */ L"Ała! Diagnoza: stłuczone obie kostki.", L"Au! Jako lekarz polecam nie skakać stamtąd.", L"Zalecam lód i nigdy więcej takich skoków. Ał!" },
  { /* Pielęgniarka */ L"Ała! Poproszę zastrzyk znieczulający.", L"Au! Kolana, nie odciski!", L"Z dyżuru wracam na noszach. Ał!" },

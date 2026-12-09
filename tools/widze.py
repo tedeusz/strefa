@@ -18,7 +18,7 @@ SEE = {
  'Strażak': 'Widzę bombę! Ewakuacja, brachu!',
  'Żołnierz': 'Kontakt! Widzę bombę, kompania w ruch!',
  'Żul': 'Widzę bombę, szefie! Ale jakaś głośna.',
- 'Marynarz': 'Bomba na horyzoncie! Widzę ją, załoga!',
+ 'Kamil': 'Kurwa, widzę bombę! Ruszcie dupy!',
  'Pilot': 'Bomba w zasięgu wzroku, widzę cel.',
  'Lekarka': 'Widzę bombę. To będzie pilny zabieg.',
  'Pielęgniarka': 'Widzę bombę! Bez paniki, kochani.',
@@ -69,7 +69,7 @@ PICK = {
  'Strażak': 'Mam bombę, brachu! Zaraz ją ugasimy.',
  'Żołnierz': 'Mam bombę! Osłaniać mnie, kompania!',
  'Żul': 'Mam bombę, szefie, ale to nie moja torba.',
- 'Marynarz': 'Mam bombę na pokładzie! Pełną parą!',
+ 'Kamil': 'Mam bombę, kurwa. Kryjcie mnie, nie pierdolcie.',
  'Pilot': 'Mam bombę na pokładzie, kurs na cel.',
  'Lekarka': 'Mam bombę. Wynoszę pacjenta na stół.',
  'Pielęgniarka': 'Mam bombę, kochani. Ostrożnie z nią.',
@@ -120,7 +120,7 @@ THROW = {
  'Strażak': 'Rzucam bombę, brachu! Podnoście ją!',
  'Żołnierz': 'Bomba na ziemi! Ktoś ją bierze!',
  'Żul': 'Odkładam bombę. Niech ktoś jej popilnuje, ja idę po piwo.',
- 'Marynarz': 'Bomba za burtę! Znaczy na ziemię!',
+ 'Kamil': 'Bomba poleciała na ziemię, ja pierdolę.',
  'Pilot': 'Zrzuciłem bombę. Podnieść ją, załoga.',
  'Lekarka': 'Odkładam bombę. Ktoś przejmie pacjenta.',
  'Pielęgniarka': 'Odłożyłam bombę, kochani. Zabierzcie ją.',
@@ -171,7 +171,7 @@ LOST = {
  'Strażak': 'Padłem, brachu! Bomba leży, bierzcie ją!',
  'Żołnierz': 'Zginąłem! Bomba leży, ktoś ją bierze!',
  'Żul': 'Zginąłem, szefie. Bomba leży, bierzcie ją.',
- 'Marynarz': 'Tonę! Bomba leży na ziemi, załoga!',
+ 'Kamil': 'Kurwa, leżę! Bomba na ziemi, bierzcie ją!',
  'Pilot': 'Zostałem zestrzelony! Bomba leży.',
  'Lekarka': 'Pacjent nie żyje, to ja. Bomba leży.',
  'Pielęgniarka': 'Padłam, kochani! Bomba leży, podnieście ją!',
@@ -223,7 +223,7 @@ JOY = {
  'Strażak': 'Hu ha! Zza grobu, a ugasiłem drania!',
  'Żołnierz': 'Zza grobu, a cel zniszczony! Hurra!',
  'Żul': 'Zza grobu, a trafiłem! Polej, kolego!',
- 'Marynarz': 'Hej ho! Na dnie, a harpun trafił! Ha ha!',
+ 'Kamil': 'Z zaświatów, kurwa, a trafiłem. Działa na produkcji!',
  'Pilot': 'Zestrzelony, a zestrzeliłem! Cel zniszczony, tak jest!',
  'Lekarka': 'Zgon stwierdzony, i to nie mój! Brawo ja!',
  'Pielęgniarka': 'Zza grobu, kochani! Ale mu dołożyłam!',
@@ -266,8 +266,8 @@ JOY = {
 }
 
 
-# wersje z miejscem: "widze bombe na A / na B"; Marynarz i Pilot maja inny szyk
-OV = {'Marynarz': 'Bomba na {X}! Widzę ją, załoga!', 'Pilot': 'Bomba na {X}, widzę cel.'}
+# wersje z miejscem: "widze bombe na A / na B"; Pilot ma inny szyk
+OV = {'Pilot': 'Bomba na {X}, widzę cel.'}
 
 
 def variant(name, x):

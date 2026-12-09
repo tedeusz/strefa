@@ -23,7 +23,7 @@ static const BombDef BOMBS[NMAPS] = {
  { L"Gaśnica",                 L"Klucz do zaworów",      KT_WRENCH,   {180,186,196} },
  { L"Skrzynka amunicyjna",     L"Wiadro wody",           KT_BUCKET,   {96,104,70} },
  { L"Skrzynka piwa",           L"Otwieracz do kapsli",   KT_PIN,      {224,170,40} },
- { L"Beczułka rumu",           L"Kufel pirata",          KT_MUG,      {150,100,50} },
+ { L"Torba w kratę z bazaru",  L"Nóż sprężynowy",        KT_KNIFE,    {150,150,156} },
  { L"Czarna skrzynka",         L"Magnes neodymowy",      KT_MAGNET,   {205,40,40} },
  { L"Walizka lekarska",        L"Skalpel",               KT_KNIFE,    {215,220,228} },
  { L"Autoklaw",                L"Klucz nastawny",        KT_WRENCH,   {200,80,60} },
@@ -169,10 +169,11 @@ static void bombBody(int id)
             CY(x, 0.05f, z, 0.032f, 0.030f, 0.24f, 70, 120, 50); CY(x, 0.29f, z, 0.014f, 0.012f, 0.07f, 70, 120, 50); EL(x, 0.37f, z, 0.017f, 0.007f, 0.017f, 222, 184, 60);
         }
         break;
-    case 8:  /* beczulka rumu */
-        CY(0, 0, 0, 0.14f, 0.18f, 0.20f, 134, 86, 44); CY(0, 0.20f, 0, 0.18f, 0.14f, 0.20f, 134, 86, 44);
-        CY(0, 0.04f, 0, 0.158f, 0.163f, 0.035f, 80, 80, 88); CY(0, 0.32f, 0, 0.163f, 0.153f, 0.035f, 80, 80, 88); CY(0, 0.185f, 0, 0.183f, 0.183f, 0.03f, 80, 80, 88);
-        ROD(0, 0.10f, 0.15f, 0, 0.10f, 0.23f, 0.02f, 200, 170, 80);
+    case 8:  /* torba w krate z bazaru (Rynek w Brudnowie) */
+        BX(0, 0, 0, 0.46f, 0.30f, 0.24f, 196, 196, 200);
+        for (i = 0; i < 4; i++) { BX(-0.17f + i * 0.115f, 0.002f, 0, 0.045f, 0.298f, 0.244f, 40, 70, 160); BX(0, 0.03f + i * 0.075f, 0, 0.464f, 0.03f, 0.244f, 190, 40, 40); }
+        BX(0, 0.30f, 0, 0.44f, 0.012f, 0.012f, 30, 30, 34);                          /* zamek blyskawiczny */
+        for (i = -1; i <= 1; i += 2) { ROD(-0.10f, 0.30f, i * 0.10f, -0.06f, 0.40f, i * 0.10f, 0.012f, 40, 70, 160); ROD(-0.06f, 0.40f, i * 0.10f, 0.06f, 0.40f, i * 0.10f, 0.012f, 40, 70, 160); ROD(0.06f, 0.40f, i * 0.10f, 0.10f, 0.30f, i * 0.10f, 0.012f, 40, 70, 160); }
         break;
     case 9:  /* czarna skrzynka (naprawde pomaranczowa) */
         BX(0, 0, 0, 0.46f, 0.22f, 0.24f, 240, 110, 20); CY(0.17f, 0.22f, 0, 0.055f, 0.055f, 0.12f, 240, 110, 20);

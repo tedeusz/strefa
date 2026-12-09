@@ -1469,7 +1469,7 @@ static void drawGable(const Deco *e, RGB8 c1, RGB8 c2)
         }
         if (i && clip > 0) continue;                                                       /* ucieta polac: bez deski okapowej */
         /* deska okapowa */
-        sbox(alongX ? e->x : e->x + u0, ye - 0.14f * MSC, alongX ? e->z + u0 : e->z, alongX ? (V1 - V0) : 0.28f * MSC, 0.28f * MSC, alongX ? 0.28f * MSC : (V1 - V0), rgb(62, 50, 44));
+        sbox(alongX ? e->x : e->x + u0, ye - 0.14f * MSC, alongX ? e->z + u0 : e->z, alongX ? (V1 - V0) : 0.28f * MSC, 0.28f * MSC, alongX ? 0.28f * MSC : (V1 - V0), rgb(c1.r * 4 / 5, c1.g * 4 / 5, c1.b * 4 / 5));   /* deska okapowa w kolorze polaci (obrobka blacharska) */
     }
     for (i = 0; i < 2; i++) {                                                               /* trojkatne szczyty (8/16: bez szczytu z tej strony - dach dzielony na odcinki) */
         float v = i ? hv : -hv, s = i ? 0.86f : 0.70f;
@@ -1479,7 +1479,7 @@ static void drawGable(const Deco *e, RGB8 c1, RGB8 c2)
         glVertex3f(GP(-hu, e->y, v)); glVertex3f(GP(hu, e->y, v)); glVertex3f(GP(0, yr, v));
         glEnd();
     }
-    sbox(e->x, yr + 0.05f * MSC, e->z, alongX ? (V1 - V0) : 0.5f * MSC, 0.3f * MSC, alongX ? 0.5f * MSC : (V1 - V0), rgb(52, 42, 40));            /* kalenica */
+    sbox(e->x, yr + 0.05f * MSC, e->z, alongX ? (V1 - V0) : 0.5f * MSC, 0.3f * MSC, alongX ? 0.5f * MSC : (V1 - V0), rgb(c1.r * 4 / 5, c1.g * 4 / 5, c1.b * 4 / 5));            /* kalenica (gasior w kolorze polaci) */
 #undef GP
 }
 /* szyby prawdziwych okien (dekoracje z flaga 4): polprzezroczyste, po calej scenie, bez zapisu glebokosci - widac przez nie wnetrze i ogrod */

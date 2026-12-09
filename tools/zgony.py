@@ -23,7 +23,7 @@ ZGONY = {
  'Strażak': ['Och... ogień zgasł.', 'Wąż... mi się wymyka.', 'Żegnaj, remizo.', 'Chłopaki, gaście beze mnie.'],
  'Żołnierz': ['Och... koniec warty.', 'Powiedzcie mamie, że się starałem.', 'Plutonie... idźcie beze mnie.', 'A przepustka była już podpisana.'],
  'Żul': ['Och... ławka... moja ławka.', 'Flaszka... jeszcze jeden łyk.', 'Powiedzcie ekipie spod sklepu, że poległem.', 'Och... a taki ciepły był ten wieczór.'],
- 'Marynarz': ['Och... idę na dno.', 'Żegnaj, morze kochane.', 'Już nie zobaczę portu.', 'Zwijajcie żagle... beze mnie.'],
+ 'Kamil': ['Kurwa... nie zdążyłem zrobić commita.', 'Ja pierdolę... kernel panic.', 'Wylogowuję się... na zawsze, kurwa.', 'Zróbcie za mnie code review... chuj z tym.'],
  'Pilot': ['Och... tracę obie turbiny.', 'To był mój ostatni lot.', 'Wieża... bez odbioru.', 'Żegnaj, błękitne niebo.'],
  'Lekarka': ['Och... brak tętna. To moje.', 'Czas zgonu... zapiszcie sami.', 'A miałam jeszcze obchód.', 'Tego już się nie zszyje.'],
  'Pielęgniarka': ['Och... koniec dyżuru.', 'Kto teraz rozniesie leki?', 'Kroplówka... skończona.', 'Żegnajcie, moi pacjenci.'],
