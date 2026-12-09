@@ -6,13 +6,17 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.32
+
+- Rezydencja: dach w kolorze Tobago – czarno-brązowy, bardzo bliski czarnemu (także obróbki i kalenica).
+
 ## Nowości w 2.14.31
 
 Gra tylko dla dorosłych: nowa postać mówi wulgarnie (bez cenzury).
 
 - Marynarz zastąpiony nową postacią: **Kamil**, programista praktyk (postać fikcyjna). Szary T-shirt, dżinsy, broda i groźne spojrzenie. W HUD wali w klawiaturę, a gdy na ekranie wyskakuje czerwony błąd, wali pięścią w laptopa. Gada wulgarnie, po polsku i bez cenzury, głównie wściekły na kod: okrzyki, ból, upadki, zgony, podziękowania i komunikaty o bombie mają nowe nagrania (synteza mowy). W walce wręcz używa klawiatury, laptopa, kubka zimnej kawy, puszki energetyka i kabla od ładowarki.
 - Mapa Kamila zamiast Statku: **Rynek w Brudnowie**, szemrana okolica małej, brudnej mieściny (bruk, obskurne kamienice, kontenery na śmieci, wraki aut, latarnie). Bomba: torba w kratę z bazaru, zestaw do rozbrajania: nóż sprężynowy. Do rozwalenia: okno z kratą, neon lombardu, śmietnik, beczka po paliwie, stos opon, przednia szyba. Przedmioty: kostka brukowa, tulipan z butelki, kij bejsbolowy, łańcuch. Muzyka: posępna, z odgłosami ulicy.
-- Rezydencja: elewacja biała bez żółtych ozdobników (ściany i nadproża bez złotych żyłek), cokół czarny, dach z blachodachówki modułowej Tobago w kolorze grafitowym (także obróbki i kalenica). Daszek zachodni na wysokości z elewacji projektu (okap +2,81, przy murze +3,18).
+- Rezydencja: elewacja biała bez żółtych ozdobników (ściany i nadproża bez złotych żyłek), cokół czarny, dach z blachodachówki w kolorze grafitowym (w 2.14.32 poprawiony na Tobago). Daszek zachodni na wysokości z elewacji projektu (okap +2,81, przy murze +3,18).
 
 ## Nowości w 2.14.30
 

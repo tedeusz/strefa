@@ -303,7 +303,7 @@ def cyl(x, z, r, y, h, col):
     DECO.append(('C', x + SXM, y, z, r, h, r, col, 0, (0, 0, 0)))
 def ball(x, y, z, r, col):
     DECO.append(('O', x + SXM, y, z, r, r, r, col, 0, (0, 0, 0)))
-ROOFC = (50, 52, 56)                                 # dach: blachodachowka modulowa Tobago, grafit
+ROOFC = (40, 33, 30)                                 # dach: kolor Tobago - czarno-brazowy, bardzo bliski czarnemu
 def gable(x, z, w, d, y, h, along_x=0, col=ROOFC):
     DECO.append(('G', x + SXM, y, z, w, h, d, col, 2 if along_x else 0, (246, 242, 234)))
 C2 = lambda c: c * 2.0
