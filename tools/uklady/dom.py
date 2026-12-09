@@ -263,6 +263,7 @@ PG('z', 14, 31, 37, (33,)); PG('x', 35, 15, 18); PG('x', 40, 8, 13, (13,)); PG('
 box(33.0, 76.0, 6.0, TB, HF, DK - HF, PLC, 1)                  # kotlownia od strony schodow (drzwi w kolumnie 18)
 # garaz: sciany boczne pod plyta (tylko do jej wysokosci), wiersze 44-47
 box(29.0, 92.0, T_, 8.0, 0.25, DK - 0.25, PLC, 1); box(40 - WT / 2, 92.0, WT, 8.0, 0.25, DK - 0.25, PLC, 1)
+box(29.8, 95.0, 0.42, 2.0, 0.25, DK - 0.25, PLC, 1); box(38.35, 95.0, 0.72, 2.0, 0.25, DK - 0.25, PLC, 1)   # wegary bramy garazowej: domkniecie szczelin miedzy brama a scianami
 # pietro wg planu: sypialnie 2/07 (8-12) i 2/08 (14-18) x 31-35, korytarz (wiersz 37) i hol (12-13 x 37-39), WC 2/06, lazienka 2/05, garderoba 2/04 (8-10), sypialnia rodzicow 2/03 (12-18 x 40-43)
 PU('z', 13, 31, 36); PU('x', 36, 8, 12, (12,)); PU('x', 36, 14, 18, (15,)); PU('z', 11, 37, 43, (37, 39, 43))
 box(19.3, 76.0, 6.6, TB, DK, 6.8, PLC, 1); box(19.3, 84.0, 6.6, TB, DK, 6.8, PLC, 1)            # WC / lazienka / garderoba

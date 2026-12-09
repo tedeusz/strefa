@@ -6,6 +6,12 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.13
+
+Tylko mapa Rezydencja (reszta bez zmian):
+
+- Domknięte szczeliny po obu stronach bramy garażowej (przez nie było widać i dało się przejść na zewnątrz). Nowe narzędzie `tools/szczeliny_dom.py` sprawdza na siatce 2 cm, czy z zewnątrz da się zajrzeć do któregoś pokoju – teraz wszystkie pomieszczenia są szczelne.
+
 ## Nowości w 2.14.12
 
 - Dym jest gęsty: przez granat dymny już nic nie widać (szybciej gęstnieje, więcej i większych kłębów).
