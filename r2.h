@@ -220,7 +220,7 @@ static const char *R2_FS_LIT =
 "  vec3 Vd = normalize(uCam - vWorld);\n"
 "  vec3 N;\n"
 "  if (mode >= 1) N = normalize(vNrm);\n"
-"  else { N = normalize(cross(dFdx(vView), dFdy(vView))); N = normalize(mat3(uInvView) * N); }\n"
+"  else { N = cross(dFdx(vView), dFdy(vView)); N = dot(N, N) > 1e-20 ? normalize(mat3(uInvView) * normalize(N)) : Vd; }   /* linie i punkty: brak powierzchni, bez NaN */\n"
 "  if (dot(N, Vd) < 0.0) N = -N;\n"
 "  float ndl = max(dot(N, uSunDir), 0.0);\n"
 "  float sh = uShadowOn > 0.5 ? shadowAt(vWorld, N) : 1.0;\n"
@@ -285,6 +285,7 @@ static const char *R2_FS_BRIGHT =
 "  s += texture(uScene, vUV + uPx * vec2(-1.0, -1.0)).rgb; s += texture(uScene, vUV + uPx * vec2(1.0, -1.0)).rgb;\n"
 "  s += texture(uScene, vUV + uPx * vec2(-1.0, 1.0)).rgb; s += texture(uScene, vUV + uPx * vec2(1.0, 1.0)).rgb;\n"
 "  s *= 0.25;\n"
+"  if (any(isnan(s)) || any(isinf(s))) s = vec3(0.0);   /* jeden zly piksel nie rozlewa sie w bloomie */\n"
 "  float l = max(max(s.r, s.g), s.b);\n"
 "  oCol = vec4(s * clamp((l - 2.4) / max(l, 0.001), 0.0, 1.0), 1.0);\n"
 "}\n";

@@ -6,6 +6,10 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (2.14.37).
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.38
+
+- **Poprawka grafiki (Windows):** smuga lecącego pocisku na części kart (np. GeForce GTX 960) rysowała się jako gruby czarny pas przez cały ekran. Linia nie ma powierzchni, więc shader oświetlenia liczył dla niej błędną normalną (NaN), a rozmycie poświaty rozlewało ten jeden zły piksel w czarny prostokąt. Teraz smuga świeci sama, bez oświetlenia, shader nie liczy normalnej z linii, a poświata pomija błędne piksele. Reszta obrazu bez zmian. Android nie miał tego błędu (nie używa shaderów), więc APK zostaje 2.14.37.
+
 ## Nowości w 2.14.37
 
 - **Android:** przyciski trybu miały zamienione podpisy względem klawiszy (lewy podpisany „szybki” włączał klasyczny), a gra na telefonie startowała w trybie szybkim zamiast klasycznego. Teraz jak w Windows: lewy przycisk „TRYB KLASYCZNY” (klawisz 1), prawy „TRYB SZYBKI” (klawisz 2), po uruchomieniu wybrany jest tryb klasyczny i poziom normalny, a podświetlenie pokazuje faktycznie wybrany tryb. Pozostałe ustawienia domyślne (poziom trudności, muzyka, okrzyki, radar, postać, mapa) były już takie same. Plik: `Strefa-2.14.37.apk`, ten sam podpis, instaluje się na poprzedniej.
