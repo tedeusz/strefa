@@ -122,7 +122,12 @@ typedef struct {
     float rotWait, seeBomb;              /* ile juz czeka z ta zmiana; ile nieprzerwanie widzi bombe */
     int lad, ladUp;                      /* drabina+1, na ktorej wisi (0: zadna); w gore? (drabiny.h) */
     float ladS;                          /* przesuniecie wzdluz drabiny */
+    int via;                             /* wezel posredni drogi w tej rundzie (-1: najkrotsza droga): dluzsza, bezpieczniejsza albo z flanki */
+    int viaMode;                         /* 0 prosto, 1 bezpieczniej (z dala od wroga), 2 z flanki (zaskoczenie) */
+    int push;                            /* Jasny wyszedl naprzod na zasadzke (taktyka rundy) */
 } Bot;
+enum { LP_SPLIT, LP_STACK_A, LP_STACK_B, LP_PUSH };
+static int lightPlan;                    /* taktyka Jasnych w tej rundzie */
 #ifdef STREFA_ANDROID                  /* siec tylko w Windows (siec.h) */
 #define netOn 0
 #define netSendFire(o, d, n) ((void)0)
