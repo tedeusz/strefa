@@ -2,9 +2,13 @@
 
 Prosta strzelanka 3D (FPS) na Windows 11: grasz w drużynie 5 na 5 z botami. Napisana w C, tylko na Win32 i OpenGL, bez zewnętrznych bibliotek.
 
-Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (2.14.36).
+Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (2.14.37).
 
 ![Podgląd gry](docs/podglad14.png)
+
+## Nowości w 2.14.37
+
+- **Android:** przyciski trybu miały zamienione podpisy względem klawiszy (lewy podpisany „szybki” włączał klasyczny), a gra na telefonie startowała w trybie szybkim zamiast klasycznego. Teraz jak w Windows: lewy przycisk „TRYB KLASYCZNY” (klawisz 1), prawy „TRYB SZYBKI” (klawisz 2), po uruchomieniu wybrany jest tryb klasyczny i poziom normalny, a podświetlenie pokazuje faktycznie wybrany tryb. Pozostałe ustawienia domyślne (poziom trudności, muzyka, okrzyki, radar, postać, mapa) były już takie same. Plik: `Strefa-2.14.37.apk`, ten sam podpis, instaluje się na poprzedniej.
 
 ## Nowości w 2.14.36
 
@@ -962,7 +966,7 @@ Film demonstracyjny z wersji 1.0 (stary tryb): [docs/demo.mp4](docs/demo.mp4)
 
 Wiodąca jest wersja na Windows; wersja na Androida powstaje z tego samego kodu i jest odświeżana tylko na żądanie, więc może być starsza.
 
-**Instalacja:** pobierz na telefonie [Strefa-2.14.36.apk](https://github.com/tedeusz/strefa/raw/main/Strefa-2.14.36.apk), otwórz plik i zezwól na instalację z tego źródła. Android lub Play Protect może ostrzec, bo to aplikacja spoza sklepu. Od 1.8 plik jest podpisany stałym kluczem (podpis robię lokalnie, bo sekret na GitHubie go nie ma), więc kolejne wersje z tym samym podpisem instalują się na poprzedniej. **Jeśli masz 1.7 lub starszą, raz ją odinstaluj** (miała klucz jednorazowy). Wymaga Androida 7.0 lub nowszego (procesor ARM), gra w poziomie.
+**Instalacja:** pobierz na telefonie [Strefa-2.14.37.apk](https://github.com/tedeusz/strefa/raw/main/Strefa-2.14.37.apk), otwórz plik i zezwól na instalację z tego źródła. Android lub Play Protect może ostrzec, bo to aplikacja spoza sklepu. Od 1.8 plik jest podpisany stałym kluczem (podpis robię lokalnie, bo sekret na GitHubie go nie ma), więc kolejne wersje z tym samym podpisem instalują się na poprzedniej. **Jeśli masz 1.7 lub starszą, raz ją odinstaluj** (miała klucz jednorazowy). Wymaga Androida 7.0 lub nowszego (procesor ARM), gra w poziomie.
 
 **Sterowanie:**
 
@@ -1037,7 +1041,7 @@ Potrzebny jest MinGW-w64. Na Linuksie (Ubuntu: `sudo apt install gcc-mingw-w64-x
 - `Strefa-1.13.1.exe` – gotowy program (64-bit)
 - `WERSJA` – numer wersji, trafia do nazw plików exe i APK
 - `build.sh` – kompilacja
-- `Strefa-2.14.36.apk` – gotowa aplikacja na Androida
+- `Strefa-2.14.37.apk` – gotowa aplikacja na Androida
 - `android/` – wszystko tylko dla Androida: dotyk (`dotyk.h`), zamiennik OpenGL (`glshim.h`), dźwięk, czcionka (DejaVu, [licencja](android/CZCIONKA-LICENCJA.txt)), start programu, budowanie i test
 - `tools/czcionka.py` – atlas czcionki dla Androida
 - `tools/mapgen.py` – generator `mapy.h` (`python3 tools/mapgen.py mapy.h`)
