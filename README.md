@@ -6,6 +6,13 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (2.14.37).
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.40
+
+- **Rezydencja, domek zabaw jak wzorzec:** od zachodu zamknięty domek, potem mostek z balustradami (poręcz, tralki), dopiero dalej otwarta wieża z dachem i schody od wschodu. Wcześniej domek i wieża prawie na siebie nachodziły. Dachy nie wysuwają się nad mostek.
+- **Zjeżdżalnia:** zamiast zielonych schodków gładka rynna z burtami: krótki wjazd na wieży, pochylnia i wypłaszczenie przy ziemi.
+- **Fiat 500 w garażu** stoi na wprost bramy, przy jej wschodniej krawędzi z ok. 15 cm zapasu (musiał wjechać).
+- Model rzeczywisty i model mapy uzupełnione (paczki z sufiksem 2.14.40). APK bez zmian (2.14.37).
+
 ## Nowości w 2.14.39
 
 - **Boty widzą tylko to, co naprawdę widać:** na Rezydencji wzrok i kule botów liczyły się dotąd z uproszczonych pudełek kolizji, bo szczegółowa bryła mapy nie mieściła się w pamięci. Przez to boty widziały i strzelały przez dachy domków na narzędzia, korony drzew i sosnę, a nie widziały przez prześwity między pudełkami. Teraz liczą się z tego samego kształtu, który jest narysowany. W teście 800 losowych par punktów boty widzą przez przeszkodę już tylko w ok. 4% przypadków, głównie przez rzadkie kępy miskantów, przez które częściowo widać też na ekranie. Przez siatkę ogrodzenia widać i strzela się, jak naprawdę.

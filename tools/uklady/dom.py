@@ -146,7 +146,7 @@ lv = [
     H((18, 38, 20, 39), 0.25),                       # przedsionek boczny na poziomie garazu (-0.38 w projekcie)
     H((21, 38, 21, 38), 0.25),                       # stopien przed drzwiami bocznymi
     H((6, 34, 6, 35), 0.25),
-    R((14, 15, 16, 16), 0.0, 3.5, '-x'), D((8, 15, 13, 16), 3.5),   # domek zabaw: schody od wschodu, otwarta wieza (12-13), domek (8-10) z drzwiami w kol. 11                         # stopien przed drzwiami tarasowymi od zachodu
+    R((14, 15, 16, 16), 0.0, 3.5, '-x'), D((6, 15, 13, 16), 3.5),   # domek zabaw: schody od wschodu, otwarta wieza (12-13), mostek (10-11), domek (6-8) z drzwiami w kol. 9                         # stopien przed drzwiami tarasowymi od zachodu
     R((14, 39, 16, 39), HF, LND, '+x'), H((17, 38, 17, 39), LND), R((14, 38, 16, 38), LND, DK, '-x'),   # schody: pierwszy bieg na wschod (wiersz 39), spocznik (kol. 17), drugi bieg na zachod (wiersz 38)
     D((8, 31, 18, 36), DK), D((8, 37, 13, 43), DK), D((14, 37, 18, 37), DK), D((18, 38, 19, 39), LND), D((20, 38, 20, 38), LND), D((14, 40, 18, 43), DK),   # pietro, z otworem nad schodami (kolumny 14-17, wiersze 38-39)
     D((11, 30, 11, 30), DK), D((10, 28, 12, 29), DK),   # balkon sypialni zachodniej (nad drzwiami tarasowymi)
@@ -160,7 +160,7 @@ DOORS = [(7, 34, 7, 35, 'z', 'DT'), (12, 30, 13, 30, 'x', 'DT'), (20, 38, 20, 38
          # pietro (U): sypialnie 2/07 i 2/08 od korytarza, WC, lazienka, garderoba, sypialnia rodzicow; wyjscia na balkony
          (12, 36, 12, 36, 'x', 'U'), (15, 36, 15, 36, 'x', 'U'), (11, 37, 11, 37, 'z', 'U'), (11, 39, 11, 39, 'z', 'U'),
          (11, 43, 11, 43, 'z', 'U'), (13, 39, 13, 40, 'x', 'U'),
-         (11, 30, 11, 30, 'x', 'UT'), (15, 30, 15, 30, 'x', 'UT'), (12, 44, 13, 44, 'x', 'UT'), (20, 38, 20, 38, 'z', 'UT'), (11, 15, 11, 16, 'z', 'U')] + GAPS
+         (11, 30, 11, 30, 'x', 'UT'), (15, 30, 15, 30, 'x', 'UT'), (12, 44, 13, 44, 'x', 'UT'), (20, 38, 20, 38, 'z', 'UT'), (9, 15, 9, 16, 'z', 'U')] + GAPS
 DOORS = [d[:5] + ((d[5] + 'H') if d[5][0] not in 'GP' else d[5],) for d in DOORS]   # wysokie drzwi (skala domu)
 WINDOWS = []                                         # trampolina jest dekoracja 'T' (stala, z kolizja), nie rozbijalna                             # trampolina z siatka (100 HP); okna elewacji sa tylko wizualne
 
@@ -552,12 +552,13 @@ for _px in (24.2, 27.8):
 for _sz in (ZC - 0.95, ZC + 0.95):
     box(26.0, _sz, 3.4, 0.14, DH_, 1.1, WOOD, 1); box(26.0, _sz, 3.6, 0.16, DH_ + 1.1, 0.08, WOOD)
     for _k in range(5): box(24.8 + _k * 0.6, _sz + (0.1 if _sz > ZC else -0.1), 0.12, 0.04, DH_ + 0.1, 0.9, (236, 232, 228))
-box(26.0, ZC, 4.8, 3.0, DH_ + 2.8, 0.15, (232, 232, 236), 1); gable(26.0, ZC, 4.8, 3.2, DH_ + 2.95, 0.9, 1, (226, 228, 232))
-box(26.0 + 2.4, ZC, 0.12, 0.5, DH_ + 3.2, 0.7, PINK); box(26.0 - 2.4, ZC, 0.12, 0.5, DH_ + 3.2, 0.7, PINK)
+box(26.0, ZC, 4.4, 3.0, DH_ + 2.8, 0.15, (232, 232, 236), 1); gable(26.0, ZC, 4.4, 3.2, DH_ + 2.95, 0.9, 1, (226, 228, 232)); DECO[-1] = DECO[-1][:8] + (2 | 8 | 16,) + DECO[-1][9:]
+box(26.0 + 2.2, ZC, 0.12, 0.5, DH_ + 3.2, 0.7, PINK); box(26.0 - 2.2, ZC, 0.12, 0.5, DH_ + 3.2, 0.7, PINK)
 for _sz in (ZC - 0.95, ZC + 0.95): box(26.0, _sz, 3.6, 0.12, 0.0, 0.35, PINK)               # piaskownica pod wieza (rozowe deski)
 for _sx in (24.2, 27.8): box(_sx, ZC, 0.12, 1.8, 0.0, 0.35, PINK)
 box(26.0, ZC, 3.4, 1.7, 0.0, 0.12, (232, 214, 170))
-# domek (x 16-23): podloga na slupach, sciany z oknami od poludnia i polnocy (mozna przez nie strzelac), okienko od zachodu, drzwi do wiezy (kol. 11), dach
+_ih0 = len(DECO)
+# domek (x 16-23, na koncu przesuniety o 4 m na zachod: x 12-19, miejsce na mostek): podloga na slupach, sciany z oknami od poludnia i polnocy (mozna przez nie strzelac), okienko od zachodu, drzwi do wiezy (kol. 11), dach
 box(19.5, ZC, 7.0, 2.0, DH_ - 0.2, 0.2, WOOD)
 for _px in (16.2, 19.5, 22.8):
     for _pz in (ZC - 0.9, ZC + 0.9): box(_px, _pz, 0.24, 0.24, 0.0, DH_ - 0.2, WOOD)
@@ -573,11 +574,16 @@ for _ly in (0.5, 1.0, 1.5, 2.0):                                                
     for _sz in (ZC - 1.07, ZC + 1.07):
         for _x0, _x1 in ((16.1, 18.45), (20.55, 22.9)) if 0.8 < _ly < 2.0 else ((16.1, 22.9),): box((_x0 + _x1) / 2, _sz, _x1 - _x0, 0.03, DH_ + _ly, 0.03, CABD)
 box(19.5, ZC, 6.9, 1.9, DH_ + 2.38, 0.06, (255, 238, 244), 1)                     # sufit domku (z kolizja: glowa nie wchodzi w dach)
-gable(19.5, ZC, 7.6, 2.9, DH_ + 2.4, 1.1, 1, (214, 216, 222)); box(15.7, ZC, 0.12, 0.5, DH_ + 3.1, 0.6, PINK)
-# zjezdzalnia z wiezy na poludnie (zielona)
-for _k in range(8): box(27.2, ZC + 1.35 + _k * 0.6, 0.9, 0.65, DH_ - 0.3 - _k * 0.3, 0.1, GREEN)
-for _k in range(8):
-    for _sx in (26.72, 27.68): box(_sx, ZC + 1.35 + _k * 0.6, 0.06, 0.65, DH_ - 0.2 - _k * 0.3, 0.18, GREEN)
+gable(19.5, ZC, 7.3, 2.9, DH_ + 2.4, 1.1, 1, (214, 216, 222)); DECO[-1] = DECO[-1][:8] + (2 | 8 | 16,) + DECO[-1][9:]; box(15.7, ZC, 0.12, 0.5, DH_ + 3.1, 0.6, PINK)   # bez wysuniecia nad mostek (8|16)
+shift(_ih0, -4.1, 0.0)                                                          # domek na zachod: miedzy nim a wieza mostek (jak we wzorcu)
+# mostek (x 20-24) miedzy drzwiami domku a otwarta wieza: podloga z desek, balustrady z tralkami po obu stronach, bez dachu
+box(22.0, ZC, 4.2, 2.0, DH_ - 0.2, 0.2, WOOD)
+for _k in range(7): box(20.3 + _k * 0.6, ZC, 0.5, 1.9, DH_ - 0.01, 0.02, (232, 228, 220))                 # szczeliny miedzy deskami
+for _sz in (ZC - 0.95, ZC + 0.95):
+    box(22.0, _sz, 4.0, 0.12, DH_ + 1.0, 0.1, WOOD, 1)                                           # porecz
+    box(22.0, _sz, 4.0, 0.08, DH_ + 0.05, 0.1, WOOD)                                             # listwa dolna
+    for _k in range(9): box(20.2 + _k * 0.45, _sz, 0.08, 0.08, DH_, 1.0, (236, 232, 228), 1)        # tralki (kule przelatuja miedzy nimi)
+    for _px in (20.1, 23.9): box(_px, _sz, 0.16, 0.16, DH_, 1.15, WOOD, 1)
 def _ph_fix(i0):
     """domek zabaw powiekszony: wszystko nad pomostem 1,75 x wyzej (wnetrze ok. 2,1 m - postac sie miesci), domek i wieza dwa razy glebsze (2 wiersze)"""
     up = lambda v: v if v <= DH_ + 1e-6 else DH_ + (v - DH_) * 1.75
@@ -588,6 +594,9 @@ def _ph_fix(i0):
         DECO[i] = (e[0], e[1], y0, z, e[4], y1 - y0, d) + tuple(e[7:])
 ZC2 = 32.0                                                                       # granica wierszy 15 i 16
 _ph_fix(_i0)
+# zjezdzalnia z otwartej wiezy na poludnie (zielona): gladka rynna z burtami, krotki wjazd, pochylnia, wyplaszczenie przy ziemi (po powiekszeniu domku)
+DECO.append(('Z', 26.0 + SXM, DH_, ZC2 + 1.95, 1.0, DH_ - 0.3, 5.6, GREEN, 0, (0, 0, 0)))
+box(26.0, ZC2 + 1.95 + 5.0, 0.12, 0.12, 0.0, 0.28, (210, 210, 206)); box(26.0, ZC2 + 1.95 + 3.0, 0.1, 0.1, 0.0, 1.0, (210, 210, 206))   # podporki
 vscale(_i0, 1.4)                                                                 # domek zabaw: pomost ok. 1,26 m (realnie), wnetrze domku ok. 2,1 m
 # hustawki od polnocy: belka z wiezy na polnoc do ramy A, fotelik i deska (rozowe)
 _i0 = len(DECO)
@@ -1153,9 +1162,9 @@ for _k, (_dz, _y, _h, _d, _c) in enumerate(((0.3, 1.5, 0.3, 0.04, (150, 110, 70)
     abox(_tx, _wz0 + R_(_dz), 0.12, R_(_d), R_(_y), R_(_h), _c)                                         # mlotek, pila, srubokrety, klucze, wiertarka
 abox(SH_X0 + GW + R_(0.15), (_wz0 + _wz1) / 2, R_(0.3), _wz1 - _wz0, R_(2.05), R_(0.03), (190, 192, 196))   # polka
 for _k in range(4): abox(SH_X0 + GW + R_(0.15), _wz0 + R_(0.35 + _k * 0.6), R_(0.28), R_(0.4), R_(2.08), R_(0.25), ((60, 110, 180), (200, 60, 40), (90, 90, 96), (230, 190, 40))[_k])
-# Fiat 500 (mietowy) przy scianie wschodniej, przodem do bramy (pln.): 3,57 x 1,63 x 1,49 m
+# Fiat 500 (mietowy) we wschodniej czesci garazu na wprost bramy, przodem do bramy (pln.): 3,57 x 1,63 x 1,49 m
 MINT, CHR, GLS, TYR = (156, 214, 196), (208, 212, 216), (40, 52, 62), (22, 22, 24)
-_fx, _fz = SH_X0 + SHW - GW - R_(0.25) - R_(0.82), SH_Z0 + SHD / 2
+_fx, _fz = SH_X0 + 2.0 * 6 - R_(0.15) - R_(0.88), SH_Z0 + SHD / 2                 # na wprost bramy (pola 2-5), przy jej wschodniej krawedzi z ok. 15 cm zapasu - musial wjechac
 for _sx in (-1, 1):
     for _sz in (-1, 1):
         aell(_fx + _sx * R_(0.7), R_(0.29), _fz + _sz * R_(1.15), R_(0.09), R_(0.29), R_(0.29), TYR); aell(_fx + _sx * R_(0.74), R_(0.29), _fz + _sz * R_(1.15), R_(0.05), R_(0.17), R_(0.17), CHR)
@@ -1360,5 +1369,6 @@ LAYOUT = _shift(U(name='Dom', w=W_, h=H_, real=S_V,
   dig=rects(), wall=[], lv=lv, ladders=[], doors=[_sh(d[:4]) + tuple(d[4:]) for d in DOORS], windows=WINDOWS,
   A=[((13 + SX, 42), (10 + SX, 33)), ((13 + SX, 41), (9 + SX, 35))], B=[((19, 40), (19, 20)), ((XL(34) + 5, 34), (20, 17))], mid=(13 + SX, 41),
   props=P, deco=DECO, slots={'CAR': (7, 3)},
-  closed={(x + DX, z + SZ) for z in range(ZLO, 55) for x in range(XLO, XHI) if not INS(x, z) and not ROADC(x, z)}))
+  closed={(x + DX, z + SZ) for z in range(ZLO, 55) for x in range(XLO, XHI) if not INS(x, z) and not ROADC(x, z)} |
+         {(x + SX + DX, z + SZ) for x in (10, 11) for z in (15, 16)}))      # mostek domku zabaw: boty nie wchodza na domek (wieza i domek zajete sufitem), gracz tak
 
