@@ -4,7 +4,7 @@
  * Kazde pole ma grunt (pelny blok od ziemi do h, ewentualnie ze skosem) i moze miec pomost: plyte na
  * wysokosci deck, pod ktora i po ktorej da sie chodzic. Wezel sciezki to (pole, poziom): 0 grunt, 1 pomost. */
 
-#define LU 0.25f                     /* jednostka wysokosci w danych mapy (m) */
+static float LU = 0.25f;             /* jednostka wysokosci w danych mapy (m; w mapie realnej 0,25 * MSC) */
 #define DECK_T 0.25f                 /* grubosc pomostu */
 #define STEP_UP 0.55f                /* na tyle wchodzi sie bez skoku (schody, rampa) */
 #define NC (MW * MH)

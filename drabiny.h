@@ -263,7 +263,7 @@ static float decoRoofAt(float x, float z, float above)
         u = ax ? z - e->z : x - e->x; v = ax ? x - e->x : z - e->z;
         clip = (e->f & 32) ? e->c[3] * 0.1f : 0;
         if (fabsf(u) > hu || fabsf(v) > hv || (clip > 0 && u > hu - clip)) continue;
-        y = e->y - 0.22f + (hu - fabsf(u)) * (e->h / hu);
+        y = e->y - 0.22f * MSC + (hu - fabsf(u)) * (e->h / hu);
         if (y > above && y < best) best = y;
     }
     return best;
@@ -287,17 +287,17 @@ static void doorsBuild(void)
         d->len = e->axis == 0 ? x1 - x0 : z1 - z0;
         d->glass = (e->fl & 4) != 0; d->dst = -1;
         d->kind = e->kind; d->sect = (e->fl & 2) != 0;
-        if (d->kind == 2 && (e->fl & 8)) d->len = 1.5f;                    /* furtka: 1,5 m w srodku pola (szersza, zeby boty sie nie klinowaly) */
+        if (d->kind == 2 && (e->fl & 8)) d->len = MSC < 1.0f ? CELL : 1.5f;                    /* furtka: 1,5 m w srodku pola (szersza, zeby boty sie nie klinowaly) */
         d->nleaf = d->len > 3.0f && !d->sect ? 2 : 1;
         d->y = (e->fl & 1) ? deckAt(e->x0, e->z0) : groundAt(e->x0, e->z0, d->cx, d->cz);
         d->swing = 1.0f;
         d->ang = d->tgt = 0;
-        wall = m->wallH + d->y;
+        wall = m->wallH * MSC + d->y;
         if (!(e->fl & 1) && deckAt(e->x0, e->z0) > 0) wall = deckAt(e->x0, e->z0) - 0.3f;      /* drzwi na parterze pod stropem pietra: nadproze konczy sie pod podloga gornego pola */
         { float rf = decoRoofAt(d->cx, d->cz, d->y + 2.0f); if (rf < wall) wall = rf; }       /* pod dachem poddasza: nadproze konczy sie pod polacia */
-        { float cap = (e->fl & 32) ? (d->sect ? 6.0f : 5.8f) : (d->sect ? 4.6f : 3.4f);       /* 32: wysokie drzwi (Rezydencja w skali domu) */
+        { float cap = (e->fl & 32) ? (d->sect ? 6.0f : 5.8f) * MSC : (d->sect ? 4.6f : 3.4f);       /* 32: wysokie drzwi (Rezydencja w skali domu) */
           d->h = wall - d->y < cap ? wall - d->y : cap; }  /* wysokosc skrzydla liczona od progu (drzwi pod stropem/dachem nie przebijaja go) */
-        if (d->kind == 2) { d->h = 2.12f; wall = d->y + d->h; d->swing = -1.0f; }          /* brama panelowa: wysokosc plotu, otwiera sie do wewnatrz, bez nadproza */
+        if (d->kind == 2) { d->h = 2.12f * MSC; wall = d->y + d->h; d->swing = -1.0f; }          /* brama panelowa: wysokosc plotu, otwiera sie do wewnatrz, bez nadproza */
         base = d->y + d->h;
         if (wall > base + 0.05f && nbox < MAX_BOX - 2 * DOOR_SEG - 2) {            /* nadproze */
             Box *b = &boxes[nbox++];

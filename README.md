@@ -6,6 +6,15 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.16
+
+Rezydencja w skali 1:1 – etap 1 z 3 (pozostałe mapy bez zmian):
+
+- Mapa realna: silnik wczytuje układ Rezydencji zmniejszony do prawdziwych metrów (1/2,78). Pole siatki ma 0,72 m, dom ma wymiary z projektu (parter 3,15 m do stropu, kalenica +8,43), a ludzie, broń, skok, upadki, zasięgi, granaty i dźwięki działają w zwykłych metrach jak na innych mapach.
+- Postać na tej mapie ma realną szerokość (0,5 m), bo drzwi mają ok. 0,72 m.
+- Wyposażenie domu (kuchnia, łazienki, salon, sypialnie, kotłownia, spocznik) ma już prawdziwe wysokości; szerokości części drobnych przedmiotów i ogród dojdą w etapach 2 i 3.
+- Silnik: rozmiar pola mapy i jednostka wysokości nie są już stałe, tylko ustawiane przy wczytaniu mapy; generator map sprawdza przejścia i widoczność progami w skali mapy.
+
 ## Nowości w 2.14.15
 
 - Rezydencja w jednej skali: dom jest w pionie tak samo powiększony jak w poziomie (ok. 2,8 x projekt), więc ma proporcje z projektu – parter ok. 8,8 m, poddasze ze ścianą kolankową ok. 1,4 m i kalenicą ok. 24 m, wykusz klatki do ok. 17 m. Okna i drzwi mają wysokości z projektu w tej samej skali (drzwi ok. 5,8 m), schody i spocznik odpowiednio wyżej. Meble zostają w skali gracza.

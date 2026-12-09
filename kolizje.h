@@ -44,7 +44,7 @@ static void decoPrep(int addBoxes)
         for (z = (int)(z0 / CELL); z <= (int)(z1 / CELL); z++)
             for (x = (int)(x0 / CELL); x <= (int)(x1 / CELL); x++) {
                 float ox = fminf(x1, (x + 1) * CELL) - fmaxf(x0, x * CELL), oz = fminf(z1, (z + 1) * CELL) - fmaxf(z0, z * CELL);
-                if (x < 0 || z < 0 || x >= MW || z >= MH || ox < 0.5f || oz < 0.5f) continue;
+                if (x < 0 || z < 0 || x >= MW || z >= MH || ox < 0.25f * CELL || oz < 0.25f * CELL) continue;
                 decoBlk[z * MW + x + (m->lvl && deckAt(x, z) > 0 && e->y >= deckAt(x, z) - 0.1f ? NC : 0)] = 1;
             }
     }
@@ -66,7 +66,7 @@ static void buildMap(void)
             char c = cellAt(x, z);
             Box *b;
             if (c == '#') {
-                float h = m->wallH;
+                float h = m->wallH * MSC;
                 if (m->lvl) {                      /* mur siega nad najwyzsza podloge obok */
                     float base = 0;
                     int i, j;
@@ -102,13 +102,13 @@ static void buildMap(void)
 }
 
 /* wysokosc sufitu na zamknietych mapach (na otwartych nic nie ogranicza) */
-static float ceilingY(void) { return mapSet[curMap].flags & MF_CEILING ? mapSet[curMap].wallH + lvlTop : 1e9f; }
+static float ceilingY(void) { return mapSet[curMap].flags & MF_CEILING ? mapSet[curMap].wallH * MSC + lvlTop : 1e9f; }
 
 /* sufit rzutow: przedmioty i granaty nie wylatuja ponad sciany (jak niebo z blokada w CS), takze na mapach otwartych; gracza i pociskow nie dotyczy */
 static float lobCeilY(void)
 {
     const MapDef *m = &mapSet[curMap];
-    return m->wallH + lvlTop + (m->flags & MF_CEILING ? 0.0f : 9.0f);     /* na zewnatrz wysoko, zeby wygladalo jak niebo; ucieczke ponad mur blokuje przedluzenie scian (solidAt) */
+    return m->wallH * MSC + lvlTop + (m->flags & MF_CEILING ? 0.0f : 9.0f);     /* na zewnatrz wysoko, zeby wygladalo jak niebo; ucieczke ponad mur blokuje przedluzenie scian (solidAt) */
 }
 
 /* siatka bryl kolizji: stale bryly (mury, dekoracje, nadproza) w polach planszy, ruchome (skrzydla drzwi tex >= 100, cele

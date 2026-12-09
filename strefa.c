@@ -31,7 +31,8 @@ static int listBuild;
 #define MHMAX 80
 #define MW (mapSet[curMap].w)   /* rozmiar biezacej mapy; tryb szybki 32 x 38, klasyczny wiekszy */
 #define MH (mapSet[curMap].h)
-#define CELL 2.0f
+static float MSC = 1.0f;     /* skala mapy do metrow: 1, a dla Rezydencji 1/2,78 (dom w skali projektu, siatka pol 0,72 m, ludzie i bron w metrach) */
+static float CELL = 2.0f;    /* bok pola mapy: 2 m, w mapie realnej 2 m * MSC */
 #define WALL_H 3.6f
 #define MAX_BOX (MWMAX*MHMAX)
 #define MAX_BOTS 20                /* normalnie 9 botow + gracz; w grze sieciowej do 19 innych graczy */
@@ -43,7 +44,7 @@ static int listBuild;
 #define JUMP_SPEED 5.687f  /* szczyt 1,155 m, tak samo przy kazdym odswiezaniu ekranu */
 #define CROUCH_TUCK 0.30f   /* jak w CS: kucniecie w locie podciaga nogi o polowe roznicy wysokosci */
 #define DUCK_TIME 0.20f     /* po tym czasie na ziemi kucasz juz w pelni i skok nic nie zyskuje */
-#define RADIUS 0.35f
+#define RADIUS (MSC < 1.0f ? 0.25f : 0.35f)   /* w mapie realnej: realna szerokosc czlowieka (0,5 m), bo drzwi maja 0,72 m */
 #define FREEZE_TIME 10.0f   /* na starcie rundy nikt sie nie rusza i nie strzela */
 #define BUY_TIME 20.0f      /* tyle sekund po starcie mozna jeszcze kupowac */
 #define ROUND_TIME 115.0f   /* 1:55 */
@@ -67,6 +68,25 @@ static int listBuild;
 #include "mapy.h"
 static int curMap;
 static const MapDef *mapSet = MAPS;           /* tryb szybki: MAPS, klasyczny: CLASSIC */
+/* mapa realna (Rezydencja w trybie klasycznym): uklad zapisany w skali 2,78 (pole 2 m), w grze zmniejszany do metrow */
+static float mapRealScale(const MapDef *m) { return m->lvl && !wcscmp(m->name, L"Rezydencja") ? 1.0f / 2.78f : 1.0f; }
+/* dekoracje biezacej mapy w metrach (dla mapy realnej przeskalowana kopia) */
+static const Deco *(*const mapDecoRaw)(const MapDef *, int *) = mapDeco;
+static const Deco *mapDecoS(const MapDef *m, int *n)
+{
+    static Deco *buf; static int bufN; static const MapDef *bufMap; static float bufS;
+    float s = mapRealScale(m);
+    const Deco *d = mapDecoRaw(m, n);
+    int i;
+    if (s == 1.0f || !d) return d;
+    if (bufMap != m || bufS != s) {
+        free(buf); buf = (Deco *)malloc(sizeof(Deco) * (*n ? *n : 1)); bufN = *n; bufMap = m; bufS = s;
+        for (i = 0; i < bufN; i++) { buf[i] = d[i]; buf[i].x *= s; buf[i].y *= s; buf[i].z *= s; buf[i].w *= s; buf[i].h *= s; buf[i].d *= s; }
+    }
+    *n = bufN;
+    return buf;
+}
+#define mapDeco mapDecoS
 
 typedef struct { float x, y, z; } V3;
 typedef struct { V3 mn, mx; int tex; } Box;
@@ -2055,6 +2075,7 @@ static void cube(float x, float y, float z, float w, float h, float d, float r, 
 static void loadMap(int i)
 {
     curMap = i;
+    MSC = mapRealScale(&mapSet[i]); CELL = 2.0f * MSC; LU = 0.25f * MSC;
     ndest = 0;
     buildMap();
     doorsBuild();
@@ -3016,7 +3037,7 @@ static void render(void)
     glRotatef(-camPitch * 180 / PI, 1, 0, 0);
     glRotatef(camYaw * 180 / PI, 0, 1, 0);
     glTranslatef(-cam.x, -cam.y, -cam.z);
-    sceneMenuCam = menuCam; sceneCeiling = !menuCam && !(pdead && cam.y > mapSet[curMap].wallH + lvlTop); sceneYaw = camYaw; sceneCamPos = cam; sceneAspect = aspect;
+    sceneMenuCam = menuCam; sceneCeiling = !menuCam && !(pdead && cam.y > mapSet[curMap].wallH * MSC + lvlTop); sceneYaw = camYaw; sceneCamPos = cam; sceneAspect = aspect;
 #ifdef R2_BUILD
     if (r2Active()) {
         float sk[3];

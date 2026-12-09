@@ -28,6 +28,7 @@ class Level:
     def __init__(s, L):
         setsize(L)
         s.L = L
+        s.K = L.get('real', 1.0)                               # mapa realna (Rezydencja): uklad w skali K, ludzie w metrach -> progi ludzkie razy K
         s.g = [['#'] * W for _ in range(H)]
         s.v = [[[0, 0, 0, 0] for _ in range(W)] for _ in range(H)]      # h, ramp, rise, deck
         for r in L['dig'] + [L['t'], L['j'], L['a'], L['b']]:
@@ -60,7 +61,7 @@ class Level:
                 for xx in range(x0, x1 + 1): s.dshut[(xx, zz)] = 99.0
         s.dsee = {}                                            # pelne dekoracje z kolizja (mury, przegrody) zaslaniaja widok: pole -> pudelka (m)
         for e in L.get('deco', []):
-            if not (e[0] == 'B' and len(e) > 8 and e[8] & 1) or e[5] < 1.6: continue
+            if not (e[0] == 'B' and len(e) > 8 and e[8] & 1) or e[5] < 1.6 * L.get('real', 1.0): continue
             _, ex, ey, ez, ew, eh, ed = e[:7]
             bx = (ex - ew / 2, ey, ez - ed / 2, ex + ew / 2, ey + eh, ez + ed / 2)
             for cz in range(int(bx[2] // 2), int(bx[5] // 2) + 1):
@@ -99,7 +100,7 @@ class Level:
         h, ramp, rise, deck = s.v[z][x]
         if k: return deck > 0 and (s.walk(x, z) or s.g[z][x] in '+' + PK + PK.lower())
         if not s.walk(x, z): return False
-        return not (deck and deck * LU - .25 - (h + (rise if ramp else 0)) * LU < 1.8)
+        return not (deck and deck * LU - .25 - (h + (rise if ramp else 0)) * LU < 1.8 * s.K)
     def y(s, n):
         x, z, k = n
         return s.v[z][x][3] * LU if k else s.ground(x, z, .5, .5)
@@ -115,7 +116,7 @@ class Level:
             for j in (0, 1):
                 m = (nx, nz, j)
                 if not s.free(m): continue
-                if abs(s.edge(n, d) - s.edge(m, d ^ 1)) > 0.3: continue
+                if abs(s.edge(n, d) - s.edge(m, d ^ 1)) > 0.3 * s.K: continue
                 yield m
                 break
         yield from s.ladlinks.get(n, ())
@@ -137,8 +138,9 @@ class Level:
         if y < s.ground(cx, cz, x - cx, z - cz): return True
         deck = s.v[cz][cx][3] * LU
         return bool(deck) and deck - .25 < y < deck
-    def sight(s, a, b, eye=1.6):
+    def sight(s, a, b, eye=None):
         """czy z wezla a widac wezel b (wysokosc oczu); wspolrzedne w polach, wysokosc w metrach"""
+        eye = 1.6 * s.K if eye is None else eye
         ay, by = s.y(a) + eye, s.y(b) + eye
         n = int(max(abs(b[0] - a[0]), abs(b[1] - a[1]), 1) * 12) + 1
         for i in range(n + 1):

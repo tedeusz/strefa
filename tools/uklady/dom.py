@@ -132,6 +132,25 @@ put(8, 46, 'U'); put(12, 50, 'G'); put(10, 50, 'G'); put(16, 50, 'G'); put(7, 48
 DECO = []
 def box(x, z, w, d, y, h, col, fl=0):
     DECO.append(('B', x + SXM, y, z, w, h, d, col, fl, (0, 0, 0)))
+def human_scale(i0):
+    """wyposazenie zapisane w wysokosciach czlowieka -> w pionie skala domu (S_V), od podlogi, na ktorej stoi;
+    to, co wisi od sufitu parteru, nadal konczy sie na suficie"""
+    for i in range(i0, len(DECO)):
+        e = list(DECO[i])
+        k, y, h = e[0], e[2], e[5]
+        if k not in 'BCO' or (k != 'O' and h >= 6.0): continue
+        bot = y - h if k == 'O' else y
+        hx, hz = e[1] - SXM, e[3]
+        if bot >= DK - 0.05: base, ceil = DK, None
+        elif 34.0 <= hx <= 42.0 and 76.0 <= hz <= 80.0 and bot >= LND - 0.05: base, ceil = LND, None
+        elif bot < HF - 0.1: base, ceil = (0.25 if bot >= 0.2 else 0.0), DK
+        else: base, ceil = HF, DK
+        top = y + h
+        if k == 'O': e[2] = base + (y - base) * S_V; e[4] = e[5] = e[6] = h * S_V
+        else:
+            e[2] = base + (y - base) * S_V
+            e[5] = (ceil - e[2]) if (ceil and top >= ceil - 0.05) else h * S_V
+        DECO[i] = tuple(e)
 def shift(i0, dx, dz):                                    # przesun dekoracje od indeksu i0 (meble przy murach)
     for i in range(i0, len(DECO)):
         e = list(DECO[i]); e[1] += dx; e[3] += dz; DECO[i] = tuple(e)
@@ -417,7 +436,7 @@ def roof_window(side, zc, w=1.3):
 # ---------------------------------------------------------------- elewacje zgodne z ukladem pomieszczen (platy: W x=14, E x=40, N z=60, S z=90; garaz z=96)
 WHT = (246, 246, 244)
 GL2 = (190, 215, 230)
-def rail(x0, z0, x1, z1, y=DK, h=1.0):                         # szklana balustrada (pelna kolizja nie jest potrzebna: balkon ma tylko 1 m)
+def rail(x0, z0, x1, z1, y=DK, h=1.0 * S_V):                         # szklana balustrada (pelna kolizja nie jest potrzebna: balkon ma tylko 1 m)
     cx, cz, w, d = (x0 + x1) / 2, (z0 + z1) / 2, max(abs(x1 - x0), 0.1), max(abs(z1 - z0), 0.1)
     box(cx, cz, w, d, y, h, GL2, 1 if min(w, d) < 0.2 and max(w, d) > 0.2 else 0); box(cx, cz, w + 0.04, d + 0.04, y + h, 0.08, FRAME)
 # --- polnoc (tyl, z = 60): drzwi tarasowe salonu pod pergola, dwa wyjscia z sypialni na balkony ze szklanymi balustradami, okna pietra
@@ -468,6 +487,7 @@ for _q in (-PVW / 2 + 0.2, PVW / 2 - 0.2): lbox('E', 40.0, PVZ + _q, 0.1, 0.12, 
 # okna dachowe (po trzy na polac) i lustro z obrazami w korytarzu pietra
 for _z in (65.0, 83.6, 86.8): roof_window(1, _z)
 for _z in (68.0, 80.0, 86.5): roof_window(-1, _z)
+_HS1 = len(DECO)
 lbox('S', 73.6, 28.9, 0.0, 0.06, 1.9, DK + 0.45, 2.3, GOLD); lbox('S', 73.6, 28.9, 0.06, 0.02, 1.6, DK + 0.58, 2.04, (196, 212, 224))      # lustro w zlotej ramie
 lbox('E', 23.6, 77.0, 0.0, 0.05, 1.3, DK + 1.1, 1.5, GOLD); lbox('E', 23.6, 77.0, 0.05, 0.02, 1.0, DK + 1.25, 1.2, (150, 120, 170))
 lbox('E', 23.6, 82.0, 0.0, 0.05, 1.3, DK + 1.1, 1.5, GOLD); lbox('E', 23.6, 82.0, 0.05, 0.02, 1.0, DK + 1.25, 1.2, (70, 110, 150))
@@ -478,11 +498,13 @@ cyl(37.9, 79.3, 0.1, LND, 1.9, (206, 184, 140))                                 
 for _k, _py in enumerate((0.55, 1.15, 1.75)): box(37.9, 79.3, 0.7, 0.7, LND + _py, 0.1, (150, 120, 100))
 box(37.9, 79.3, 0.55, 0.55, LND + 1.25, 0.45, (200, 176, 140))
 for _nz in (79.0, 79.4): box(39.6, _nz, 0.18, 0.18, LND, 0.5, (170, 40, 40)); ball(39.6, LND + 0.62, _nz, 0.1, (232, 200, 170))   # dziadki do orzechow
+human_scale(_HS1)
 
 # ---------------------------------------------------------------- wnetrza wg planow i panoramy (parter)
 import math
 MARB, MARBV, SOFA, SOFA2, GOLD2 = (238, 236, 232), (170, 172, 182), (122, 104, 128), (104, 88, 112), (196, 150, 56)
 PINKB, GREYC, DARK = (230, 96, 150), (168, 162, 146), (26, 26, 30)
+_HS0 = len(DECO)                                            # od tego miejsca wyposazenie w wysokosciach czlowieka (skalowane na koncu)
 FL = HF
 def vein(x, z, w, d, y, k=0): box(x, z, w, d, y, 0.004, MARBV)
 # -- kuchnia (wiersze 38-39, x 16-28): zlew pod oknem zachodnim, ciag szafek pod sciana poludniowa, wieza z piekarnikiem i mikrofala
@@ -618,6 +640,7 @@ box(18.1, 74.8, 0.9, 0.7, DK, 0.45, (248, 248, 250), 1)                         
 for _bx, _bz in ((18.1, 87.6), (19.1, 88.0), (20.3, 87.6)): box(_bx, _bz, 0.9, 0.8, DK, 0.7, (186, 150, 108), 1)   # kartony w garderobie
 box(18.0, 85.5, 0.6, 3.0, DK, 1.7, (214, 170, 76), 1)                                         # regal w garderobie
 
+human_scale(_HS0)
 # furtka (1 m w srodku pola 13) i brama: slupki oraz dwa krotkie panele uzupelniajace pole furtki
 _DK, _PL = (50, 56, 62), (182, 180, 174)
 for _px in (26.25, 27.75, 28.0): box(_px, 109.0, 0.10, 0.10, 0.0, 2.2, (40, 44, 50), 1)          # slupki furtki 1,5 m
@@ -801,7 +824,7 @@ for _u0 in (22.0, 30.0): fill_over(_u0, _u0 + 2.0, 60.0, 62.0, 'N', DK + 6.8)   
 fill_over(24.0, 28.0, 88.0, 90.0, 'S', DK + 6.8)                                   # nad drzwiami balkonowymi pld.
 NGAPS += close_gaps()
 
-LAYOUT = U(name='Dom', w=W_, h=H_,
+LAYOUT = U(name='Dom', w=W_, h=H_, real=S_V,
   t=_sh((12, 56, 16, 56)), j=(21, 3, 25, 3), a=_sh((8, 33, 10, 36)), b=(19, 13, 23, 15), au=0, bu=0, jk=0, slack=19,
   dig=rects(), wall=[], lv=lv, ladders=[], doors=[_sh(d[:4]) + tuple(d[4:]) for d in DOORS], windows=WINDOWS,
   A=[((13 + SX, 42), (10 + SX, 33)), ((13 + SX, 41), (9 + SX, 35))], B=[((19, 40), (19, 20)), ((13, 34), (20, 17))], mid=(13 + SX, 41),

@@ -1324,7 +1324,7 @@ static void drawSites(const MapDef *m)
         bigLetter(s, cx, sy + 0.022f, cz, 0.5f, 1, yellow);
         for (e = 0; e < 2; e++) {
             float ex = (m->entry[s][e][0] % MW + 0.5f) * CELL, ez = (m->entry[s][e][1] + 0.5f) * CELL;
-            float y = (m->wallH < 3.4f ? 2.55f : 2.8f) + (m->lvl ? MAP_NODE_Y(m->entry[s][e][0], m->entry[s][e][1]) : 0);
+            float y = (m->wallH * MSC < 3.4f ? 2.55f : 2.8f) + (m->lvl ? MAP_NODE_Y(m->entry[s][e][0], m->entry[s][e][1]) : 0);
             sbox(ex, y, ez, 0.9f, 1.0f, 0.06f, red);
             bigLetter(s, ex, y, ez, 0.12f, 0, rgb(250, 246, 236));
         }
@@ -1372,8 +1372,8 @@ static void drawStatic(void)
         for (i = 0; i < nbox; i++)
             if (boxes[i].tex == 0 && (all || !BAKE_OUT(boxCellX(i), boxCellZ(i)))) {
                 V3 top = boxes[i].mx;
-                if (!m->lvl) top.y = m->wallH;    /* kolizja zewnetrznego muru bywa wyzsza niz widok */
-                drawBox(boxes[i].mn, top, 1, 1, 1, 1, full ? m->wallH : 2.0f);
+                if (!m->lvl) top.y = m->wallH * MSC;    /* kolizja zewnetrznego muru bywa wyzsza niz widok */
+                drawBox(boxes[i].mn, top, 1, 1, 1, 1, full ? m->wallH * MSC : 2.0f);
             }
         glDisable(GL_TEXTURE_2D);
     }
@@ -1438,7 +1438,7 @@ static void decoQuad(float s, RGB8 c, float ax, float ay, float az, float bx_, f
 /* dach dwuspadowy: srodek (x, z), okap na wysokosci y, wymiar sciany w x i z, wzniesienie h; kalenica wzdluz z (flaga 2: wzdluz x); c1 dachowka, c2 sciana szczytu */
 static void drawGable(const Deco *e, RGB8 c1, RGB8 c2)
 {
-    const float ov = 1.3f, th = 0.22f;
+    const float ov = 1.3f * MSC, th = 0.22f * MSC;               /* wymiary w skali ukladu mapy (realna: zmniejszone) */
     int alongX = e->f & 2, i, n = 12;
     float hu = (alongX ? e->d : e->w) / 2, hv = (alongX ? e->w : e->d) / 2;
     float slope = e->h / hu, ye = e->y - slope * ov, yr = e->y + e->h;
@@ -1456,7 +1456,7 @@ static void drawGable(const Deco *e, RGB8 c1, RGB8 c2)
         }
         if (i && clip > 0) continue;                                                       /* ucieta polac: bez deski okapowej */
         /* deska okapowa */
-        sbox(alongX ? e->x : e->x + u0, ye - 0.14f, alongX ? e->z + u0 : e->z, alongX ? (V1 - V0) : 0.28f, 0.28f, alongX ? 0.28f : (V1 - V0), rgb(62, 50, 44));
+        sbox(alongX ? e->x : e->x + u0, ye - 0.14f * MSC, alongX ? e->z + u0 : e->z, alongX ? (V1 - V0) : 0.28f * MSC, 0.28f * MSC, alongX ? 0.28f * MSC : (V1 - V0), rgb(62, 50, 44));
     }
     for (i = 0; i < 2; i++) {                                                               /* trojkatne szczyty (8/16: bez szczytu z tej strony - dach dzielony na odcinki) */
         float v = i ? hv : -hv, s = i ? 0.86f : 0.70f;
@@ -1466,7 +1466,7 @@ static void drawGable(const Deco *e, RGB8 c1, RGB8 c2)
         glVertex3f(GP(-hu, e->y, v)); glVertex3f(GP(hu, e->y, v)); glVertex3f(GP(0, yr, v));
         glEnd();
     }
-    sbox(e->x, yr + 0.05f, e->z, alongX ? (V1 - V0) : 0.5f, 0.3f, alongX ? 0.5f : (V1 - V0), rgb(52, 42, 40));            /* kalenica */
+    sbox(e->x, yr + 0.05f * MSC, e->z, alongX ? (V1 - V0) : 0.5f * MSC, 0.3f * MSC, alongX ? 0.5f * MSC : (V1 - V0), rgb(52, 42, 40));            /* kalenica */
 #undef GP
 }
 /* szyby prawdziwych okien (dekoracje z flaga 4): polprzezroczyste, po calej scenie, bez zapisu glebokosci - widac przez nie wnetrze i ogrod */
@@ -1520,7 +1520,7 @@ static void drawDeco(const MapDef *m)
 static void drawCeiling(void)
 {
     const MapDef *m = &mapSet[curMap];
-    float h = m->wallH + lvlTop + 0.01f;
+    float h = m->wallH * MSC + lvlTop + 0.01f;
     glEnable(GL_TEXTURE_2D);
     if (m->wallKind == WL_ROCK) {
         glBindTexture(GL_TEXTURE_2D, texWall);
@@ -1545,7 +1545,7 @@ static void bakeTiles(void)
 {
     const MapDef *m = &mapSet[curMap];
     int tx, tz, k, i, x, z, n;
-    float top = m->wallH + lvlTop + 1.0f;
+    float top = m->wallH * MSC + lvlTop + 1.0f;
     nTileX = (MW + TILE - 1) / TILE; nTileZ = (MH + TILE - 1) / TILE;
     n = nTileX * nTileZ;
     tilesReady = 0;
@@ -1571,7 +1571,7 @@ static void bakeTiles(void)
                 float ty;
                 if (boxes[i].tex != 0 || BAKE_OUT(boxCellX(i), boxCellZ(i))) continue;
                 b = &boxes[i];
-                ty = !m->lvl ? m->wallH : b->mx.y;
+                ty = !m->lvl ? m->wallH * MSC : b->mx.y;
                 if (ty < b->mx.y) ty = b->mx.y;
                 t->used[0] = 1;
                 if (b->mn.x < t->mn[0][0]) t->mn[0][0] = b->mn.x; if (b->mn.y < t->mn[0][1]) t->mn[0][1] = b->mn.y; if (b->mn.z < t->mn[0][2]) t->mn[0][2] = b->mn.z;
