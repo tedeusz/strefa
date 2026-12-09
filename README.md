@@ -6,6 +6,18 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (na razie 1.8)
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.19
+
+Rezydencja (pozostałe mapy bez zmian):
+
+- Tył działki wg zdjęć: ścieżka środkiem działki (równolegle do płotu wschodniego) z trawami ozdobnymi, linia miskantów w połowie długości działki (od płotu wschodniego do ścieżki), skrzynie podwyższane z truskawkami, dwa zielone domki na narzędzia, tunel foliowy 6 x 2,5 m z pomidorami przy płocie północnym (wejście od wschodu), obok tylna furtka (zamknięta na starcie, E), duża sosna na kopcu, dwie palety kostki ażurowej, betoniarka (realistyczna), dwa rzędy po 3 panele PV na stelażach, latarnia uliczna za bramą.
+- Przy płocie frontowym: roślina pnąca na panelu na wschód od bramy, żółta skrzynka gazowa w tym panelu, świerk przy koszach i drugi z lewej strony furtki (nie blokuje przejścia). Kosze w kolorach jak na zdjęciu, przesunięte do płotu frontowego.
+- Pergola większa (przejście ok. 1,8 m, wys. ok. 2,4 m); fotel stoi z boku i nie blokuje przejścia.
+- Auto w proporcjach Vectry C (4,6 x 1,8 x 1,46 m) z relingami i boxem dachowym.
+- Domek zabaw powiększony: wnętrze ok. 2,1 m, dwa razy głębszy; sufit i dach wieży blokują głowę. Usunięte fioletowe deski przechodzące przez wnętrze domku.
+- Usunięta drewniana pergola przy drzwiach tarasowych salonu (nie ma jej w projekcie).
+- Kanapy i łóżka w pudrowym różowym welurze jak na zdjęciu (pikowane, łóżka z wysokim zagłówkiem); w salonie biała choinka z czerwonymi i różowymi kokardami, dużą kokardą z różowego tiulu, bombkami, laskami cukrowymi i dziadkami do orzechów.
+
 ## Nowości w 2.14.18
 
 Rezydencja (pozostałe mapy bez zmian):

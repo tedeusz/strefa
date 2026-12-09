@@ -399,9 +399,21 @@ static void drawProp(int type, float l, float s, int seed)
         static const int c[5][3] = { {180,30,30}, {40,110,70}, {220,222,226}, {40,44,52}, {220,170,30} };
         k = seed % 5;
         if (curMap == 35) {                                              /* mapa Rezydencja: czarny Opel Vectra C GTS z boxem dachowym */
-            float ll = 4.80f, ww = 1.80f;                                  /* wymiary realne (slot 7 x 3 pola po 0,72 m) */
-            carBody(ll, ww, 22, 24, 28);
-            bx(-ll * 0.06f, 1.38f, 0, ll * 0.36f, 0.24f, ww * 0.42f, 92, 96, 104);
+            float ll = 4.80f, ww = 2.06f;                                  /* Vectra C GTS: 4,61 x 1,80 x 1,46 m (slot 7 x 3 pola po 0,72 m) */
+            int q;
+            for (i = -1; i <= 1; i += 2) for (k = -1; k <= 1; k += 2) wheel3(i * ll * 0.30f, k * ww * 0.42f, 0.33f, 0.24f);
+            bx(0, 0.30f, 0, ll * 0.96f, 0.56f, ww * 0.86f, 22, 24, 28);                         /* nadwozie */
+            bx(ll * 0.40f, 0.62f, 0, ll * 0.14f, 0.16f, ww * 0.84f, 24, 26, 30);                  /* maska opadajaca */
+            bx(-ll * 0.07f, 0.86f, 0, ll * 0.52f, 0.50f, ww * 0.78f, 52, 66, 84);                 /* szyby */
+            bx(-ll * 0.07f, 1.36f, 0, ll * 0.46f, 0.08f, ww * 0.80f, 22, 24, 28);                 /* dach */
+            for (k = -1; k <= 1; k += 2) {
+                bx(ll * 0.48f, 0.62f, k * ww * 0.30f, 0.04f, 0.12f, 0.34f, 236, 236, 230);         /* reflektory */
+                bx(-ll * 0.48f, 0.66f, k * ww * 0.30f, 0.04f, 0.14f, 0.36f, 200, 24, 28);          /* lampy tylne */
+                bx(-ll * 0.07f, 0.86f, k * ww * 0.392f, 0.07f, 0.50f, 0.03f, 22, 24, 28);          /* slupki B */
+                bx(-ll * 0.07f, 1.45f, k * ww * 0.28f, ll * 0.42f, 0.04f, 0.04f, 120, 124, 130);   /* relingi */
+            }
+            bx(-ll * 0.48f, 0.42f, 0, 0.04f, 0.11f, 0.52f, 230, 230, 230);                       /* tablica */
+            for (q = 0; q < 3; q++) bx(-ll * 0.06f, 1.49f + q * 0.11f, 0, ll * (0.40f - q * 0.03f), 0.11f, 0.80f - q * 0.06f, 96, 100, 108);   /* box dachowy */
             break;
         }
         carBody(l - 0.7f, s - 1.5f < 1.8f ? s - 1.4f : s - 1.5f, c[k][0], c[k][1], c[k][2]);
@@ -1485,8 +1497,9 @@ static void drawGlassDeco(void)
         const Deco *e = &dk[i];
         float x0, x1, y0, y1, z0, z1;
         if (e->k != 'B' || !((e->f & 16) || ((e->f & 4) && !glassDecoBroken(i)))) continue;   /* 16: szklana balustrada (nie do rozbicia) */
+        if ((e->f & 16) && e->c[1] < 170) glColor4f(e->c[0] / 255.0f, e->c[1] / 255.0f, e->c[2] / 255.0f, 0.55f);   /* folia (tunel): kolorowa, mniej przezroczysta */
+        else glColor4f(0.66f, 0.82f, 0.92f, 0.28f);
         x0 = e->x - e->w / 2; x1 = e->x + e->w / 2; y0 = e->y; y1 = e->y + e->h; z0 = e->z - e->d / 2; z1 = e->z + e->d / 2;
-        glColor4f(0.66f, 0.82f, 0.92f, 0.28f);
         glVertex3f(x0, y0, z0); glVertex3f(x1, y0, z0); glVertex3f(x1, y1, z0); glVertex3f(x0, y1, z0);
         glVertex3f(x0, y0, z1); glVertex3f(x0, y1, z1); glVertex3f(x1, y1, z1); glVertex3f(x1, y0, z1);
         glVertex3f(x0, y0, z0); glVertex3f(x0, y1, z0); glVertex3f(x0, y1, z1); glVertex3f(x0, y0, z1);
