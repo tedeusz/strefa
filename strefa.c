@@ -2250,6 +2250,9 @@ static void drawBots(void)
 static void drawEffects(void)
 {
     int i;
+#ifdef R2_BUILD
+    if (r2Active()) r2Mat(1.0f, 0.0f, 1);                 /* smuga swieci sama: bez oswietlenia (linia nie ma normalnej) */
+#endif
     glBegin(GL_LINES);
     for (i = 0; i < 64; i++) {
         if (tracers[i].life <= 0) continue;
@@ -2258,6 +2261,9 @@ static void drawEffects(void)
         glVertex3f(tracers[i].b.x, tracers[i].b.y, tracers[i].b.z);
     }
     glEnd();
+#ifdef R2_BUILD
+    if (r2Active()) r2Mat(1.0f, 0.0f, 0);
+#endif
     for (i = 0; i < 256; i++)
         if (parts[i].life > 0 && cullSphere(parts[i].p, 0.3f)) cube(parts[i].p.x, parts[i].p.y, parts[i].p.z, 0.05f, 0.05f, 0.05f, parts[i].r, parts[i].g, parts[i].bl);
 }
