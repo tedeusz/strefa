@@ -6,6 +6,12 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (2.14.37).
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.42
+
+- **Rezydencja, furtka i brama od ulicy:** furtka leży tuż obok szerokiej bramy, więc boty przechodzą zawsze bramą, nawet gdy furtkę mają bliżej. Wcześniej pchały się przez furtkę i blokowały się nawzajem. Gracz nadal może przejść furtką.
+- Boty nie wchodzą w pas, w którym leży otwarte zachodnie skrzydło bramy, więc go omijają i nie wracają do furtki.
+- Model rzeczywisty bez zmian, model mapy uzupełniony (paczka z sufiksem 2.14.42). APK bez zmian (2.14.40).
+
 ## Nowości w 2.14.41
 
 - **Rezydencja, płot wzdłuż granic działki:** kolizja płotu panelowego leży teraz dokładnie na linii paneli. Wcześniej na skośnych bokach działki był to schodek z kratek, który wystawał do ogrodu nawet o 0,8 m i niewidzialnie spychał idącego wzdłuż płotu w bok. Teraz idzie się prosto przy samej siatce.
