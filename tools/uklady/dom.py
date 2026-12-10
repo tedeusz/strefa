@@ -1224,8 +1224,8 @@ def fence_line(p0, p1, from_end=False):
 _FW, _FE = (XW(FZL), FZL), (XE(FZL), FZL)
 _BW, _BE = (XBW, ZBW), (XBE, ZBE)
 fence_line(_FW, _BW); fence_line(_FE, _BE)                                                  # boki dzialki od frontu
-fence_line(_FW, (26.25 - 0.06 + SXM, FZL)); fence_line(_FE, (40.0 - 0.44 + SXM, FZL))      # front: do furtki i od bramy (krotsze przy furtce/bramie)
-fence_line(_BW, (GX0 + 0.44, ZB(GX0))); fence_line(_BE, (2.0 * WKC + 2.0, ZB(2.0 * WKC + 2.0))); fence_line((2.0 * WKC, ZB(2.0 * WKC)), (GX1 - 0.44, ZB(GX1)), True)   # tyl: do bramy i tylnej furtki
+fence_line(_FW, (26.25 - 0.06 - 0.2 + SXM, FZL)); fence_line(_FE, (40.0 - 0.44 + SXM, FZL))      # front: do furtki i od bramy (krotsze przy furtce/bramie)
+fence_line(_BW, (GX0 + 0.44, ZB(GX0))); fence_line(_BE, (2.0 * WKC + 2.2, ZB(2.0 * WKC + 2.2))); fence_line((2.0 * WKC - 0.2, ZB(2.0 * WKC - 0.2)), (GX1 - 0.44, ZB(GX1)), True)   # tylna furtka szersza o 20%   # tyl: do bramy i tylnej furtki
 fence_line((2.0 * XLO + 2.0, FZL), _FW, True); fence_line((2.0 * XHI - 2.0, FZL), _FE, True)   # ploty sasiadow od ulicy
 fence_line((2.0 * XLO + 2.0, ZB(2.0 * XLO + 2.0)), _BW, True); fence_line((2.0 * XHI - 2.0, ZB(2.0 * XHI - 2.0)), _BE, True)   # i od drogi z tylu
 

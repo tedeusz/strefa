@@ -290,7 +290,7 @@ static void doorsBuild(void)
         d->len = e->axis == 0 ? x1 - x0 : z1 - z0;
         d->glass = (e->fl & 4) != 0; d->dst = -1;
         d->kind = e->kind; d->sect = (e->fl & 2) != 0;
-        if (d->kind == 2 && (e->fl & 8)) d->len = MSC < 1.0f ? CELL : 1.5f;                    /* furtka: 1,5 m w srodku pola (w mapie realnej cale pole) */
+        if (d->kind == 2 && (e->fl & 8)) d->len = MSC < 1.0f ? CELL * 1.2f : 1.5f;             /* furtka: 1,5 m w srodku pola (w mapie realnej pole + 20%, slupki na plocie obok) */
         else if (d->kind == 2 && MSC < 1.0f && d->len > 3.0f) d->len = 4.0f;                /* mapa realna: brama 4 m (reszta pola to slupki) */
         d->split = (e->fl & 16) ? 2.0f / 3.0f : 0.5f;                                        /* 16: brama frontowa - skrzydlo zachodnie 2/3, wschodnie 1/3 */
         d->nleaf = d->len > 3.0f && !d->sect ? 2 : 1;

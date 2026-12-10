@@ -6,6 +6,12 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (2.14.37).
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.43
+
+- **Rezydencja, tylna furtka znów przechodnia:** od 2.14.41 kolizja płotu wystawała kawałek za koniec ostatniego panelu i zwężała furtkę tak, że nie dało się przez nią przejść (ani graczowi, ani botom). Teraz kończy się dokładnie na końcu panelu.
+- **Obie furtki szersze o 20%** (z ok. 0,72 do ok. 0,86 m): skrzydło i otwór w płocie. Boty przechodzą tylną furtką; przednią nadal omijają, bo obok jest szeroka brama.
+- Model rzeczywisty bez zmian, model mapy uzupełniony (paczka z sufiksem 2.14.43). APK bez zmian (2.14.40).
+
 ## Nowości w 2.14.42
 
 - **Rezydencja, furtka i brama od ulicy:** furtka leży tuż obok szerokiej bramy, więc boty przechodzą zawsze bramą, nawet gdy furtkę mają bliżej. Wcześniej pchały się przez furtkę i blokowały się nawzajem. Gracz nadal może przejść furtką.
