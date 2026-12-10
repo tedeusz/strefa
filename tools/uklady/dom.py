@@ -1393,7 +1393,7 @@ def _shift(L):
 JROW = max(ZLO + 2, GR - 4)
 LAYOUT = _shift(U(name='Dom', w=W_, h=H_, real=S_V,
   t=_sh((15, 60, 19, 60)),   # start Ciemnych naprzeciw bramy (furtka - pole 13 - tylko dla najblizszego)
-  j=(GC0 + 1, JROW, GC0 + 5, JROW), a=_sh((8, 33, 10, 36)), b=(19, 14, 31, 20), au=0, bu=0, jk=0, slack=120,   # Jasni startuja za tylna brama (1:1, ok. 90 m od ulicy): przewage Ciemnych wyrowna balans (odlozony)
+  j=(GC0 + 1, JROW, GC0 + 5, JROW), a=_sh((8, 31, 14, 39)), b=(19, 14, 31, 20), au=0, bu=0, jk=0, slack=120,   # Jasni startuja za tylna brama (1:1, ok. 90 m od ulicy): przewage Ciemnych wyrowna balans (odlozony)
  
   dig=rects(), wall=[], lv=lv, ladders=[], doors=[_sh(d[:4]) + tuple(d[4:]) for d in DOORS], windows=WINDOWS,
   A=[((13 + SX, 42), (10 + SX, 33)), ((13 + SX, 41), (9 + SX, 35))], B=[((19, 40), (19, 20)), ((XL(34) + 5, 34), (20, 17))], mid=(13 + SX, 41),

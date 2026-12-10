@@ -6,6 +6,10 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (2.14.37).
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.45
+
+- **Rezydencja, bombsite A na cały salon:** prostokąt podkładania bomby obejmuje teraz cały salon z jadalnią i aneksem kuchennym (wcześniej tylko jego fragment). Bez zmian w zachowaniu botów. Model rzeczywisty bez zmian, model mapy uzupełniony (paczka z sufiksem 2.14.45). APK bez zmian (2.14.40).
+
 ## Nowości w 2.14.44
 
 - **Rezydencja, bombsite B na placu zabaw:** prostokąt podkładania obejmuje teraz cały domek zabaw (schody, wieżę, mostek, domek i zjeżdżalnię) z zapasem ok. 0,5–0,9 m z każdej strony. Bombę można też podłożyć na górze: na wieży, mostku i w zamykanym domku.
