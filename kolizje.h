@@ -35,6 +35,11 @@ static void decoPrep(int addBoxes)
     for (i = 0; i < n; i++) {
         const Deco *e = &dk[i];
         float x0, x1, z0, z1;
+        if (e->k == 'N') {                              /* pole tylko dla gracza: boty nie planuja tedy drogi (np. furtka tuz obok szerokiej bramy) */
+            x = (int)(e->x / CELL); z = (int)(e->z / CELL);
+            if (x >= 0 && z >= 0 && x < MW && z < MH) decoBlk[z * MW + x] = 1;
+            continue;
+        }
         if (!(e->f & 1) || e->k != 'B') continue;
         x0 = e->x - e->w / 2; x1 = e->x + e->w / 2; z0 = e->z - e->d / 2; z1 = e->z + e->d / 2;
         if (addBoxes && nbox < MAX_BOX) {

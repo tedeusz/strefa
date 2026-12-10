@@ -1201,6 +1201,9 @@ box((2.0 * XLO + 2.0 * XHI) / 2 - SXM, (110.0 + 2.0 * (ZHI - 1)) / 2, 2.0 * (XHI
 for _c in range(XLO + 1, XHI - 1):
     _r1 = max([r for r in range(ZLO, 55) if ROADC(_c, r)], default=ZLO)
     box(2.0 * _c + 1.0 - SXM, (2.0 * (ZLO + 1) + 2.0 * (_r1 + 1)) / 2, 2.02, 2.0 * (_r1 - ZLO), 0.0, 0.02, (122, 100, 74))
+# furtka tuz obok szerokiej bramy: boty ida brama, nie pchaja sie przez furtke (gracz moze); pas, w ktorym lezy otwarte zachodnie skrzydlo bramy, tez omijaja
+for _c, _r in [(13 + SX, 54)] + [(14 + SX, _r) for _r in range(50, 54)]:
+    DECO.append(('N', 2.0 * _c + 1.0, 0.0, 2.0 * _r + 1.0, 0.1, 0.1, 0.1, (0, 0, 0), 0, (0, 0, 0)))
 DECO.append(('W', SH_X0 - 3.0, 0.0, SH_Z0 + SHD + 3.0, 0.1, 0.1, 0.1, (0, 0, 0), 0, (0, 0, 0)))   # punkt objazdu: 1-2 Jasnych idzie na lewo (na zachod od garazu)
 DECO.append(('Q', 2.0 * WKC + 1.0, 0.0, 2.0 * (WKR - 2) + 1.0, 0.1, 0.1, 0.1, (0, 0, 0), 0, (0, 0, 0)))   # znacznik: jeden losowy Jasny startuje przed tylna furtka (droga)
 # ---- ogrodzenie panelowe: panele 2,5 m na cokole (linie granic jak na mapce; skrajne panele krotsze), slupek na poczatku kazdego panelu
