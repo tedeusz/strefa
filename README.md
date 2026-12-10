@@ -6,6 +6,14 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (2.14.37).
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.44
+
+- **Rezydencja, bombsite B na placu zabaw:** prostokąt podkładania obejmuje teraz cały domek zabaw (schody, wieżę, mostek, domek i zjeżdżalnię) z zapasem ok. 0,5–0,9 m z każdej strony. Bombę można też podłożyć na górze: na wieży, mostku i w zamykanym domku.
+- **Wejście po zjeżdżalni:** po zielonej zjeżdżalni można wejść na wieżę jak po pochylni. Zjeżdżalnia ma te same wymiary, a w balustradzie wieży od południa jest przerwa ok. 0,65 m (na szerokość postaci).
+- **Domek zabaw wyżej:** pomost (wieża, mostek, domek) jest na ok. 1,5 m zamiast 1,26 m, więc pod domkiem przechodzi się w kucaniu. Na stojąco nadal się nie da.
+- Boty nie wchodzą na pomosty, więc bomby podłożonej na górze nie rozbroją (to może zrobić tylko gracz).
+- Model rzeczywisty bez zmian, model mapy uzupełniony (paczka z sufiksem 2.14.44). APK bez zmian (2.14.40).
+
 ## Nowości w 2.14.43
 
 - **Rezydencja, tylna furtka znów przechodnia:** od 2.14.41 kolizja płotu wystawała kawałek za koniec ostatniego panelu i zwężała furtkę tak, że nie dało się przez nią przejść (ani graczowi, ani botom). Teraz kończy się dokładnie na końcu panelu.

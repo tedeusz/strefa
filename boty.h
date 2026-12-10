@@ -33,7 +33,7 @@ static int siteAt(V3 p)
     int s, x = cellX(p), z = cellZ(p);
     for (s = 0; s < 2; s++) {
         const unsigned char *r = mapSet[curMap].site[s];
-        if (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3] && (!mapSet[curMap].lvl || fabsf(p.y - siteY(s)) < 1.6f)) return s;
+        if (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3] && (!mapSet[curMap].lvl || fabsf(p.y - siteY(s)) < (curMap == 35 ? 2.2f : 1.6f))) return s;   /* Rezydencja: bombe mozna podlozyc tez na pomostach domku zabaw (1,5 m nad gruntem) */
     }
     return -1;
 }
