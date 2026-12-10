@@ -125,6 +125,7 @@ typedef struct {
     int via;                             /* wezel posredni drogi w tej rundzie (-1: najkrotsza droga): dluzsza, bezpieczniejsza albo z flanki */
     int viaMode;                         /* 0 prosto, 1 bezpieczniej (z dala od wroga), 2 z flanki (zaskoczenie) */
     int push;                            /* Jasny wyszedl naprzod na zasadzke (taktyka rundy) */
+    int viaSkip;                         /* Ciemny: po wezle posrednim od razu do wejscia na bombsite (bez punktu drogi przy starcie) */
 } Bot;
 enum { LP_SPLIT, LP_STACK_A, LP_STACK_B, LP_PUSH };
 static int lightPlan;                    /* taktyka Jasnych w tej rundzie */

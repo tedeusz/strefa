@@ -52,6 +52,48 @@ static void decoPrep(int addBoxes)
 
 static int bgDirty = 1;                                     /* siatka bryl kolizji do przebudowy (nizej, przy overlaps) */
 
+/* plot panelowy rysowany dekoracja 'F' (Rezydencja): kolizja cienka, dokladnie na linii paneli. Pola plotu na skosnej granicy to schodki,
+ * ktore wystawaly do ogrodu do ok. 0,8 m i niewidzialnie spychaly idacego wzdluz plotu; nawigacja botow nadal omija te pola. */
+static float fenceSegDist(const Deco *e, float px, float pz)
+{
+    float L2 = e->w * e->w + e->d * e->d, t, ax = e->x - e->w / 2, az = e->z - e->d / 2;
+    if (L2 < 1e-6f) return 1e9f;
+    t = ((px - ax) * e->w + (pz - az) * e->d) / L2;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    return hypotf(px - ax - t * e->w, pz - az - t * e->d);
+}
+static int fenceCovered(int x, int z)
+{
+    int n, i;
+    const Deco *dk = mapDeco(&mapSet[curMap], &n);
+    float px = (x + 0.5f) * CELL, pz = (z + 0.5f) * CELL;
+    for (i = 0; i < n; i++)
+        if (dk[i].k == 'F' && fenceSegDist(&dk[i], px, pz) < 1.1f * CELL) return 1;
+    return 0;
+}
+static void fenceBoxes(void)
+{
+    int n, i;
+    const Deco *dk = mapDeco(&mapSet[curMap], &n);
+    for (i = 0; i < n; i++) {
+        const Deco *e = &dk[i];
+        float L, ux, uz, t, top, hx, hz;
+        const float SEG = 0.2f, TH = 0.1f;
+        if (e->k != 'F') continue;
+        L = sqrtf(e->w * e->w + e->d * e->d);
+        if (L < 0.02f) continue;
+        ux = e->w / L; uz = e->d / L;
+        top = e->y + 0.25f + e->h + 0.08f;
+        if (top < PROPDEF[PR_FENCE].h) top = PROPDEF[PR_FENCE].h;
+        hx = fabsf(ux) * SEG / 2 + fabsf(uz) * TH / 2; hz = fabsf(uz) * SEG / 2 + fabsf(ux) * TH / 2;
+        for (t = -L / 2 - 0.05f; t < L / 2 + 0.05f + SEG / 2 && nbox < MAX_BOX; t += SEG * 0.75f) {
+            float cx = e->x + ux * t, cz = e->z + uz * t;
+            Box *b = &boxes[nbox++];
+            b->mn = v3(cx - hx, 0, cz - hz); b->mx = v3(cx + hx, top, cz + hz); b->tex = 1;
+        }
+    }
+}
+
 static void buildMap(void)
 {
     const MapDef *m = &mapSet[curMap];
@@ -90,6 +132,7 @@ static void buildMap(void)
                 const Slot *s = &m->slot[propSlot(c)];
                 const PropDef *p = &PROPDEF[s->type];
                 float w, d, inx = p->inset, inz = p->inset;
+                if (s->type == PR_FENCE && fenceCovered(x, z)) continue;     /* bryly plotu dodaje fenceBoxes() */
                 slotSize(s, c, &w, &d);
                 if (MSC < 1.0f) { if (inx > w * 0.3f) inx = w * 0.3f; if (inz > d * 0.3f) inz = d * 0.3f; }   /* mapa realna: pola 0,72 m - wciecie nie moze odwrocic pudelka (sosna) */
                 b = &boxes[nbox++];
@@ -99,6 +142,7 @@ static void buildMap(void)
                 b->tex = 1;
             }
         }
+    fenceBoxes();
     decoPrep(1);
 }
 

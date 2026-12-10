@@ -1590,6 +1590,27 @@ static void drawFencePanel(const Deco *e)
     sbox(-L * 0.5f, y0 + (P + H + 0.08f) * 0.5f, 0, 0.06f, P + H + 0.08f, 0.06f, post);             /* slupek */
     glPopMatrix();
 }
+/* gesta sciana miskantow wzdluz skosnej linii (x,z srodek; w,d wektor; h wysokosc): plyta ze zdzblami po obu stronach;
+ * zapisywana do sladow w ukladzie swiata (zatrzymuje kule i wzrok jak narysowano) */
+static void drawMiscWall(const Deco *e, RGB8 c, RGB8 cd)
+{
+    const float T = 0.54f;
+    float L = sqrtf(e->w * e->w + e->d * e->d), a, u;
+    int k;
+    if (L < 0.05f) return;
+    a = atan2f(-e->d, e->w) * 180.0f / PI;
+    glPushMatrix(); glTranslatef(e->x, 0, e->z); glRotatef(a, 0, 1, 0);
+    capIdentity(); capTranslate(e->x, 0, e->z); capRotate(a, 1);
+    sbox(0, e->y + e->h / 2, 0, L, e->h, T, c);
+    for (k = 0, u = -L / 2 + 0.12f; u < L / 2 - 0.05f; u += 0.19f, k++) {       /* pasma zdzbel po obu stronach (rozne odcienie i wysokosci) */
+        float hh = e->h * (0.86f + 0.06f * (k * 7 % 5)), sd = (k & 1) ? 1.0f : -1.0f;
+        RGB8 cc = (k % 3) ? cd : c;
+        sbox(u, e->y + hh / 2, sd * (T / 2 + 0.02f), 0.07f, hh, 0.04f, cc);
+        sbox(u + 0.09f, e->y + hh * 0.47f, -sd * (T / 2 + 0.02f), 0.06f, hh * 0.94f, 0.04f, (k % 4) ? c : cd);
+    }
+    capIdentity();
+    glPopMatrix();
+}
 static void drawDeco(const MapDef *m)
 {
     int n, i;
@@ -1611,6 +1632,7 @@ static void drawDeco(const MapDef *m)
         case 'G': drawGable(e, c1, c2); break;
         case 'F': drawFencePanel(e); break;
         case 'Z': drawSlide(e, c1); break;
+        case 'M': drawMiscWall(e, c1, c2); break;
         }
     }
 }

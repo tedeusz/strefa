@@ -252,17 +252,21 @@ for z in range(24, 47):
 # ogrod: basen z pojemnikiem, domek na palach, huśtawka, stol piknikowy
 putn(int(POOLX // 2) - 1, int(POOLZ // 2) - 1, 'L'); putn(int((POOLX - 2.0 * K_) // 2) - 1, int(POOLZ // 2) - 3, 'Y'); put(7, 17, 'A'); put(8, 19, 'B')
 put(3, 18, 'H'); put(21, 17, 'H'); put(25, 3, 'H'); put(9, 6, 'H'); put(14, 2, 'H'); put(19, 2, 'H')
-for _hz in range(RB_MIN + 8, -2, 9): putn(XL(_hz) + 3, _hz, 'H'); putn(XR(_hz) - 3, _hz + 4, 'H')   # drzewa w glebi dzialki
+for _hz in range(RB_MIN + 8, -2, 9):                                         # drzewa w glebi dzialki
+    putn(XL(_hz) + 3, _hz, 'H')
+    putn(XR(_hz) - (4 if abs(2 * (_hz + 4) + 1 - LINE_Z) < 6 else 3), _hz + 4, 'H')   # sosna przy linii miskantow: o pole dalej od plotu (przejscie wzdluz plotu)
+LPINE = next(((2 * q[0] + 1.0, 2 * q[1] + 1.0) for q in P if q[2] == 'H' and abs(2 * q[1] + 1 - LINE_Z) < 6), None)
 # miskanty wzdluz plotow (zachod, wschod, tyl), hortensje przy domu, krzewy
 for z in range(26, 52, 3): putn(XL(z) + 1, z, 'S')
 _u, _nl = 0.0, math.hypot(1.0, LEAN_T)                                        # linia miskantow prostopadle do plotu wsch., od plotu do sciezki (konczy sie 1,2 m przed nia)
-_lc = []
+LWALL = []                                                                    # linia miskantow jako gesta sciana (jak plot z miskantow przy Vectrze, wg uzytkownika 10.12);
+_lx0 = LPINE[0] + 0.5 if LPINE else XE(LINE_Z) - 2.0 * K_                    # przy plocie wsch. przejscie: sciana zaczyna sie za sosna, miedzy sosna a plotem wolne
 while True:
     _lx, _lz = XE(LINE_Z) - 1.0 - _u / _nl, LINE_Z - LEAN_T * _u / _nl
     if _lx < PATHX(_lz) + 1.2 * K_: break
-    if (int(_lx // 2), int(_lz // 2)) not in _lc: _lc.append((int(_lx // 2), int(_lz // 2)))
+    if _lx <= _lx0: LWALL.append((_lx, _lz)); norect(_lx - 1.0, _lz - 1.0, _lx + 1.0, _lz + 1.0)
     _u += 0.5
-for _c, _r in _lc: putn(_c, _r, 'S')
+norect(_lx0, LINE_Z - 3.0, XE(LINE_Z) + 1.0, LINE_Z + 4.0)                     # przejscie przy plocie bez kep
 for z in range(RB_MIN + 4, 24, 2):
     putn(XL(z), z, 'S')
     if z > -4: putn(XR(z), z, 'S')                                            # przy plocie wsch. za linia miskantow - bez miskantow (wg uzytkownika)
@@ -528,6 +532,17 @@ for _x0, _x1 in ((40.05, PX0 - 0.15), (PX1 + 0.2, _xe)):                        
             box(_x + (_b - 1) * 0.1, _bz, 0.1, 0.18, _bh, 0.45, PLUME)
         _x += 0.5
 vscale(_i0, 3.4)                                                                 # miskant olbrzymi: sciana ok. 3 m, wiechy do ok. 3,7 m
+# linia miskantow w ogrodzie: ta sama gesta sciana (schodki co 1 j. wzdluz skosnej linii), kolizja - nic nie widac i kule nie przechodza
+_i0 = len(DECO)
+(_ax, _az), (_bx, _bz) = LWALL[0], LWALL[-1]
+DECO.append(('M', (_ax + _bx) / 2, 0.0, (_az + _bz) / 2, _bx - _ax, 2.4, _bz - _az, MISC, 0, MISCD))   # sciana wzdluz skosnej linii (gruba ok. 0,55 m)
+for _k, (_lx, _lz) in enumerate(LWALL):
+    if _k % 2 == 0: box(_lx - SXM, _lz, 1.05, 1.75, 0.0, 2.4, MISC, 1 | 64)                   # kolizja (niewidoczne schodki wzdluz sciany)
+    for _b in range(3):
+        _bz = _lz + (_b - 1) * 0.45; _bh = 2.5 + ((int(_lx * 7) + _b * 3) % 6) * 0.12
+        box(_lx - SXM + (_b - 1) * 0.12, _bz, 0.07, 0.07, 0.0, _bh, MISCD if _b % 2 else MISC)
+        box(_lx - SXM + (_b - 1) * 0.12, _bz, 0.12, 0.2, _bh, 0.45, PLUME)
+vscale(_i0, 3.4)
 # ogrod: trampolina, huśtawka, zjezdzalnia domku, basen z drabinka
 # domek zabaw (wg zdjec): schody na wieze z dachem (otwarta, balustrada), dalej mostek i domek z otwieranymi drzwiami i oknami po bokach,
 # do ktorych mozna strzelac; zjezdzalnia z mostka, huśtawka obok. Poziom pomostu 2,5 m: rampa-schody (komorki 6..9), wieza 10-11, mostek 12-13, drzwi 14, domek 15-16 (wsp. domu, wiersz 15)

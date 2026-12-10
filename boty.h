@@ -53,6 +53,7 @@ static V3 spawnCenter(int side)
 }
 
 static V3 botCover(int i, V3 around, const V3 *back, float maxd);
+static void navDistAll(int s, int *d);
 
 static void botNewHold(Bot *b)
 {
@@ -70,9 +71,20 @@ static void botNewHold(Bot *b)
     if (b->post > 1) {                  /* srodek mapy */
         int k = rand() % 6;
         b->hold = cellCenter(m->midhold[k][0], m->midhold[k][1]);
-    } else {                            /* stanowiska zapisane w mapie */
-        int k = rand() % 6;
-        b->hold = cellCenter(m->hold[b->post][k][0], m->hold[b->post][k][1]);
+    } else {                            /* stanowiska zapisane w mapie: wolne (koledzy nie stoja tam ani obok) */
+        int k, t, best = rand() % 6;
+        float bs = -1e9f;
+        for (t = 0; t < 6; t++) {
+            V3 h = cellCenter(m->hold[b->post][t][0], m->hold[b->post][t][1]);
+            float sc = frand() * 2.0f;
+            for (k = 0; k < nbots; k++)
+                if (&bots[k] != b && bots[k].alive && bots[k].side == b->side) {
+                    float dh = flatDist(bots[k].hold, h);
+                    if (dh < 4.0f) sc -= 6.0f - dh;
+                }
+            if (sc > bs) { bs = sc; best = t; }
+        }
+        b->hold = cellCenter(m->hold[b->post][best][0], m->hold[b->post][best][1]);
     }
 }
 
@@ -80,9 +92,17 @@ static void botNewHold(Bot *b)
  * kolegow; back != NULL: po tej stronie punktu, ktora lezy blizej *back. Takie samo dla obu druzyn */
 static V3 botCover(int i, V3 around, const V3 *back, float maxd)
 {
+    static int reach[NNODEMAX];
     V3 best = around, aim = add(around, v3(0, 1.2f, 0));
     float bestScore = -1e9f;
     int cx = cellX(around), cz = cellZ(around), dx, dz, k;
+    {                                                  /* tylko pola, do ktorych bot dojdzie (zamkniete fragmenty mapy, np. mostek, odpadaja) */
+        int st = nodeAt(bots[i].pos), j, cnt = 0;
+        if (!navFree[st]) for (j = 0; j < 4; j++) if (navFree[st + (j == 0) - (j == 1) + ((j == 2) - (j == 3)) * MW]) { st += (j == 0) - (j == 1) + ((j == 2) - (j == 3)) * MW; break; }
+        navDistAll(st, reach);
+        for (j = 0; j < NNODE && cnt < 50; j++) if (reach[j] >= 0) cnt++;
+        if (cnt < 50) for (j = 0; j < NNODE; j++) reach[j] = 0;       /* nie wiadomo, skad idzie: bez tego warunku */
+    }
     for (dz = -7; dz <= 7; dz++)
         for (dx = -7; dx <= 7; dx++) {
             int x = cx + dx, z = cz + dz, cover, n, lay;
@@ -91,15 +111,23 @@ static V3 botCover(int i, V3 around, const V3 *back, float maxd)
             if (x < 0 || z < 0 || x >= MW || z >= MH) continue;
             for (lay = 0; lay < 2; lay++) {
             n = z * MW + x + lay * NC;
-            if (!navFree[n]) continue;
+            if (!navFree[n] || reach[n] < 0) continue;
             p = nodePos(n);
             d = flatDist(p, around);
             if (d < 2.5f || d > maxd) continue;
             if (back && flatDist(p, *back) > flatDist(around, *back) + 1.0f) continue;
             cover = (navLink[n][0] < 0) + (navLink[n][1] < 0) + (navLink[n][2] < 0) + (navLink[n][3] < 0);
             score = (cover > 2 ? 2 : cover) * 2.0f - fabsf(d - 8.0f) * 0.2f - flatDist(bots[i].pos, p) * 0.05f + frand() * 1.5f;
-            for (k = 0; k < nbots; k++)
-                if (k != i && bots[k].alive && bots[k].side == bots[i].side && flatDist(bots[k].hold, p) < 3.5f) score -= 4.0f;
+            for (k = 0; k < nbots; k++) {                  /* koledzy: nie to samo miejsce i nie z tego samego kierunku (rozstawienie wokol punktu) */
+                float dh, ax, az, bx2, bz2, la, lb;
+                if (k == i || !bots[k].alive || bots[k].side != bots[i].side) continue;
+                dh = flatDist(bots[k].hold, p);
+                if (dh < 6.0f) score -= 2.0f + 5.0f * (1.0f - dh / 6.0f) + (dh < 2.5f ? 8.0f : 0.0f);
+                if (flatDist(bots[k].pos, p) < 2.0f) score -= 2.0f;
+                ax = p.x - around.x; az = p.z - around.z; bx2 = bots[k].hold.x - around.x; bz2 = bots[k].hold.z - around.z;
+                la = sqrtf(ax * ax + az * az); lb = sqrtf(bx2 * bx2 + bz2 * bz2);
+                if (lb > 2.0f && lb < maxd + 4.0f && (ax * bx2 + az * bz2) / (la * lb + 1e-3f) > 0.82f) score -= 2.5f;
+            }
             /* widocznosc (dopiero tu): kosztowny test promieniem tylko dla kandydatow, ktorzy wygraliby ocene */
             if (score > bestScore && visible(add(p, v3(0, 1.6f, 0)), aim)) { bestScore = score; best = p; }
             }
@@ -127,6 +155,7 @@ static void navDistAll(int s, int *d)
 }
 
 static int viaCount[3];
+static int bombRunner = -1, bombRunnerState = -1;      /* kto idzie po lezaca bombe / rozbraja (bombRunnerFor) */
 static int botVariety = 1;                               /* 0: dawne zachowanie (testy porownawcze) */                                  /* licznik (testy): ile razy wybrano droge prosta, bezpieczna, z flanki */
 
 /* inna droga niz najkrotsza: wezel posredni, przez ktory droga jest o 15-80% dluzsza. Tryb 1 (bezpieczniej):
@@ -151,16 +180,20 @@ static void botPickVia(int i, V3 goal, int mode)
         int tot;
         if (!navFree[n] || dA[n] < 0 || dB[n] < 0) continue;
         tot = dA[n] + dB[n];
-        if (tot < direct * 1.15f + 3 || tot > direct * 1.8f + 6) continue;
+        if (tot < direct * 1.15f + 3 || tot > direct * (mode == 2 ? 2.1f : 1.8f) + 6) continue;
         if (dA[n] < direct / 4 || dB[n] < direct / 5) continue;
+        if (dB[n] > direct * 0.85f) continue;                /* posredni musi przyblizac do celu (bez spaceru wzdluz ulicy przed jedyna brama) */
         p = nodePos(n);
         ex = p.x - sp.x; ez = p.z - sp.z;
         lat = fabsf(ex * sz - ez * sx) / sl;                 /* odsuniecie w bok od prostej drogi */
         if (mode == 1) score = flatDist(p, enemy) * 0.35f + lat * 0.15f - (tot - direct) * 0.05f;
-        else score = lat * 0.5f - (tot - direct) * 0.04f;
+        else score = lat * 0.6f - (tot - direct) * 0.035f;
         score += frand() * 4.0f;
         for (k = 0; k < nbots; k++)
-            if (k != i && bots[k].side == b->side && bots[k].via >= 0 && flatDist(nodePos(bots[k].via), p) < 7.0f) score -= 6.0f;
+            if (k != i && bots[k].side == b->side && bots[k].via >= 0) {
+                float dv = flatDist(nodePos(bots[k].via), p);
+                if (dv < 10.0f) score -= 4.0f + 6.0f * (1.0f - dv / 10.0f);
+            }
         if (score > bestScore) { bestScore = score; best = n; }
     }
     if (best < 0) { viaCount[0]++; return; }
@@ -177,7 +210,12 @@ static int botViaStep(int i, float speed, float dt, int urgent)
     if (b->via < 0) return 0;
     if (urgent) { b->via = -1; return 0; }              /* koniec czasu albo bomba: najkrotsza droga */
     w = nodePos(b->via);
-    if ((flatDist(b->pos, w) < 2.0f && fabsf(b->pos.y - w.y) < 1.5f) || botGo(i, w, speed, dt, 0, 0)) { b->via = -1; return 0; }
+    if ((flatDist(b->pos, w) < 2.0f && fabsf(b->pos.y - w.y) < 1.5f) || botGo(i, w, speed, dt, 0, 0)) {
+        b->via = -1;
+        if (b->viaSkip && b->stage == 0) b->stage = 1;     /* inna linia natarcia: dalej prosto do wejscia, nie wraca na wspolna droge */
+        b->viaSkip = 0;
+        return 0;
+    }
     return 1;
 }
 
@@ -201,6 +239,7 @@ static void botPlanRound(void)
     for (i = 4; i > 0; i--) { int j = rand() % (i + 1), t = posts[i]; posts[i] = posts[j]; posts[j] = t; }
     if (playerSide == SIDE_LIGHT && !playerOut) { posts[0] = 0; posts[1] = 1; posts[2] = rand() % 2; posts[3] = 1 - posts[2]; }
     for (i = 0; i < nbots; i++) bots[i].via = -1;
+    bombRunner = bombRunnerState = -1;
     for (i = 0; i < nbots; i++) {
         Bot *b = &bots[i];
         b->stage = 0;
@@ -243,13 +282,19 @@ static void botPlanRound(void)
         float r = frand();
         int mode;
         if (!botVariety) r = 0;
-        if (b->side == SIDE_LIGHT) mode = r < 0.45f ? 0 : r < 0.75f ? 1 : 2;
-        else if (i == bombCarrier) mode = r < 0.70f ? 0 : 1;
-        else mode = r < 0.55f ? 0 : r < 0.78f ? 1 : 2;
+        b->viaSkip = 0;
+        if (b->side == SIDE_LIGHT) mode = r < 0.35f ? 0 : r < 0.65f ? 1 : 2;
+        else if (i == bombCarrier) mode = r < 0.45f ? 0 : r < 0.80f ? 1 : 2;
+        else mode = r < 0.25f ? 0 : r < 0.60f ? 1 : 2;
         if (b->side == SIDE_LIGHT) botPickVia(i, b->hold, mode);
-        else {
+        else {                                         /* Ciemni: obejscie do punktu drogi; gdy ten lezy tuz przy starcie - do wejscia na bombsite (inaczej wszyscy szli jedna sciezka) */
             const MapDef *m = &mapSet[curMap];
             botPickVia(i, cellCenter(m->way[b->post][b->route][0], m->way[b->post][b->route][1]), mode);
+            if (b->via < 0 && mode) {                      /* punkt drogi tuz przy starcie (Rezydencja): obejscie liczone do wejscia */
+                viaCount[0]--;
+                botPickVia(i, cellCenter(m->entry[b->post][b->route][0], m->entry[b->post][b->route][1]), mode);
+                b->viaSkip = b->via >= 0;
+            }
         }
     }
 }
@@ -487,10 +532,34 @@ static int botWalk(Bot *b, V3 goal, float speed, float dt)
         }
         if (j == 4) return 1;
     }
+    if (!navFree[s] && s != g) {              /* stoi na polu poza siatka drogi (zepchniety na mebel, latarnie, rog): najpierw na najblizsze wolne pole */
+        int bx = s % NC % MW, bz = s % NC / MW, best = -1, r, ox, oz;
+        float bd = 1e9f;
+        for (r = 1; r <= 3 && best < 0; r++)
+            for (oz = bz - r; oz <= bz + r; oz++)
+                for (ox = bx - r; ox <= bx + r; ox++) {
+                    int o = oz * MW + ox + nodeLayer(s) * NC;
+                    float dd;
+                    if (ox < 0 || oz < 0 || ox >= MW || oz >= MH || !navFree[o]) continue;
+                    dd = flatDist(nodePos(o), b->pos);
+                    if (dd < bd) { bd = dd; best = o; }
+                }
+        if (best >= 0) {
+            p = nodePos(best);
+            dx = p.x - b->pos.x; dz = p.z - b->pos.z;
+            if (sqrtf(dx * dx + dz * dz) < 0.05f) dx = 0.05f;
+            goto stepIt;
+        }
+    }
     if (s == g) {
         dx = goal.x - b->pos.x; dz = goal.z - b->pos.z;
         d = sqrtf(dx * dx + dz * dz);
         if (d < 0.35f) return 1;
+        if (d < 1.3f)                                                   /* na miejscu stoi ktos inny: staje obok, zamiast krazyc wokol niego */
+            for (j = 0; j <= nbots; j++) {
+                int id = j == nbots ? PLAYER : j;
+                if (id != (int)(b - bots) && aliveOf(id) && flatDist(posOf(id), goal) < 0.8f) return 1;
+            }
         if (speed > 1.0f + d * 4.0f) speed = 1.0f + d * 4.0f;              /* dochodzi spokojnie */
     } else {
         int path[LOOK_AHEAD], k, n = pathAhead(s, g, path, LOOK_AHEAD), li, up;
@@ -509,6 +578,7 @@ static int botWalk(Bot *b, V3 goal, float speed, float dt)
         }
         dx = p.x - b->pos.x; dz = p.z - b->pos.z;
     }
+stepIt:
     d = sqrtf(dx * dx + dz * dz);
     if (d < 0.01f) return 0;
     step = speed * dt < d ? speed * dt : d;
@@ -978,21 +1048,88 @@ static int botAid(int i, float dt)
     return 1;
 }
 
+/* kto idzie po lezaca bombe (Ciemni) albo ja rozbraja (Jasni): wybor trwa, dopoki ten bot zyje - wczesniej "najblizszy" zmienial sie
+ * co chwile i boty tanczyly w miejscu, a reszta pchala sie w to samo miejsce. Odleglosc po drodze, nie w linii prostej.
+ * Bomba lezaca tam, gdzie boty nie dojda (np. mostek domku zabaw), przesuwa sie na najblizsze osiagalne pole. */
+static int bombRunnerFor(int side)
+{
+    static int d[NNODEMAX];
+    int k, best = -1, bn;
+    float bs = 1e9f;
+    if (bombRunnerState == bombState && bombRunner >= 0 && bombRunner < nbots && bots[bombRunner].alive && bots[bombRunner].side == side)
+        return bombRunner;
+    bombRunnerState = bombState;
+    bn = nodeAt(bombPos);
+    navDistAll(bn, d);
+    if (bombState == BOMB_DROPPED) {
+        int any = 0;
+        for (k = 0; k < nbots; k++) if (bots[k].alive && bots[k].side == side && d[nodeAt(bots[k].pos)] >= 0) any = 1;
+        for (k = 0; k < nbots && (!any || !navFree[bn]); k++) {        /* nieosiagalna: przesun na najblizsze pole, do ktorego dojdzie zywy Ciemny */
+            static int e[NNODEMAX];
+            int r, x0 = cellX(bombPos), z0 = cellZ(bombPos), ox, oz, got = -1;
+            float gd = 1e9f;
+            if (!bots[k].alive || bots[k].side != side) continue;
+            navDistAll(nodeAt(bots[k].pos), e);
+            for (r = 1; r < 30 && got < 0; r++)
+                for (oz = z0 - r; oz <= z0 + r; oz++)
+                    for (ox = x0 - r; ox <= x0 + r; ox++) {
+                        int l, n;
+                        if (ox < 0 || oz < 0 || ox >= MW || oz >= MH) continue;
+                        for (l = 0; l < (lvlNow() ? 2 : 1); l++) {
+                            float dd;
+                            n = oz * MW + ox + l * NC;
+                            if (!navFree[n] || e[n] < 0) continue;
+                            dd = flatDist(nodePos(n), bombPos) + 2.5f * fabsf(nodePos(n).y - bombPos.y);
+                            if (dd < gd) { gd = dd; got = n; }
+                        }
+                    }
+            if (got >= 0) { bombPos = nodePos(got); bn = got; navDistAll(bn, d); }
+            break;
+        }
+    }
+    for (k = 0; k < nbots; k++) {
+        float s;
+        int n;
+        if (!bots[k].alive || bots[k].side != side || stunned(k)) continue;
+        n = d[nodeAt(bots[k].pos)];
+        s = n < 0 ? 1000.0f + flatDist(bots[k].pos, bombPos) : (float)n;
+        if (side == SIDE_LIGHT && bots[k].kit) s *= 0.75f;
+        if (s < bs) { bs = s; best = k; }
+    }
+    bombRunner = best;
+    return best;
+}
+
+/* stanowisko przy lezacej / podlozonej bombie: kazdy pilnuje czego innego (bomby z bliska, jednego albo drugiego wejscia na
+ * bombsite, bomby z daleka), zamiast wszyscy pchac sie w to samo miejsce przy bombie */
+static V3 botBombHold(int i, float nearD)
+{
+    const MapDef *m = &mapSet[curMap];
+    int k, r = 0, site = siteAt(bombPos);
+    for (k = 0; k < i; k++) if (bots[k].alive && bots[k].side == bots[i].side) r++;
+    r = (r + (int)(bombPos.x * 3.0f)) % 4;
+    if (site >= 0 && (r == 1 || r == 2)) {
+        V3 entry = cellCenter(m->entry[site][r - 1][0], m->entry[site][r - 1][1]), h = botCover(i, entry, &bombPos, 12.0f);
+        if (flatDist(h, entry) > 0.5f) return h;
+    }
+    return botCover(i, bombPos, NULL, r == 3 ? nearD + 6.0f : nearD);
+}
+
 static void botObjective(int i, float dt)
 {
     Bot *b = &bots[i];
     const MapDef *m = &mapSet[curMap];
     float speed = 4.4f;
     if (b->side == SIDE_DARK) {
-        if (bombState == BOMB_DROPPED && nearestBot(SIDE_DARK, bombPos, 0) == i) { botGo(i, bombPos, speed, dt, phaseT < 30.0f, 0); return; }
+        if (bombState == BOMB_DROPPED && nearestBot(SIDE_DARK, bombPos, 0) != PLAYER && bombRunnerFor(SIDE_DARK) == i) { botGo(i, bombPos, speed, dt, phaseT < 30.0f, 0); return; }
         if (bombState == BOMB_PLANTED) {
             if (bombT < 9.0f && !(defuser >= 0 && bombT > 4.5f) && flatDist(b->pos, bombPos) < 28.0f) { botWalk(b, spawnCenter(SIDE_DARK), 5.0f, dt); return; }
-            if (b->stage != 3) { b->stage = 3; b->post = bombSite; b->hold = botCover(i, bombPos, NULL, 14.0f); b->lookT = 0; }
+            if (b->stage != 3) { b->stage = 3; b->post = bombSite; b->hold = botBombHold(i, 14.0f); b->lookT = 0; }
             if (botWalk(b, b->hold, speed, dt)) botGuard(b, dt);
             return;
         }
         if (bombState == BOMB_DROPPED) {                  /* reszta nie stoi w miejscu: oslania lezaca bombe */
-            if (b->stage != 4) { b->stage = 4; b->hold = botCover(i, bombPos, NULL, 14.0f); b->lookT = 0; }
+            if (b->stage != 4) { b->stage = 4; b->hold = botBombHold(i, 12.0f); b->lookT = 0; }
             if (botWalk(b, b->hold, speed, dt)) botGuard(b, dt);
             return;
         }
@@ -1033,7 +1170,7 @@ static void botObjective(int i, float dt)
     /* jasni */
     if (bombState == BOMB_PLANTED) {
         float need = b->kit ? DEFUSE_KIT : DEFUSE_TIME, d = distH(b->pos, bombPos);
-        int mine = defuser < 0 && (nearestBot(SIDE_LIGHT, bombPos, 1) == i || d < 4.0f);   /* kto jest przy bombie, ten rozbraja */
+        int mine = defuser < 0 && ((nearestBot(SIDE_LIGHT, bombPos, 1) != PLAYER && bombRunnerFor(SIDE_LIGHT) == i) || d < 4.0f);   /* jeden wyznaczony (albo kto jest przy bombie) rozbraja */
         if (bombT < 4.5f && !(mine && bombT > need)) { if (d < 28.0f) botWalk(b, spawnCenter(SIDE_LIGHT), 5.0f, dt); return; }
         if (mine) {
             if (d < 1.5f || botGo(i, bombPos, 5.2f, dt, bombT < need + 12.0f, 0)) {
@@ -1041,7 +1178,7 @@ static void botObjective(int i, float dt)
             }
             return;
         }
-        if (b->stage != 3) { b->stage = 3; b->post = bombSite; b->hold = botCover(i, bombPos, NULL, 8.0f); b->lookT = 0; }
+        if (b->stage != 3) { b->stage = 3; b->post = bombSite; b->hold = botBombHold(i, 11.0f); b->lookT = 0; }
         if (botGo(i, b->hold, 5.2f, dt, 0, 0)) botGuard(b, dt);         /* reszta biegnie z nim i oslania */
         return;
     }

@@ -6,6 +6,16 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (2.14.37).
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.41
+
+- **Rezydencja, płot wzdłuż granic działki:** kolizja płotu panelowego leży teraz dokładnie na linii paneli. Wcześniej na skośnych bokach działki był to schodek z kratek, który wystawał do ogrodu nawet o 0,8 m i niewidzialnie spychał idącego wzdłuż płotu w bok. Teraz idzie się prosto przy samej siatce.
+- **Rezydencja, linia miskantów:** przy płocie wschodnim przejście między płotem a sosną (sosna o pole dalej od płotu), a reszta linii aż do ścieżki to gęsta ściana miskantów jak przy Vectrze (ok. 3 m z wiechami). Nic przez nią nie widać, kule i boty nie przechodzą.
+- **Boty nie stają w miejscu:** bot zepchnięty na pole poza siatką drogi (latarnia, mebel, róg) uznawał, że już doszedł, i stał nawet kilkanaście sekund. Stanowisko przy osłonie mogło też wypaść w zamkniętej części mapy (mostek domku zabaw), do której nie ma drogi. Teraz bot najpierw schodzi na wolne pole, a stanowiska wybiera tylko tam, dokąd dojdzie. W 30 rundach botów na Rezydencji zaklinowań ponad 5 s było 17, teraz 1.
+- **Leżąca bomba:** po bombę idzie jeden wyznaczony Ciemny (najbliższy po drodze, nie w linii prostej) i nie zmienia się co chwilę. Wcześniej „najbliższy” przeskakiwał między botami i ostatni żywy potrafił w ogóle nie przyjść. Bomba upuszczona tam, gdzie boty nie dojdą (np. mostek domku zabaw), spada na najbliższe osiągalne miejsce. W teście z bombą na mostku i jednym żywym Ciemnym: dawniej 0 z 6 podniesień, teraz 6 z 6. Tak samo rozbraja jeden wyznaczony Jasny.
+- **Rozstawienie przy bombie:** po podłożeniu i przy leżącej bombie każdy bot pilnuje czegoś innego (bomby z bliska, jednego albo drugiego wejścia na bombsite, bomby z daleka) i nie bierze miejsca obok kolegi. Bot, którego miejsce zajął ktoś inny, staje obok, zamiast go okrążać. Przepychanie się Ciemnych przy podłożonej bombie spadło w teście z 203 do ok. 45, rundy z dwoma botami bliżej niż 1,5 m z 13 do 1-2 na 24.
+- **Ciemni różnymi drogami:** obejście (bezpieczniejsze albo z flanki) liczone jest do wejścia na bombsite, gdy punkt drogi leży tuż przy starcie (Rezydencja), więc boty nie wracają na wspólną ścieżkę. Obejście musi przybliżać do celu (bez spacerów wzdłuż ulicy). Częściej wybierają obejście (Ciemni ok. 75%, nosiciel ok. 55%, Jaśni ok. 65%), flanka może być dłuższa. Na Rezydencji Ciemni idą zachodnim pasem, przez dom i podjazdem od wschodu; wspólnych pól na drogach dwóch Ciemnych jest ok. 13-16% zamiast 21-24%.
+- Model rzeczywisty i model mapy uzupełnione (paczki z sufiksem 2.14.41). APK bez zmian (2.14.40). Balans Jasnych i Ciemnych na Rezydencji nadal odłożony: w testach botów Jaśni wygrywają ok. 85-90% rund.
+
 ## Nowości w 2.14.40
 
 - **Rezydencja, domek zabaw jak wzorzec:** od zachodu zamknięty domek, potem mostek z balustradami (poręcz, tralki), dopiero dalej otwarta wieża z dachem i schody od wschodu. Wcześniej domek i wieża prawie na siebie nachodziły. Dachy nie wysuwają się nad mostek.
