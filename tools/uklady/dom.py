@@ -146,7 +146,7 @@ lv = [
     H((18, 38, 20, 39), 0.25),                       # przedsionek boczny na poziomie garazu (-0.38 w projekcie)
     H((21, 38, 21, 38), 0.25),                       # stopien przed drzwiami bocznymi
     H((6, 34, 6, 35), 0.25),
-    R((14, 15, 16, 16), 0.0, 3.5, '-x'), D((6, 15, 13, 16), 3.5),   # domek zabaw: schody od wschodu, otwarta wieza (12-13), mostek (10-11), domek (6-8) z drzwiami w kol. 9                         # stopien przed drzwiami tarasowymi od zachodu
+    R((14, 15, 16, 16), 0.0, 4.25, '-x'), R((12, 17, 13, 19), 0.0, 4.25, '-z'), D((6, 15, 13, 16), 4.25),   # domek zabaw: schody od wschodu, otwarta wieza (12-13), mostek (10-11), domek (6-8) z drzwiami w kol. 9                         # stopien przed drzwiami tarasowymi od zachodu
     R((14, 39, 16, 39), HF, LND, '+x'), H((17, 38, 17, 39), LND), R((14, 38, 16, 38), LND, DK, '-x'),   # schody: pierwszy bieg na wschod (wiersz 39), spocznik (kol. 17), drugi bieg na zachod (wiersz 38)
     D((8, 31, 18, 36), DK), D((8, 37, 13, 43), DK), D((14, 37, 18, 37), DK), D((18, 38, 19, 39), LND), D((20, 38, 20, 38), LND), D((14, 40, 18, 43), DK),   # pietro, z otworem nad schodami (kolumny 14-17, wiersze 38-39)
     D((11, 30, 11, 30), DK), D((10, 28, 12, 29), DK),   # balkon sypialni zachodniej (nad drzwiami tarasowymi)
@@ -548,7 +548,7 @@ vscale(_i0, 3.4)
 # do ktorych mozna strzelac; zjezdzalnia z mostka, huśtawka obok. Poziom pomostu 2,5 m: rampa-schody (komorki 6..9), wieza 10-11, mostek 12-13, drzwi 14, domek 15-16 (wsp. domu, wiersz 15)
 _i0 = len(DECO)
 WOOD, ROOF, PINK, GREEN = (246, 244, 240), (96, 98, 104), (230, 96, 150), (44, 150, 112)
-CAB, CABD, DH_ = (236, 214, 224), (204, 168, 188), 2.5
+CAB, CABD, DH_ = (236, 214, 224), (204, 168, 188), 3.0                    # pomost 4,2 (1,5 m realnie): pod domkiem przejdzie postac w kucaniu (potrzeba >= 1,45 m)
 ZC = 31.0                                                                       # srodek wiersza 15 (oś z)
 # schody od wschodu (kol. 14-16, x 28-34): rozowe stopnie na bialych policzkach, porecze
 for _k in range(10):
@@ -565,8 +565,14 @@ box(26.0, ZC, 4.0, 2.0, DH_ - 0.2, 0.2, WOOD)
 for _px in (24.2, 27.8):
     for _pz in (ZC - 0.9, ZC + 0.9): box(_px, _pz, 0.26, 0.26, 0.0, DH_ + 2.8, WOOD)
 for _sz in (ZC - 0.95, ZC + 0.95):
-    box(26.0, _sz, 3.4, 0.14, DH_, 1.1, WOOD, 1); box(26.0, _sz, 3.6, 0.16, DH_ + 1.1, 0.08, WOOD)
-    for _k in range(5): box(24.8 + _k * 0.6, _sz + (0.1 if _sz > ZC else -0.1), 0.12, 0.04, DH_ + 0.1, 0.9, (236, 232, 228))
+    # od poludnia balustrada ma przerwe na zjezdzalnie (x 25,1-26,9: pod postac ok. 0,65 m), do ktorej wchodzi sie po niej jak po pochylni
+    _rs = ((24.3, 27.7),) if _sz < ZC else ((24.3, 25.1), (26.9, 27.7))
+    _ts = ((24.2, 27.8),) if _sz < ZC else ((24.2, 25.1), (26.9, 27.8))
+    for _a, _b in _rs: box((_a + _b) / 2, _sz, _b - _a, 0.14, DH_, 1.1, WOOD, 1)
+    for _a, _b in _ts: box((_a + _b) / 2, _sz, _b - _a, 0.16, DH_ + 1.1, 0.08, WOOD)
+    for _k in range(5):
+        if _sz > ZC and _k == 2: continue
+        box(24.8 + _k * 0.6, _sz + (0.1 if _sz > ZC else -0.1), 0.12, 0.04, DH_ + 0.1, 0.9, (236, 232, 228))
 box(26.0, ZC, 4.4, 3.0, DH_ + 2.8, 0.15, (232, 232, 236), 1); gable(26.0, ZC, 4.4, 3.2, DH_ + 2.95, 0.9, 1, (226, 228, 232)); DECO[-1] = DECO[-1][:8] + (2 | 8 | 16,) + DECO[-1][9:]
 box(26.0 + 2.2, ZC, 0.12, 0.5, DH_ + 3.2, 0.7, PINK); box(26.0 - 2.2, ZC, 0.12, 0.5, DH_ + 3.2, 0.7, PINK)
 for _sz in (ZC - 0.95, ZC + 0.95): box(26.0, _sz, 3.6, 0.12, 0.0, 0.35, PINK)               # piaskownica pod wieza (rozowe deski)
@@ -613,6 +619,11 @@ _ph_fix(_i0)
 DECO.append(('Z', 26.0 + SXM, DH_, ZC2 + 1.95, 1.0, DH_ - 0.3, 5.6, GREEN, 0, (0, 0, 0)))
 box(26.0, ZC2 + 1.95 + 5.0, 0.12, 0.12, 0.0, 0.28, (210, 210, 206)); box(26.0, ZC2 + 1.95 + 3.0, 0.1, 0.1, 0.0, 1.0, (210, 210, 206))   # podporki
 vscale(_i0, 1.4)                                                                 # domek zabaw: pomost ok. 1,26 m (realnie), wnetrze domku ok. 2,1 m
+# wejscie po zjezdzalni jak po pochylni (R w lv, wiersze 17-19): srodkiem 1,8 m, po bokach niewidoczne sciany (6 odcinkow, wyzej przy wiezy)
+for _k in range(6):
+    _zc = 34.5 + _k; _wt = 4.25 * (1.0 - _k / 6.0) + 1.3
+    box(24.55, _zc, 1.1, 1.0, 0.0, _wt, (0, 0, 0), 1 | 64)
+    box(27.45, _zc, 1.1, 1.0, 0.0, _wt, (0, 0, 0), 1 | 64)
 # hustawki od polnocy: belka z wiezy na polnoc do ramy A, fotelik i deska (rozowe)
 _i0 = len(DECO)
 SWW = (242, 240, 236)
@@ -1382,7 +1393,7 @@ def _shift(L):
 JROW = max(ZLO + 2, GR - 4)
 LAYOUT = _shift(U(name='Dom', w=W_, h=H_, real=S_V,
   t=_sh((15, 60, 19, 60)),   # start Ciemnych naprzeciw bramy (furtka - pole 13 - tylko dla najblizszego)
-  j=(GC0 + 1, JROW, GC0 + 5, JROW), a=_sh((8, 33, 10, 36)), b=(19, 13, 23, 15), au=0, bu=0, jk=0, slack=120,   # Jasni startuja za tylna brama (1:1, ok. 90 m od ulicy): przewage Ciemnych wyrowna balans (odlozony)
+  j=(GC0 + 1, JROW, GC0 + 5, JROW), a=_sh((8, 33, 10, 36)), b=(19, 14, 31, 20), au=0, bu=0, jk=0, slack=120,   # Jasni startuja za tylna brama (1:1, ok. 90 m od ulicy): przewage Ciemnych wyrowna balans (odlozony)
  
   dig=rects(), wall=[], lv=lv, ladders=[], doors=[_sh(d[:4]) + tuple(d[4:]) for d in DOORS], windows=WINDOWS,
   A=[((13 + SX, 42), (10 + SX, 33)), ((13 + SX, 41), (9 + SX, 35))], B=[((19, 40), (19, 20)), ((XL(34) + 5, 34), (20, 17))], mid=(13 + SX, 41),
