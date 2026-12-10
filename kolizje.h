@@ -91,8 +91,8 @@ static void fenceBoxes(void)
         top = e->y + 0.25f + e->h + 0.08f;
         if (top < PROPDEF[PR_FENCE].h) top = PROPDEF[PR_FENCE].h;
         hx = fabsf(ux) * SEG / 2 + fabsf(uz) * TH / 2; hz = fabsf(uz) * SEG / 2 + fabsf(ux) * TH / 2;
-        for (t = -L / 2 - 0.05f; t < L / 2 + 0.05f + SEG / 2 && nbox < MAX_BOX; t += SEG * 0.75f) {
-            float cx = e->x + ux * t, cz = e->z + uz * t;
+        for (t = -L / 2 + SEG / 2; t < L / 2 - SEG / 2 + SEG * 0.75f && nbox < MAX_BOX; t += SEG * 0.75f) {       /* bryly koncza sie dokladnie na koncu panelu (nie zwezaja furtki) */
+            float tt = t > L / 2 - SEG / 2 ? L / 2 - SEG / 2 : t, cx = e->x + ux * tt, cz = e->z + uz * tt;
             Box *b = &boxes[nbox++];
             b->mn = v3(cx - hx, 0, cz - hz); b->mx = v3(cx + hx, top, cz + hz); b->tex = 1;
         }
