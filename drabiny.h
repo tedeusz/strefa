@@ -307,6 +307,10 @@ static void doorsBuild(void)
         if (wall > base + 0.05f && nbox < MAX_BOX - 2 * DOOR_SEG - 2) {            /* nadproze */
             Box *b = &boxes[nbox++];
             b->mn = v3(x0, base, z0); b->mx = v3(x1, wall, z1); b->tex = 0;
+            if (e->fl & 128) {                                                  /* 128: nadproze grubosci muru (0,45 m) na osi drzwi, nie cale pole */
+                if (e->axis == 0) { b->mn.z = d->cz - 0.225f; b->mx.z = d->cz + 0.225f; }
+                else { b->mn.x = d->cx - 0.225f; b->mx.x = d->cx + 0.225f; }
+            }
         }
         for (k = 0; k < DOOR_SEG * 2 && nbox < MAX_BOX; k++) {
             Box *b = &boxes[nbox++];
