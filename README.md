@@ -6,6 +6,14 @@ Jest też [wersja na Androida](#android) ze sterowaniem dotykowym (2.14.37).
 
 ![Podgląd gry](docs/podglad14.png)
 
+## Nowości w 2.14.46
+
+- **Rezydencja, dom zgodny z projektem:** dom ma głębokość 11,5 m (projekt 11,36 m, wcześniej było 10,8 m), a ściany działowe stoją na osiach z rzutów. Salon z jadalnią i aneksem kuchennym ma ok. 7,5 m głębokości (projekt 7,3 m), gabinet 3,3 m (projekt 3,25 m), kotłownia leży między gabinetem a klatką, a garaż zaczyna się od osi C. Na piętrze pokoje 2/07 i 2/08 są o rząd dłuższe, WC 2/06 ma 1,4 m, łazienka 2/05 2,9 m, garderoba 2/04 jest wejściem z sypialni.
+- **Schody jak w projekcie:** bieg 1 (13 stopni, ok. 2,9 m) na wschód, prosty spocznik w wykuszu nad przedsionkiem, bieg 2 (4 stopnie, ok. 1,4 m) na zachód prosto do korytarza i drzwi 2/08. Kotłownia ma drzwi z przedsionka, a nadproże nie wchodzi już na spocznik.
+- **Okna i drzwi na miejscach z projektu:** drzwi tarasowe salonu od północy (x 2,42–4,22, pod balkonem 2/07), okna salonu i kuchni od zachodu, okno narożne gabinetu, okno garażu, wykusz, okna połaciowe i komin wschodni.
+- **Łączenia ścian:** nadproża drzwi mają grubość muru zamiast całego pola (nie wystają ze ścian), mur nad drzwiami tarasowymi ma grubość ściany zewnętrznej i kolizję. Meble przeniesione do nowego układu, choinka nie zasłania drzwi tarasowych.
+- Model mapy i model rzeczywisty w paczkach z sufiksem 2.14.46. APK bez zmian (2.14.40).
+
 ## Nowości w 2.14.45
 
 - **Rezydencja, bombsite A na cały salon:** prostokąt podkładania bomby obejmuje teraz cały salon z jadalnią i aneksem kuchennym (wcześniej tylko jego fragment). Bez zmian w zachowaniu botów. Model rzeczywisty bez zmian, model mapy uzupełniony (paczka z sufiksem 2.14.45). APK bez zmian (2.14.40).
